@@ -3,14 +3,16 @@ export type CrmActivity = { type: "email" | "call" | "meeting" | "note" | "task"
 
 export function normalizeCrmEmail(email: string): string {
   const normalized = email.trim().toLowerCase();
-  const [local, domain, ...extra] = normalized.split("@");
+  const at = normalized.indexOf("@");
+  const local = at > 0 ? normalized.slice(0, at) : "";
+  const domain = at >= 0 ? normalized.slice(at + 1) : "";
   const domainParts = domain?.split(".") ?? [];
+  const hasWhitespace = Array.from(normalized).some((character) => character.trim() === "");
   if (
     !local ||
     !domain ||
-    extra.length > 0 ||
-    local.includes(" ") ||
-    domain.includes(" ") ||
+    at !== normalized.lastIndexOf("@") ||
+    hasWhitespace ||
     domainParts.length < 2 ||
     domainParts.some((part) => !part)
   ) {

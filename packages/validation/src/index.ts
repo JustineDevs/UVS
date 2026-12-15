@@ -22,12 +22,7 @@ export {
 const PHILIPPINES_MOBILE_PHONE_ERROR =
   "Use a Philippine mobile (+63 or 09XXXXXXXXX).";
 
-function buildOptionalIntegerQuerySchema(
-  minimum: number,
-  maximum: number,
-): z.ZodOptional<
-  z.ZodPipeline<z.ZodEffects<z.ZodNumber, number, unknown>, z.ZodNumber>
-> {
+function buildOptionalIntegerQuerySchema(minimum: number, maximum: number) {
   return z.coerce
     .number()
     .transform((value) => Math.floor(value))

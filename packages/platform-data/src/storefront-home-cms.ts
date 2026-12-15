@@ -133,7 +133,7 @@ function pickString(r: Record<string, unknown>, key: string, fallback: string): 
 
 function isHostOrSubdomain(hostname: string, domain: string): boolean {
   const normalized = hostname.toLowerCase().replace(/\.$/, "");
-  return normalized === domain || normalized.split(".").slice(-2).join(".") === domain;
+  return normalized === domain || normalized.endsWith(`.${domain}`);
 }
 
 function sanitizeHomeImageUrl(value: string): string {
