@@ -42,15 +42,30 @@ export async function handleGatewayWebhookRequest(
   const event = adapter.parse(rawBody);
   if (!event?.eventId || !event.paymentReference || !event.type) return json({ error: "invalid_gateway_webhook" }, 400);
 
+  const payloadHash = await sha256Hex(rawBody);
   const inserted = await database.query<{ inserted: boolean }>(
     `INSERT INTO public.payment_webhook_events
        (provider,event_id,event_type,payload_hash,payload,received_at,status)
      VALUES ($1,$2,$3,$4,$5::jsonb,now(),'received')
      ON CONFLICT (provider,event_id) DO NOTHING
      RETURNING true AS inserted`,
-    [adapter.provider, event.eventId, event.type, await sha256Hex(rawBody), rawBody],
+    [adapter.provider, event.eventId, event.type, payloadHash, rawBody],
   );
   if (inserted.rows.length === 0) {
+    const existing = await database.query<{ payload_hash: string | null }>(
+      `SELECT payload_hash
+         FROM public.payment_webhook_events
+        WHERE provider=$1 AND event_id=$2
+        LIMIT 1`,
+      [adapter.provider, event.eventId],
+    );
+    const storedPayloadHash = existing.rows[0]?.payload_hash?.trim().toLowerCase();
+    if (!storedPayloadHash) {
+      return json({ error: "webhook_event_not_found", provider: adapter.provider, event_id: event.eventId }, 503);
+    }
+    if (storedPayloadHash !== payloadHash) {
+      return json({ error: "webhook_event_payload_conflict", provider: adapter.provider, event_id: event.eventId }, 409);
+    }
     const retried = await database.query<{ retried: boolean }>(
       `UPDATE public.payment_webhook_events
        SET status='received',processed_at=NULL,processing_error=NULL,received_at=now()

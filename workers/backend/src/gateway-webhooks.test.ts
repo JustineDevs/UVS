@@ -3,10 +3,10 @@ import test from "node:test";
 import { handleGatewayWebhookRequest, type GatewayWebhookAdapter } from "./gateway-webhooks.ts";
 import type { WorkerDatabaseClient } from "./database.ts";
 
-function database(responder: (sql: string) => Record<string, unknown>[] = () => []): WorkerDatabaseClient {
+function database(responder: (sql: string, values: readonly unknown[]) => Record<string, unknown>[] = () => []): WorkerDatabaseClient {
   return {
-    async query<T extends Record<string, unknown>>(sql: string) {
-      const rows = responder(sql) as T[];
+    async query<T extends Record<string, unknown>>(sql: string, values: readonly unknown[] = []) {
+      const rows = responder(sql, values) as T[];
       return { rows, rowCount: rows.length };
     },
     async end() {},
@@ -66,11 +66,14 @@ test("gateway webhook rejects an invalid signature before database access", asyn
 test("gateway webhook retries a previously failed event", async () => {
   let insertCalls = 0;
   let transitionCalls = 0;
-  const app = database((sql) => {
+  let payloadHash = "";
+  const app = database((sql, values) => {
     if (sql.startsWith("INSERT INTO public.payment_webhook_events")) {
       insertCalls += 1;
+      if (insertCalls === 1) payloadHash = String(values[3]);
       return insertCalls === 1 ? [{ inserted: true }] : [];
     }
+    if (sql.startsWith("SELECT payload_hash")) return [{ payload_hash: payloadHash }];
     if (sql.startsWith("UPDATE public.payment_webhook_events") && sql.includes("processed_at=now()")) {
       return [];
     }
@@ -92,4 +95,23 @@ test("gateway webhook retries a previously failed event", async () => {
   assert.equal(response.status, 202);
   assert.equal((await response.json()).duplicate, false);
   assert.equal(transitionCalls, 2);
+});
+
+test("rejects a reused provider event id when the raw payload changed", async () => {
+  const app = database((sql) => {
+    if (sql.startsWith("INSERT INTO public.payment_webhook_events")) return [];
+    if (sql.startsWith("SELECT payload_hash")) return [{ payload_hash: "different-payload-hash" }];
+    throw new Error(`unexpected_query:${sql}`);
+  });
+  const response = await handleGatewayWebhookRequest(
+    new Request("https://worker.test/webhooks/gateway", {
+      method: "POST",
+      body: JSON.stringify({ id: "event-conflict", type: "captured", paymentReference: "pay-1", signed: true }),
+    }),
+    app,
+    "org-1",
+    adapter,
+  );
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).error, "webhook_event_payload_conflict");
 });

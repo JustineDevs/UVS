@@ -80,6 +80,27 @@ report the conflict instead of silently weakening the boundary.
 - Vercel Preview maps to `dev`; Vercel Production maps to `main`. Vercel Cron is
   not part of this topology; scheduled Worker operations use GitHub Actions.
 
+### Pull request conversation gate
+
+- Every pull request targeting `dev` or `main` must have GitHub's native
+  **Require conversation resolution before merging** branch-protection rule
+  enabled.
+- Never merge a pull request while any code-review conversation is unresolved,
+  including a newly added, reopened, or stale conversation. Passing CI and
+  having an approval are not sufficient when a conversation remains open.
+- Use this iteration loop for every review round:
+  1. Inspect all current conversations, review findings, and required checks.
+  2. Fix every actionable finding on the pull-request branch.
+  3. Push the update and rerun the relevant checks.
+  4. Re-review the changed lines, then resolve a conversation only after its
+     fix is verified.
+  5. If a reviewer adds or reopens a conversation, return to step 1.
+- A pull request is merge-ready only when GitHub shows zero unresolved
+  conversations, required checks are passing, required approvals are valid,
+  and no newer push has invalidated the review state.
+- This file defines the repository/agent policy; GitHub branch protection is
+  the server-side control that must enforce it for protected branches.
+
 ### Security and data handling
 
 - **Mandatory credential-output rule:** Never print, echo, interpolate, copy, or
