@@ -71,6 +71,8 @@ export type PancakeOrderEnv = {
   DEFAULT_ORGANIZATION_ID?: string;
   PANCAKE_ORDER_CREATION_ENABLED?: string;
   PANCAKE_SHIPPING_FEE_MAJOR?: string;
+  PANCAKE_SHIPPING_ALLOWED_PROVINCES?: string;
+  PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED?: string;
   PAYMENT_COD_ENABLED?: string;
   PAYMENT_QRPH_ENABLED?: string;
   PAYMENT_CARD_ENABLED?: string;
@@ -124,6 +126,7 @@ type CheckoutQuoteFingerprintInput = {
   shippingTotal: number;
   appliedShippingOptionId: string;
   currencyCode: string;
+  shippingAddress?: PancakeOrderAddress;
 };
 
 export async function createCheckoutQuoteFingerprint(
@@ -137,6 +140,7 @@ export async function createCheckoutQuoteFingerprint(
       shippingTotal: input.shippingTotal,
       appliedShippingOptionId: input.appliedShippingOptionId,
       currencyCode: input.currencyCode,
+      shippingAddress: input.shippingAddress ?? null,
     })),
   );
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -441,6 +445,45 @@ function shippingOptions(env: PancakeOrderEnv) {
   ];
 }
 
+export type ShippingServiceability = {
+  serviceable: boolean;
+  status: "verified" | "unverified" | "unavailable";
+  reason: string | null;
+};
+
+function normalizedProvince(value: string): string {
+  return value.trim().replace(/\s+/gu, " ").toLocaleLowerCase("en-US");
+}
+
+function configuredShippingProvinces(env: PancakeOrderEnv): Set<string> {
+  return new Set(
+    (env.PANCAKE_SHIPPING_ALLOWED_PROVINCES ?? "")
+      .split(",")
+      .map(normalizedProvince)
+      .filter(Boolean),
+  );
+}
+
+export function evaluateShippingServiceability(
+  env: PancakeOrderEnv,
+  address: PancakeOrderAddress,
+): ShippingServiceability {
+  if (isLocalSimulatedCommerce(env)) {
+    return { serviceable: true, status: "verified", reason: "local_simulation" };
+  }
+  if (env.PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED?.trim().toLowerCase() !== "true") {
+    return { serviceable: false, status: "unverified", reason: "shipping_rules_not_configured" };
+  }
+  const provinces = configuredShippingProvinces(env);
+  if (!provinces.size) {
+    return { serviceable: false, status: "unverified", reason: "shipping_rules_not_configured" };
+  }
+  if (!provinces.has(normalizedProvince(address.province))) {
+    return { serviceable: false, status: "unavailable", reason: "destination_not_serviced" };
+  }
+  return { serviceable: true, status: "verified", reason: null };
+}
+
 function normalizeShippingAddress(
   address: Record<string, unknown>,
   fallbackName: string,
@@ -472,6 +515,30 @@ function normalizeShippingAddress(
   )
     return null;
   return normalized;
+}
+
+function normalizeCheckoutAddress(
+  address: Record<string, unknown>,
+  fallbackName: string,
+  fallbackPhone: string,
+): PancakeOrderAddress | null {
+  const line1 = typeof address.line1 === "string" ? address.line1.trim() : "";
+  const line2 = typeof address.line2 === "string" ? address.line2.trim() : "";
+  const legacyAddress = typeof address.address === "string" ? address.address.trim() : "";
+  return normalizeShippingAddress(
+    {
+      address: [line1, line2].filter(Boolean).join(", ") || legacyAddress,
+      fullName: address.fullName,
+      phoneNumber: address.phone ?? address.phoneNumber,
+      province: address.province,
+      district: address.city ?? address.district,
+      commune: address.barangay ?? address.commune,
+      postCode: address.postalCode ?? address.postCode,
+      countryCode: address.country ?? address.countryCode,
+    },
+    fallbackName,
+    fallbackPhone,
+  );
 }
 
 export async function handlePancakeCheckoutPreviewRequest(
@@ -516,6 +583,19 @@ export async function handlePancakeCheckoutPreviewRequest(
   });
   if (lines.some((line) => !line)) return json({ error: "invalid_lines" }, 400);
   const validLines = lines as Array<{ variantId: string; quantity: number }>;
+  const rawAddress = input.shippingAddress;
+  if (!rawAddress || typeof rawAddress !== "object" || Array.isArray(rawAddress))
+    return json({ error: "shipping_address_required" }, 400);
+  const normalizedAddress = normalizeCheckoutAddress(
+    rawAddress as Record<string, unknown>,
+    typeof input.fullName === "string" ? input.fullName.trim() : "",
+    typeof input.phone === "string" ? input.phone.trim() : "",
+  );
+  if (!normalizedAddress)
+    return json({ error: "invalid_shipping_address" }, 400);
+  const serviceability = evaluateShippingServiceability(env, normalizedAddress);
+  if (!serviceability.serviceable)
+    return json({ error: "shipping_unavailable", ...serviceability }, 409);
   const rows = await database.query<Record<string, unknown>>(
     `SELECT pancake_product_id,pancake_variation_id,name,price_major,price_minor_unit_scale,currency_code,remain_quantity,availability FROM public.pancake_catalog_variation_projection WHERE organization_id=$1 AND available=true AND purchase_mapping='mapped' AND pancake_variation_id=ANY($2::text[])`,
     [organizationId, [...new Set(validLines.map((line) => line.variantId))]],
@@ -553,7 +633,7 @@ export async function handlePancakeCheckoutPreviewRequest(
       : options[0].id;
   const shippingTotal =
     options.find((option) => option.id === appliedShippingOptionId)?.fee ?? 0;
-  const quoteFingerprint = await createCheckoutQuoteFingerprint({ validLines, subtotal, shippingTotal, appliedShippingOptionId, currencyCode });
+  const quoteFingerprint = await createCheckoutQuoteFingerprint({ validLines, subtotal, shippingTotal, appliedShippingOptionId, currencyCode, shippingAddress: normalizedAddress });
   return json({
     subtotal,
     taxTotal: 0,
@@ -571,6 +651,7 @@ export async function handlePancakeCheckoutPreviewRequest(
     regionId: null,
     shippingOptions: options,
     appliedShippingOptionId,
+    shippingServiceability: serviceability,
     paymentMethods: checkoutPaymentMethods(env),
   });
 }
@@ -735,6 +816,16 @@ export async function handlePancakeOrderCreateRequest(
       );
       if (!selectedShipping)
         return json({ error: "shipping_method_not_supported" }, 400);
+      const normalizedAddress = normalizeCheckoutAddress(
+        address as Record<string, unknown>,
+        fullName,
+        phone,
+      );
+      if (!normalizedAddress)
+        return json({ error: "invalid_shipping_address" }, 400);
+      const serviceability = evaluateShippingServiceability(env, normalizedAddress);
+      if (!serviceability.serviceable)
+        return json({ error: "shipping_unavailable", ...serviceability }, 409);
       const subtotal = items.reduce(
         (sum, item) => sum + item.retailPrice * item.quantity,
         0,
@@ -745,6 +836,7 @@ export async function handlePancakeOrderCreateRequest(
         shippingTotal: selectedShipping.fee,
         appliedShippingOptionId: selectedShipping.id,
         currencyCode: "PHP",
+        shippingAddress: normalizedAddress,
       });
       const submittedQuoteFingerprint =
         typeof input.quoteFingerprint === "string"
@@ -758,13 +850,6 @@ export async function handlePancakeOrderCreateRequest(
       )
         return json({ error: "checkout_quote_changed" }, 409);
       const shopId = String(rows.rows[0]?.shop_id ?? "");
-      const normalizedAddress = normalizeShippingAddress(
-        address as Record<string, unknown>,
-        fullName,
-        phone,
-      );
-      if (!normalizedAddress)
-        return json({ error: "invalid_shipping_address" }, 400);
       const codRisk = await database.query<{ failed_delivery_count: number }>(
         `SELECT count(*)::integer AS failed_delivery_count
          FROM public.delivery_logistics_shipments

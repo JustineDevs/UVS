@@ -270,6 +270,7 @@ Required CMS behavior:
 - Every cart line is revalidated against current POS-backed catalog data before checkout.
 - COD is the only public payment method and non-COD requests are rejected server-side.
 - Shipping quotes are serviceable, authoritative, and rechecked during order creation.
+- Shipping serviceability is fail-closed: live checkout requires an explicit POS-reviewed province allowlist and verification flag; local simulation is the only profile allowed to bypass that external configuration.
 - Duplicate checkout retries cannot create duplicate Pancake orders.
 - Customer and order records remain traceable across storefront, Worker, and POS IDs.
 - Webhooks and scheduled reconciliation recover from failures and expose dead-letter work.

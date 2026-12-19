@@ -19,6 +19,11 @@ export type CheckoutTotalsPreview = {
     fee: number;
     currencyCode: string;
   }>;
+  shippingServiceability?: {
+    serviceable: boolean;
+    status: "verified" | "unverified" | "unavailable";
+    reason: string | null;
+  };
   appliedShippingOptionId?: string | null;
   paymentMethods?: {
     cod: boolean;
@@ -33,7 +38,15 @@ async function readJson<T>(response: Response): Promise<T> {
   return readResponseJson(response, {} as T);
 }
 
-function errorMessage(payload: { error?: unknown }, fallback: string): string {
+function errorMessage(payload: { error?: unknown; reason?: unknown }, fallback: string): string {
+  if (payload.error === "shipping_unavailable") {
+    if (payload.reason === "shipping_rules_not_configured") {
+      return "Delivery availability is being configured. Please try again later.";
+    }
+    if (payload.reason === "destination_not_serviced") {
+      return "This delivery address is outside the currently supported delivery zones.";
+    }
+  }
   return typeof payload.error === "string" && payload.error.trim()
     ? payload.error.trim()
     : fallback;
@@ -42,6 +55,7 @@ function errorMessage(payload: { error?: unknown }, fallback: string): string {
 export async function previewCheckoutTotals(input: {
   lines: CheckoutLine[];
   shippingMethodId?: string;
+  shippingAddress?: Record<string, unknown>;
   signal?: AbortSignal;
 }): Promise<CheckoutTotalsPreview> {
   if (typeof window === "undefined")
@@ -53,11 +67,12 @@ export async function previewCheckoutTotals(input: {
     body: JSON.stringify({
       lines: input.lines,
       shippingMethodId: input.shippingMethodId,
+      shippingAddress: input.shippingAddress,
     }),
     signal: input.signal,
   });
   const payload = await readJson<
-    Partial<CheckoutTotalsPreview> & { error?: unknown }
+    Partial<CheckoutTotalsPreview> & { error?: unknown; reason?: unknown }
   >(response);
   if (!response.ok)
     throw new Error(errorMessage(payload, "Checkout shipping is unavailable."));

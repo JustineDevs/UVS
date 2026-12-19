@@ -194,7 +194,7 @@ export function CheckoutClient(): React.ReactElement {
   }, [lines]);
 
   useEffect(() => {
-    if (!lines.length) {
+    if (!lines.length || !deliveryAddress) {
       setQuote(null);
       setQuoteError(null);
       return;
@@ -203,6 +203,17 @@ export function CheckoutClient(): React.ReactElement {
     void previewCheckoutTotals({
       lines: lines.map(({ variantId, quantity }) => ({ variantId, quantity })),
       shippingMethodId: "nationwide",
+      shippingAddress: {
+        line1: deliveryAddress.line1,
+        line2: deliveryAddress.line2,
+        barangay: deliveryAddress.barangay,
+        city: deliveryAddress.city,
+        province: deliveryAddress.province,
+        postalCode: deliveryAddress.postalCode,
+        country: deliveryAddress.country,
+        fullName: deliveryAddress.fullName,
+        phone: deliveryAddress.phone,
+      },
       signal: controller.signal,
     })
       .then((next) => {
@@ -224,7 +235,7 @@ export function CheckoutClient(): React.ReactElement {
         }
       });
     return () => controller.abort();
-  }, [lines]);
+  }, [deliveryAddress, lines]);
 
   useEffect(() => {
     if (authStatus === "loading") return;
@@ -469,8 +480,7 @@ export function CheckoutClient(): React.ReactElement {
               className="mt-4 rounded bg-error/10 p-3 text-sm text-error"
               role="alert"
             >
-              We couldn’t calculate delivery yet. Please check your items and
-              try again.
+              {quoteError}
             </p>
           ) : null}
           {profileState === "error" ? (
@@ -596,7 +606,7 @@ export function CheckoutClient(): React.ReactElement {
           <div className="mt-4 border-t border-outline-variant/20 pt-3 text-xs">
             <div className="flex items-center justify-between gap-3">
               <span className="font-semibold text-primary">
-                Nationwide delivery
+                {quote?.shippingOptions?.find((option) => option.id === quote.appliedShippingOptionId)?.label ?? "Delivery"}
               </span>
               <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
                 Delivery estimate

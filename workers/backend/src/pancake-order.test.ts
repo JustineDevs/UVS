@@ -6,6 +6,7 @@ import {
   handlePancakeCheckoutPreviewRequest,
   handlePancakeOrderCreateRequest,
   createCheckoutQuoteFingerprint,
+  evaluateShippingServiceability,
 } from "./pancake-order.ts";
 
 const input = {
@@ -125,15 +126,59 @@ test("checkout payment switches default on and honor explicit false values", () 
   assert.deepEqual(checkoutPaymentMethods({}), { cod: true, qrph: true, card: true });
   assert.deepEqual(checkoutPaymentMethods({ PAYMENT_COD_ENABLED: "false", PAYMENT_CARD_ENABLED: "FALSE" }), { cod: false, qrph: true, card: false });
 });
+
+test("shipping serviceability fails closed until POS rules are verified", () => {
+  const address = input.shippingAddress;
+  assert.deepEqual(
+    evaluateShippingServiceability({ PANCAKE_ORDER_CREATION_ENABLED: "true" }, address),
+    { serviceable: false, status: "unverified", reason: "shipping_rules_not_configured" },
+  );
+  assert.deepEqual(
+    evaluateShippingServiceability(
+      {
+        PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED: "true",
+        PANCAKE_SHIPPING_ALLOWED_PROVINCES: "Cavite, Metro Manila",
+      },
+      address,
+    ),
+    { serviceable: true, status: "verified", reason: null },
+  );
+  assert.deepEqual(
+    evaluateShippingServiceability(
+      {
+        PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED: "true",
+        PANCAKE_SHIPPING_ALLOWED_PROVINCES: "Cavite",
+      },
+      address,
+    ),
+    { serviceable: false, status: "unavailable", reason: "destination_not_serviced" },
+  );
+});
     },
   };
   const response = await handlePancakeCheckoutPreviewRequest(
     new Request("https://worker.test/store/checkout/preview", {
       method: "POST",
-      body: JSON.stringify({ lines: [{ variantId: "v1", quantity: 2 }] }),
+      body: JSON.stringify({
+        lines: [{ variantId: "v1", quantity: 2 }],
+        shippingAddress: {
+          line1: "1 Main Street",
+          barangay: "Ermita",
+          city: "Manila",
+          province: "Metro Manila",
+          postalCode: "1000",
+          country: "PH",
+          fullName: "Jane Doe",
+          phone: "09171234567",
+        },
+      }),
     }),
     database,
-    { DEFAULT_ORGANIZATION_ID: "org-a" },
+    {
+      DEFAULT_ORGANIZATION_ID: "org-a",
+      PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED: "true",
+      PANCAKE_SHIPPING_ALLOWED_PROVINCES: "Metro Manila",
+    },
   );
   assert.equal(response.status, 200);
   const payload = (await response.json()) as Record<string, unknown>;
@@ -211,6 +256,16 @@ test("checkout order creates one Webcake order from the tenant projection", asyn
     shippingTotal: 0,
     appliedShippingOptionId: "nationwide",
     currencyCode: "PHP",
+    shippingAddress: {
+      address: "1 Main Street",
+      fullName: "Jane Doe",
+      phoneNumber: "09171234567",
+      province: "Metro Manila",
+      district: "Manila",
+      commune: "Ermita",
+      postCode: "1000",
+      countryCode: "PH",
+    },
   });
   const response = await handlePancakeOrderCreateRequest(
     new Request("https://worker.test/store/pancake/orders", {
@@ -245,6 +300,8 @@ test("checkout order creates one Webcake order from the tenant projection", asyn
       PANCAKE_POS_API_KEY: "secret",
       PANCAKE_SHOP_ID: "shop-1",
       PANCAKE_ORDER_CREATION_ENABLED: "true",
+      PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED: "true",
+      PANCAKE_SHIPPING_ALLOWED_PROVINCES: "Metro Manila",
       STOREFRONT_PUBLIC_URL: "https://store.example",
       fetch: async (input, init) => {
         upstreamBody = JSON.parse(String(init?.body));
@@ -293,7 +350,7 @@ test("production checkout rejects a stale server-side shipping quote", async () 
       }),
     }),
     database,
-    { DEFAULT_ORGANIZATION_ID: "org-a", INTERNAL_API_KEY: "internal-secret", PANCAKE_ORDER_CREATION_ENABLED: "true" },
+    { DEFAULT_ORGANIZATION_ID: "org-a", INTERNAL_API_KEY: "internal-secret", PANCAKE_ORDER_CREATION_ENABLED: "true", PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED: "true", PANCAKE_SHIPPING_ALLOWED_PROVINCES: "Metro Manila" },
   );
   assert.equal(response.status, 409);
   assert.deepEqual(await response.json(), { error: "checkout_quote_changed" });
