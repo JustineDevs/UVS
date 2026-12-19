@@ -7,6 +7,7 @@ import { createCommerceJob } from "./queue.ts";
 import { dispatchPendingPancakeOrderSagaEvents } from "./pancake-order-saga.ts";
 import { dispatchPendingPaymentOutboxEvents } from "./payment-outbox.ts";
 import { runCodCashReconciliation } from "./cod-cash-reconciliation.ts";
+import { getHitPayPaymentRequest, type HitPayEnv } from "./hitpay.ts";
 
 export type WorkerCronEnv = WorkerDatabaseEnv & {
   DEFAULT_ORGANIZATION_ID?: string;
@@ -20,6 +21,8 @@ export type WorkerCronEnv = WorkerDatabaseEnv & {
   SUPABASE_SECRET_KEY?: string;
   fetch?: typeof fetch;
   COMMERCE_QUEUE?: import("./queue.ts").WorkerQueue;
+  HITPAY_API_KEY?: string;
+  HITPAY_API_BASE_URL?: string;
 };
 
 export async function enqueuePancakeCatalogReconciles(
@@ -60,9 +63,92 @@ async function runCheckoutInventoryHoldExpiry(
   return { ok: true, released: Number(result.rows[0]?.count ?? 0) };
 }
 
-async function runGatewayPaymentRecovery(
+export async function runGatewayPaymentRecovery(
   app: WorkerDatabaseClient,
-): Promise<{ ok: true; reviewed: number }> {
+  env: Pick<WorkerCronEnv, "DEFAULT_ORGANIZATION_ID" | "HITPAY_API_KEY" | "HITPAY_API_BASE_URL" | "fetch">,
+): Promise<{ ok: true; reconciled: number; reviewed: number; failed: number }> {
+  const pending = await app.query<{
+    id: string;
+    provider_payment_id: string;
+    order_id: string | null;
+    amount_minor: number | string | null;
+    currency: string | null;
+  }>(
+    `SELECT id::text,provider_payment_id,order_id,amount_minor,currency
+       FROM public.payment_attempts
+      WHERE payment_method='gateway'
+        AND provider='hitpay'
+        AND collection_state='authorizing'
+        AND provider_payment_id IS NOT NULL
+        AND updated_at < now() - interval '2 minutes'
+      ORDER BY updated_at ASC, id ASC
+      LIMIT 50`,
+  );
+  let reconciled = 0;
+  let failed = 0;
+  if (env.HITPAY_API_KEY?.trim()) {
+    for (const attempt of pending.rows) {
+      try {
+        const status = await getHitPayPaymentRequest({
+          HITPAY_API_KEY: env.HITPAY_API_KEY,
+          HITPAY_API_BASE_URL: env.HITPAY_API_BASE_URL,
+          fetch: env.fetch,
+        } satisfies HitPayEnv, attempt.provider_payment_id);
+        const normalizedStatus = status.status.toLowerCase();
+        const event = normalizedStatus === "completed" || normalizedStatus === "succeeded"
+          ? "captured"
+          : normalizedStatus === "failed"
+            ? "failed"
+            : normalizedStatus === "cancelled" || normalizedStatus === "canceled"
+              ? "cancelled"
+              : normalizedStatus === "refunded"
+                ? "refunded"
+                : null;
+        if (!event) continue;
+        const expectedAmount = attempt.amount_minor == null ? null : Number(attempt.amount_minor);
+        const providerAmount = status.amount.trim() ? Number(status.amount) * 100 : null;
+        const referenceMatches = Boolean(attempt.order_id && status.reference_number === attempt.order_id);
+        const amountMatches = providerAmount == null
+          ? event === "failed" || event === "cancelled"
+          : expectedAmount == null || (Number.isFinite(providerAmount) && Math.round(providerAmount) === expectedAmount);
+        const currencyMatches = !status.currency.trim()
+          ? event === "failed" || event === "cancelled"
+          : !attempt.currency || status.currency.toUpperCase() === attempt.currency.toUpperCase();
+        if (!referenceMatches || !amountMatches || !currencyMatches) {
+          await app.query(
+            `UPDATE public.payment_attempts
+                SET status='needs_review',checkout_state='needs_review',risk_state='review',
+                    last_error='gateway_status_mismatch',updated_at=now()
+              WHERE id=$1::uuid AND collection_state='authorizing'`,
+            [attempt.id],
+          );
+          failed += 1;
+          continue;
+        }
+        await app.query(
+          `SELECT public.record_gateway_payment_event($1,$2,$3,$4,$5,$6,$7::jsonb) AS result`,
+          [
+            env.DEFAULT_ORGANIZATION_ID?.trim() || "",
+            status.reference_number,
+            event,
+            providerAmount != null && Number.isFinite(providerAmount) ? Math.round(providerAmount) : null,
+            status.currency || null,
+            `hitpay:status-reconciliation:${attempt.id}:${normalizedStatus}`,
+            JSON.stringify({ source: "hitpay_status_reconciliation", hitpay_payment_request_id: status.id, hitpay_status: normalizedStatus }),
+          ],
+        );
+        reconciled += 1;
+      } catch (error) {
+        await app.query(
+          `UPDATE public.payment_attempts
+              SET last_error=$2,updated_at=now()
+            WHERE id=$1::uuid AND collection_state='authorizing'`,
+          [attempt.id, (error instanceof Error ? error.message : "hitpay_status_reconciliation_failed").slice(0, 2_000)],
+        );
+        failed += 1;
+      }
+    }
+  }
   const result = await app.query<{ id: string }>(
     `UPDATE public.payment_attempts
      SET status='needs_review', checkout_state='needs_review', risk_state='review',
@@ -73,7 +159,7 @@ async function runGatewayPaymentRecovery(
        AND status NOT IN ('completed','cancelled','failed','refunded','needs_review')
      RETURNING id::text`,
   );
-  return { ok: true, reviewed: result.rows.length };
+  return { ok: true, reconciled, reviewed: result.rows.length, failed };
 }
 
 function json(value: unknown, status = 200): Response {
@@ -219,7 +305,7 @@ export async function handleWorkerCronRequest(request: Request, env: WorkerCronE
       return await withWorkerDatabase(env, (app) => runCheckoutInventoryHoldExpiry(app).then(json), "app");
     }
     if (task === "payment-recovery") {
-      return await withWorkerDatabase(env, (app) => runGatewayPaymentRecovery(app).then(json), "app");
+      return await withWorkerDatabase(env, (app) => runGatewayPaymentRecovery(app, env).then(json), "app");
     }
     if (task === "payment-outbox") {
       if (!env.COMMERCE_QUEUE) return json({ error: "queue_unavailable" }, 503);

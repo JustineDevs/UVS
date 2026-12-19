@@ -101,6 +101,23 @@ report the conflict instead of silently weakening the boundary.
 - This file defines the repository/agent policy; GitHub branch protection is
   the server-side control that must enforce it for protected branches.
 
+### Dependabot security-maintenance loop
+
+- Dependabot npm/workspace checks run daily at 02:00 Asia/Manila, and GitHub
+  Actions checks run weekly on Monday at 03:00 Asia/Manila.
+- Treat every Dependabot security update as a real pull request: inspect the
+  vulnerability and release notes, run the relevant release and security
+  checks, address every review conversation, and merge only after GitHub shows
+  zero unresolved conversations.
+- Review open Dependabot alerts and update pull requests daily. Any alert that
+  cannot be fixed must have a documented reason, affected dependency, owner,
+  and next review date; do not silently dismiss it.
+- Review the weekly GitHub Actions update batch for pinned action changes and
+  supply-chain impact. Keep action references pinned and preserve least
+  privilege permissions.
+- Do not auto-merge dependency or security updates. A passing automated check
+  does not replace human review, release validation, or the conversation gate.
+
 ### Security and data handling
 
 - **Mandatory credential-output rule:** Never print, echo, interpolate, copy, or

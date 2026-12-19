@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { enqueuePancakeCatalogReconciles, handleWorkerCronRequest, runBackInStockSweep } from "./cron.ts";
+import { enqueuePancakeCatalogReconciles, handleWorkerCronRequest, runBackInStockSweep, runGatewayPaymentRecovery } from "./cron.ts";
 import { dispatchPendingPaymentOutboxEvents } from "./payment-outbox.ts";
 import type { WorkerDatabaseClient } from "./database.ts";
 
@@ -19,6 +19,45 @@ test("cron endpoint restricts methods and task names", async () => {
   const headers = { Authorization: "Bearer secret" };
   assert.equal((await handleWorkerCronRequest(new Request("https://worker.test/internal/cron/campaigns", { method: "POST", headers }), env)).status, 405);
   assert.equal((await handleWorkerCronRequest(new Request("https://worker.test/internal/cron/unknown", { headers }), env)).status, 404);
+});
+
+test("payment recovery reconciles an authoritative HitPay completion before timeout review", async () => {
+  const statements: string[] = [];
+  const app = database((sql) => {
+    statements.push(sql);
+    if (sql.startsWith("SELECT id::text,provider_payment_id")) {
+      return [{ id: "00000000-0000-4000-8000-000000000001", provider_payment_id: "request-1", order_id: "order-1", amount_minor: 299100, currency: "PHP" }];
+    }
+    if (sql.startsWith("UPDATE public.payment_attempts") && sql.includes("gateway_authorization_timeout")) return [];
+    return [];
+  });
+  const result = await runGatewayPaymentRecovery(app, {
+    DEFAULT_ORGANIZATION_ID: "org-1",
+    HITPAY_API_KEY: "sandbox-key",
+    HITPAY_API_BASE_URL: "https://api.sandbox.hit-pay.com",
+    fetch: async () => new Response(JSON.stringify({ id: "request-1", status: "completed", amount: "2991.00", currency: "PHP", reference_number: "order-1" }), { status: 200 }),
+  });
+  assert.deepEqual(result, { ok: true, reconciled: 1, reviewed: 0, failed: 0 });
+  assert.ok(statements.some((sql) => sql.includes("record_gateway_payment_event")));
+});
+
+test("payment recovery moves a provider mismatch to review without applying payment", async () => {
+  const statements: string[] = [];
+  const app = database((sql) => {
+    statements.push(sql);
+    if (sql.startsWith("SELECT id::text,provider_payment_id")) {
+      return [{ id: "00000000-0000-4000-8000-000000000002", provider_payment_id: "request-2", order_id: "order-2", amount_minor: 299100, currency: "PHP" }];
+    }
+    return [];
+  });
+  const result = await runGatewayPaymentRecovery(app, {
+    DEFAULT_ORGANIZATION_ID: "org-1",
+    HITPAY_API_KEY: "sandbox-key",
+    fetch: async () => new Response(JSON.stringify({ id: "request-2", status: "completed", amount: "1.00", currency: "PHP", reference_number: "order-2" }), { status: 200 }),
+  });
+  assert.deepEqual(result, { ok: true, reconciled: 0, reviewed: 0, failed: 1 });
+  assert.ok(statements.some((sql) => sql.includes("gateway_status_mismatch")));
+  assert.equal(statements.some((sql) => sql.includes("record_gateway_payment_event")), false);
 });
 
 test("payment outbox publishes committed events with a durable retry lease", async () => {
