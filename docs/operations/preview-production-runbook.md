@@ -53,7 +53,7 @@ Local development has two deliberate tenant scopes: the web app may use the loca
 ## Deployment order
 
 1. Configure the target GitHub Actions environment with its own `APP_DB_URL` secret; never reuse the other environment's connection string.
-2. Dispatch `.github/workflows/worker-deploy.yml` for `preview` or `production`; the workflow typechecks/tests the Worker, validates bindings, applies and verifies the target Worker migration, then deploys and smoke-tests that Worker.
+2. Dispatch `.github/workflows/worker-deploy.yml` from `dev` for `preview` or from `main` for `production`; the workflow runs the release gate before touching secrets, validates bindings, applies and verifies the target Worker migration, then deploys and smoke-tests that Worker.
 3. Deploy Production with only delivery/public configuration.
 4. Deploy Preview with draft access, no-store, noindex, and editor access control.
 5. Register CMS webhooks for publish, unpublish, and archive with the production invalidation endpoint.

@@ -15,6 +15,19 @@ export function missingWorkflowSecrets(source, required = REQUIRED_WORKER_SECRET
   });
 }
 
+export function missingDeploymentGuards(source) {
+  const requiredFragments = [
+    "- name: Validate deployment branch",
+    'DEPLOY_TARGET: ${{ inputs.target }}',
+    'REF_NAME: ${{ github.ref_name }}',
+    'Production Worker deployments must run from main',
+    'Preview Worker deployments must run from dev',
+    "- name: Run release gate",
+    "run: pnpm release-gate --no-report",
+  ];
+  return requiredFragments.filter((fragment) => !source.includes(fragment));
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   let source;
   try {
@@ -25,8 +38,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   if (source) {
     const missing = missingWorkflowSecrets(source);
-    if (missing.length > 0) {
-      console.error(`[worker-deploy-workflow] runtime secrets are not mapped and synchronized: ${missing.join(", ")}`);
+    const missingGuards = missingDeploymentGuards(source);
+    if (missing.length > 0 || missingGuards.length > 0) {
+      if (missing.length > 0) console.error(`[worker-deploy-workflow] runtime secrets are not mapped and synchronized: ${missing.join(", ")}`);
+      if (missingGuards.length > 0) console.error(`[worker-deploy-workflow] deployment safety guards are missing: ${missingGuards.join(", ")}`);
       process.exitCode = 1;
     } else {
       console.log("[worker-deploy-workflow] runtime secret mappings and synchronization are complete.");

@@ -21,7 +21,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     environment: ${{ inputs.target == 'production' && 'production' || 'preview' }}
     permissions:
       contents: read
@@ -45,6 +45,22 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - name: Install
         run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Validate deployment branch
+        env:
+          DEPLOY_TARGET: ${{ inputs.target }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ "$DEPLOY_TARGET" = "production" ] && [ "$REF_NAME" != "main" ]; then
+            echo "Production Worker deployments must run from main, not $REF_NAME." >&2
+            exit 1
+          fi
+          if [ "$DEPLOY_TARGET" = "preview" ] && [ "$REF_NAME" != "dev" ]; then
+            echo "Preview Worker deployments must run from dev, not $REF_NAME." >&2
+            exit 1
+          fi
+      - name: Run release gate
+        run: pnpm release-gate --no-report
       - name: Verify deployment credentials
         env:
           AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
