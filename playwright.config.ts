@@ -159,6 +159,9 @@ const localE2eWorkerVars = [
     ? `--var UVS_STRESS_PROFILE:${process.env.UVS_STRESS_PROFILE}`
     : "",
   process.env.UVS_E2E_LOCAL === "1" ? "--var UVS_E2E_LOCAL:1" : "",
+  process.env.UVS_E2E_LOCAL === "1" && process.env.UVS_STRESS_PROFILE === "local-simulated"
+    ? "--var PANCAKE_ORDER_CREATION_ENABLED:false"
+    : "",
   `--var STOREFRONT_PUBLIC_URL:${baseURL}`,
 ]
   .filter(Boolean)
