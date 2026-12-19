@@ -227,7 +227,7 @@ export async function handlePancakePreviewRequest(request: Request, database: Wo
   const shopId = configuredShop;
   const binding = await database.query<Record<string, unknown>>("SELECT shop_id, currency_code FROM public.pancake_catalog_shop_bindings WHERE organization_id=$1 AND enabled=true AND ($2::text IS NULL OR shop_id=$2) ORDER BY shop_id LIMIT 1", [organizationId, shopId || null]);
   if (!binding.rows[0]) return json({ error: "pancake_shop_not_configured" }, 404);
-  const rows = await database.query<Record<string, unknown>>("SELECT pancake_product_id,pancake_variation_id,name,sku,barcode,price_major,price_minor_unit_scale,currency_code,remain_quantity,availability,'[]'::jsonb AS images,'[]'::jsonb AS warehouses,source_updated_at,purchase_mapping FROM public.pancake_catalog_variation_projection WHERE organization_id=$1 AND shop_id=$2 AND available=true ORDER BY updated_at DESC LIMIT 100", [organizationId, binding.rows[0].shop_id]);
+  const rows = await database.query<Record<string, unknown>>("SELECT v.pancake_product_id,v.pancake_variation_id,v.name,v.sku,v.barcode,v.price_major,v.price_minor_unit_scale,v.currency_code,v.remain_quantity,v.availability,p.images,p.warehouses,v.source_updated_at,v.purchase_mapping FROM public.pancake_catalog_variation_projection v LEFT JOIN public.pancake_catalog_read_projection p ON p.organization_id=v.organization_id AND p.shop_id=v.shop_id AND p.pancake_product_id=v.pancake_product_id WHERE v.organization_id=$1 AND v.shop_id=$2 AND v.available=true ORDER BY v.updated_at DESC LIMIT 100", [organizationId, binding.rows[0].shop_id]);
   return json({ schemaVersion: PANCAKE_CATALOG_PREVIEW_SCHEMA, shopId: binding.rows[0].shop_id, products: rows.rows.map(previewDto) });
 }
 

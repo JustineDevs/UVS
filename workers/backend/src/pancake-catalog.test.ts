@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createPancakeCatalogClient, evaluatePancakeCatalogPublication, normalizePancakeProduct, previewDto, handlePancakeCatalogWebhook, handlePancakeBindingAdmin, handlePancakeStorefrontCatalogRequest, handlePancakeStorefrontProductRequest, processPancakeCatalogReconcile } from "./pancake-catalog.ts";
+import { createPancakeCatalogClient, evaluatePancakeCatalogPublication, normalizePancakeProduct, previewDto, handlePancakeCatalogWebhook, handlePancakeBindingAdmin, handlePancakePreviewRequest, handlePancakeStorefrontCatalogRequest, handlePancakeStorefrontProductRequest, processPancakeCatalogReconcile } from "./pancake-catalog.ts";
 
 function b64(value: unknown): string { return btoa(JSON.stringify(value)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_"); }
 async function internalToken(claims: Record<string, unknown>): Promise<string> {
@@ -144,6 +144,22 @@ test("preview DTO is versioned and keeps unknown availability and unmapped purch
   assert.deepEqual(previewDto({ pancake_product_id: "p1", name: "Piano", availability: null, purchase_mapping: "unmapped", price_major: "10.00", currency_code: "PHP", price_minor_unit_scale: 2 }), {
     schemaVersion: "pancake.catalog.preview.v1", id: "p1", variationId: null, name: "Piano", sku: null, price: "10.00", currency: "PHP", priceMinorUnitScale: 2, stock: null, availability: "unknown", images: [], warehouses: [], updatedAt: null, purchaseMapping: "unmapped",
   });
+});
+
+test("Pancake preview returns persisted product media and warehouse data", async () => {
+  const statements: string[] = [];
+  const database = { async query<T extends Record<string, unknown>>(sql: string) {
+    statements.push(sql);
+    if (sql.includes("pancake_catalog_shop_bindings")) return { rows: [{ shop_id: "shop-a", currency_code: "PHP" }] as unknown as T[], rowCount: 1 };
+    return { rows: [{ pancake_product_id: "p1", pancake_variation_id: "v1", name: "Piano", price_major: "12999", price_minor_unit_scale: 0, currency_code: "PHP", remain_quantity: 4, availability: "available", images: [{ url: "https://cdn.test/piano.jpg" }], warehouses: [{ id: "warehouse-a", quantity: 4 }], purchase_mapping: "mapped" }] as unknown as T[], rowCount: 1 };
+  }, async end() {} };
+  const request = new Request("https://worker.test/api/storefront/pancake-preview", { headers: { Authorization: `Bearer ${await internalToken({ organization_id: "org-a" })}` } });
+  const response = await handlePancakePreviewRequest(request, database, { CMS_ADMIN_JWT_SECRET: "test-secret", SUPABASE_URL: "https://supabase.test", PANCAKE_SHOP_ID: "shop-a" });
+  assert.equal(response.status, 200);
+  const body = await response.json() as { products: Array<{ images: unknown[]; warehouses: unknown[] }> };
+  assert.deepEqual(body.products[0]?.images, [{ url: "https://cdn.test/piano.jpg" }]);
+  assert.deepEqual(body.products[0]?.warehouses, [{ id: "warehouse-a", quantity: 4 }]);
+  assert.match(statements[1] ?? "", /p\.images,p\.warehouses/);
 });
 
 test("dedicated Pancake webhook accepts provider delivery without an API-key header and deduplicates", async () => {
