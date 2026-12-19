@@ -5307,7 +5307,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 400, 401, 403, 429, 503]
-      x-source-sha256: fad77aebf635eb0ac1e55ee6ebeba66f3b52cf8fa5e65a49d20c129b3a29c607
+      x-source-sha256: a6fe49b17a4c7079f0a6e82b08a7f3fd55f1da7e754bfdb4246bfd8bbfdb6e6f
       security:
         - CustomerSession: []
         - name: Idempotency-Key
@@ -7321,14 +7321,14 @@ components:
       type: object
       additionalProperties: true
       description: "Validated request payload for POST /checkout/pancake-order. Runtime source: apps/web/src/app/api/checkout/pancake-order/route.ts."
-      x-source-sha256: fad77aebf635eb0ac1e55ee6ebeba66f3b52cf8fa5e65a49d20c129b3a29c607
+      x-source-sha256: a6fe49b17a4c7079f0a6e82b08a7f3fd55f1da7e754bfdb4246bfd8bbfdb6e6f
       x-contract-inference: runtime-zod
       x-contract-status: executable
     post_checkout_pancake_orderResponse:
       type: object
       additionalProperties: true
       description: "Response contract for POST /checkout/pancake-order. Runtime source: apps/web/src/app/api/checkout/pancake-order/route.ts."
-      x-source-sha256: fad77aebf635eb0ac1e55ee6ebeba66f3b52cf8fa5e65a49d20c129b3a29c607
+      x-source-sha256: a6fe49b17a4c7079f0a6e82b08a7f3fd55f1da7e754bfdb4246bfd8bbfdb6e6f
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:
