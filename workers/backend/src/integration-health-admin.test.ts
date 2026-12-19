@@ -13,9 +13,10 @@ function token(): string {
 
 test("integration health reports the latest Pancake and HitPay webhook state", async () => {
   const database: WorkerDatabaseClient = {
-    async query<T extends Record<string, unknown>>(text: string) {
+    async query<T extends Record<string, unknown>>(text: string, values: readonly unknown[] = []) {
       if (text.includes("SELECT $1::text AS organization_id")) return { rows: [{ organization_id: "org_1" }], rowCount: 1 } as { rows: T[]; rowCount: number };
       assert.match(text, /FROM public\.payment_webhook_events/);
+      assert.deepEqual(values, ["org_1"]);
       return {
         rows: [
           { provider: "pancake", last_webhook_at: "2026-12-18T01:00:00.000Z", webhook_status: "processed" },

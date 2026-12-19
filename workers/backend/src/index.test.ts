@@ -148,7 +148,7 @@ test("readiness fails closed when production runtime secrets are incomplete", as
     database: true,
     databaseRoles: { app: false, "app-read": false },
     configuration: "incomplete",
-    missingConfigurationCount: 14,
+    missingConfigurationCount: 15,
     deployment: { commitSha: "unknown" },
     requestId: response.headers.get("X-Request-ID"),
   });

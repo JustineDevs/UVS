@@ -70,7 +70,7 @@ test("gateway webhook retries a previously failed event", async () => {
   const app = database((sql, values) => {
     if (sql.startsWith("INSERT INTO public.payment_webhook_events")) {
       insertCalls += 1;
-      if (insertCalls === 1) payloadHash = String(values[3]);
+      if (insertCalls === 1) payloadHash = String(values[4]);
       return insertCalls === 1 ? [{ inserted: true }] : [];
     }
     if (sql.startsWith("SELECT payload_hash")) return [{ payload_hash: payloadHash }];

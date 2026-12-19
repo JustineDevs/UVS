@@ -58,6 +58,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS worker_payment_attempts_idempotency_idx
 
 CREATE TABLE IF NOT EXISTS public.payment_webhook_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  organization_id text,
   provider text NOT NULL,
   event_id text NOT NULL,
   event_type text,
@@ -70,6 +71,12 @@ CREATE TABLE IF NOT EXISTS public.payment_webhook_events (
   correlation_id uuid,
   UNIQUE (provider, event_id)
 );
+
+ALTER TABLE public.payment_webhook_events
+  ADD COLUMN IF NOT EXISTS organization_id text;
+
+CREATE INDEX IF NOT EXISTS worker_payment_webhook_organization_received_idx
+  ON public.payment_webhook_events (organization_id, received_at DESC);
 
 CREATE INDEX IF NOT EXISTS worker_payment_webhook_pending_idx
   ON public.payment_webhook_events (received_at DESC)

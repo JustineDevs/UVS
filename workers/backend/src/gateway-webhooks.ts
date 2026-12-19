@@ -44,12 +44,12 @@ export async function handleGatewayWebhookRequest(
 
   const payloadHash = await sha256Hex(rawBody);
   const inserted = await database.query<{ inserted: boolean }>(
-    `INSERT INTO public.payment_webhook_events
-       (provider,event_id,event_type,payload_hash,payload,received_at,status)
-     VALUES ($1,$2,$3,$4,$5::jsonb,now(),'received')
-     ON CONFLICT (provider,event_id) DO NOTHING
-     RETURNING true AS inserted`,
-    [adapter.provider, event.eventId, event.type, payloadHash, rawBody],
+      `INSERT INTO public.payment_webhook_events
+       (organization_id,provider,event_id,event_type,payload_hash,payload,received_at,status)
+     VALUES ($1,$2,$3,$4,$5,$6::jsonb,now(),'received')
+       ON CONFLICT (provider,event_id) DO NOTHING
+       RETURNING true AS inserted`,
+    [organizationId, adapter.provider, event.eventId, event.type, payloadHash, rawBody],
   );
   if (inserted.rows.length === 0) {
     const existing = await database.query<{ payload_hash: string | null }>(

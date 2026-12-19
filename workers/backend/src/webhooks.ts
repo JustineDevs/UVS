@@ -66,10 +66,10 @@ export async function handleWorkerWebhookRequest(request: Request, database: Wor
   const id = eventId(body);
   if (!id) return json({ error: "webhook_event_id_required" }, 400);
   const result = await database.query<{ inserted: boolean }>(
-    `INSERT INTO public.payment_webhook_events (provider, event_id, event_type, payload_hash, payload, received_at, status)
-     VALUES ('pancake', $1, $2, $3, $4::jsonb, now(), 'received')
+    `INSERT INTO public.payment_webhook_events (organization_id, provider, event_id, event_type, payload_hash, payload, received_at, status)
+     VALUES ($1, 'pancake', $2, $3, $4, $5::jsonb, now(), 'received')
      ON CONFLICT (provider, event_id) DO NOTHING RETURNING true AS inserted`,
-    [id, eventType(body), await sha256Hex(rawBody), rawBody],
+    [env.DEFAULT_ORGANIZATION_ID?.trim() || null, id, eventType(body), await sha256Hex(rawBody), rawBody],
   );
   const update = pancakeOrderUpdate(body);
   const organizationId = env.DEFAULT_ORGANIZATION_ID?.trim();

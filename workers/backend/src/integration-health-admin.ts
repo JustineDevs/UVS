@@ -18,8 +18,10 @@ export async function handleAdminIntegrationHealthRequest(request: Request, data
     `SELECT provider, max(received_at)::text AS last_webhook_at,
             (array_agg(status ORDER BY received_at DESC))[1] AS webhook_status
        FROM public.payment_webhook_events
-      WHERE provider IN ('pancake', 'hitpay')
+      WHERE organization_id = $1
+        AND provider IN ('pancake', 'hitpay')
       GROUP BY provider`,
+    [organizationId],
   );
   const webhookByProvider = new Map(webhookRows.rows.map((row) => [row.provider, row]));
   const callback = (provider: string): { lastWebhookAt: string | null; webhookStatus: "unknown" | "healthy" | "failing" } => {
