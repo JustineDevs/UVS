@@ -158,7 +158,7 @@ All changes in this pass are local working-tree changes. Revert only the specifi
 ## Known release blockers
 
 - Current migration tree is heavily dirty/untracked with deleted legacy app trees.
-- Vercel commit/source provenance is not fully reconciled for this dirty checkout despite the live deployment being healthy; use the deployment's reviewed commit as release evidence.
+- Vercel commit/source provenance is not fully reconciled: the public storefront currently reports an older deployment commit than this hardened branch, and production Worker readiness omits the current configuration fields. Treat the live deployment as stale until the reviewed `main` commit is deployed and the commit-matching health contract passes.
 - Production traffic/cardinality mapping is unavailable; safe read-only SQL EXPLAIN evidence is now recorded for both configured databases.
 - Full provider-backed commerce/security/E2E verification remains environment-dependent; the canonical CMS flow and a 15/15 production-mode repeated editor flow are green, while telemetry-backed memory soak remains an open measurement.
 

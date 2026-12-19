@@ -27,7 +27,7 @@ export function validateWorkerReadiness(payload, status, url) {
   return failures;
 }
 
-export function validateStorefrontSop(payload, status, url, contentType = "") {
+export function validateStorefrontSop(payload, status, url, contentType = "", expectedCommit = "") {
   const failures = [];
   if (status !== 200) failures.push(`${url} returned HTTP ${status}`);
   if (contentType && !contentType.toLowerCase().includes("application/json")) {
@@ -39,6 +39,11 @@ export function validateStorefrontSop(payload, status, url, contentType = "") {
   }
   if (!payload?.deployment?.commitSha || payload.deployment.commitSha === 'unknown') {
     failures.push(`${url} does not expose a deployed commit SHA`);
+  }
+  if (expectedCommit && payload?.deployment?.commitSha !== expectedCommit) {
+    failures.push(
+      `${url} is running commit ${payload?.deployment?.commitSha ?? 'unknown'}, expected ${expectedCommit}`,
+    );
   }
   if (Object.hasOwn(payload?.worker ?? {}, 'healthReachable')) {
     failures.push(`${url} still exposes the retired worker.healthReachable field`);
@@ -64,16 +69,17 @@ async function checkWorker(baseUrl, fetchImpl) {
   return validateWorkerReadiness(result.payload, result.status, url);
 }
 
-async function checkStorefront(baseUrl, fetchImpl) {
+async function checkStorefront(baseUrl, fetchImpl, expectedCommit) {
   const url = `${normalizeBaseUrl(baseUrl)}/api/health/sop`;
   const result = await getJson(url, fetchImpl);
-  return validateStorefrontSop(result.payload, result.status, url, result.contentType);
+  return validateStorefrontSop(result.payload, result.status, url, result.contentType, expectedCommit);
 }
 
 export async function runChecks({
   workerPreview = process.env.PUBLIC_WORKER_URL_PREVIEW ?? DEFAULTS.workerPreview,
   workerProduction = process.env.PUBLIC_WORKER_URL_PRODUCTION ?? DEFAULTS.workerProduction,
   storefrontProduction = process.env.STOREFRONT_URL_PRODUCTION ?? DEFAULTS.storefrontProduction,
+  expectedStorefrontCommit = process.env.EXPECTED_STOREFRONT_COMMIT ?? process.env.GITHUB_SHA ?? "",
   fetchImpl = fetch,
 } = {}) {
   const failures = [];
@@ -85,7 +91,7 @@ export async function runChecks({
     }
   }
   try {
-    failures.push(...await checkStorefront(storefrontProduction, fetchImpl));
+    failures.push(...await checkStorefront(storefrontProduction, fetchImpl, expectedStorefrontCommit));
   } catch (error) {
     failures.push(`${storefrontProduction}/api/health/sop request failed: ${error.message}`);
   }

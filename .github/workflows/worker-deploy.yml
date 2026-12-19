@@ -127,6 +127,8 @@ jobs:
           --var DEFAULT_ORGANIZATION_ID:$UVS_PRODUCTION_ORGANIZATION_ID
       - name: Verify public production topology
         if: inputs.target == 'production'
+        env:
+          EXPECTED_STOREFRONT_COMMIT: ${{ github.sha }}
         run: pnpm exec node scripts/check-deployed-health-contract.mjs
       - name: Verify deployed Worker
         env:

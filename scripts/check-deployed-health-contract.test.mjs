@@ -34,16 +34,30 @@ test('storefront readiness identifies a legacy HTML host instead of a JSON contr
   );
 });
 
+test('storefront readiness rejects a deployment that is not the reviewed commit', () => {
+  assert.match(
+    validateStorefrontSop(
+      { status: 'ok', worker: { readyReachable: true }, deployment: { commitSha: 'old-commit' } },
+      200,
+      'https://storefront/api/health/sop',
+      'application/json',
+      'reviewed-commit',
+    ).join('\n'),
+    /running commit old-commit, expected reviewed-commit/,
+  );
+});
+
 test('live check reports endpoint contract failures without requiring real network access', async () => {
   const responses = new Map([
     ['https://preview/readyz', { status: 200, body: { status: 'ok', databaseRoles: { app: true }, configuration: 'ready', missingConfigurationCount: 0 } }],
     ['https://production/readyz', { status: 200, body: { status: 'ok', databaseRoles: { app: true }, configuration: 'ready', missingConfigurationCount: 0 } }],
-    ['https://storefront/api/health/sop', { status: 200, body: { status: 'ok', worker: { healthReachable: true } } }],
+    ['https://storefront/api/health/sop', { status: 200, body: { status: 'ok', worker: { healthReachable: true }, deployment: { commitSha: 'old-commit' } } }],
   ]);
   const failures = await runChecks({
     workerPreview: 'https://preview',
     workerProduction: 'https://production',
     storefrontProduction: 'https://storefront',
+    expectedStorefrontCommit: 'reviewed-commit',
     fetchImpl: async (url) => {
       const response = responses.get(url);
       return { status: response.status, json: async () => response.body };

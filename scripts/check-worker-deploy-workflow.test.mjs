@@ -46,5 +46,6 @@ test("Worker deploy workflow contract reports missing deployment guards", () => 
     "Production Worker deployments must run from main",
     "Preview Worker deployments must run from dev",
     "run: pnpm release-gate --no-report",
+    "EXPECTED_STOREFRONT_COMMIT: ${{ github.sha }}",
   ]);
 });
