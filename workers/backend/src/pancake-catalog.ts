@@ -166,7 +166,46 @@ export function normalizePancakeProduct(product: Product, currency = "PHP", pric
     ...imageRows(product.image),
     ...imageRows(nested.image),
   ].filter((image, index, rows) => rows.findIndex((candidate) => candidate.url === image.url) === index);
-  return { pancakeProductId: productId, pancakeVariationId: variationId, name: text(product.name ?? product.title ?? nested.name) ?? "Unnamed product", sku: text(product.sku ?? nested.sku), barcode: text(product.barcode ?? nested.barcode), rawPrice: text(sourcePrice), price: decimal(sourcePrice, effectiveScale), currency: currency.toUpperCase(), priceMinorUnitScale: effectiveScale, stock: quantity, availability, images, warehouses: Array.isArray(product.variations_warehouses ?? product.warehouses) ? product.variations_warehouses ?? product.warehouses : [], updatedAt, sourceFields: { remain_quantity: product.remain_quantity !== undefined ? "remain_quantity" : null, sellable: sourceSellable !== null ? "sellable" : null }, metadata: product, purchaseMapping: productId && variationId ? "mapped" : "unmapped" };
+  const normalized = { pancakeProductId: productId, pancakeVariationId: variationId, name: text(product.name ?? product.title ?? nested.name) ?? "Unnamed product", sku: text(product.sku ?? nested.sku), barcode: text(product.barcode ?? nested.barcode), rawPrice: text(sourcePrice), price: decimal(sourcePrice, effectiveScale), currency: currency.toUpperCase(), priceMinorUnitScale: effectiveScale, stock: quantity, availability, images, warehouses: Array.isArray(product.variations_warehouses ?? product.warehouses) ? product.variations_warehouses ?? product.warehouses : [], updatedAt, sourceFields: { remain_quantity: product.remain_quantity !== undefined ? "remain_quantity" : null, sellable: sourceSellable !== null ? "sellable" : null }, metadata: product, purchaseMapping: productId && variationId ? "mapped" : "unmapped" };
+  return { ...normalized, sourceFields: { ...normalized.sourceFields, quality: evaluatePancakeCatalogPublication(normalized) } };
+}
+
+type CatalogPublicationQuality = {
+  publishable: boolean;
+  issues: string[];
+  warnings: string[];
+};
+
+function usableImageUrl(value: unknown): boolean {
+  if (typeof value !== "string" || !value.trim()) return false;
+  try {
+    const url = new URL(value.trim());
+    return (url.protocol === "https:" || url.protocol === "http:") && Boolean(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
+export function evaluatePancakeCatalogPublication(product: Record<string, unknown>): CatalogPublicationQuality {
+  const issues: string[] = [];
+  const warnings: string[] = [];
+  const id = text(product.pancakeProductId);
+  const variationId = text(product.pancakeVariationId);
+  const name = text(product.name);
+  const price = text(product.price);
+  const availability = text(product.availability);
+  const images = Array.isArray(product.images) ? product.images : [];
+
+  if (!id) issues.push("missing_product_id");
+  if (!variationId) issues.push("missing_variation_id");
+  if (!name || name.toLowerCase() === "unnamed product") issues.push("missing_name");
+  if (!price || !/^(?:0|[1-9]\d*)(?:\.\d+)?$/u.test(price)) issues.push("missing_or_invalid_price");
+  if (!availability || !["available", "unavailable", "blocked"].includes(availability)) issues.push("missing_or_unknown_availability");
+  if (!images.some((image) => record(image) && usableImageUrl(image.url))) issues.push("missing_usable_image");
+  if (product.purchaseMapping !== "mapped") issues.push("unmapped_purchase");
+  if (!productMetadataHasAttributes(product.metadata)) warnings.push("missing_allowlisted_attributes");
+
+  return { publishable: issues.length === 0, issues, warnings };
 }
 
 export function previewDto(row: Record<string, unknown>): Record<string, unknown> {
@@ -526,9 +565,10 @@ async function applyNormalizedProduct(
   normalized: Record<string, unknown>,
   options: { force?: boolean } = {},
 ): Promise<void> {
-  await database.query(`INSERT INTO public.pancake_catalog_read_projection (organization_id,shop_id,binding_id,pancake_product_id,name,sku,barcode,raw_price,price_major,price_minor_unit_scale,currency_code,remain_quantity,availability,images,warehouses,source_updated_at,source_fields,metadata,purchase_mapping) VALUES ($1,$2,$3::uuid,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,$15::jsonb,$16,$17::jsonb,$18::jsonb,$19) ON CONFLICT (organization_id,shop_id,pancake_product_id) DO UPDATE SET name=EXCLUDED.name,sku=EXCLUDED.sku,barcode=EXCLUDED.barcode,raw_price=EXCLUDED.raw_price,price_major=EXCLUDED.price_major,price_minor_unit_scale=EXCLUDED.price_minor_unit_scale,currency_code=EXCLUDED.currency_code,remain_quantity=EXCLUDED.remain_quantity,availability=EXCLUDED.availability,images=EXCLUDED.images,warehouses=EXCLUDED.warehouses,source_updated_at=EXCLUDED.source_updated_at,source_fields=EXCLUDED.source_fields,metadata=EXCLUDED.metadata,purchase_mapping=EXCLUDED.purchase_mapping,updated_at=now() WHERE $20 OR public.pancake_catalog_read_projection.source_updated_at IS NULL OR EXCLUDED.source_updated_at IS NULL OR EXCLUDED.source_updated_at >= public.pancake_catalog_read_projection.source_updated_at`, [organizationId, shopId, bindingId, normalized.pancakeProductId, normalized.name, normalized.sku, normalized.barcode, normalized.rawPrice, normalized.price, normalized.priceMinorUnitScale, normalized.currency, normalized.stock, normalized.availability, JSON.stringify(normalized.images), JSON.stringify(normalized.warehouses), normalized.updatedAt, JSON.stringify(normalized.sourceFields), JSON.stringify(normalized.metadata), normalized.purchaseMapping, options.force === true]);
+  const quality = evaluatePancakeCatalogPublication(normalized);
+  await database.query(`INSERT INTO public.pancake_catalog_read_projection (organization_id,shop_id,binding_id,pancake_product_id,name,sku,barcode,raw_price,price_major,price_minor_unit_scale,currency_code,remain_quantity,availability,images,warehouses,source_updated_at,source_fields,metadata,purchase_mapping,available) VALUES ($1,$2,$3::uuid,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,$15::jsonb,$16,$17::jsonb,$18::jsonb,$19,$20) ON CONFLICT (organization_id,shop_id,pancake_product_id) DO UPDATE SET name=EXCLUDED.name,sku=EXCLUDED.sku,barcode=EXCLUDED.barcode,raw_price=EXCLUDED.raw_price,price_major=EXCLUDED.price_major,price_minor_unit_scale=EXCLUDED.price_minor_unit_scale,currency_code=EXCLUDED.currency_code,remain_quantity=EXCLUDED.remain_quantity,availability=EXCLUDED.availability,images=EXCLUDED.images,warehouses=EXCLUDED.warehouses,source_updated_at=EXCLUDED.source_updated_at,source_fields=EXCLUDED.source_fields,metadata=EXCLUDED.metadata,purchase_mapping=EXCLUDED.purchase_mapping,available=EXCLUDED.available,updated_at=now() WHERE $21 OR public.pancake_catalog_read_projection.source_updated_at IS NULL OR EXCLUDED.source_updated_at IS NULL OR EXCLUDED.source_updated_at >= public.pancake_catalog_read_projection.source_updated_at`, [organizationId, shopId, bindingId, normalized.pancakeProductId, normalized.name, normalized.sku, normalized.barcode, normalized.rawPrice, normalized.price, normalized.priceMinorUnitScale, normalized.currency, normalized.stock, normalized.availability, JSON.stringify(normalized.images), JSON.stringify(normalized.warehouses), normalized.updatedAt, JSON.stringify(normalized.sourceFields), JSON.stringify(normalized.metadata), normalized.purchaseMapping, quality.publishable, options.force === true]);
   if (normalized.pancakeProductId && normalized.pancakeVariationId) {
-    await database.query(`INSERT INTO public.pancake_catalog_variation_projection (organization_id,shop_id,binding_id,pancake_product_id,pancake_variation_id,name,sku,barcode,raw_price,price_major,price_minor_unit_scale,currency_code,remain_quantity,availability,source_updated_at,metadata,purchase_mapping) VALUES ($1,$2,$3::uuid,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb,$17) ON CONFLICT (organization_id,shop_id,pancake_variation_id) DO UPDATE SET pancake_product_id=EXCLUDED.pancake_product_id,name=EXCLUDED.name,sku=EXCLUDED.sku,barcode=EXCLUDED.barcode,raw_price=EXCLUDED.raw_price,price_major=EXCLUDED.price_major,price_minor_unit_scale=EXCLUDED.price_minor_unit_scale,currency_code=EXCLUDED.currency_code,remain_quantity=EXCLUDED.remain_quantity,availability=EXCLUDED.availability,source_updated_at=EXCLUDED.source_updated_at,metadata=EXCLUDED.metadata,purchase_mapping=EXCLUDED.purchase_mapping,updated_at=now() WHERE public.pancake_catalog_variation_projection.source_updated_at IS NULL OR EXCLUDED.source_updated_at IS NULL OR EXCLUDED.source_updated_at >= public.pancake_catalog_variation_projection.source_updated_at`, [organizationId, shopId, bindingId, normalized.pancakeProductId, normalized.pancakeVariationId, normalized.name, normalized.sku, normalized.barcode, normalized.rawPrice, normalized.price, normalized.priceMinorUnitScale, normalized.currency, normalized.stock, normalized.availability, normalized.updatedAt, JSON.stringify(normalized.metadata), normalized.purchaseMapping]);
+    await database.query(`INSERT INTO public.pancake_catalog_variation_projection (organization_id,shop_id,binding_id,pancake_product_id,pancake_variation_id,name,sku,barcode,raw_price,price_major,price_minor_unit_scale,currency_code,remain_quantity,availability,source_updated_at,metadata,purchase_mapping,available) VALUES ($1,$2,$3::uuid,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb,$17,$18) ON CONFLICT (organization_id,shop_id,pancake_variation_id) DO UPDATE SET pancake_product_id=EXCLUDED.pancake_product_id,name=EXCLUDED.name,sku=EXCLUDED.sku,barcode=EXCLUDED.barcode,raw_price=EXCLUDED.raw_price,price_major=EXCLUDED.price_major,price_minor_unit_scale=EXCLUDED.price_minor_unit_scale,currency_code=EXCLUDED.currency_code,remain_quantity=EXCLUDED.remain_quantity,availability=EXCLUDED.availability,source_updated_at=EXCLUDED.source_updated_at,metadata=EXCLUDED.metadata,purchase_mapping=EXCLUDED.purchase_mapping,available=EXCLUDED.available,updated_at=now() WHERE public.pancake_catalog_variation_projection.source_updated_at IS NULL OR EXCLUDED.source_updated_at IS NULL OR EXCLUDED.source_updated_at >= public.pancake_catalog_variation_projection.source_updated_at`, [organizationId, shopId, bindingId, normalized.pancakeProductId, normalized.pancakeVariationId, normalized.name, normalized.sku, normalized.barcode, normalized.rawPrice, normalized.price, normalized.priceMinorUnitScale, normalized.currency, normalized.stock, normalized.availability, normalized.updatedAt, JSON.stringify(normalized.metadata), normalized.purchaseMapping, quality.publishable]);
   }
 }
 

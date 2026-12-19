@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createPancakeCatalogClient, normalizePancakeProduct, previewDto, handlePancakeCatalogWebhook, handlePancakeBindingAdmin, handlePancakeStorefrontCatalogRequest, handlePancakeStorefrontProductRequest, processPancakeCatalogReconcile } from "./pancake-catalog.ts";
+import { createPancakeCatalogClient, evaluatePancakeCatalogPublication, normalizePancakeProduct, previewDto, handlePancakeCatalogWebhook, handlePancakeBindingAdmin, handlePancakeStorefrontCatalogRequest, handlePancakeStorefrontProductRequest, processPancakeCatalogReconcile } from "./pancake-catalog.ts";
 
 function b64(value: unknown): string { return btoa(JSON.stringify(value)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_"); }
 async function internalToken(claims: Record<string, unknown>): Promise<string> {
@@ -73,8 +73,9 @@ test("Pancake reconciliation writes the complete read projection row", async () 
   const insert = statements.find((entry) => entry.sql.includes("INSERT INTO public.pancake_catalog_read_projection"));
   assert.deepEqual(result, { fetched: 1, applied: 1 });
   assert.ok(insert);
-  assert.match(insert.sql, /VALUES \(\$1,\$2,\$3::uuid,\$4,\$5,\$6,\$7,\$8,\$9,\$10,\$11,\$12,\$13,\$14::jsonb,\$15::jsonb,\$16,\$17::jsonb,\$18::jsonb,\$19\)/);
-  assert.equal(insert.values.length, 20);
+  assert.match(insert.sql, /VALUES \(\$1,\$2,\$3::uuid,\$4,\$5,\$6,\$7,\$8,\$9,\$10,\$11,\$12,\$13,\$14::jsonb,\$15::jsonb,\$16,\$17::jsonb,\$18::jsonb,\$19,\$20\)/);
+  assert.equal(insert.values.length, 21);
+  assert.equal(insert.values[19], false);
 });
 
 test("PHP money retains declared major-unit scale and unknown sellability", () => {
@@ -90,6 +91,33 @@ test("variation payload preserves product and variation identity for checkout", 
   assert.equal(normalized.pancakeProductId, "p1");
   assert.equal(normalized.pancakeVariationId, "v1");
   assert.equal(normalized.purchaseMapping, "mapped");
+});
+
+test("catalog publication gate blocks incomplete products but reports attributes as a warning", () => {
+  const complete = evaluatePancakeCatalogPublication({
+    pancakeProductId: "p1",
+    pancakeVariationId: "v1",
+    name: "Piano",
+    price: "12999",
+    availability: "available",
+    images: [{ url: "https://cdn.test/piano.jpg" }],
+    purchaseMapping: "mapped",
+    metadata: {},
+  });
+  assert.deepEqual(complete, { publishable: true, issues: [], warnings: ["missing_allowlisted_attributes"] });
+
+  const incomplete = evaluatePancakeCatalogPublication({
+    pancakeProductId: "p1",
+    pancakeVariationId: "v1",
+    name: "Piano",
+    price: null,
+    availability: "unknown",
+    images: [],
+    purchaseMapping: "mapped",
+    metadata: {},
+  });
+  assert.equal(incomplete.publishable, false);
+  assert.deepEqual(incomplete.issues, ["missing_or_invalid_price", "missing_or_unknown_availability", "missing_usable_image"]);
 });
 
 test("normalizes images from nested Pancake product payloads", () => {
