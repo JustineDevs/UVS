@@ -180,9 +180,10 @@ The Worker deployment preflight rejects production organization values that look
 like test, local, or development tenants or unresolved placeholders. The
 production configuration uses the verified `uvs-production` organization.
 
-The largest remaining risks are deployment control and public-domain routing:
-both Workers are deployed, but the stable domain currently serves the upstream
-Webcake “not published” page. The signed preview session and webhook
+The largest remaining risks are deployment control and external CMS onboarding.
+The stable domain now redirects to the canonical Vercel host and serves the UVS
+storefront; the canonical storefront and `/api/health`/`/api/health/sop` routes
+were verified by a read-only smoke check. The signed preview session and webhook
 adapter are implemented, but their Preview/Production domains, SSO/VPN
 boundary, secret stores, and CMS provider registration still need external
 configuration.

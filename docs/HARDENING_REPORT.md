@@ -13,12 +13,12 @@ in both Preview and Production.
 
 ## Newly discovered issues
 
-### 0. Stable domain is not serving UVS
+### 0. Stable domain now serves UVS
 
-- Severity: P0 (release blocker)
-- Evidence: the production Worker is deployed and strict catalog smoke passes, but `uvmusicstore.shop` still serves the upstream Webcake “not published” page. DNS currently delegates to `dns1.registrar-servers.com` and `dns2.registrar-servers.com`, resolves to `203.171.27.189`, and is not present as an active zone in the connected Cloudflare account.
-- Impact: the public stable domain is not yet routed to the UVS storefront even though the production Worker is healthy.
-- Boundary: external DNS/route ownership. The current audited build is deployed to the existing Vercel `universalmusic` production project as deployment `dpl_4Fey7pH6hDkV7ELGWnQZjYUXQpGQ`, with `uvmusicstore.shop` attached there. The remaining action must be performed at the registrar/DNS owner: replace the Webcake record with Vercel's required apex A records (`216.198.79.1` and `64.29.17.1`), then verify TLS, redirects, API origin, and checkout callbacks.
+- Severity: Resolved in the latest external smoke check
+- Evidence: on 2026-12-20, `https://uvmusicstore.shop/` returned a Vercel 308 redirect to `https://www.uvmusicstore.shop/`; the canonical `www` host returned HTTP 200 with the Universal Music Store title. `https://www.uvmusicstore.shop/api/health` and `/api/health/sop` both returned HTTP 200, with the latter reporting the Cloudflare Worker commerce origin as configured and reachable.
+- Impact: the public stable domain is now routed to the UVS storefront. Keep the redirect and canonical-host checks in deployment smoke coverage so a registrar or Vercel-domain regression is detected.
+- Boundary: external DNS/Vercel routing. This is read-only evidence; no DNS or production resource was changed by the check.
 
 ### 0. Preview and Production are independently onboarded
 
@@ -221,8 +221,9 @@ in both Preview and Production.
   `class-variance-authority` dependency, and dead analytics/SEO exports; Knip
   now reports no unused files, dependencies, or exports.
 - Removed the retired account-return URL from the deployed private-page
-  contract. The remaining private-page smoke failure is the stable domain
-  serving the legacy Webcake host, not a missing application security header.
+  contract. The latest canonical-host smoke confirms the stable domain serves
+  the UVS application; private-page authorization remains a separate session
+  test, not a DNS failure.
 - Made Worker migration status fail closed and applied the Worker ledger to both
   separated Supabase projects with explicit Preview/Production targeting.
 - Removed duplicate Supabase runtime keys from `.env.example`; Preview and
@@ -261,7 +262,7 @@ smoke, full web suite, and production build listed below.
 - Preview and Production Worker readiness, Hyperdrive database bindings, Pancake shop binding, catalog projection, public metadata, and CMS home responses are proven by live read-only smoke checks.
 - A real authenticated customer session, non-production Pancake order, webhook delivery, and fulfillment progression still require an explicitly authorized sandbox/provider run.
 - `pnpm check:external-integrations` is the read-only deployment smoke check for Resend and Upstash. The latest explicit local check (`UVS_ENV_FILE=.env.production pnpm check:external-integrations`) rejects the configured Resend credential with HTTP 401; no email was sent and no Redis key was written. Correct or rotate the Resend credential, then rerun the check. This local env-file result does not by itself prove the GitHub deployment environment has the same values.
-- Resend delivery, CDN behavior, Vercel proxy, TLS, and public-domain routing require deployment-level smoke tests.
+- Resend delivery and CDN behavior still require deployment-level smoke tests. Vercel proxy, TLS, redirect, canonical-host, and public-domain API routing passed the latest read-only smoke check above.
 - Production Worker deployment is complete with organization `uvs-production` and Pancake shop `430189493`. A separate read-replica Hyperdrive is not required: the Worker uses the primary Hyperdrive for both roles until a replica is deliberately provisioned.
 
 ## Duplicates consolidated
@@ -298,7 +299,7 @@ smoke, full web suite, and production build listed below.
 - Production build: passed with the live dev server preserved via isolated output (`NODE_ENV=production SKIP_NEXT_CLEAN=1`).
 - `git diff --check` for the changed hardening surface: passed.
 - Live route smoke checks: passed for public, checkout, account, admin, health, maintenance, legacy tracking, legacy error, and unknown routes.
-- Public Vercel deployment smoke: `/api/health` returned 200, the cron route returned 401 without its secret, and retired `/track`, `/errors/404`, and `/maintenance-old` paths returned 404; the Vercel homepage rendered the UVS catalog. The stable custom domain remains on the legacy Webcake host.
+- Public Vercel deployment smoke: `/api/health` returned 200, the cron route returned 401 without its secret, and retired `/track`, `/errors/404`, and `/maintenance-old` paths returned 404; the Vercel homepage rendered the UVS catalog. The apex redirects to `www`, whose storefront, `/api/health`, and `/api/health/sop` returned successfully in the latest read-only check.
 - Complete page-route matrix: 58/58 routes returned without a 5xx or timeout; 42 returned normally and 16 correctly redirected to login.
 - Blocking release gate: `pnpm release-gate` passed after the internal API helper export cleanup; lint, Knip, contracts, build, security, route guards, migrations, and the full test suite are green.
 - Built-runtime smoke: callback sanitization, protected-route redirects, maintenance gating, retired routes, health, and unknown-route behavior verified.
@@ -335,11 +336,11 @@ smoke, full web suite, and production build listed below.
 - Repository package lint passes; static public SVG assets are not part of the ESLint input set.
 - The repository contains substantial unrelated dirty/deleted files. They were not reverted.
 - Preview edge deployment was smoke-tested successfully, including `/healthz`, `/readyz`, `/storefront/public-metadata`, `/storefront/home`, and the reconciled catalog route under `uvs-preview`.
-- Production strict Worker/catalog smoke now passes: health, readiness, database access, catalog products, public metadata, and home all return successfully. `uvmusicstore.shop` still serves the Webcake “not published” page rather than this application.
-- The Cloudflare production Worker secret inventory is incomplete: `AUTH_SECRET`, `CMS_ADMIN_JWT_SECRET`, `CRON_SECRET`, `HITPAY_API_KEY`, `HITPAY_SALT`, and `SUPABASE_SECRET_KEY` are absent. The deployment workflow now requires the complete runtime secret set, synchronizes it from the selected GitHub environment through Wrangler, and blocks before migration/deploy when any required value or remote secret name is missing.
+- Production strict Worker/catalog smoke now passes: health, readiness, database access, catalog products, public metadata, and home all return successfully. `uvmusicstore.shop` now redirects to the canonical `www` UVS storefront.
+- The last recorded Cloudflare production Worker inventory was incomplete (`AUTH_SECRET`, `CMS_ADMIN_JWT_SECRET`, `CRON_SECRET`, `HITPAY_API_KEY`, `HITPAY_SALT`, and `SUPABASE_SECRET_KEY` were absent at that audit point). The deployment workflow now requires the complete runtime secret set, synchronizes it from the selected GitHub environment through Wrangler, and blocks before migration/deploy when any required value or remote secret name is missing; rerun the inventory step after secrets are updated.
 - The latest local production-env external check fails Resend authentication (HTTP 401). The deployment workflow now runs this read-only check before database migration and blocks until the deployment environment's Resend and Upstash configuration is healthy.
 - Production external-service order creation and fulfillment progression remain unverified because those operations require a real customer checkout and provider webhook delivery; the production tenant and catalog binding are now present.
-- Public domain routing remains unverified because the registrar still serves the legacy Webcake host.
+- Public domain routing is currently verified by the latest canonical-host and storefront/API smoke checks; repeat it after any DNS or Vercel domain change.
 - POS edge-cache freshness remains deployment-dependent for any external CDN that ignores the Worker `no-store` response; the application boundary itself now requests live data and has explicit invalidation coverage.
 - The application map is generated output and must be regenerated whenever route files change.
 
@@ -347,7 +348,7 @@ smoke, full web suite, and production build listed below.
 
 Not ready for production release.
 
-The local route and regression evidence is strong, and the production Worker/database/catalog path is deployed and smoke-tested. Release remains blocked until the required production Worker secrets, Upstash connectivity, public DNS/TLS routing, and controlled checkout/webhook/account-order verification are complete. The deployment workflow now fails closed on missing Worker secrets, incomplete `/readyz` configuration, and external integration health.
+The local route and regression evidence is strong, and the production Worker/database/catalog path is deployed and smoke-tested. Release remains blocked until the required production Worker secrets, Resend credential health, and controlled checkout/webhook/account-order verification are complete. Public DNS/TLS routing is no longer the active blocker. The deployment workflow fails closed on missing Worker secrets, incomplete `/readyz` configuration, and external integration health.
 
 ## Proposed commit groups
 

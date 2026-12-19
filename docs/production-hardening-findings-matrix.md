@@ -26,7 +26,8 @@ Resend credentials and Upstash reachability. The latest explicit
 401; no email or Redis mutation is performed. The deployment environment must
 be checked independently because local env files are not authoritative for
 hosted secrets. A real
-non-production Pancake order/webhook/fulfillment cycle
-and DNS/Vercel/TLS routing for the public storefront remain separate external
-release gates. The application paths fail closed or report an explicit
+non-production Pancake order/webhook/fulfillment cycle remains a separate
+external release gate. DNS/Vercel/TLS routing is covered by the latest
+read-only canonical-host smoke, but should be repeated after domain changes.
+The application paths fail closed or report an explicit
 configuration error where the external operation is required.

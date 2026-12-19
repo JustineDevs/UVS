@@ -193,7 +193,7 @@ Production promotion remains blocked when any critical scenario is skipped, when
 ## Remaining gates
 
 - A sandbox Pancake credential set, dedicated sandbox tenant, and independently verified cleanup run are still required before provider mutation can be enabled.
-- The public storefront domain still points at the legacy Webcake host; production browser proof must wait until DNS and hosting routing are corrected.
+- The public storefront domain now redirects to the canonical Vercel host and serves the UVS storefront; repeat the canonical-host smoke after DNS or Vercel changes.
 - Production order creation remains intentionally excluded from automated stress tests.
 
 ## Exact next trigger
