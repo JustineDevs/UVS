@@ -36,7 +36,27 @@ test("integration health reports the latest Pancake and HitPay webhook state", a
   const body = await response.json() as { entries: Array<{ provider: string; lastWebhookAt: string | null; webhookStatus: string; envPresent: boolean }> };
   assert.deepEqual(body.entries, [
     { provider: "pancake_pos", status: "healthy", sdkVersion: "Pancake POS Open API (server-side REST)", lastWebhookAt: "2026-12-18T01:00:00.000Z", webhookStatus: "healthy", envPresent: true, note: "Pancake POS API credentials are present for this Worker process." },
-    { provider: "hitpay", status: "healthy", sdkVersion: "HitPay Payment Request API (server-side REST)", lastWebhookAt: "2026-12-18T01:05:00.000Z", webhookStatus: "failing", envPresent: true, note: "HitPay API key and webhook salt are present for this Worker process." },
+    { provider: "hitpay", status: "degraded", sdkVersion: "HitPay Payment Request API (server-side REST)", lastWebhookAt: "2026-12-18T01:05:00.000Z", webhookStatus: "failing", envPresent: true, note: "HitPay credentials are present, but the latest webhook failed; reconciliation requires attention." },
+  ]);
+});
+
+test("integration health keeps a configured provider healthy when no callback has failed", async () => {
+  const database: WorkerDatabaseClient = {
+    async query<T extends Record<string, unknown>>(text: string) {
+      if (text.includes("SELECT $1::text AS organization_id")) return { rows: [{ organization_id: "org_1" }], rowCount: 1 } as { rows: T[]; rowCount: number };
+      return { rows: [], rowCount: 0 } as { rows: T[]; rowCount: number };
+    },
+    async end() {},
+  };
+  const response = await handleAdminIntegrationHealthRequest(
+    new Request("https://api.test/api/admin/integrations/health", { headers: { Authorization: `Bearer ${token()}` } }),
+    database,
+    { CMS_ADMIN_JWT_SECRET: "admin-secret", PANCAKE_POS_API_KEY: "pancake-key", HITPAY_API_KEY: "hitpay-key", HITPAY_SALT: "hitpay-salt" },
+  );
+  const body = await response.json() as { entries: Array<{ provider: string; status: string; webhookStatus: string }> };
+  assert.deepEqual(body.entries.map(({ provider, status, webhookStatus }) => ({ provider, status, webhookStatus })), [
+    { provider: "pancake_pos", status: "healthy", webhookStatus: "unknown" },
+    { provider: "hitpay", status: "healthy", webhookStatus: "unknown" },
   ]);
 });
 

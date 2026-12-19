@@ -4,6 +4,10 @@ type Env = { CMS_ADMIN_JWT_SECRET?: string; SUPABASE_URL?: string; PANCAKE_POS_A
 function json(body: Record<string, unknown>, status = 200): Response { return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }); }
 function tenant(claims: WorkerAuthClaims): string | null { const value = claims.organization_id ?? claims.org_id; return typeof value === "string" && value.trim() ? value.trim() : null; }
 function canRead(claims: WorkerAuthClaims): boolean { const permissions = Array.isArray(claims.permissions) ? claims.permissions : []; return claims.role === "owner" || claims.role === "admin" || permissions.some((value) => value === "*" || value === "settings:read"); }
+function integrationStatus(configured: boolean, webhookStatus: "unknown" | "healthy" | "failing"): "healthy" | "degraded" | "unconfigured" {
+  if (!configured) return "unconfigured";
+  return webhookStatus === "failing" ? "degraded" : "healthy";
+}
 export async function handleAdminIntegrationHealthRequest(request: Request, database: WorkerDatabaseClient, env: Env): Promise<Response> {
   if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
   const claims = await verifyWorkerBearerToken(request.headers.get("Authorization"), { secret: env.CMS_ADMIN_JWT_SECRET, supabaseUrl: env.SUPABASE_URL });
@@ -31,8 +35,8 @@ export async function handleAdminIntegrationHealthRequest(request: Request, data
   const pancakeCallback = callback("pancake");
   const hitpayCallback = callback("hitpay");
   const entries = [
-    { provider: "pancake_pos", status: configured ? "healthy" : "unconfigured", sdkVersion: "Pancake POS Open API (server-side REST)", ...pancakeCallback, envPresent: configured, note: configured ? "Pancake POS API credentials are present for this Worker process." : "Missing env: PANCAKE_POS_API_KEY" },
-    { provider: "hitpay", status: hitpayConfigured ? "healthy" : "unconfigured", sdkVersion: "HitPay Payment Request API (server-side REST)", ...hitpayCallback, envPresent: hitpayConfigured, note: hitpayConfigured ? "HitPay API key and webhook salt are present for this Worker process." : "Missing env: HITPAY_API_KEY or HITPAY_SALT" },
+    { provider: "pancake_pos", status: integrationStatus(configured, pancakeCallback.webhookStatus), sdkVersion: "Pancake POS Open API (server-side REST)", ...pancakeCallback, envPresent: configured, note: configured ? (pancakeCallback.webhookStatus === "failing" ? "Pancake POS credentials are present, but the latest callback failed." : "Pancake POS API credentials are present for this Worker process.") : "Missing env: PANCAKE_POS_API_KEY" },
+    { provider: "hitpay", status: integrationStatus(hitpayConfigured, hitpayCallback.webhookStatus), sdkVersion: "HitPay Payment Request API (server-side REST)", ...hitpayCallback, envPresent: hitpayConfigured, note: hitpayConfigured ? (hitpayCallback.webhookStatus === "failing" ? "HitPay credentials are present, but the latest webhook failed; reconciliation requires attention." : "HitPay API key and webhook salt are present for this Worker process.") : "Missing env: HITPAY_API_KEY or HITPAY_SALT" },
   ];
   return json({ entries });
 }

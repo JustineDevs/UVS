@@ -1,0 +1,44 @@
+meta {
+  name: Get integration health
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{workerBaseUrl}}/api/admin/integration-health
+  body: none
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{adminBearerToken}}
+}
+
+tests {
+  test("returns a structured integration health response", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 401, 403, 503]);
+    expect(res.getBody()).to.be.an("object");
+  });
+
+  test("authenticated responses expose callback-aware provider status", function () {
+    if (res.getStatus() !== 200) return;
+    const entries = res.getBody().entries;
+    expect(entries).to.be.an("array");
+    for (const entry of entries) {
+      expect(entry.status).to.be.oneOf(["healthy", "degraded", "down", "unconfigured"]);
+      expect(entry.webhookStatus).to.be.oneOf(["unknown", "healthy", "failing"]);
+      if (entry.webhookStatus === "failing") expect(entry.status).to.equal("degraded");
+    }
+  });
+}
+
+docs {
+  Read-only admin observability contract. A provider with present credentials
+  but a failed latest callback must be degraded, not healthy. The request is
+  intentionally tolerant of unauthenticated local runs; authenticated runs
+  validate the complete response contract.
+}
