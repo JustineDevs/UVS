@@ -37,6 +37,7 @@ const has = (prefix) => files.some((file) => file === prefix || file.startsWith(
 const hasAny = (...prefixes) => prefixes.some(has);
 const workerChanged = has("workers/backend");
 const validationChanged = has("packages/validation");
+const stateMatrixChanged = workerChanged || has("collections/uvs-api/state-matrix");
 const databaseChanged = hasAny("packages/database", "workers/backend/migrations");
 const webChanged = hasAny("apps/web", "packages/ui", "packages/platform-data", "packages/user-preferences");
 const configChanged = files.some((file) =>
@@ -64,6 +65,11 @@ if (databaseChanged) {
 if (workerChanged || validationChanged || files.some((file) => file.startsWith("collections/uvs-api/"))) {
   if (skipApi) console.warn("[verify-changed] API verification skipped by --skip-api");
   else run("Bruno API contract", "pnpm", ["test:api"]);
+}
+
+if (stateMatrixChanged) {
+  if (skipApi) console.warn("[verify-changed] Bruno state matrix skipped by --skip-api");
+  else run("Bruno non-linear commerce state matrix", "pnpm", ["test:api:state-matrix"]);
 }
 
 if (files.some((file) => file.startsWith("scripts/"))) {
