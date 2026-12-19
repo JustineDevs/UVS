@@ -59,6 +59,9 @@ export function validateWorkerConfig(config, options = {}) {
     "PANCAKE_SHOP_ID",
     "PANCAKE_ORDER_CREATION_ENABLED",
     "HITPAY_API_BASE_URL",
+    "PAYMENT_COD_ENABLED",
+    "PAYMENT_QRPH_ENABLED",
+    "PAYMENT_CARD_ENABLED",
   ];
   const missingVars = environments.flatMap(([name, block]) =>
     requiredVars
@@ -93,13 +96,16 @@ export function validateWorkerConfig(config, options = {}) {
     && !/sandbox\.hit-pay\.com/.test(production);
   const devOrderCreationDisabled = /"PANCAKE_ORDER_CREATION_ENABLED"\s*:\s*"false"/.test(dev);
   const productionOrderCreationEnabled = /"PANCAKE_ORDER_CREATION_ENABLED"\s*:\s*"true"/.test(production);
+  const productionCodOnly = /"PAYMENT_COD_ENABLED"\s*:\s*"true"/.test(production)
+    && /"PAYMENT_QRPH_ENABLED"\s*:\s*"false"/.test(production)
+    && /"PAYMENT_CARD_ENABLED"\s*:\s*"false"/.test(production);
   const previewShop = /"PANCAKE_SHOP_ID"\s*:\s*"1943092442"/.test(dev);
   const productionShop = /"PANCAKE_SHOP_ID"\s*:\s*"430189493"/.test(production);
   const environmentNames = /"APP_ENV"\s*:\s*"dev"/.test(dev) && /"APP_ENV"\s*:\s*"production"/.test(production);
-  if (!devUsesSandboxHitPay || !productionUsesLiveHitPay || !devOrderCreationDisabled || !productionOrderCreationEnabled || !previewShop || !productionShop || !environmentNames) {
+  if (!devUsesSandboxHitPay || !productionUsesLiveHitPay || !devOrderCreationDisabled || !productionOrderCreationEnabled || !productionCodOnly || !previewShop || !productionShop || !environmentNames) {
     return {
       ok: false,
-      message: "Worker payment environments are misaligned: dev must use HitPay sandbox and shop 1943092442; production must use live HitPay and shop 430189493.",
+      message: "Worker payment environments are misaligned: dev must use HitPay sandbox and shop 1943092442; production must use live HitPay, shop 430189493, and explicit COD-only flags.",
     };
   }
 

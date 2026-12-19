@@ -80,8 +80,8 @@
         "PANCAKE_SHIPPING_FEE_MAJOR": "0",
         "HITPAY_API_BASE_URL": "https://api.hit-pay.com",
         "PAYMENT_COD_ENABLED": "true",
-        "PAYMENT_QRPH_ENABLED": "true",
-        "PAYMENT_CARD_ENABLED": "true"
+        "PAYMENT_QRPH_ENABLED": "false",
+        "PAYMENT_CARD_ENABLED": "false"
       }
     }
   }

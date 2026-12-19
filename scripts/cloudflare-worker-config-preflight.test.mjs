@@ -15,7 +15,10 @@ const validConfig = `
         "APP_ENV": "dev",
         "PANCAKE_SHOP_ID": "1943092442",
         "PANCAKE_ORDER_CREATION_ENABLED": "false",
-        "HITPAY_API_BASE_URL": "https://api.sandbox.hit-pay.com"
+        "HITPAY_API_BASE_URL": "https://api.sandbox.hit-pay.com",
+        "PAYMENT_COD_ENABLED": "true",
+        "PAYMENT_QRPH_ENABLED": "true",
+        "PAYMENT_CARD_ENABLED": "true"
       }
     },
     "production": {
@@ -32,7 +35,10 @@ const validConfig = `
         "APP_ENV": "production",
         "PANCAKE_SHOP_ID": "430189493",
         "PANCAKE_ORDER_CREATION_ENABLED": "true",
-        "HITPAY_API_BASE_URL": "https://api.hit-pay.com"
+        "HITPAY_API_BASE_URL": "https://api.hit-pay.com",
+        "PAYMENT_COD_ENABLED": "true",
+        "PAYMENT_QRPH_ENABLED": "false",
+        "PAYMENT_CARD_ENABLED": "false"
       }
     }
   }
@@ -160,4 +166,22 @@ test("rejects preview payment configuration that could reach live providers", ()
   ));
   assert.equal(result.ok, false);
   assert.match(result.message, /payment environments are misaligned/);
+});
+
+test("rejects production gateway payment methods when the release contract is COD-only", () => {
+  const result = validateWorkerConfig(validConfig.replace(
+    '"PAYMENT_QRPH_ENABLED": "false"',
+    '"PAYMENT_QRPH_ENABLED": "true"',
+  ));
+  assert.equal(result.ok, false);
+  assert.match(result.message, /explicit COD-only flags/);
+});
+
+test("rejects a Worker config that relies on payment flag defaults", () => {
+  const result = validateWorkerConfig(validConfig.replace(
+    '        "PAYMENT_CARD_ENABLED": "false"\n',
+    '',
+  ));
+  assert.equal(result.ok, false);
+  assert.match(result.message, /production\.PAYMENT_CARD_ENABLED/);
 });
