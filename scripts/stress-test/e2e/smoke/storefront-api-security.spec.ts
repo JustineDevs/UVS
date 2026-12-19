@@ -54,7 +54,7 @@ test.describe("Storefront commerce API hardening", () => {
 
     await page.goto(`${base}/cart`, { waitUntil: "domcontentloaded" });
     await expect(
-      page.locator('[data-price-source="webcake-reconciled"]'),
+      page.locator('[data-price-source="catalog-reconciled"]'),
     ).toHaveText(/250/);
     await expect(page.getByTestId("authoritative-cart-total")).toHaveText(
       /250/,

@@ -51,6 +51,11 @@ function run(label, specs, extraEnv = {}) {
     PLAYWRIGHT_WORKERS: "1",
     PLAYWRIGHT_WEB_PORT: e2eWebPort,
     CLOUDFLARE_DEV_PORT: e2eWorkerPort,
+    // Critical browser proof is local deterministic verification. Explicitly
+    // override any developer .env.local provider setting so Playwright cannot
+    // turn this suite into a Pancake mutation run.
+    UVS_STRESS_PROFILE: "local-simulated",
+    PANCAKE_ORDER_CREATION_ENABLED: "false",
     ...extraEnv,
   };
   if (!extraEnv.UVS_E2E_LOCAL) delete env.UVS_E2E_LOCAL;
