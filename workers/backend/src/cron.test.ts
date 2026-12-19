@@ -41,6 +41,25 @@ test("payment recovery reconciles an authoritative HitPay completion before time
   assert.ok(statements.some((sql) => sql.includes("record_gateway_payment_event")));
 });
 
+test("payment recovery includes authorized attempts after a completion callback gap", async () => {
+  const statements: string[] = [];
+  const app = database((sql) => {
+    statements.push(sql);
+    if (sql.startsWith("SELECT id::text,provider_payment_id")) {
+      return [{ id: "00000000-0000-4000-8000-000000000003", provider_payment_id: "request-3", order_id: "order-3", amount_minor: 299100, currency: "PHP" }];
+    }
+    return [];
+  });
+  const result = await runGatewayPaymentRecovery(app, {
+    DEFAULT_ORGANIZATION_ID: "org-1",
+    HITPAY_API_KEY: "sandbox-key",
+    fetch: async () => new Response(JSON.stringify({ id: "request-3", status: "completed", amount: "2991.00", currency: "PHP", reference_number: "order-3" }), { status: 200 }),
+  });
+  assert.deepEqual(result, { ok: true, reconciled: 1, reviewed: 0, failed: 0 });
+  assert.match(statements[0] ?? "", /collection_state IN \('authorizing','authorized'\)/);
+  assert.ok(statements.some((sql) => sql.includes("collection_state IN ('authorizing','authorized')")));
+});
+
 test("payment recovery moves a provider mismatch to review without applying payment", async () => {
   const statements: string[] = [];
   const app = database((sql) => {

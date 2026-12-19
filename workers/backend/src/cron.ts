@@ -78,7 +78,7 @@ export async function runGatewayPaymentRecovery(
        FROM public.payment_attempts
       WHERE payment_method='gateway'
         AND provider='hitpay'
-        AND collection_state='authorizing'
+        AND collection_state IN ('authorizing','authorized')
         AND provider_payment_id IS NOT NULL
         AND updated_at < now() - interval '2 minutes'
       ORDER BY updated_at ASC, id ASC
@@ -119,7 +119,7 @@ export async function runGatewayPaymentRecovery(
             `UPDATE public.payment_attempts
                 SET status='needs_review',checkout_state='needs_review',risk_state='review',
                     last_error='gateway_status_mismatch',updated_at=now()
-              WHERE id=$1::uuid AND collection_state='authorizing'`,
+              WHERE id=$1::uuid AND collection_state IN ('authorizing','authorized')`,
             [attempt.id],
           );
           failed += 1;
@@ -142,7 +142,7 @@ export async function runGatewayPaymentRecovery(
         await app.query(
           `UPDATE public.payment_attempts
               SET last_error=$2,updated_at=now()
-            WHERE id=$1::uuid AND collection_state='authorizing'`,
+            WHERE id=$1::uuid AND collection_state IN ('authorizing','authorized')`,
           [attempt.id, (error instanceof Error ? error.message : "hitpay_status_reconciliation_failed").slice(0, 2_000)],
         );
         failed += 1;
@@ -154,7 +154,7 @@ export async function runGatewayPaymentRecovery(
      SET status='needs_review', checkout_state='needs_review', risk_state='review',
          last_error='gateway_authorization_timeout', updated_at=now()
      WHERE payment_method='gateway'
-       AND collection_state='authorizing'
+       AND collection_state IN ('authorizing','authorized')
        AND updated_at < now() - interval '15 minutes'
        AND status NOT IN ('completed','cancelled','failed','refunded','needs_review')
      RETURNING id::text`,
