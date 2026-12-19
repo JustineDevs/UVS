@@ -33,6 +33,7 @@
     "lint": "pnpm exec turbo lint --filter=@universal-music-store/web... --concurrency=2",
     "typecheck": "pnpm --filter web typecheck && pnpm exec tsc --noEmit --pretty false -p workers/backend/tsconfig.json && pnpm --filter @universal-music-store/resend-mail typecheck",
     "ci:preflight": "node scripts/ci-preflight.cjs",
+    "verify:changed": "node scripts/verify-changed.mjs",
     "typecheck:backend:worker": "pnpm exec tsc --noEmit --pretty false -p workers/backend/tsconfig.json",
     "backend:worker:config-preflight": "node scripts/cloudflare-worker-config-preflight.mjs",
     "backend:worker:smoke": "node scripts/cloudflare-worker-smoke.mjs",

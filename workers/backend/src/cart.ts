@@ -51,8 +51,8 @@ export async function getCartById(
     `SELECT c.id AS cart_id, c.region_id, c.sales_channel_id, c.currency_code, c.email, c.metadata,
             i.id AS item_id, i.title, i.quantity, i.variant_id, i.product_id,
             i.unit_price, i.thumbnail, i.variant_title, i.product_handle, i.variant_sku
-     FROM public.cart c
-     LEFT JOIN public.cart_line_item i ON i.cart_id = c.id AND i.deleted_at IS NULL
+     FROM public.storefront_cart c
+     LEFT JOIN public.storefront_cart_line_item i ON i.cart_id = c.id AND i.deleted_at IS NULL
      WHERE c.id = $1 AND c.deleted_at IS NULL AND c.completed_at IS NULL
      ORDER BY i.created_at, i.id`,
     [normalized],
@@ -176,7 +176,7 @@ export async function handleCreateCartRequest(
     async () => {
       const cartId = `cart_${crypto.randomUUID()}`;
       await database.query(
-        `INSERT INTO public.cart
+        `INSERT INTO public.storefront_cart
            (id, region_id, sales_channel_id, currency_code, created_at, updated_at)
          VALUES ($1, $2, $3, $4, now(), now())`,
         [cartId, regionId, salesChannelId, currencyCode],
@@ -231,7 +231,7 @@ async function insertCartAddress(
 ): Promise<string> {
   const id = `cartaddr_${crypto.randomUUID()}`;
   await transaction.query(
-    `INSERT INTO public.cart_address
+    `INSERT INTO public.storefront_cart_address
        (id, company, first_name, last_name, address_1, address_2, city,
         country_code, province, postal_code, phone, created_at, updated_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now(), now())`,
@@ -295,7 +295,7 @@ export async function handleCartUpdateRequest(
       try {
         const updated = await withWorkerTransaction(database, async (transaction) => {
           const existing = await transaction.query<{ id: string }>(
-            `SELECT id FROM public.cart
+            `SELECT id FROM public.storefront_cart
              WHERE id = $1 AND deleted_at IS NULL AND completed_at IS NULL FOR UPDATE`,
             [cartId],
           );
@@ -311,7 +311,7 @@ export async function handleCartUpdateRequest(
               ? null
               : undefined;
           await transaction.query(
-            `UPDATE public.cart SET
+            `UPDATE public.storefront_cart SET
                email = CASE WHEN $2::boolean THEN $3 ELSE email END,
                shipping_address_id = CASE WHEN $4::boolean THEN $5 ELSE shipping_address_id END,
                billing_address_id = CASE WHEN $6::boolean THEN $7 ELSE billing_address_id END,
@@ -372,8 +372,8 @@ export async function updateCartLineQuantity(
                FROM public.product_variant_inventory_item pvi
                JOIN public.inventory_level il ON il.inventory_item_id = pvi.inventory_item_id AND il.deleted_at IS NULL
                WHERE pvi.variant_id = i.variant_id AND pvi.deleted_at IS NULL), 0) AS available_quantity
-       FROM public.cart_line_item i
-       JOIN public.cart c ON c.id = i.cart_id
+       FROM public.storefront_cart_line_item i
+       JOIN public.storefront_cart c ON c.id = i.cart_id
        LEFT JOIN public.product_variant v ON v.id = i.variant_id AND v.deleted_at IS NULL
        WHERE i.id = $1 AND i.cart_id = $2 AND i.deleted_at IS NULL AND c.deleted_at IS NULL AND c.completed_at IS NULL
        FOR UPDATE`,
@@ -388,13 +388,13 @@ export async function updateCartLineQuantity(
       throw new Error("insufficient_stock");
     if (quantity === 0) {
       await transaction.query(
-        `UPDATE public.cart_line_item SET deleted_at = now(), updated_at = now() WHERE id = $1`,
+        `UPDATE public.storefront_cart_line_item SET deleted_at = now(), updated_at = now() WHERE id = $1`,
         [lineId],
       );
       return { updated: false, removed: true };
     }
     await transaction.query(
-      `UPDATE public.cart_line_item SET quantity = $1, updated_at = now() WHERE id = $2`,
+        `UPDATE public.storefront_cart_line_item SET quantity = $1, updated_at = now() WHERE id = $2`,
       [quantity, lineId],
     );
     return { updated: true, removed: false };
@@ -484,7 +484,7 @@ export async function addCartLine(
                FROM public.product_variant_inventory_item pvi
                JOIN public.inventory_level il ON il.inventory_item_id = pvi.inventory_item_id AND il.deleted_at IS NULL
                WHERE pvi.variant_id = v.id AND pvi.deleted_at IS NULL), 0) AS available_quantity
-       FROM public.cart c
+       FROM public.storefront_cart c
        JOIN public.product_variant v ON v.id = $2 AND v.deleted_at IS NULL
        JOIN public.product p ON p.id = v.product_id AND p.status = 'published' AND p.deleted_at IS NULL
        WHERE c.id = $1 AND c.deleted_at IS NULL AND c.completed_at IS NULL
@@ -500,7 +500,7 @@ export async function addCartLine(
       throw new Error("insufficient_stock");
     const lineId = `line_${crypto.randomUUID()}`;
     await transaction.query(
-      `INSERT INTO public.cart_line_item
+      `INSERT INTO public.storefront_cart_line_item
        (id, cart_id, title, subtitle, thumbnail, quantity, variant_id, product_id, product_title,
         product_description, product_handle, variant_sku, variant_title, unit_price, raw_unit_price)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $3, $9, $10, $11, $12, $13, jsonb_build_object('value', $13::numeric))`,

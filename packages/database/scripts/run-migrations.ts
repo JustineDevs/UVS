@@ -184,7 +184,9 @@ const MIGRATION_FILES = [
   "154_gateway_payment_lifecycle.sql",
   "155_cod_rto_inventory_workflow.sql",
   "156_cod_rto_inspection_restock.sql",
+  "157_storefront_home_tenant_scope.sql",
   "158_storefront_cart_runtime_contract.sql",
+  "159_storefront_cart_table_namespace.sql",
   "enable_rls.sql",
   "rls_deny_anon_sensitive.sql",
 ] as const;

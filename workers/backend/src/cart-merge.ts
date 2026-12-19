@@ -60,8 +60,8 @@ async function currentCartLines(database: WorkerDatabaseClient, cartId: string):
   const result = await database.query<Row>(
     `SELECT i.variant_id, i.quantity, i.product_handle AS slug, i.title AS name,
             i.variant_sku AS sku, i.unit_price, i.thumbnail, c.currency_code
-       FROM public.cart c
-       JOIN public.cart_line_item i ON i.cart_id = c.id AND i.deleted_at IS NULL
+       FROM public.storefront_cart c
+       JOIN public.storefront_cart_line_item i ON i.cart_id = c.id AND i.deleted_at IS NULL
       WHERE c.id = $1 AND c.deleted_at IS NULL AND c.completed_at IS NULL
       ORDER BY i.created_at, i.id`,
     [cartId],
@@ -94,7 +94,7 @@ async function mergeInCommerceDatabase(
   try {
     return await withWorkerTransaction(database, async (transaction) => {
     const cartResult = await transaction.query<Row>(
-      `SELECT id, email, currency_code, metadata FROM public.cart
+      `SELECT id, email, currency_code, metadata FROM public.storefront_cart
         WHERE id = $1 AND deleted_at IS NULL AND completed_at IS NULL FOR UPDATE`,
       [cartId],
     );
@@ -108,7 +108,7 @@ async function mergeInCommerceDatabase(
     if (metadata.storefront_guest_merge_key === mergeKey) return "already_merged";
 
     const existingResult = await transaction.query<Row>(
-      `SELECT id, variant_id, quantity FROM public.cart_line_item
+      `SELECT id, variant_id, quantity FROM public.storefront_cart_line_item
         WHERE cart_id = $1 AND deleted_at IS NULL ORDER BY created_at, id FOR UPDATE`,
       [cartId],
     );
@@ -168,12 +168,12 @@ async function mergeInCommerceDatabase(
     for (const { quantity, prior, catalog: item } of prepared) {
       if (prior.length) {
         await transaction.query(
-          `UPDATE public.cart_line_item SET quantity = $1, updated_at = now() WHERE id = $2 AND cart_id = $3`,
+          `UPDATE public.storefront_cart_line_item SET quantity = $1, updated_at = now() WHERE id = $2 AND cart_id = $3`,
           [quantity, prior[0].id, cartId],
         );
         if (prior.length > 1) {
           await transaction.query(
-            `UPDATE public.cart_line_item SET deleted_at = now(), updated_at = now()
+          `UPDATE public.storefront_cart_line_item SET deleted_at = now(), updated_at = now()
               WHERE cart_id = $1 AND id = ANY($2::text[])`,
             [cartId, prior.slice(1).map((line) => line.id)],
           );
@@ -181,7 +181,7 @@ async function mergeInCommerceDatabase(
       } else {
         const lineId = `line_${crypto.randomUUID()}`;
         await transaction.query(
-          `INSERT INTO public.cart_line_item
+      `INSERT INTO public.storefront_cart_line_item
              (id, cart_id, title, subtitle, thumbnail, quantity, variant_id, product_id, product_title,
               product_description, product_handle, variant_sku, variant_title, unit_price, raw_unit_price)
            VALUES ($1, $2, $3, NULL, $4, $5, $6, $7, $3, $8, $9, $10, $11, $12,
@@ -192,7 +192,7 @@ async function mergeInCommerceDatabase(
       }
     }
     await transaction.query(
-      `UPDATE public.cart SET email = $2, metadata = COALESCE(metadata, '{}'::jsonb) || $3::jsonb, updated_at = now()
+      `UPDATE public.storefront_cart SET email = $2, metadata = COALESCE(metadata, '{}'::jsonb) || $3::jsonb, updated_at = now()
         WHERE id = $1`,
       [cartId, email, JSON.stringify({ storefront_guest_merge_key: mergeKey })],
     );
@@ -232,7 +232,7 @@ export async function handleCartMergeRequest(request: Request, env: CartMergeEnv
       const claim = claimResult.rows[0];
       if (claim?.replayed && claim.response && typeof claim.response === "object") {
         const cartResult = await withDb(env, "app", (commerce) => commerce.query<Row>(
-          `SELECT id, email FROM public.cart
+          `SELECT id, email FROM public.storefront_cart
             WHERE id = $1 AND deleted_at IS NULL AND completed_at IS NULL LIMIT 1`,
           [input.cartId],
         ));

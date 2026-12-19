@@ -1,5 +1,14 @@
 # UVS documentation guide
 
+## Fast local verification
+
+Run `pnpm verify:changed` before committing. It detects affected surfaces and
+runs only the smallest trustworthy checks: Worker changes run Worker tests and
+typecheck, database changes run the migration boundary and database tests, and
+route or validation changes run the Bruno API contract. Pass `--skip-api` only
+when the local API server is unavailable; the route/schema rule in `AGENTS.md`
+still requires `pnpm test:api` before the change is complete.
+
 This directory contains the operating documentation for Universal Music Store.
 Use the documents below as the current contract. Audit reports, product drafts,
 and archived ADRs are evidence or history; they must not override the active

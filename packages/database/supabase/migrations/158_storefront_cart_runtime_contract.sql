@@ -25,7 +25,7 @@ ALTER TABLE public.storefront_home_content
 CREATE INDEX IF NOT EXISTS storefront_home_content_org_updated_idx
   ON public.storefront_home_content (organization_id, updated_at DESC);
 
-CREATE TABLE IF NOT EXISTS public.cart_address (
+CREATE TABLE IF NOT EXISTS public.storefront_cart_address (
   id text PRIMARY KEY,
   company text,
   first_name text,
@@ -41,14 +41,14 @@ CREATE TABLE IF NOT EXISTS public.cart_address (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE TABLE IF NOT EXISTS public.cart (
+CREATE TABLE IF NOT EXISTS public.storefront_cart (
   id text PRIMARY KEY,
   region_id text,
   sales_channel_id text,
   currency_code text NOT NULL,
   email text,
-  shipping_address_id text REFERENCES public.cart_address(id) ON DELETE SET NULL,
-  billing_address_id text REFERENCES public.cart_address(id) ON DELETE SET NULL,
+  shipping_address_id text REFERENCES public.storefront_cart_address(id) ON DELETE SET NULL,
+  billing_address_id text REFERENCES public.storefront_cart_address(id) ON DELETE SET NULL,
   metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
   completed_at timestamptz,
   deleted_at timestamptz,
@@ -56,9 +56,9 @@ CREATE TABLE IF NOT EXISTS public.cart (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE TABLE IF NOT EXISTS public.cart_line_item (
+CREATE TABLE IF NOT EXISTS public.storefront_cart_line_item (
   id text PRIMARY KEY,
-  cart_id text NOT NULL REFERENCES public.cart(id) ON DELETE CASCADE,
+  cart_id text NOT NULL REFERENCES public.storefront_cart(id) ON DELETE CASCADE,
   title text NOT NULL,
   subtitle text,
   thumbnail text,
@@ -78,28 +78,28 @@ CREATE TABLE IF NOT EXISTS public.cart_line_item (
 );
 
 CREATE INDEX IF NOT EXISTS cart_active_updated_idx
-  ON public.cart (updated_at DESC)
+  ON public.storefront_cart (updated_at DESC)
   WHERE deleted_at IS NULL AND completed_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS cart_line_item_active_cart_idx
-  ON public.cart_line_item (cart_id, created_at, id)
+  ON public.storefront_cart_line_item (cart_id, created_at, id)
   WHERE deleted_at IS NULL;
 
-ALTER TABLE public.cart ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.cart_address ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.cart_line_item ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.storefront_cart ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.storefront_cart_address ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.storefront_cart_line_item ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS cart_deny_clients ON public.cart;
+DROP POLICY IF EXISTS storefront_cart_deny_clients ON public.storefront_cart;
 CREATE POLICY cart_deny_clients
-  ON public.cart FOR ALL TO anon, authenticated
+  ON public.storefront_cart FOR ALL TO anon, authenticated
   USING (false) WITH CHECK (false);
 
-DROP POLICY IF EXISTS cart_address_deny_clients ON public.cart_address;
+DROP POLICY IF EXISTS storefront_cart_address_deny_clients ON public.storefront_cart_address;
 CREATE POLICY cart_address_deny_clients
-  ON public.cart_address FOR ALL TO anon, authenticated
+  ON public.storefront_cart_address FOR ALL TO anon, authenticated
   USING (false) WITH CHECK (false);
 
-DROP POLICY IF EXISTS cart_line_item_deny_clients ON public.cart_line_item;
+DROP POLICY IF EXISTS storefront_cart_line_item_deny_clients ON public.storefront_cart_line_item;
 CREATE POLICY cart_line_item_deny_clients
-  ON public.cart_line_item FOR ALL TO anon, authenticated
+  ON public.storefront_cart_line_item FOR ALL TO anon, authenticated
   USING (false) WITH CHECK (false);
