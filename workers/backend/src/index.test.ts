@@ -149,8 +149,19 @@ test("readiness fails closed when production runtime secrets are incomplete", as
     databaseRoles: { app: false, "app-read": false },
     configuration: "incomplete",
     missingConfigurationCount: 14,
+    deployment: { commitSha: "unknown" },
     requestId: response.headers.get("X-Request-ID"),
   });
+});
+
+test("readiness exposes the non-secret deployment commit identity", async () => {
+  const response = await handleBackendRequest(new Request("https://worker.test/readyz"), {
+    APP_HYPERDRIVE: { connectionString: "postgres://app" },
+    PANCAKE_ORDER_CREATION_ENABLED: "false",
+    DEPLOYMENT_COMMIT_SHA: "reviewed-commit",
+  });
+  const body = (await response.json()) as { deployment: { commitSha: string } };
+  assert.equal(body.deployment.commitSha, "reviewed-commit");
 });
 
 test("rejects unapproved CORS preflight", async () => {

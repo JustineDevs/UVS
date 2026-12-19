@@ -118,19 +118,22 @@ jobs:
         run: pnpm db:migrate:worker
       - name: Deploy preview Worker
         if: inputs.target == 'preview'
-        run: pnpm exec wrangler deploy --env dev
+        run: pnpm exec wrangler deploy --env dev --var DEPLOYMENT_COMMIT_SHA:${{ github.sha }}
       - name: Deploy production Worker
         if: inputs.target == 'production'
         run: >-
           pnpm exec wrangler deploy --env production
+          --var DEPLOYMENT_COMMIT_SHA:${{ github.sha }}
           --var CMS_ORGANIZATION_ID:$UVS_PRODUCTION_ORGANIZATION_ID
           --var DEFAULT_ORGANIZATION_ID:$UVS_PRODUCTION_ORGANIZATION_ID
       - name: Verify public production topology
         if: inputs.target == 'production'
         env:
           EXPECTED_STOREFRONT_COMMIT: ${{ github.sha }}
+          EXPECTED_WORKER_COMMIT: ${{ github.sha }}
         run: pnpm exec node scripts/check-deployed-health-contract.mjs
       - name: Verify deployed Worker
         env:
           UVS_WORKER_SMOKE_URLS: ${{ inputs.target == 'preview' && 'https://uvs-backend-preview.pcg0255.workers.dev' || 'https://uvs-backend-production.pcg0255.workers.dev' }}
+          UVS_EXPECTED_WORKER_COMMIT: ${{ github.sha }}
         run: pnpm exec node scripts/cloudflare-worker-smoke.mjs --json

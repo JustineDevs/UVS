@@ -9,7 +9,7 @@ corresponding dashboards or alerts have already been provisioned.
 | Signal | Endpoint | Meaning | Alert condition |
 |---|---|---|---|
 | Worker liveness | `/healthz` | Worker process is responding | 2 consecutive failures in 5 minutes |
-| Worker readiness | `/readyz` | The APP database binding is reachable | Any 503 for 2 consecutive checks |
+| Worker readiness | `/readyz` | The APP database binding and runtime configuration are reachable; `deployment.commitSha` identifies the reviewed build | Any 503 or commit mismatch |
 | Storefront liveness | `/api/health` | Next.js process is responding | 2 consecutive failures in 5 minutes |
 | Storefront readiness | `/api/health/sop` | Storefront can reach the dependency-aware Worker probe | Any 503 for 2 consecutive checks |
 
@@ -48,9 +48,10 @@ from the browser.
 
 The scheduled `deployed-health-contract` workflow runs every 15 minutes against
 the public Worker and storefront origins. It fails when the Worker is not
-ready, when the APP database binding is unavailable, or when the storefront exposes
-the retired health contract. A failed run is deployment/runtime evidence and
-must be investigated before onboarding paid traffic.
+ready, when the APP database binding is unavailable, when a Worker or storefront
+commit differs from the reviewed GitHub SHA, or when the storefront exposes the
+retired health contract. A failed run is deployment/runtime evidence and must be
+investigated before onboarding paid traffic.
 
 Retain, per deployment:
 

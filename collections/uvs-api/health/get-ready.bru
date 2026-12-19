@@ -1,0 +1,37 @@
+meta {
+  name: Get readiness
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{workerBaseUrl}}/readyz
+  body: none
+}
+
+headers {
+  Accept: application/json
+}
+
+tests {
+  test("returns HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("matches the readiness response shape", function () {
+    const body = res.getBody();
+    expect(body).to.be.an("object");
+    expect(body.status).to.equal("ok");
+    expect(body.runtime).to.equal("cloudflare_worker");
+    expect(body.databaseRoles.app).to.equal(true);
+    expect(body.configuration).to.equal("ready");
+    expect(body.missingConfigurationCount).to.equal(0);
+    expect(body.deployment.commitSha).to.be.a("string");
+  });
+}
+
+docs {
+  Dependency-aware Worker readiness check. The deployment commit is public
+  non-secret provenance used by the release contract.
+  Source: workers/backend/src/router.ts
+}

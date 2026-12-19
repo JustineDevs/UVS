@@ -17,6 +17,7 @@ const urls = (process.env.UVS_WORKER_SMOKE_URLS ?? defaultUrls.join(","))
 
 const requireCatalogProducts = process.env.UVS_REQUIRE_CATALOG_PRODUCTS === "1";
 const requireCatalogBinding = process.env.UVS_REQUIRE_CATALOG_BINDING === "1";
+const expectedWorkerCommit = process.env.UVS_EXPECTED_WORKER_COMMIT?.trim() ?? "";
 
 if (urls.length === 0) {
   console.error("UVS_WORKER_SMOKE_URLS must contain at least one HTTPS Worker URL");
@@ -73,6 +74,11 @@ async function smoke(base) {
       }
       if (value.configuration !== "ready" || value.missingConfigurationCount !== 0) {
         throw new Error("/readyz did not prove the Worker runtime configuration is complete");
+      }
+      if (expectedWorkerCommit && value.deployment?.commitSha !== expectedWorkerCommit) {
+        throw new Error(
+          `/readyz is running commit ${value.deployment?.commitSha ?? "unknown"}, expected ${expectedWorkerCommit}`,
+        );
       }
     }],
     ["/store/pancake/catalog?limit=1", [200, 404], (payload, status) => {

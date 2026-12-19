@@ -164,6 +164,7 @@ export interface BackendEnv extends WorkerWebhookEnv, OrderReadEnv {
   APP_DB_URL?: string;
   COURIER_TELEMETRY_SECRET?: string;
   CRON_SECRET?: string;
+  DEPLOYMENT_COMMIT_SHA?: string;
   ADMIN_STEP_UP_REQUIRED?: string;
   ADMIN_STEP_UP_SECRET?: string;
   COMMERCE_QUEUE?: WorkerQueue;
@@ -492,6 +493,9 @@ export async function handleBackendRequest(
       ...(path === "/readyz" ? {
         configuration: missingSecrets.length === 0 ? "ready" : "incomplete",
         missingConfigurationCount: missingSecrets.length,
+        deployment: {
+          commitSha: env.DEPLOYMENT_COMMIT_SHA?.trim() || "unknown",
+        },
       } : {}),
       requestId: id,
     });

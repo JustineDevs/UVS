@@ -16,13 +16,18 @@ function normalizeBaseUrl(value) {
   return value.endsWith('/') ? value.slice(0, -1) : value;
 }
 
-export function validateWorkerReadiness(payload, status, url) {
+export function validateWorkerReadiness(payload, status, url, expectedCommit = "") {
   const failures = [];
   if (status !== 200) failures.push(`${url} returned HTTP ${status}`);
   if (payload?.status !== 'ok') failures.push(`${url} status is not ok`);
   if (payload?.databaseRoles?.app !== true) failures.push(`${url} app database is not ready`);
   if (payload?.configuration !== 'ready' || payload?.missingConfigurationCount !== 0) {
     failures.push(`${url} Worker runtime configuration is incomplete`);
+  }
+  if (expectedCommit && payload?.deployment?.commitSha !== expectedCommit) {
+    failures.push(
+      `${url} is running commit ${payload?.deployment?.commitSha ?? 'unknown'}, expected ${expectedCommit}`,
+    );
   }
   return failures;
 }
@@ -63,10 +68,10 @@ async function getJson(url, fetchImpl = fetch) {
   return { payload, status: response.status, contentType };
 }
 
-async function checkWorker(baseUrl, fetchImpl) {
+async function checkWorker(baseUrl, fetchImpl, expectedCommit) {
   const url = `${normalizeBaseUrl(baseUrl)}/readyz`;
   const result = await getJson(url, fetchImpl);
-  return validateWorkerReadiness(result.payload, result.status, url);
+  return validateWorkerReadiness(result.payload, result.status, url, expectedCommit);
 }
 
 async function checkStorefront(baseUrl, fetchImpl, expectedCommit) {
@@ -80,12 +85,13 @@ export async function runChecks({
   workerProduction = process.env.PUBLIC_WORKER_URL_PRODUCTION ?? DEFAULTS.workerProduction,
   storefrontProduction = process.env.STOREFRONT_URL_PRODUCTION ?? DEFAULTS.storefrontProduction,
   expectedStorefrontCommit = process.env.EXPECTED_STOREFRONT_COMMIT ?? process.env.GITHUB_SHA ?? "",
+  expectedWorkerCommit = process.env.EXPECTED_WORKER_COMMIT ?? process.env.GITHUB_SHA ?? "",
   fetchImpl = fetch,
 } = {}) {
   const failures = [];
   for (const baseUrl of [workerPreview, workerProduction]) {
     try {
-      failures.push(...await checkWorker(baseUrl, fetchImpl));
+      failures.push(...await checkWorker(baseUrl, fetchImpl, expectedWorkerCommit));
     } catch (error) {
       failures.push(`${baseUrl}/readyz request failed: ${error.message}`);
     }

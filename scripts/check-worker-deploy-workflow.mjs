@@ -25,6 +25,7 @@ export function missingDeploymentGuards(source) {
     "- name: Run release gate",
     "run: pnpm release-gate --no-report",
     "EXPECTED_STOREFRONT_COMMIT: ${{ github.sha }}",
+    "UVS_EXPECTED_WORKER_COMMIT: ${{ github.sha }}",
   ];
   return requiredFragments.filter((fragment) => !source.includes(fragment));
 }

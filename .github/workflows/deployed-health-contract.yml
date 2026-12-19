@@ -25,4 +25,5 @@ jobs:
       - name: Verify public liveness/readiness contract
         env:
           EXPECTED_STOREFRONT_COMMIT: ${{ github.sha }}
+          EXPECTED_WORKER_COMMIT: ${{ github.sha }}
         run: node scripts/check-deployed-health-contract.mjs

@@ -20,6 +20,18 @@ test('worker readiness requires complete runtime configuration', () => {
   );
 });
 
+test('worker readiness rejects a deployment that is not the reviewed commit', () => {
+  assert.match(
+    validateWorkerReadiness(
+      { status: 'ok', databaseRoles: { app: true }, configuration: 'ready', missingConfigurationCount: 0, deployment: { commitSha: 'old-commit' } },
+      200,
+      'https://worker/readyz',
+      'reviewed-commit',
+    ).join('\n'),
+    /running commit old-commit, expected reviewed-commit/,
+  );
+});
+
 test('storefront readiness rejects the retired healthReachable contract', () => {
   assert.match(
     validateStorefrontSop({ status: 'ok', worker: { healthReachable: true } }, 200, 'https://storefront/api/health/sop').join('\n'),
@@ -49,8 +61,8 @@ test('storefront readiness rejects a deployment that is not the reviewed commit'
 
 test('live check reports endpoint contract failures without requiring real network access', async () => {
   const responses = new Map([
-    ['https://preview/readyz', { status: 200, body: { status: 'ok', databaseRoles: { app: true }, configuration: 'ready', missingConfigurationCount: 0 } }],
-    ['https://production/readyz', { status: 200, body: { status: 'ok', databaseRoles: { app: true }, configuration: 'ready', missingConfigurationCount: 0 } }],
+    ['https://preview/readyz', { status: 200, body: { status: 'ok', databaseRoles: { app: true }, configuration: 'ready', missingConfigurationCount: 0, deployment: { commitSha: 'reviewed-commit' } } }],
+    ['https://production/readyz', { status: 200, body: { status: 'ok', databaseRoles: { app: true }, configuration: 'ready', missingConfigurationCount: 0, deployment: { commitSha: 'reviewed-commit' } } }],
     ['https://storefront/api/health/sop', { status: 200, body: { status: 'ok', worker: { healthReachable: true }, deployment: { commitSha: 'old-commit' } } }],
   ]);
   const failures = await runChecks({
@@ -58,6 +70,7 @@ test('live check reports endpoint contract failures without requiring real netwo
     workerProduction: 'https://production',
     storefrontProduction: 'https://storefront',
     expectedStorefrontCommit: 'reviewed-commit',
+    expectedWorkerCommit: 'reviewed-commit',
     fetchImpl: async (url) => {
       const response = responses.get(url);
       return { status: response.status, json: async () => response.body };
