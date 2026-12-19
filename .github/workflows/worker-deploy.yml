@@ -111,11 +111,11 @@ jobs:
         run: |
           pnpm exec wrangler secret list --name "${{ inputs.target == 'preview' && 'uvs-backend-preview' || 'uvs-backend-production' }}" > /tmp/uvs-worker-secrets.json
           pnpm exec node scripts/check-worker-secrets.mjs /tmp/uvs-worker-secrets.json "${{ inputs.target }} Worker"
-      - name: Apply and verify Worker database schema
-        run: pnpm db:migrate:worker
       - name: Verify production external integrations
         if: inputs.target == 'production'
         run: pnpm check:external-integrations
+      - name: Apply and verify Worker database schema
+        run: pnpm db:migrate:worker
       - name: Deploy preview Worker
         if: inputs.target == 'preview'
         run: pnpm exec wrangler deploy --env dev

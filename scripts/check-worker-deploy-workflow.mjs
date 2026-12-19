@@ -28,6 +28,12 @@ export function missingDeploymentGuards(source) {
   return requiredFragments.filter((fragment) => !source.includes(fragment));
 }
 
+export function hasExternalCheckBeforeMigration(source) {
+  const externalCheck = source.indexOf("- name: Verify production external integrations");
+  const migration = source.indexOf("- name: Apply and verify Worker database schema");
+  return externalCheck >= 0 && migration >= 0 && externalCheck < migration;
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   let source;
   try {
@@ -39,6 +45,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (source) {
     const missing = missingWorkflowSecrets(source);
     const missingGuards = missingDeploymentGuards(source);
+    if (!hasExternalCheckBeforeMigration(source)) {
+      missingGuards.push("production external integration check must run before database migration");
+    }
     if (missing.length > 0 || missingGuards.length > 0) {
       if (missing.length > 0) console.error(`[worker-deploy-workflow] runtime secrets are not mapped and synchronized: ${missing.join(", ")}`);
       if (missingGuards.length > 0) console.error(`[worker-deploy-workflow] deployment safety guards are missing: ${missingGuards.join(", ")}`);
