@@ -1,0 +1,20 @@
+meta {
+  name: Post Admin Cms Experiments
+  type: http
+  seq: 37
+}
+
+post {
+  url: {{webBaseUrl}}/api/admin/cms/experiments
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/cms/experiments/route.ts
+}

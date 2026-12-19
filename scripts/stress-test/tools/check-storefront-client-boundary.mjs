@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Fails if any "use client" storefront module imports server-only commerce secrets
- * or medusa admin HTTP helpers (prevents accidental bundle leaks).
+ * or server-only admin HTTP helpers (prevents accidental bundle leaks).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -11,12 +11,7 @@ attach(import.meta.url);
 
 const root = path.join(process.cwd(), "apps", "web", "src");
 const badPatterns = [
-  /medusa-admin-fetch/,
-  /from ["']@\/lib\/medusa-admin-fetch["']/,
-  /MEDUSA_SECRET_API_KEY/,
-  /MEDUSA_SECRET(?!_)/,
-  /MEDUSA_ADMIN_API_SECRET/,
-  /SUPABASE_SERVICE_ROLE_KEY/,
+  /SUPABASE_SECRET_KEY/,
   /NEXT_PUBLIC_[A-Z0-9_]*SECRET/i,
 ];
 

@@ -1,0 +1,20 @@
+meta {
+  name: Put Admin Cms Announcement
+  type: http
+  seq: 16
+}
+
+put {
+  url: {{webBaseUrl}}/api/admin/cms/announcement
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/cms/announcement/route.ts
+}

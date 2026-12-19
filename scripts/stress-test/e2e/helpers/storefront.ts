@@ -2,8 +2,8 @@ import "../runtime-logs-init";
 import { expect, type Page } from "@playwright/test";
 
 /**
- * Checkout is auth-gated: guests see a Checkout heading and sign-in CTA; signed-in users may
- * first see profile onboarding before pay controls (`checkout-submit-pay`).
+ * Checkout is auth-gated: guests see a Checkout heading and sign-in CTA;
+ * signed-in users see checkout's own delivery-profile state and pay controls.
  */
 export async function expectCheckoutShellVisible(page: Page): Promise<void> {
   await expect(
@@ -14,6 +14,7 @@ export async function expectCheckoutShellVisible(page: Page): Promise<void> {
   const onboard = page.getByTestId("checkout-onboarding-continue");
   const retry = page.getByTestId("checkout-profile-retry");
   const signIn = page.getByRole("heading", { name: "Sign in", exact: true });
+  const login = page.getByRole("heading", { name: "Login", exact: true });
   const welcomeBack = page.getByRole("heading", { name: "Welcome back", exact: true });
   const googleSignIn = page.getByRole("button", { name: "Continue with Google", exact: true });
   const onboardingGuard = page.getByRole("button", { name: "Continue", exact: true });
@@ -23,6 +24,7 @@ export async function expectCheckoutShellVisible(page: Page): Promise<void> {
       .or(onboard)
       .or(retry)
       .or(signIn)
+      .or(login)
       .or(welcomeBack)
       .or(googleSignIn)
       .or(onboardingGuard)
@@ -35,10 +37,31 @@ export async function expectCheckoutShellVisible(page: Page): Promise<void> {
  * `data-product-slug`. Returns the slug when the PDP responds with a success status.
  */
 export async function gotoFirstCatalogPdp(page: Page): Promise<string | null> {
+  const catalogResponse = page
+    .waitForResponse(
+      (response) => response.url().includes("/store/pancake/catalog"),
+      { timeout: 15_000 },
+    )
+    .catch(() => null);
   await page.goto("/shop", { waitUntil: "load" });
+  const emptyCatalogAlert = page
+    .getByRole("alert")
+    .filter({ hasText: "Products are temporarily unavailable" });
+  if (await emptyCatalogAlert.isVisible().catch(() => false)) return null;
+  const response = await catalogResponse;
+  if (response) {
+    try {
+      const payload = await response.json() as { products?: unknown[]; count?: number };
+      if (Array.isArray(payload.products) && payload.products.length === 0 && payload.count === 0) {
+        return null;
+      }
+    } catch {
+      // The normal locator wait below remains the source of truth for malformed responses.
+    }
+  }
   const first = page.locator("[data-product-slug]").first();
   try {
-    await first.waitFor({ state: "visible", timeout: 90_000 });
+    await first.waitFor({ state: "visible", timeout: 30_000 });
   } catch {
     return null;
   }

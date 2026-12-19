@@ -5,7 +5,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sourcePathToApiPath, validateApiRouteHeaders } from "./check-deployed-api-route-headers.mjs";
 
-const DEFAULT_BASE_URL = "https://universalmusic.vercel.app";
+const DEFAULT_BASE_URL = "https://uvmusicstore.shop";
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const apiRoot = join(scriptDirectory, "..", "apps/web/src/app/api");
 const methods = ["GET", "POST", "PUT", "PATCH", "DELETE"];
@@ -33,7 +33,7 @@ export function loadApiMethodContract(root = apiRoot) {
         path,
         method,
         sourcePath: relative(join(root, "../.."), sourcePath),
-        cache: path === "/api/feature-mappings" || path === "/api/shop/search-suggest" ? "public" : "private",
+        cache: path === "/api/shop/search-suggest" ? "public" : "private",
       }));
     })
     .sort((left, right) => `${left.path}:${left.method}`.localeCompare(`${right.path}:${right.method}`));

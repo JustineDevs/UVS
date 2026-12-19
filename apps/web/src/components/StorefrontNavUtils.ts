@@ -6,8 +6,7 @@ export const DEFAULT_STOREFRONT_NAV_ITEMS: FlatStorefrontNavItem[] = [
   { href: "/", label: "Home" },
   { href: "/shop", label: "Shop" },
   { href: "/search", label: "Search" },
-  { href: "/wishlist", label: "Saved items" },
-  { href: "/checkout", label: "Bag" },
+  { href: "/cart", label: "Bag" },
   { href: "/account/profile", label: "Account" },
 ];
 

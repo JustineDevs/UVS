@@ -252,11 +252,11 @@ test.describe("storefront UX and compliance", () => {
     await expect(status).toHaveAttribute("aria-live", "polite");
   });
 
-  test("shop canonicalizes category links to the all-products route", async ({ page }) => {
+  test("shop preserves category landing URLs for indexable catalog pages", async ({ page }) => {
     await page.goto("/shop?category=guitars", {
       waitUntil: "domcontentloaded",
     });
-    await expect(page).toHaveURL(/\/shop$/);
+    await expect(page).toHaveURL(/\/shop\?category=guitars$/);
   });
 
   test("shop metadata noindexes filtered and paginated URLs", async ({
@@ -272,7 +272,7 @@ test.describe("storefront UX and compliance", () => {
     await page.goto("/shop?category=guitars", {
       waitUntil: "domcontentloaded",
     });
-    await expect(page).toHaveURL(/\/shop$/);
+    await expect(page).toHaveURL(/\/shop\?category=guitars$/);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
       "content",
       /index/i,
@@ -289,7 +289,7 @@ test.describe("storefront UX and compliance", () => {
     await page.goto("/shop?category=guitars&type=electric&offset=invalid", {
       waitUntil: "domcontentloaded",
     });
-    await expect(page).toHaveURL(/\/shop\?type=electric$/, {
+    await expect(page).toHaveURL(/\/shop\?category=guitars&type=electric$/, {
       timeout: 15_000,
     });
   });
@@ -382,94 +382,6 @@ test.describe("storefront UX and compliance", () => {
     if (await freshness.count()) {
       await expect(freshness).toContainText(/Catalog snapshot updated/);
     }
-  });
-
-  test("tracking rejects incomplete capabilities and disables caching", async ({
-    page,
-    request,
-  }) => {
-    const response = await request.get("/track/order_not-a-capability");
-    expect(response.status()).toBe(200);
-    expect(response.headers()["cache-control"]).toMatch(/no-store/i);
-    expect(response.headers()["referrer-policy"]).toBe("no-referrer");
-    await page.goto("/track/order_not-a-capability", {
-      waitUntil: "domcontentloaded",
-    });
-    await expect(
-      page.getByRole("heading", { name: "Tracking link incomplete" }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "customer support" }),
-    ).toHaveAttribute("href", "/contact?topic=tracking");
-  });
-
-  test("hosted provider cancel and failure returns never expose an order", async ({
-    page,
-  }) => {
-    await page.addInitScript(() => {
-      localStorage.setItem(
-        "ums-commerce-cart-v5",
-        JSON.stringify([
-          {
-            variantId: "hosted-recovery-fixture",
-            quantity: 1,
-            name: "Hosted recovery fixture",
-            slug: "hosted-recovery-fixture",
-            sku: "HOSTED-RECOVERY",
-            type: "Default",
-            finish: "",
-            price: 100,
-          },
-        ]),
-      );
-    });
-    for (const provider of ["stripe", "paypal", "xendit"]) {
-      for (const status of ["cancel", "failed", "expired"]) {
-        await page.goto(
-          `/checkout/hosted-return?provider=${provider}&status=${status}`,
-          {
-            waitUntil: "domcontentloaded",
-          },
-        );
-        await expect(page).not.toHaveURL(/\/track\/order_/i);
-        await expect(
-          page
-            .getByText(/return to checkout|try again|did not confirm|left/i)
-            .first(),
-        ).toBeVisible({ timeout: 15_000 });
-        await expect(page.getByRole("status")).toBeVisible();
-        await expect(
-          page.getByTestId("hosted-return-back-to-checkout"),
-        ).toBeFocused();
-        await expect(
-          page.getByTestId("hosted-return-back-to-checkout"),
-        ).toHaveAttribute("href", "/checkout");
-        await expect
-          .poll(async () =>
-            page.evaluate(() => localStorage.getItem("ums-commerce-cart-v5")),
-          )
-          .toContain("hosted-recovery-fixture");
-      }
-    }
-  });
-
-  test("hosted payment recovery handles an unavailable intent service", async ({
-    page,
-  }) => {
-    await page.route("**/api/payments/checkout-intents/recover**", (route) =>
-      route.abort("failed"),
-    );
-    await page.goto("/checkout/hosted-return?provider=stripe", {
-      waitUntil: "domcontentloaded",
-    });
-
-    await expect(page.getByRole("status")).toContainText(
-      /could not reach the payment service/i,
-    );
-    await expect(
-      page.getByTestId("hosted-return-back-to-checkout"),
-    ).toBeFocused();
-    await expect(page).not.toHaveURL(/\/track\//i);
   });
 
   test("collection handles render native catalog pages", async ({ page }) => {

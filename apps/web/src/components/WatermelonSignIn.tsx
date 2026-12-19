@@ -2,6 +2,7 @@
 
 import { signIn } from "@/lib/auth-actions";
 import { StorefrontAuthCard } from "@/components/StorefrontAuthCard";
+import { useRouter } from "next/navigation";
 
 export function WatermelonSignIn({
   callbackUrl,
@@ -10,6 +11,7 @@ export function WatermelonSignIn({
   callbackUrl: string;
   reauth: boolean;
 }) {
+  const router = useRouter();
   const handleGoogleLogin = async () => {
     try {
       await signIn(
@@ -18,7 +20,7 @@ export function WatermelonSignIn({
         reauth ? { prompt: "login" } : undefined,
       );
     } catch {
-      window.location.assign(
+      router.push(
         `/login?callbackUrl=${encodeURIComponent(callbackUrl)}&error=ClientConfiguration`,
       );
     }
@@ -30,9 +32,6 @@ export function WatermelonSignIn({
       subheading="Log in to continue to your account."
       googleLabel="Continue with Google"
       onGoogleLogin={() => void handleGoogleLogin()}
-      footerPrompt="Don't have an account yet?"
-      footerLabel="Sign up"
-      footerHref={`/register?callbackUrl=${encodeURIComponent(callbackUrl)}`}
       googleTestId="sign-in-google"
     />
   );

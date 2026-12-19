@@ -1,10 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-import {
-  expectCheckoutShellVisible,
-  gotoFirstCatalogPdp,
-} from "../helpers/storefront";
-import { journeySignInHeading } from "../workflows/storefront-journeys.workflow";
+import { expectCheckoutShellVisible, gotoFirstCatalogPdp } from "../helpers/storefront";
 
 function shouldFailOnMissingPrereq(): boolean {
   return process.env.CI_STRICT_E2E === "1" || process.env.CI === "true";
@@ -15,7 +11,7 @@ function shouldFailOnMissingPrereq(): boolean {
  * Tags: @workflow @checkout — `pnpm exec playwright test --grep "@workflow"`
  */
 test.describe("@workflow @checkout Full commerce journey (guest)", () => {
-  test("commerce SOP reports Medusa", async ({ request }) => {
+  test("commerce SOP reports the Webcake-backed Worker", async ({ request }) => {
     const res = await request.get("/api/health/sop");
     expect(res.ok(), `/api/health/sop ${res.status()}`).toBeTruthy();
     const json = (await res.json()) as { commerceSource?: string };
@@ -50,7 +46,4 @@ test.describe("@workflow @checkout Full commerce journey (guest)", () => {
     await expectCheckoutShellVisible(page);
   });
 
-  test("sign-in page loads for account flows", async ({ page }) => {
-    await journeySignInHeading(page);
-  });
 });

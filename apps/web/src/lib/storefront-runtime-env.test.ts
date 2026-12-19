@@ -16,6 +16,25 @@ test("worker backend production configuration requires an HTTPS API_URL", () => 
   assert.deepEqual(listMissingWorkerBackendEnv({ NODE_ENV: "test", API_URL: "https://worker.example.test" }), []);
 });
 
+test("local critical E2E may use the loopback Worker without weakening production validation", () => {
+  assert.deepEqual(listMissingWorkerBackendEnv({
+    NODE_ENV: "production",
+    API_URL: "http://127.0.0.1:8787",
+    UVS_E2E_LOCAL: "1",
+  }), []);
+  assert.deepEqual(listMissingWorkerBackendEnv({
+    NODE_ENV: "production",
+    API_URL: "http://127.0.0.1:8787",
+    UVS_E2E_LOCAL: "1",
+    VERCEL: "1",
+  }), ["API_URL must use HTTPS in production"]);
+  assert.deepEqual(listMissingWorkerBackendEnv({
+    NODE_ENV: "production",
+    API_URL: "http://api.example.test",
+    UVS_E2E_LOCAL: "1",
+  }), ["API_URL must use HTTPS in production"]);
+});
+
 test("production startup fails closed without Worker backend configuration", () => {
   assert.throws(
     () => assertWorkerBackendEnvProduction({ NODE_ENV: "production" }),

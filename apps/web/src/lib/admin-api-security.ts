@@ -69,10 +69,6 @@ export function getIdempotencyKey(request: Request): string | null {
   return key && /^[A-Za-z0-9._:-]{8,200}$/.test(key) ? key : null;
 }
 
-export function requireIdempotencyKey(request: Request): string | null {
-  return getIdempotencyKey(request);
-}
-
 export type AdminIdempotencyClaim =
   | { kind: "claimed"; id: string }
   | { kind: "replay"; status: number; body: Record<string, unknown> }
@@ -206,9 +202,4 @@ export function verifyAdminStepUp(action: string, assertion: string | null): boo
   const a = Buffer.from(signature ?? "", "utf8");
   const b = Buffer.from(expected, "utf8");
   return a.length === b.length && timingSafeEqual(a, b);
-}
-
-export function stepUpRequired(action: string, request: Request): boolean {
-  if (process.env.ADMIN_STEP_UP_REQUIRED !== "true") return true;
-  return verifyAdminStepUp(action, request.headers.get("x-admin-step-up"));
 }

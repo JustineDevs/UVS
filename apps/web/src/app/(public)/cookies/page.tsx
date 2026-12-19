@@ -7,6 +7,7 @@ import {
   StorefrontPageHeader,
   StorefrontPolicySection,
 } from "@/components/storefront/StorefrontPagePrimitives";
+import { CmsEditableStorefrontPage } from "@/components/storefront/CmsEditableStorefrontPage";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Cookies",
@@ -16,9 +17,10 @@ export const metadata: Metadata = buildPageMetadata({
   keywords: [...SEO_KEYWORDS.policies],
 });
 
-export default function CookiesPage() {
+export default async function CookiesPage() {
   return (
-    <StorefrontPageFrame width="narrow">
+    <CmsEditableStorefrontPage slug="cookies">
+      <StorefrontPageFrame width="narrow">
       <StorefrontPageHeader
         title="Cookie notice"
         description="What the storefront stores in your browser and why."
@@ -32,30 +34,29 @@ export default function CookiesPage() {
         </p>
         <StorefrontPolicySection title="Essential">
           <p>
-            Required for security (including Supabase Auth SSR session tokens),
-            checkout flow continuity, and load balancing. These cannot be
-            disabled without breaking core features.
+            Required for security, sign-in, and checkout flow continuity. These
+            cannot be disabled without affecting core features.
           </p>
         </StorefrontPolicySection>
         <StorefrontPolicySection title="Functional">
           <p>
-            Preferences such as saved-item lists may be stored locally in your
-            browser (<code>localStorage</code>) so the UI can show favorites
-            without cloud sync until you sign in.
+            Preferences such as saved-item lists may be stored on your device so
+            the storefront can remember your choices between visits.
           </p>
         </StorefrontPolicySection>
         <StorefrontPolicySection title="Analytics & marketing">
           <p>
-            If we enable measurement or advertising pixels in the future, we
-            will list them here and provide opt-out links where required.
-            Currently, only operational cookies described above are used.
+            If we introduce additional measurement or advertising tools, we will
+            explain them here and provide choices where required. Currently,
+            only the essential and preference cookies described above are used.
           </p>
         </StorefrontPolicySection>
         <p>
           Questions? Read our <Link href="/privacy">Privacy policy</Link> or{" "}
-          <Link href="/contact">contact us</Link>.
+          <Link href="/help#contact">contact us</Link>.
         </p>
       </div>
-    </StorefrontPageFrame>
+      </StorefrontPageFrame>
+    </CmsEditableStorefrontPage>
   );
 }

@@ -1,27 +1,40 @@
 import { type NextFetchEvent, NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { tryCmsRedirect } from "@/lib/cms-redirect";
-import { getRequestIp, rateLimitFixedWindow } from "@/lib/storefront-api-rate-limit";
 import { E2E_SESSION_COOKIE } from "@/lib/e2e-session-constants";
+import {
+  applyCmsPreviewHeaders,
+  isCmsPreviewRequest,
+  stripRawCmsPreviewToken,
+} from "@/lib/cms-preview-policy";
+import { isLocalAuthBypassEnabled } from "@/lib/auth-policy";
 
-async function updateSupabaseSession(request: NextRequest): Promise<NextResponse> {
+async function updateSupabaseSession(
+  request: NextRequest,
+): Promise<NextResponse> {
   let response = NextResponse.next({ request: { headers: request.headers } });
   if (
     process.env.UVS_E2E_REAL_SESSION === "1" &&
     process.env.VERCEL !== "1" &&
-    (process.env.UVS_E2E_LOCAL === "1" || process.env.NODE_ENV === "development") &&
+    (process.env.UVS_E2E_LOCAL === "1" ||
+      process.env.NODE_ENV === "development") &&
     request.cookies.has(E2E_SESSION_COOKIE)
-  ) return response;
+  )
+    return response;
   const url = process.env.SUPABASE_URL?.trim();
-  const key = process.env.SUPABASE_ANON_KEY?.trim();
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
   if (!url || !key) return response;
   const supabase = createServerClient(url, key, {
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (cookiesToSet) => {
-        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+        cookiesToSet.forEach(({ name, value }) =>
+          request.cookies.set(name, value),
+        );
         response = NextResponse.next({ request: { headers: request.headers } });
-        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        cookiesToSet.forEach(({ name, value, options }) =>
+          response.cookies.set(name, value, options),
+        );
       },
     },
   });
@@ -43,14 +56,9 @@ async function updateSupabaseSession(request: NextRequest): Promise<NextResponse
 }
 
 function isAuthDisabledForQa(): boolean {
-  if (process.env.UVS_E2E_LOCAL === "1" && process.env.VERCEL !== "1") return true;
-  if (process.env.NODE_ENV === "production") return false;
-  return [
-    process.env.AUTH_DISABLED,
-    process.env.AUTH_DISABLE,
-    process.env.NEXT_PUBLIC_AUTH_DISABLED,
-    process.env.NEXT_PUBLIC_AUTH_DISABLE,
-  ].some((value) => value === "true");
+  if (process.env.UVS_E2E_LOCAL === "1" && process.env.VERCEL !== "1")
+    return true;
+  return isLocalAuthBypassEnabled();
 }
 
 function ensureRequestId(request: NextRequest): {
@@ -61,10 +69,17 @@ function ensureRequestId(request: NextRequest): {
     request.headers.get("x-request-id")?.trim() ||
     request.headers.get("x-correlation-id")?.trim();
   const id =
-    incoming && incoming.length > 0 ? incoming.slice(0, 128) : crypto.randomUUID();
+    incoming && incoming.length > 0
+      ? incoming.slice(0, 128)
+      : crypto.randomUUID();
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-request-id", id);
   return { id, requestHeaders };
+}
+
+/** Match the maintenance route itself and its Next.js-owned descendants only. */
+export function isMaintenancePath(pathname: string): boolean {
+  return pathname === "/maintenance" || pathname.startsWith("/maintenance/");
 }
 
 export default async function middleware(
@@ -76,69 +91,97 @@ export default async function middleware(
     headers: requestHeaders,
   });
 
+  // Raw preview tokens must never be reflected by Next's RSC/dev payloads or
+  // retained in browser history. Preview access is established only through
+  // the signed HttpOnly session cookie.
+  const cleanUrl = stripRawCmsPreviewToken(requestWithId.nextUrl);
+  if (cleanUrl) {
+    const response = NextResponse.redirect(cleanUrl);
+    response.headers.set("x-request-id", requestId);
+    response.headers.set("Cache-Control", "private, no-store, max-age=0");
+    response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+    response.headers.set("Referrer-Policy", "no-referrer");
+    return response;
+  }
+
+  const isPreview = isCmsPreviewRequest(requestWithId);
+  const finish = (response: NextResponse) => {
+    response.headers.set("x-request-id", requestId);
+    if (isPreview) applyCmsPreviewHeaders(response.headers);
+    return response;
+  };
+
   const maintenanceRaw =
     process.env.NEXT_PUBLIC_MAINTENANCE_MODE?.trim().toLowerCase() ?? "";
-  if (maintenanceRaw === "true" || maintenanceRaw === "1") {
-    const path = requestWithId.nextUrl.pathname;
+  const path = requestWithId.nextUrl.pathname;
+  const maintenanceEnabled = maintenanceRaw === "true" || maintenanceRaw === "1";
+  const isMaintenanceRoute = isMaintenancePath(path);
+  if (!maintenanceEnabled && isMaintenanceRoute) {
+    // The maintenance UI is only a representation of an active outage. Do
+    // not expose it as a directly browsable page when the operational flag is off.
+    const home = requestWithId.nextUrl.clone();
+    home.pathname = "/";
+    home.search = "";
+    const response = NextResponse.redirect(home, {
+      status: 307,
+      headers: { "Cache-Control": "no-store, max-age=0" },
+    });
+    return finish(response);
+  }
+  if (maintenanceEnabled) {
+    const maintenanceHeaders = {
+      "Cache-Control": "no-store, max-age=0",
+      "Retry-After": "300",
+    };
     const allowed =
-      path.startsWith("/maintenance") ||
+      isMaintenanceRoute ||
       path.startsWith("/api/") ||
       path.startsWith("/_next");
     if (!allowed) {
       const u = requestWithId.nextUrl.clone();
       u.pathname = "/maintenance";
       u.search = "";
-      const res = NextResponse.redirect(u);
-      res.headers.set("x-request-id", requestId);
-      return res;
+      // Keep the maintenance UI, but preserve the protocol contract: this is
+      // a temporary service outage, not a successful redirect to a normal page.
+      const res = NextResponse.rewrite(u, {
+        status: 503,
+        headers: maintenanceHeaders,
+      });
+      return finish(res);
     }
-  }
-
-  if (requestWithId.nextUrl.pathname.startsWith("/track/cap_")) {
-    const rate = await rateLimitFixedWindow(
-      `tracking-view:${getRequestIp(requestWithId)}`,
-      60,
-      60_000,
-    );
-    if (!rate.ok) {
-      const response = NextResponse.json(
-        { error: "rate_limited" },
-        {
-          status: 429,
-          headers: {
-            "Cache-Control": "no-store",
-            "Retry-After": String(rate.retryAfterSec),
-          },
-        },
+    if (isMaintenanceRoute) {
+      return finish(
+        NextResponse.next({
+          request: { headers: requestHeaders },
+          status: 503,
+          headers: maintenanceHeaders,
+        }),
       );
-      response.headers.set("x-request-id", requestId);
-      console.warn("[tracking] view_rate_limited", { status: 429 });
-      return response;
     }
   }
 
   // API route handlers perform their own session and authorization checks. Do
   // not spend a second Supabase lookup or CMS redirect query in middleware.
   if (requestWithId.nextUrl.pathname.startsWith("/api/")) {
-    const apiResponse = NextResponse.next({ request: { headers: requestHeaders } });
-    apiResponse.headers.set("x-request-id", requestId);
-    return apiResponse;
+    const apiResponse = NextResponse.next({
+      request: { headers: requestHeaders },
+    });
+    return finish(apiResponse);
   }
 
   const redirect = await tryCmsRedirect(requestWithId);
   if (redirect) {
-    redirect.headers.set("x-request-id", requestId);
-    return redirect;
+    return finish(redirect);
   }
 
-  const res = isAuthDisabledForQa() ? null : await updateSupabaseSession(requestWithId);
+  const res = isAuthDisabledForQa()
+    ? null
+    : await updateSupabaseSession(requestWithId);
   if (res instanceof NextResponse) {
-    res.headers.set("x-request-id", requestId);
-    return res;
+    return finish(res);
   }
   const fallback = NextResponse.next({
     request: { headers: requestHeaders },
   });
-  fallback.headers.set("x-request-id", requestId);
-  return fallback;
+  return finish(fallback);
 }

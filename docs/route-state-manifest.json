@@ -3,48 +3,10 @@
   "generatedFrom": "apps/web/src/app",
   "entries": [
     {
-      "route": "/admin/analytics",
-      "source": "apps/web/src/app/(dashboard)/admin/analytics/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/(dashboard)/admin/analytics/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(dashboard)/admin/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": true,
-        "unauthorized": true,
-        "failure": true,
-        "retry": false,
-        "success": true
-      }
-    },
-    {
       "route": "/admin/api-reference",
       "source": "apps/web/src/app/(dashboard)/admin/api-reference/page.tsx",
       "client": false,
       "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(dashboard)/admin/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": false,
-        "unauthorized": true,
-        "failure": true,
-        "retry": false,
-        "success": false
-      }
-    },
-    {
-      "route": "/admin/audit",
-      "source": "apps/web/src/app/(dashboard)/admin/audit/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/(dashboard)/admin/audit/loading.tsx",
       "errorBoundary": "apps/web/src/app/(dashboard)/admin/error.tsx",
       "verification": "static-inventory",
       "signals": {
@@ -98,120 +60,6 @@
       }
     },
     {
-      "route": "/admin/catalog/{id}",
-      "source": "apps/web/src/app/(dashboard)/admin/catalog/[id]/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(dashboard)/admin/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": true,
-        "unauthorized": true,
-        "failure": true,
-        "retry": false,
-        "success": false
-      }
-    },
-    {
-      "route": "/admin/catalog/media",
-      "source": "apps/web/src/app/(dashboard)/admin/catalog/media/page.tsx",
-      "client": true,
-      "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(dashboard)/admin/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": false,
-        "unauthorized": false,
-        "failure": true,
-        "retry": false,
-        "success": false
-      }
-    },
-    {
-      "route": "/admin/catalog/new",
-      "source": "apps/web/src/app/(dashboard)/admin/catalog/new/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(dashboard)/admin/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": false,
-        "unauthorized": true,
-        "failure": true,
-        "retry": false,
-        "success": false
-      }
-    },
-    {
-      "route": "/admin/catalog",
-      "source": "apps/web/src/app/(dashboard)/admin/catalog/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(dashboard)/admin/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": true,
-        "loading": true,
-        "empty": true,
-        "blocked": true,
-        "unauthorized": true,
-        "failure": true,
-        "retry": false,
-        "success": true
-      }
-    },
-    {
-      "route": "/admin/channels",
-      "source": "apps/web/src/app/(dashboard)/admin/channels/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(dashboard)/admin/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": false,
-        "unauthorized": true,
-        "failure": true,
-        "retry": false,
-        "success": false
-      }
-    },
-    {
-      "route": "/admin/chat-orders",
-      "source": "apps/web/src/app/(dashboard)/admin/chat-orders/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(dashboard)/admin/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": true,
-        "unauthorized": true,
-        "failure": true,
-        "retry": false,
-        "success": true
-      }
-    },
-    {
       "route": "/admin/cms/builder",
       "source": "apps/web/src/app/(dashboard)/admin/cms/builder/page.tsx",
       "client": false,
@@ -250,120 +98,6 @@
       }
     },
     {
-      "route": "/admin/commerce-metrics",
-      "source": "apps/web/src/app/(dashboard)/admin/commerce-metrics/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(dashboard)/admin/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": false,
-        "unauthorized": false,
-        "failure": true,
-        "retry": false,
-        "success": false
-      }
-    },
-    {
-      "route": "/admin/crm/{customerId}",
-      "source": "apps/web/src/app/(dashboard)/admin/crm/[customerId]/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(dashboard)/admin/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": true,
-        "unauthorized": true,
-        "failure": true,
-        "retry": false,
-        "success": false
-      }
-    },
-    {
-      "route": "/admin/crm",
-      "source": "apps/web/src/app/(dashboard)/admin/crm/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(dashboard)/admin/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": false,
-        "unauthorized": true,
-        "failure": true,
-        "retry": false,
-        "success": false
-      }
-    },
-    {
-      "route": "/admin/delivery-logistics",
-      "source": "apps/web/src/app/(dashboard)/admin/delivery-logistics/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(dashboard)/admin/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": true,
-        "unauthorized": true,
-        "failure": true,
-        "retry": false,
-        "success": true
-      }
-    },
-    {
-      "route": "/admin/devices",
-      "source": "apps/web/src/app/(dashboard)/admin/devices/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(dashboard)/admin/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": false,
-        "unauthorized": false,
-        "failure": true,
-        "retry": false,
-        "success": false
-      }
-    },
-    {
-      "route": "/admin/docs",
-      "source": "apps/web/src/app/(dashboard)/admin/docs/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(dashboard)/admin/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": false,
-        "unauthorized": true,
-        "failure": true,
-        "retry": false,
-        "success": false
-      }
-    },
-    {
       "route": "/admin/employees",
       "source": "apps/web/src/app/(dashboard)/admin/employees/page.tsx",
       "client": false,
@@ -377,139 +111,6 @@
         "empty": false,
         "blocked": false,
         "unauthorized": false,
-        "failure": true,
-        "retry": false,
-        "success": false
-      }
-    },
-    {
-      "route": "/admin/finance/reconciliation",
-      "source": "apps/web/src/app/(dashboard)/admin/finance/reconciliation/page.tsx",
-      "client": true,
-      "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(dashboard)/admin/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": true,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": true,
-        "unauthorized": false,
-        "failure": true,
-        "retry": true,
-        "success": true
-      }
-    },
-    {
-      "route": "/admin/inventory",
-      "source": "apps/web/src/app/(dashboard)/admin/inventory/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(dashboard)/admin/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": false,
-        "unauthorized": true,
-        "failure": true,
-        "retry": false,
-        "success": false
-      }
-    },
-    {
-      "route": "/admin/invoice",
-      "source": "apps/web/src/app/(dashboard)/admin/invoice/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(dashboard)/admin/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": false,
-        "unauthorized": true,
-        "failure": true,
-        "retry": false,
-        "success": false
-      }
-    },
-    {
-      "route": "/admin/loyalty",
-      "source": "apps/web/src/app/(dashboard)/admin/loyalty/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(dashboard)/admin/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": false,
-        "unauthorized": false,
-        "failure": true,
-        "retry": false,
-        "success": false
-      }
-    },
-    {
-      "route": "/admin/offline-queue",
-      "source": "apps/web/src/app/(dashboard)/admin/offline-queue/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(dashboard)/admin/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": false,
-        "unauthorized": true,
-        "failure": true,
-        "retry": false,
-        "success": false
-      }
-    },
-    {
-      "route": "/admin/orders/{orderId}",
-      "source": "apps/web/src/app/(dashboard)/admin/orders/[orderId]/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(dashboard)/admin/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": true,
-        "unauthorized": true,
-        "failure": true,
-        "retry": false,
-        "success": false
-      }
-    },
-    {
-      "route": "/admin/orders",
-      "source": "apps/web/src/app/(dashboard)/admin/orders/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(dashboard)/admin/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": false,
-        "unauthorized": true,
         "failure": true,
         "retry": false,
         "success": false
@@ -532,63 +133,6 @@
         "failure": true,
         "retry": false,
         "success": false
-      }
-    },
-    {
-      "route": "/admin/payments",
-      "source": "apps/web/src/app/(dashboard)/admin/payments/page.tsx",
-      "client": true,
-      "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(dashboard)/admin/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": true,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": true,
-        "unauthorized": false,
-        "failure": true,
-        "retry": true,
-        "success": true
-      }
-    },
-    {
-      "route": "/admin/pos",
-      "source": "apps/web/src/app/(dashboard)/admin/pos/page.tsx",
-      "client": true,
-      "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(dashboard)/admin/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": true,
-        "form": true,
-        "loading": true,
-        "empty": true,
-        "blocked": true,
-        "unauthorized": false,
-        "failure": true,
-        "retry": true,
-        "success": true
-      }
-    },
-    {
-      "route": "/admin/receipts",
-      "source": "apps/web/src/app/(dashboard)/admin/receipts/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(dashboard)/admin/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": true,
-        "unauthorized": true,
-        "failure": true,
-        "retry": false,
-        "success": true
       }
     },
     {
@@ -646,25 +190,6 @@
         "failure": true,
         "retry": true,
         "success": false
-      }
-    },
-    {
-      "route": "/admin/settings/payments",
-      "source": "apps/web/src/app/(dashboard)/admin/settings/payments/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(dashboard)/admin/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": false,
-        "unauthorized": true,
-        "failure": true,
-        "retry": true,
-        "success": true
       }
     },
     {
@@ -778,7 +303,7 @@
         "unauthorized": false,
         "failure": true,
         "retry": false,
-        "success": false
+        "success": true
       }
     },
     {
@@ -793,7 +318,7 @@
         "form": false,
         "loading": true,
         "empty": false,
-        "blocked": true,
+        "blocked": false,
         "unauthorized": false,
         "failure": true,
         "retry": false,
@@ -814,25 +339,6 @@
         "empty": false,
         "blocked": true,
         "unauthorized": true,
-        "failure": true,
-        "retry": false,
-        "success": false
-      }
-    },
-    {
-      "route": "/account/banks-cards",
-      "source": "apps/web/src/app/(public)/account/banks-cards/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/(public)/account/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(public)/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": false,
-        "unauthorized": false,
         "failure": true,
         "retry": false,
         "success": false
@@ -912,25 +418,6 @@
         "failure": true,
         "retry": false,
         "success": true
-      }
-    },
-    {
-      "route": "/account/orders/{orderId}/return",
-      "source": "apps/web/src/app/(public)/account/orders/[orderId]/return/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/(public)/account/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(public)/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": false,
-        "unauthorized": false,
-        "failure": true,
-        "retry": false,
-        "success": false
       }
     },
     {
@@ -1139,26 +626,7 @@
         "unauthorized": false,
         "failure": true,
         "retry": false,
-        "success": false
-      }
-    },
-    {
-      "route": "/checkout/hosted-return",
-      "source": "apps/web/src/app/(public)/checkout/hosted-return/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/(public)/checkout/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(public)/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": false,
-        "unauthorized": false,
-        "failure": true,
-        "retry": false,
-        "success": false
+        "success": true
       }
     },
     {
@@ -1178,25 +646,6 @@
         "failure": true,
         "retry": false,
         "success": false
-      }
-    },
-    {
-      "route": "/checkout/stripe-return",
-      "source": "apps/web/src/app/(public)/checkout/stripe-return/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/(public)/checkout/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(public)/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": false,
-        "unauthorized": false,
-        "failure": true,
-        "retry": false,
-        "success": true
       }
     },
     {
@@ -1347,7 +796,7 @@
         "blocked": true,
         "unauthorized": false,
         "failure": true,
-        "retry": false,
+        "retry": true,
         "success": false
       }
     },
@@ -1367,25 +816,6 @@
         "unauthorized": false,
         "failure": true,
         "retry": false,
-        "success": false
-      }
-    },
-    {
-      "route": "/order-confirmation/{orderId}",
-      "source": "apps/web/src/app/(public)/order-confirmation/[orderId]/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(public)/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": true,
-        "blocked": true,
-        "unauthorized": false,
-        "failure": true,
-        "retry": true,
         "success": false
       }
     },
@@ -1460,25 +890,6 @@
         "empty": false,
         "blocked": false,
         "unauthorized": true,
-        "failure": true,
-        "retry": false,
-        "success": false
-      }
-    },
-    {
-      "route": "/register",
-      "source": "apps/web/src/app/(public)/register/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(public)/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": false,
-        "unauthorized": false,
         "failure": true,
         "retry": false,
         "success": false
@@ -1614,7 +1025,7 @@
         "unauthorized": false,
         "failure": true,
         "retry": false,
-        "success": true
+        "success": false
       }
     },
     {
@@ -1637,63 +1048,6 @@
       }
     },
     {
-      "route": "/track/{orderId}",
-      "source": "apps/web/src/app/(public)/track/[orderId]/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/(public)/track/[orderId]/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(public)/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": true,
-        "blocked": true,
-        "unauthorized": false,
-        "failure": true,
-        "retry": true,
-        "success": true
-      }
-    },
-    {
-      "route": "/track",
-      "source": "apps/web/src/app/(public)/track/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(public)/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": false,
-        "unauthorized": false,
-        "failure": true,
-        "retry": false,
-        "success": false
-      }
-    },
-    {
-      "route": "/variant-guide",
-      "source": "apps/web/src/app/(public)/variant-guide/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(public)/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": false,
-        "unauthorized": false,
-        "failure": true,
-        "retry": false,
-        "success": true
-      }
-    },
-    {
       "route": "/warranty",
       "source": "apps/web/src/app/(public)/warranty/page.tsx",
       "client": false,
@@ -1713,30 +1067,11 @@
       }
     },
     {
-      "route": "/wishlist",
-      "source": "apps/web/src/app/(public)/wishlist/page.tsx",
+      "route": "/preview/p/{slug}",
+      "source": "apps/web/src/app/preview/p/[slug]/page.tsx",
       "client": false,
       "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/(public)/error.tsx",
-      "verification": "static-inventory",
-      "signals": {
-        "fetch": false,
-        "form": false,
-        "loading": true,
-        "empty": false,
-        "blocked": false,
-        "unauthorized": false,
-        "failure": true,
-        "retry": false,
-        "success": true
-      }
-    },
-    {
-      "route": "/errors/{code}",
-      "source": "apps/web/src/app/errors/[code]/page.tsx",
-      "client": false,
-      "loadingBoundary": "apps/web/src/app/loading.tsx",
-      "errorBoundary": "apps/web/src/app/errors/error.tsx",
+      "errorBoundary": "apps/web/src/app/preview/error.tsx",
       "verification": "static-inventory",
       "signals": {
         "fetch": false,

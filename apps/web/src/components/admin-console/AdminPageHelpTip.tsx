@@ -1,8 +1,6 @@
 "use client";
 
 import { useId } from "react";
-import { usePathname } from "next/navigation";
-import { getAdminPageHelp } from "@/config/admin-page-help";
 import { CircleHelp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -42,14 +40,4 @@ export function AdminPageHelpTip({ purpose, usage }: AdminPageHelpTipProps) {
       </div>
     </div>
   );
-}
-
-/** Help icon for pages that do not use {@link AdminPageTitleWithHelp} (e.g. POS custom header). */
-export function AdminPageHelpFromPath({ path }: { path?: string }) {
-  const pathname = usePathname() ?? "";
-  const help = getAdminPageHelp(path ?? pathname);
-  if (!help) {
-    return null;
-  }
-  return <AdminPageHelpTip purpose={help.purpose} usage={help.usage} />;
 }

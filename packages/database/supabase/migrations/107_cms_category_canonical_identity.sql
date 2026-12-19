@@ -1,4 +1,4 @@
--- Keep editorial category content attached to the Medusa category identity.
+-- Keep editorial category content attached to the Webcake category identity.
 ALTER TABLE public.cms_category_content
   ADD COLUMN IF NOT EXISTS collection_id text;
 

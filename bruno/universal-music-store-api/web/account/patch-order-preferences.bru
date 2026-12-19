@@ -1,0 +1,20 @@
+meta {
+  name: Patch Account Order Preferences
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{webBaseUrl}}/api/account/order-preferences
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{customerSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/account/order-preferences/route.ts
+}

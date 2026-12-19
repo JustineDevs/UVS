@@ -7,6 +7,7 @@ import {
   StorefrontPageHeader,
   StorefrontPolicySection,
 } from "@/components/storefront/StorefrontPagePrimitives";
+import { CmsEditableStorefrontPage } from "@/components/storefront/CmsEditableStorefrontPage";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Accessibility",
@@ -16,57 +17,55 @@ export const metadata: Metadata = buildPageMetadata({
   keywords: [...SEO_KEYWORDS.policies],
 });
 
-export default function AccessibilityPage() {
+export default async function AccessibilityPage() {
   return (
-    <StorefrontPageFrame width="narrow">
+    <CmsEditableStorefrontPage slug="accessibility">
+      <StorefrontPageFrame width="narrow">
       <StorefrontPageHeader
         title="Accessibility statement"
-        description="Our current accessibility target, known limitations, and support route for barriers."
+        description="Our commitment to making shopping clear, comfortable, and usable for everyone."
       />
       <PolicyMeta policy="Accessibility statement" />
       <div className="mt-8 space-y-7 font-body text-sm leading-relaxed text-on-surface-variant">
         <p>
           We aim to make <strong>Universal Music Store</strong> (and related
-          storefront domains) perceivable, operable, and understandable for
-          people with disabilities. We use <strong>WCAG 2.2 Level AA</strong> as
-          our target standard. The current tested scope covers keyboard
-          navigation for the search combobox, mobile menu, image zoom, and
-          responsive storefront and checkout shells; this statement does not
-          claim full conformance.
+          storefront pages) easy to perceive, use, and understand for people
+          with disabilities. We continue to improve the experience across
+          shopping, product, checkout, and account pages.
         </p>
         <StorefrontPolicySection title="What we do today">
           <ul className="list-disc space-y-2 pl-5">
             <li>
-              Semantic headings, landmarks, and labels on primary flows (shop,
-              product, checkout, account), with a skip-to-main link.
+              Clear headings, labels, and page structure across the main
+              shopping and account journeys.
             </li>
             <li>Visible focus states on interactive elements.</li>
             <li>
-              Responsive layouts from narrow phones to wide desktops, covered by
-              the storefront browser matrix.
+              Responsive layouts that adapt from phones to wide desktop screens.
             </li>
             <li>
-              Reduced-motion: smooth scrolling is disabled when your OS requests
-              it.
+              Support for reduced-motion preferences when your device requests
+              them.
             </li>
           </ul>
         </StorefrontPolicySection>
         <StorefrontPolicySection title="Known limitations">
           <p>
-            Third-party checkout or embedded widgets may not meet the same
-            standard. We track vendor accessibility statements and provide
-            alternatives (e.g. contact support) when gaps appear.
+            Some parts of the experience may depend on services outside our
+            direct control. If something is difficult to use, contact us and we
+            will look for a practical alternative.
           </p>
         </StorefrontPolicySection>
         <StorefrontPolicySection title="Feedback">
           <p>
             If you encounter a barrier, email us via{" "}
-            <Link href="/contact">Contact</Link> with the page URL, device, and
-            assistive technology you use. We aim to acknowledge accessibility
-            feedback within 5 business days.
+            <Link href="/help#contact">Contact</Link> with the page URL, device,
+            and assistive technology you use. We aim to acknowledge
+            accessibility feedback within 5 business days.
           </p>
         </StorefrontPolicySection>
       </div>
-    </StorefrontPageFrame>
+      </StorefrontPageFrame>
+    </CmsEditableStorefrontPage>
   );
 }

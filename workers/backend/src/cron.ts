@@ -1,24 +1,80 @@
 import { withWorkerDatabase, type WorkerDatabaseClient, type WorkerDatabaseEnv } from "./database.ts";
-import { finalizeNativeOrderAcrossDatabases } from "./order-finalization.ts";
-import { createCommerceJob } from "./queue.ts";
-import { expireDueReservations } from "./jobs.ts";
-import { handleCatalogProductRequest } from "./catalog.ts";
+import { handlePancakeStorefrontProductRequest } from "./pancake-catalog.ts";
 import { runCampaignSweep } from "./campaigns-cron.ts";
-import { runPaymentReconciliationSweep } from "./payment-reconciliation-cron.ts";
 import { runMediaStorageCleanupSweep } from "./media-storage-cleanup.ts";
+import { sweepPancakeCatalogInbox } from "./pancake-catalog.ts";
+import { createCommerceJob } from "./queue.ts";
+import { dispatchPendingPancakeOrderSagaEvents } from "./pancake-order-saga.ts";
+import { dispatchPendingPaymentOutboxEvents } from "./payment-outbox.ts";
+import { runCodCashReconciliation } from "./cod-cash-reconciliation.ts";
 
 export type WorkerCronEnv = WorkerDatabaseEnv & {
+  DEFAULT_ORGANIZATION_ID?: string;
   CRON_SECRET?: string;
   RESEND_API_KEY?: string;
   RESEND_FROM_EMAIL?: string;
   RESEND_FROM?: string;
   PUBLIC_SITE_URL?: string;
-  NANGO_API_KEY?: string;
   SUPABASE_URL?: string;
   SUPABASE_STORAGE_URL?: string;
-  SUPABASE_SERVICE_ROLE_KEY?: string;
+  SUPABASE_SECRET_KEY?: string;
   fetch?: typeof fetch;
+  COMMERCE_QUEUE?: import("./queue.ts").WorkerQueue;
 };
+
+export async function enqueuePancakeCatalogReconciles(
+  app: WorkerDatabaseClient,
+  queue: import("./queue.ts").WorkerQueue,
+): Promise<{ ok: true; bindings: number; enqueued: number }> {
+  const bindings = await app.query<{ organization_id: string; shop_id: string }>(
+    `SELECT organization_id, shop_id
+     FROM public.pancake_catalog_shop_bindings
+     WHERE enabled = true
+       AND (reconcile_status <> 'running' OR reconcile_started_at < now() - interval '15 minutes')
+       AND (reconcile_completed_at IS NULL OR reconcile_completed_at < now() - interval '15 minutes')
+     ORDER BY updated_at ASC
+     LIMIT 100`,
+  );
+  let enqueued = 0;
+  for (const binding of bindings.rows) {
+    try {
+      await queue.send(createCommerceJob("pancake-catalog-reconcile.v1", {
+        organizationId: binding.organization_id,
+        shopId: binding.shop_id,
+        limit: 100,
+      }));
+      enqueued += 1;
+    } catch {
+      // Keep the binding eligible for the next sweep when queue delivery fails.
+    }
+  }
+  return { ok: true, bindings: bindings.rows.length, enqueued };
+}
+
+async function runCheckoutInventoryHoldExpiry(
+  app: WorkerDatabaseClient,
+): Promise<{ ok: true; released: number }> {
+  const result = await app.query<{ count: number }>(
+    "SELECT public.expire_checkout_inventory_holds(500)::integer AS count",
+  );
+  return { ok: true, released: Number(result.rows[0]?.count ?? 0) };
+}
+
+async function runGatewayPaymentRecovery(
+  app: WorkerDatabaseClient,
+): Promise<{ ok: true; reviewed: number }> {
+  const result = await app.query<{ id: string }>(
+    `UPDATE public.payment_attempts
+     SET status='needs_review', checkout_state='needs_review', risk_state='review',
+         last_error='gateway_authorization_timeout', updated_at=now()
+     WHERE payment_method='gateway'
+       AND collection_state='authorizing'
+       AND updated_at < now() - interval '15 minutes'
+       AND status NOT IN ('completed','cancelled','failed','refunded','needs_review')
+     RETURNING id::text`,
+  );
+  return { ok: true, reviewed: result.rows.length };
+}
 
 function json(value: unknown, status = 200): Response {
   return new Response(JSON.stringify(value), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -37,48 +93,8 @@ async function equalSecret(expected: string, actual: string): Promise<boolean> {
   return difference === 0;
 }
 
-export async function runPaymentFinalizationSweep(
-  app: WorkerDatabaseClient,
-  commerce: WorkerDatabaseClient,
-  finalize: typeof finalizeNativeOrderAcrossDatabases = finalizeNativeOrderAcrossDatabases,
-): Promise<{ ok: true; processed: number; completed: number; errors: string[] }> {
-  const attempts = await app.query<{ correlation_id: string }>(
-    `SELECT correlation_id::text FROM public.payment_attempts
-     WHERE medusa_order_id IS NULL
-       AND (status IN ('paid','paid_awaiting_order','completed','captured') OR (provider='cod' AND status='initiated'))
-       AND COALESCE(finalize_attempts, 0) < 12
-       AND (checkout_state <> 'finalizing' OR updated_at < now() - interval '10 minutes')
-     ORDER BY updated_at ASC LIMIT 25`,
-  );
-  let completed = 0;
-  const errors: string[] = [];
-  for (const attempt of attempts.rows) {
-    try {
-      await finalize(app, commerce, attempt.correlation_id);
-      completed += 1;
-    } catch {
-      errors.push(`${attempt.correlation_id}:finalization_failed`);
-    }
-  }
-  return { ok: true, processed: attempts.rows.length, completed, errors };
-}
-
-export async function runReservationExpirySweep(app: WorkerDatabaseClient): Promise<{ processed: number; expired: number }> {
-  const tenants = await app.query<{ tenant_id: string }>(
-    `SELECT DISTINCT tenant_id FROM public.inventory_reservations
-     WHERE status='active' AND expires_at IS NOT NULL AND expires_at <= now()
-     ORDER BY tenant_id LIMIT 1000`,
-  );
-  let expired = 0;
-  for (const row of tenants.rows) {
-    expired += await expireDueReservations(app, createCommerceJob("inventory-reservation-expiry", { tenantId: row.tenant_id, limit: 5000 }));
-  }
-  return { processed: tenants.rows.length, expired };
-}
-
 export async function runBackInStockSweep(
   app: WorkerDatabaseClient,
-  commerce: WorkerDatabaseClient,
   env: WorkerCronEnv,
   fetcher: typeof fetch = fetch,
 ): Promise<{ ok: true; inspected: number; sent: number; failed: number }> {
@@ -95,9 +111,10 @@ export async function runBackInStockSweep(
     const key = `${subscription.product_id}:${subscription.product_slug}`;
     let availableVariants = productAvailability.get(key);
     if (!availableVariants) {
-      const response = await handleCatalogProductRequest(
-        new Request(`https://worker/store/products/${encodeURIComponent(subscription.product_slug)}`),
-        commerce,
+      const response = await handlePancakeStorefrontProductRequest(
+        new Request(`https://worker/store/pancake/products/${encodeURIComponent(subscription.product_slug)}`),
+        app,
+        env,
         subscription.product_slug,
       );
       if (!response.ok) continue;
@@ -143,7 +160,7 @@ export async function runBackInStockSweep(
       continue;
     }
     if (!env.RESEND_API_KEY?.trim()) throw new Error("resend_not_configured");
-    const productUrl = `${(env.PUBLIC_SITE_URL || "https://universalmusic.vercel.app").replace(/\/$/, "")}/shop/${encodeURIComponent(subscription.product_slug)}`;
+      const productUrl = `${(env.PUBLIC_SITE_URL || "https://uvmusicstore.shop").replace(/\/$/, "")}/shop/${encodeURIComponent(subscription.product_slug)}`;
     try {
       const response = await fetcher("https://api.resend.com/emails", {
         method: "POST",
@@ -176,26 +193,46 @@ export async function handleWorkerCronRequest(request: Request, env: WorkerCronE
   if (!configured || !provided || !(await equalSecret(configured, provided))) return json({ error: "unauthorized" }, 401);
   const task = new URL(request.url).pathname.match(/^\/internal\/cron\/([a-z-]+)$/)?.[1];
   try {
-    if (task === "inventory-reservations") {
-      return await withWorkerDatabase(env, async (app) => json(await runReservationExpirySweep(app)), "app");
-    }
     if (task === "back-in-stock") {
       if (!env.RESEND_API_KEY?.trim()) return json({ error: "back_in_stock_delivery_not_configured" }, 503);
-      return await withWorkerDatabase(env, async (app) =>
-        withWorkerDatabase(env, async (commerce) => json(await runBackInStockSweep(app, commerce, env)), "medusa"), "app");
+      return await withWorkerDatabase(env, async (app) => json(await runBackInStockSweep(app, env)), "app");
     }
     if (task === "campaigns") {
       return await withWorkerDatabase(env, async (app) => json(await runCampaignSweep(app, env)), "app");
     }
-    if (task === "payment-reconciliation") {
-      return await withWorkerDatabase(env, async (app) => json(await runPaymentReconciliationSweep(app, env)), "app");
-    }
     if (task === "media-storage-cleanup") {
       return await withWorkerDatabase(env, async (app) => json(await runMediaStorageCleanupSweep(app, env, env.fetch)), "app");
     }
-    if (task === "finalize-payment-attempts") {
-      return await withWorkerDatabase(env, async (app) =>
-        withWorkerDatabase(env, async (commerce) => json(await runPaymentFinalizationSweep(app, commerce)), "medusa"), "app");
+    if (task === "pancake-catalog-sweeper") {
+      if (!env.COMMERCE_QUEUE) return json({ error: "pancake_catalog_queue_unavailable" }, 503);
+      return await withWorkerDatabase(env, (app) => sweepPancakeCatalogInbox(app, env.COMMERCE_QUEUE!).then(json), "app");
+    }
+    if (task === "pancake-catalog-reconcile") {
+      if (!env.COMMERCE_QUEUE) return json({ error: "pancake_catalog_queue_unavailable" }, 503);
+      return await withWorkerDatabase(env, (app) => enqueuePancakeCatalogReconciles(app, env.COMMERCE_QUEUE!).then(json), "app");
+    }
+    if (task === "pancake-order-saga-outbox") {
+      if (!env.COMMERCE_QUEUE) return json({ error: "pancake_order_saga_queue_unavailable" }, 503);
+      return await withWorkerDatabase(env, (app) => dispatchPendingPancakeOrderSagaEvents(app, env.COMMERCE_QUEUE!).then(json), "app");
+    }
+    if (task === "inventory-holds") {
+      return await withWorkerDatabase(env, (app) => runCheckoutInventoryHoldExpiry(app).then(json), "app");
+    }
+    if (task === "payment-recovery") {
+      return await withWorkerDatabase(env, (app) => runGatewayPaymentRecovery(app).then(json), "app");
+    }
+    if (task === "payment-outbox") {
+      if (!env.COMMERCE_QUEUE) return json({ error: "queue_unavailable" }, 503);
+      return await withWorkerDatabase(env, (app) => dispatchPendingPaymentOutboxEvents(app, env.COMMERCE_QUEUE!).then(json), "app");
+    }
+    if (task === "cod-cash-reconciliation") {
+      const to = new Date();
+      const from = new Date(to.getTime() - 24 * 60 * 60 * 1000);
+      return await withWorkerDatabase(env, (app) => runCodCashReconciliation(
+        app,
+        env.DEFAULT_ORGANIZATION_ID?.trim() || "default",
+        { from, to },
+      ).then(json), "app");
     }
     return json({ error: "cron_task_not_found" }, 404);
   } catch {

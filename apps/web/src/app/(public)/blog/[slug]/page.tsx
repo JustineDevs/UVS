@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { loadCmsBlogPostPublic } from "@universal-music-store/platform-data";
+import { loadCmsBlogPostPublic, loadCmsSitemapEntries } from "@universal-music-store/platform-data";
 import { sanitizeCmsHtml } from "@universal-music-store/validation";
 import {
   buildJsonLdArticle,
@@ -13,9 +13,18 @@ import {
 } from "@/lib/seo";
 import { shouldUnoptimizeImage } from "@/lib/image-helpers";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 type Props = { params: Promise<{ slug: string }> };
+
+export async function generateStaticParams(): Promise<{ slug: string }[]> {
+  try {
+    const { posts } = await loadCmsSitemapEntries();
+    return posts.map(({ slug }) => ({ slug }));
+  } catch {
+    return [];
+  }
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;

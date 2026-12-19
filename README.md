@@ -1,124 +1,102 @@
 <div align="center">
-  <img src="./public/UVS/UVS_logo_landscape.png" alt="UNIVERSAL MUSIC STORE" width="800" />
+  <img src="./public/UVS/UVS_logo_landscape.png" alt="Universal Music Store" width="640" />
 </div>
 
 # Universal Music Store
 
-A Worker-native music commerce monorepo built with Turborepo, pnpm workspaces, Next.js 15, Cloudflare Workers, and Supabase-backed platform data.
+Universal Music Store is a Philippine music-commerce platform with a customer storefront and a staff admin console.
 
-## Overview
+## What runs here
 
-- Storefront: product discovery, cart, checkout, tracking, and customer account
-- Admin dashboard: catalog, orders, POS, fulfillment, CMS, and staff workflows
-- Medusa: commerce source of truth for products, carts, orders, payments, and inventory
-- Supabase: staff identity, RBAC, CMS, loyalty, campaigns, and operational tables
+- `apps/web` contains the Next.js storefront, checkout, customer account pages, and admin/CMS UI.
+- `workers/backend` contains the Cloudflare Worker API, webhooks, queue consumers, and protected operations.
+- `packages/database` contains the Supabase/PostgreSQL migrations, seeds, and database helpers.
+- `packages/*` contains shared validation, types, UI, platform-data, rate-limit, and email modules.
 
-## Tech Stack
+The commerce catalog, inventory, orders, and fulfillment data come from Pancake POS. Supabase is used for application data, CMS data, authentication, and access control. Local development and Vercel Preview are the same `dev` environment; only the public web origin changes. Production uses a separate Supabase project, Cloudflare Worker, Pancake shop, and HitPay account.
 
-| Layer    | Technology                                  |
-| -------- | ------------------------------------------- |
-| Frontend | Next.js App Router, Tailwind CSS, shadcn/ui |
-| API      | Cloudflare Workers + Wrangler               |
-| Database | PostgreSQL via Supabase + Medusa Postgres   |
-| Monorepo | Turborepo + pnpm workspaces                 |
-| Auth     | Supabase Auth SSR with Google provider     |
-| Payments | Stripe, PayPal, Xendit, COD                 |
-| Shipping | Shipment tracking + J&T Express Philippines |
+## Stack
 
-## Live Preview
+| Area         | Technology                                       |
+| ------------ | ------------------------------------------------ |
+| Web          | Next.js 16 App Router, React, Tailwind CSS       |
+| API and jobs | Cloudflare Workers, Hyperdrive, Queues, Wrangler |
+| Database     | PostgreSQL through Supabase                      |
+| Payments     | Cash on delivery and HitPay online payments      |
+| Fulfillment  | Pancake POS integration                          |
+| Monorepo     | pnpm workspaces and Turborepo                    |
 
-**Storefront (Vercel):** https://universalmusic.vercel.app — see [docs/runbooks/VERCEL.md](docs/runbooks/VERCEL.md)  
-**Backend (Cloudflare):** deployment is defined in [wrangler.jsonc](wrangler.jsonc). Worker-native route handlers use Hyperdrive for PostgreSQL, Queues for durable work, and fetch/Web Crypto for provider integrations. No container or external backend host is required.
+## Local development
 
-## Project Structure
-
-```text
-apps/
-├── web/          # Public storefront and admin dashboard
-└── terminal-agent/ # Local POS printing bridge
-workers/
-└── backend/      # Worker-native commerce, admin, webhook, and queue routes
-packages/
-├── database/     # Legacy Supabase schema, migrations, seeds
-├── rate-limits/  # Shared rate-limit policies
-├── sdk/          # Shared env helpers and constants
-├── types/        # Shared domain types
-├── ui/           # Shared UI primitives
-└── validation/   # Shared validation schemas
-docs/             # Specs, runbooks, ADRs, privacy/terms
-scripts/stress-test/      # E2E, release-gate, runtime helpers, and dev orchestration scripts
-```
-
-## Development
-
-### Prerequisites
-
-- Node 20.x
-- pnpm 10.x
-- Wrangler and a Cloudflare account with Hyperdrive and Queues configured
-- Supabase Cloud for APP and commerce PostgreSQL
-- Cloudflare Hyperdrive bindings for both databases
-- A root `.env.local` for development and a root `.env.production` for production-mode parity
-
-### Install
+Requirements: Node.js 20, pnpm 10, and access to the local environment values.
 
 ```bash
 pnpm install
+cp .env.example .env.local
+pnpm dev
 ```
 
-### Environment
+The normal development command starts both services:
 
-Copy `.env.example` to `.env.local`, then fill the required local-development values. For production-mode local runs and production-host parity, mirror the same keys into `.env.production` without any localhost origins:
+- Storefront and admin: `http://localhost:3000`
+- Backend Worker: `http://127.0.0.1:8787`
 
-- `MEDUSA_DB_URL`
-- `APP_DB_URL`
-- `SUPABASE_URL`
-- `SUPABASE_ANON_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY`
-- `AUTH_SECRET`
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
-- `API_URL`
-- `JWT_SECRET` / `COOKIE_SECRET` only where required by the Worker auth contract
-- `STORE_CORS`
-- `ADMIN_CORS`
-- `AUTH_CORS`
-- `CORS_ORIGIN`
+Put local credentials in the root `.env.local`. Keep production values in the deployment platform or the root `.env.production`; never commit secrets. Google Maps and Places are disabled by default. Set `NEXT_PUBLIC_GOOGLE_MAPS_ENABLED=true` only when the browser-restricted key and map ID are ready; otherwise the manual Philippine address form is used.
 
-`NODE_ENV` must stay `development` in the local repo `.env.local`. Use `.env.production` for production host parity, and set `NODE_ENV=production` only in real deployment environment variables on Cloudflare Workers or Vercel.
-
-The unified Next.js application loads the root env through `scripts/load-monorepo-root-env.cjs`, which intentionally skips `NODE_ENV` so `next dev` and `next build` keep their own mode handling. Supabase Auth callback URLs are configured in the Supabase project and use the unified app's `/api/auth/callback` route.
-
-`pnpm dev` runs the Worker-native backend and the unified web application on the host. Configure local Hyperdrive-compatible database URLs in `.env.local`; Docker is not part of the backend runtime.
-
-### Database Setup
+Useful commands:
 
 ```bash
+pnpm typecheck
+pnpm lint
+pnpm test
 pnpm db:migrate
 pnpm db:migrate:worker
 ```
 
-Run the Worker-compatible database seed only when you need sample or baseline data.
+## Environments
 
-### Startup Sequence
+| Environment             | Web                                                     | Worker                   | Database                                                                                     |
+| ----------------------- | ------------------------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------- |
+| Local / Preview (`dev`) | `localhost:3000` or `https://preview.uvmusicstore.shop` | `uvs-backend-preview`    | UVS-preview Supabase project, org `uvs-preview`, Pancake shop `1943092442`, HitPay sandbox   |
+| Production              | `https://uvmusicstore.shop`                             | `uvs-backend-production` | UVS-production Supabase project, org `uvs-production`, Pancake shop `430189493`, HitPay live |
 
-```bash
-pnpm dev
+Cloudflare configuration is in [wrangler.jsonc](wrangler.jsonc). Environment
+setup and credentials are documented in [.env.example](.env.example), the
+[documentation index](docs/README.md), and [the setup guide](docs/runbooks/GUIDE.md).
+
+Local and Preview must use the same non-production values. Local `.env.local` may override only the browser-facing URL to `http://localhost:3000`; it must keep the `dev` Worker, preview database/org, preview Pancake shop, and HitPay sandbox. Do not make Preview inherit production secrets.
+
+Public CMS content may be promoted one way from production to `dev` with `pnpm cms:content:promote`. The command is dry-run by default and copies only published public content and public media metadata. It never copies customers, addresses, orders, payments, inventory quantities, POS transactions, credentials, webhooks, sessions, or private CMS records.
+
+## Branching and pull requests
+
+The repository uses a two-stage promotion flow:
+
+```text
+feature branch → dev → main
 ```
+
+- Create a short-lived feature or fix branch from `dev`.
+- Open pull requests from that branch into `dev`.
+- After `dev` is verified, open one promotion pull request from `dev` into `main`.
+- Direct pushes to `main` are not allowed.
+- Pull requests from feature branches directly to `main` are not allowed.
+- Do not bypass required checks or branch protection.
+
+Repository settings must protect both `dev` and `main`. On `main`, require pull requests, require the `branch-policy` check, require the relevant CI checks, and disable force pushes and branch deletion. The workflow at [.github/workflows/branch-policy.yml](.github/workflows/branch-policy.yml) rejects any `main` pull request that is not opened from `dev`.
 
 ## Documentation
 
-- [docs/runbooks/GUIDE.md](docs/runbooks/GUIDE.md) — provider credential runbook
-- [wrangler.jsonc](wrangler.jsonc) — Cloudflare Workers and Container backend configuration
-- [docs/runbooks/VERCEL.md](docs/runbooks/VERCEL.md) — Vercel-specific deployment notes
-- [docs/runbooks/PAYMENT-INTEGRATION.md](docs/runbooks/PAYMENT-INTEGRATION.md) — payment provider setup
-- [docs/spec.md](docs/spec.md) — system scope and functional requirements
-- [docs/validation-truth-matrix.md](docs/validation-truth-matrix.md) — verification matrix and audit commands
+- [AGENTS.md](AGENTS.md) — mandatory repository, security, environment, and branching rules
+- [ARCHITECTURE.md](ARCHITECTURE.md) — current application and deployment architecture
+- [DESIGN.md](DESIGN.md) — current visual and interaction contract
+- [SECURITY.md](SECURITY.md) — vulnerability reporting and security controls
+- [docs/README.md](docs/README.md) — documentation index and source-of-truth rules
+- [docs/runbooks/GUIDE.md](docs/runbooks/GUIDE.md) — provider and credential setup
+- [docs/runbooks/VERCEL.md](docs/runbooks/VERCEL.md) — storefront deployment notes
+- [docs/spec.md](docs/spec.md) — product scope and requirements
+- [docs/validation-truth-matrix.md](docs/validation-truth-matrix.md) — verification and audit checks
 - [docs/privacy-terms.md](docs/privacy-terms.md) — privacy, compliance, and terms
-
-## Security
-
-See [SECURITY.md](SECURITY.md) for vulnerability reporting and security practices.
 
 ## License
 

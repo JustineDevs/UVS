@@ -1,5 +1,5 @@
 /**
- * Maps Medusa / catalog color option labels (e.g. "White", "Charcoal") to CSS colors for PDP swatches.
+ * Maps catalog color option labels (e.g. "White", "Charcoal") to CSS colors for PDP swatches.
  * Supports raw #hex pasted in the label. Unknown labels get a stable distinct HSL so swatches never all look identical.
  */
 

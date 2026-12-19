@@ -2,60 +2,70 @@
 
 ## Current production checkpoint — 2026-10-01
 
-Worker production version `8f8f346a-1f10-4d20-b0d4-3c986751d732` is deployed and `/readyz` reports both database roles ready. The public Vercel health contract passes. The organization runtime setting previously allowed only `COD`; use the audited `/api/admin/runtime-settings` route for provider changes. On 2026-09-29 the full settings payload was preserved and `XENDIT` was added. Current live methods are `XENDIT` and `COD`. The latest hosted Xendit run passed failed/expired return checks 2/2, while the hosted-success card-field flow failed before payment completion; do not treat the earlier success claim as current evidence. Do not enable Stripe or PayPal solely because secret names exist: validate each credential and provider flow first.
+The current checkout policy is **COD only**. The Worker rejects non-COD payment methods, and no hosted payment provider credentials or payment webhooks are required. Keep POS reconciliation and idempotent order creation as the payment-state evidence.
+
+Production order creation is a server-to-server operation. The Next checkout
+route validates the customer session and sends `X-Internal-API-Key` to the
+Worker; the Worker rejects direct or incorrectly keyed order requests before
+opening the database or calling Pancake. `INTERNAL_API_KEY` must therefore be
+present in the Next deployment environment and as a Cloudflare Worker secret
+in both Preview and Production. Never expose it as `NEXT_PUBLIC_*`.
 
 ## Fresh verification snapshot — 2026-10-02
 
-The latest local generation produced 280 OpenAPI operations, 323 executable
-schemas, 0 heuristic schemas, 0 unresolved schemas, and 603 matching
-source hashes. The checked admin subset reports 196 route operations. This
+The latest local generation produced 128 OpenAPI operations, 148 executable
+schemas, 2 heuristic schemas, 0 unresolved schemas, and 278 matching
+source hashes. The checked admin subset reports 80 route operations. This
 supersedes the older numeric snapshots below.
 
 The checked-in OpenAPI reference is generated from the current route tree. The
-current contract reports 280 total operations, 323 executable schemas, 0
-unresolved schemas, and 603 matching source hashes; the checked admin
-subset reports 196 route operations. Run `pnpm quality:contracts` after any
-route change; do not hand-edit the generated YAML or PDF.
+current contract reports 128 total operations, 148 executable schemas, 2
+heuristic schemas, 0 unresolved schemas, and 278 matching source hashes; the
+checked admin subset reports 80 route operations. Run `pnpm quality:contracts` after any
+route change; do not hand-edit the generated YAML or PDF. When the local
+`.env.local` and `.env.production` files are available, also run
+`pnpm quality:contracts:local` to verify that the two real Supabase projects
+remain separate.
 
 Current local static gates pass. Knip is clean under `knip.json`. React Doctor
-reports 102 source warnings with 0 errors; generated `.next-dev` source maps are
-excluded and the configured warning budget is 102.
+reports 100 actionable source warnings with 0 errors; generated `.next-dev`
+source maps are excluded, and the analyzer's known Zod 4 compatibility
+warnings are reported separately from the configured warning budget of 102.
 
-The matrix evidence verifier is structurally complete but intentionally not
-release-green: 403 rows are inventoried, 59 are marked verified, 344 are
-explicitly blocked, and all 403 rows have evidence records with zero
-unresolved rows and zero verifier errors. Formerly passing stale records were
-demoted to blocked status with recovery conditions.
-Fresh hosted storefront UX (25/25), API-security (9/9), and local authenticated
-account/logout/wishlist (3/3) evidence was regenerated on 2026-10-01. The
-blocked/stale rows are not completion evidence; they represent provider, deployed,
-or other external
-conditions that still require their stated recovery runs. Do not repair
-evidence by touching timestamps or hashes; rerun the affected scenarios and
-write evidence only from real verification.
+Archived matrix evidence is not a release gate. The former verifier depended on
+ removed OMX context snapshots and was retired; current release checks are the
+ targeted contract, test, build, deployment-health, and private-route checks
+ listed in the project scripts. Provider or deployed conditions still require
+ fresh verification against the actual target environment.
 
 The visual CMS editor now sanitizes `innerHTML`, `href`, and `src` property edits
 before invoking component lifecycle handlers or serializing the live canvas.
 This keeps preview behavior aligned with published CMS output and rejects
 script/event-handler and executable URL payloads without weakening the existing
 rich-text allowlist. Verified with `cms-page-builder-preview.test.ts` (4/4),
-web typecheck/lint, contract checks, and the Worker suite (519/519).
+web typecheck/lint, contract checks, and the Worker suite (277/277).
 
 ## Safe local development
 
-Use the bounded launcher already configured by the repository:
+Use the single bounded launcher configured by the repository:
 
 ```bash
-pnpm cleanup:dev
 pnpm dev
 ```
 
+Run `pnpm cleanup:dev` only when a previous run left a stale process behind.
 The bounded launcher owns one local stack at a time: the storefront listens on
 `127.0.0.1:3000` and the Wrangler Worker listens on `127.0.0.1:8787`.
 `pnpm cleanup:dev` is the supported way to clear a stale stack before
 restarting it. Ports `3008` and `3009` are not UVS development ports, and the
 Worker inspector is disabled by default; `9229` must remain free unless an
 operator explicitly starts a separate debugging session.
+
+Local startup loads `.env.local` as the source of truth for Worker, database,
+Supabase, and storefront routing values. If a prior shell exported deployment
+values, restart the stack with `pnpm cleanup:dev && pnpm dev`; do not diagnose a
+fallback storefront until `/api/health/sop` and the local Worker `/healthz`
+both report the intended Preview tenant.
 
 The launcher passes the bind addresses explicitly rather than relying on
 framework defaults. This keeps the local commerce and admin surfaces off the
@@ -80,7 +90,7 @@ The latest persisted direct-process 15-minute idle probe completed normally afte
 
 The probe now has a fail-safe aggregate RSS limit: `UVS_MEMORY_PROBE_MAX_TOTAL_RSS_MIB` defaults to 6000 MiB and terminates the supervised process tree with `rss-threshold` before the host approaches the observed ~6.8 GiB crash path. A Webpack CMS browser soak on 2026-09-20 was intentionally stopped at 6835.6 MiB after cold compilation; `next-server` was 4351.9 MiB and browser workers were the next-largest consumers. It produced no HMR/full-reload/error signal, so the remaining problem is cold development compilation/process pressure, not a proven editor-loop leak. The scope-aware probe now includes transient systemd development scopes; its 60,009 ms run peaked at 1526.8 MiB across Next/Worker/esbuild/workerd, with zero Fast Refresh/full-reload/error events and clean supervised shutdown. The latest persisted direct-process run completed the full 900,008 ms duration at 1,600.1 MiB peak with zero refresh/reload/error events. This closes the idle-process duration gap; an interactive CMS memory soak remains unverified.
 
-Evidence freshness note: no passing record is stale according to the matrix verifier. Fresh hosted storefront UX (25/25), API-security (9/9), local unit/static, cart, and authenticated account/logout/wishlist records were regenerated on 2026-10-01. Stripe, Xendit hosted-success, COD, and deployed About records remain explicitly blocked because their current recovery runs did not produce valid fresh proof; do not treat those blockers as provider or production evidence.
+Evidence freshness note: current checkout evidence is limited to COD order creation and POS reconciliation. Do not treat archived hosted-provider records as current runtime capabilities.
 
 A fresh 60-second bounded Next-launcher probe on 2026-09-21 completed normally with a 3-process tree, zero HMR/full-reload/error events, and a 564.8 MiB aggregate RSS peak. The Next child stabilized around 399–445 MiB during idle startup and the probe terminated the process group cleanly at the duration limit. This is startup/idle evidence only; it does not satisfy the still-open interactive CMS-edit soak.
 
@@ -119,20 +129,27 @@ Run the Worker test/typecheck and full release gates sequentially after the curr
 
 ## Deployment/source-of-truth rule
 
-The live Vercel project is `universalmusic` and currently reports historical root `apps/storefront`; the current local migration uses `apps/web`. Do not change Vercel Root Directory, deploy, or promote `dev` until the deployed commit and local migration relationship are confirmed through normal branch/PR workflow.
+The live Vercel project is `universalmusic` and its current project configuration uses root `apps/web`, matching the current local migration. Keep deploy and promotion decisions tied to a reviewed commit; this checkout remains dirty and is not by itself deployment provenance.
 
 Production health checks currently used:
 
 ```bash
-curl -fsSIL https://universalmusic.vercel.app/
-curl -fsS https://universalmusic.vercel.app/api/health
+curl -fsSIL https://uvmusicstore.shop/
+curl -fsS https://uvmusicstore.shop/api/health
 ```
 
-On 2026-09-21, the unauthenticated production API health suite ran against the live Vercel URL with 43 cases: 10 passed, 17 failed, and 16 were skipped because provider/admin credentials were unavailable. The failed admin-negative cases received 404; `/api/admin/inventory` returned `x-matched-path: /404` and `x-next-error-status: 404`, proving the deployed app is not exposing the current admin route tree. The cron secret-negative case received 503 (`Payment recovery is temporarily unavailable`) instead of the expected 401. Treat this as deployment/source-root and runtime-configuration drift. Do not weaken the local 401/403 contract or treat public health 200 as proof that the current dirty checkout is deployed.
+The current read-only Vercel smoke is aligned with the local contracts: `/api/health` returns 200, `/api/cron/back-in-stock` returns 401 without its secret, retired `/track` and `/errors/404` paths return 404, and `/maintenance-old` returns 404. `/api/admin/inventory` is intentionally absent from the current route tree and returns 404. Do not weaken the local 401/403 contract or treat public health 200 as proof that an arbitrary dirty checkout is deployed.
 
 ## SQL and data safety
 
-There are exactly two database ownership boundaries: `MEDUSA_DB_URL` for commerce and `APP_DB_URL` for platform/CMS/RBAC/audit data. Run `EXPLAIN (ANALYZE, BUFFERS)` only against a safe representative environment. Do not add an index or rewrite a transaction based on static grep alone, and do not run mutating diagnostics against production.
+Pancake POS owns external commerce data; `APP_DB_URL` owns platform, CMS, RBAC, audit, and read-projection data. Run `EXPLAIN (ANALYZE, BUFFERS)` only against a safe representative environment. Do not add an index or rewrite a transaction based on static grep alone, and do not run mutating diagnostics against production.
+
+Database migration targeting is explicit. Check or apply the Worker-owned ledger
+against Preview with `pnpm db:check:worker` or `pnpm db:migrate:worker`; target
+Production only with `UVS_ENV_FILE=.env.production pnpm db:check:worker` or
+`UVS_ENV_FILE=.env.production pnpm db:migrate:worker`. Both environments must
+report the same applied platform migration count and a schema-verified Worker
+ledger before deployment.
 
 ## Rollback
 
@@ -141,7 +158,7 @@ All changes in this pass are local working-tree changes. Revert only the specifi
 ## Known release blockers
 
 - Current migration tree is heavily dirty/untracked with deleted legacy app trees.
-- Vercel source mapping is unresolved despite the live deployment being healthy.
+- Vercel commit/source provenance is not fully reconciled for this dirty checkout despite the live deployment being healthy; use the deployment's reviewed commit as release evidence.
 - Production traffic/cardinality mapping is unavailable; safe read-only SQL EXPLAIN evidence is now recorded for both configured databases.
 - Full provider-backed commerce/security/E2E verification remains environment-dependent; the canonical CMS flow and a 15/15 production-mode repeated editor flow are green, while telemetry-backed memory soak remains an open measurement.
 
@@ -155,17 +172,17 @@ All changes in this pass are local working-tree changes. Revert only the specifi
 - `pnpm check:admin-openapi`: 280 generated operations; the checked admin subset reports 196 matches.
 - `pnpm run check:admin-openapi-source`: 603 operation/schema source hashes match the current route tree.
 - `pnpm check:audit-triage`: passed with no vulnerabilities.
-- `pnpm build`: passed; webpack still reports 113 KiB and 267 KiB CMS strings in its persistent cache, so the visual-builder bundle remains an optimization target rather than a zero-warning result.
-- `pnpm check:route-state`: passed; all 92 App Router pages have a generated static inventory for loading, empty, blocked, unauthorized, failure, retry, and success signals, plus loading/error boundaries (92/92 each). This is static source evidence and still requires authenticated browser state verification.
-- Worker migration coverage: 314 Worker tests passed, including authenticated and bounded Worker-owned admin/storefront reads plus bounded Resend transport coverage.
+- `pnpm build`: passed; webpack still reports 113 KiB and 267 KiB CMS strings in its persistent cache, so the visual-editor bundle remains an optimization target rather than a zero-warning result.
+- `pnpm check:route-state`: passed; all 58 current App Router pages have a generated static inventory for loading, empty, blocked, unauthorized, failure, retry, and success signals, plus loading/error boundaries (58/58 each). This is static source evidence and still requires authenticated browser state verification.
+- Latest Worker migration coverage: 282 Worker tests passed, including authenticated and bounded Worker-owned admin/storefront reads plus bounded Resend transport coverage.
 - Historical route ownership inventory (2026-09-20): 205 API route files; 19 `web-platform-database` routes remained migration work, including 14 admin routes. Current generated ownership is verified separately by `pnpm check:route-ownership` and must be used for present-day counts.
-- Worker SQL bounds: public blog 100, category content 500, sitemap 5,000, regions 100, collection products 500, receipt items 500, and staff grants 100; shared admin/customer offsets clamp at 100,000. Workers accept only role-specific `APP_HYPERDRIVE`/`MEDUSA_HYPERDRIVE` bindings or their corresponding local database URLs; a generic `HYPERDRIVE` alias is not supported.
+- Worker SQL bounds: public blog 100, category content 500, sitemap 5,000, regions 100, collection products 500, receipt items 500, and staff grants 100; shared admin/customer offsets clamp at 100,000. Workers accept only the role-specific `APP_HYPERDRIVE`/`APP_READ_REPLICA_HYPERDRIVE` bindings; a generic or retired commerce binding is not supported.
 - Long memory evidence: bounded idle probe completed at 15 minutes, 1,325.3 MiB peak aggregate RSS, zero runtime error/reload counters, and no OOM record during the measured window.
 - Turbopack CMS evidence: canonical authenticated flow passed 5/5; the focused repeated editor flow passed 10/10 over 4.3 minutes. The successful repetition run did not collect process-RSS telemetry, so the 6,000 MiB guard was not used as a memory conclusion.
 - Campaign execution reads segment members, consent, and sent-recipient state in deterministic 500-row pages instead of loading whole tables into one Worker/job isolate.
-- Critical provider/catalog failure responses use stable safe codes (`POS_*`, `PAYPAL_CONFIRMATION_FAILED`, `CHECKOUT_PROVIDER_FAILED`, `PROVIDER_*`, `CATALOG_UNAVAILABLE`) rather than raw exception messages.
+- Critical POS/catalog failure responses use stable safe codes (`POS_*`, `CATALOG_UNAVAILABLE`) rather than raw exception messages.
 
-The OpenAPI generator records source hashes. The current reference contains 323 executable schema entries, zero heuristic entries, and 0 unresolved entries. Every operation discloses that permission, tenant-scope, and replay metadata is source-inferred until executable route metadata tests exist; keep generated OpenAPI and runtime contracts synchronized in every route change.
+The OpenAPI generator records source hashes. The current reference contains 148 executable schema entries, 2 heuristic entries, and 0 unresolved entries across 128 generated operations. Every operation discloses that permission, tenant-scope, and replay metadata is source-inferred until executable route metadata tests exist; keep generated OpenAPI and runtime contracts synchronized in every route change.
 
 The current working tree is still a dirty migration with deleted legacy route files and untracked replacement Worker/web files. Generated Next type output is cleaned before web typecheck so stale deleted-route validators cannot contaminate the result, but source-of-truth reconciliation remains an external release gate.
 
@@ -175,13 +192,13 @@ Historical snapshot (2026-09-21; superseded by the 2026-09-27 snapshot above): r
 
 Historical snapshot (2026-09-21; superseded): the earlier migration evidence reported 276 OpenAPI operations, 193 checked admin matches, and 594 source hashes. Use the current authoritative snapshot at the top of this document for present-day counts and verification status.
 
-The payment-recovery cron route authenticates before creating its service client or querying storage. This preserves the 401 contract when secrets or database configuration are absent; the live production 503 remains deployment/configuration drift until the corrected route is promoted and verified.
+The payment-recovery cron route authenticates before creating its service client or querying storage. This preserves the 401 contract when secrets or database configuration are absent; the current Vercel deployment now returns 401 for the missing-secret probe.
 
 The corrected UVS runtime was independently launched from `apps/web` on isolated port 3011 with Next 15.5.24/Turbopack: cron without a secret returned 401 and health returned 200. The temporary runtime was stopped after verification. Port 3002 remains excluded from UVS evidence because it serves the unrelated Portfolio V2 process.
 
-Error pages are intentionally outside the public CMS-backed layout. This prevents an external CMS/database read from blocking static error-page generation. The bounded production build now generates all 170 pages, including `/errors/429`, without the prior three-attempt timeout.
+Error handling is provided by the shared root and public-layout error boundaries. Retired generic `/errors/{code}` pages are not part of the current route tree, so protocol status pages cannot be reached as ordinary successful page routes.
 
-Webpack may report 113 KiB and 267 KiB serialized strings from generated visual-builder capture data. Those registries are editor-only and dynamically loaded; the build keeps the CMS builder out of shared chunks. Treat the warning as cache-build overhead, not proof of a storefront memory leak, and remeasure bundle composition before changing generated provenance data.
+Webpack may report 113 KiB and 267 KiB serialized strings from generated visual-editor capture data. Those registries are editor-only and dynamically loaded; the build keeps the CMS builder out of shared chunks. Treat the warning as cache-build overhead, not proof of a storefront memory leak, and remeasure bundle composition before changing generated provenance data.
 
 The latest bounded web TypeScript diagnostic completed in 2.41 seconds over 2,873 files and used 517,732 KiB of compiler memory. This is a one-shot measurement, not a watch-mode or host-OOM claim; repeat it after any tsconfig or dependency-graph change.
 

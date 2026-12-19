@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "slug": "warranty",
+  "title": "Warranty",
+  "route": "/warranty",
+  "renderer": "native-route",
+  "sections": []
+}

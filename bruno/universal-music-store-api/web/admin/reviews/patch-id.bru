@@ -1,0 +1,20 @@
+meta {
+  name: Patch Admin Reviews By Id
+  type: http
+  seq: 78
+}
+
+patch {
+  url: {{webBaseUrl}}/api/admin/reviews/{{id}}
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/reviews/[id]/route.ts
+}

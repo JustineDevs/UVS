@@ -1,0 +1,20 @@
+meta {
+  name: Patch Admin Campaigns By Id
+  type: http
+  seq: 11
+}
+
+patch {
+  url: {{webBaseUrl}}/api/admin/campaigns/{{id}}
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/campaigns/[id]/route.ts
+}

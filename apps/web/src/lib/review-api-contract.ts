@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const PUBLIC_REVIEW_FIELDS =
-  "id,rating,author_name,image_url,body,created_at,product_slug,medusa_product_id,is_verified_buyer,helpful_votes" as const;
+  "id,rating,author_name,image_url,body,created_at,product_slug,webcake_product_id,is_verified_buyer,helpful_votes" as const;
 
 export const PUBLIC_REVIEW_FIELD_NAMES = PUBLIC_REVIEW_FIELDS.split(",");
 
@@ -48,8 +48,8 @@ export function publicReviewFieldsAreSafe(): boolean {
     !PUBLIC_REVIEW_FIELD_NAMES.some((field) =>
       [
         "customer_email",
-        "medusa_customer_id",
-        "verified_medusa_order_id",
+        "webcake_customer_id",
+        "verified_webcake_order_id",
         "risk_score",
         "status",
       ].includes(field),

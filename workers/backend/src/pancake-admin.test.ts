@@ -26,7 +26,7 @@ test("Pancake shop reads stay in Worker and normalize the provider response", as
   const response = await handleAdminPancakeIntegrationRequest(
     new Request("https://api.test/api/admin/integrations/pancake?resource=shops", { headers: { Authorization: `Bearer ${jwt()}` } }),
     database,
-    { CMS_ADMIN_JWT_SECRET: "worker-secret", PANCAKE_POS_API_KEY: "secret", fetch: async (input) => { calledUrl = String(input); return Response.json({ shops: [{ id: 7, name: "Store", avatar_url: "https://img.test/a.png", pages: [{ id: 9, name: "Page", settings: { auto_create_order: true } }] }] }); } },
+    { CMS_ADMIN_JWT_SECRET: "worker-secret", PANCAKE_POS_API_KEY: "secret", PANCAKE_SHOP_ID: "7", fetch: async (input) => { calledUrl = String(input); return Response.json({ shops: [{ id: 7, name: "Store", avatar_url: "https://img.test/a.png", pages: [{ id: 9, name: "Page", settings: { auto_create_order: true } }] }] }); } },
   );
   const body = await response.json() as { data: Array<{ id: number; pages: Array<{ autoCreateOrder: boolean }> }> };
   assert.equal(response.status, 200);
@@ -36,37 +36,66 @@ test("Pancake shop reads stay in Worker and normalize the provider response", as
   assert.ok(!JSON.stringify(body).includes("secret"));
 });
 
+test("local stress profile serves isolated read-only Pancake fixtures", async () => {
+  const response = await handleAdminPancakeIntegrationRequest(
+    new Request("https://api.test/api/admin/integrations/pancake?resource=shops", { headers: { Authorization: `Bearer ${jwt()}` } }),
+    database,
+    { CMS_ADMIN_JWT_SECRET: "worker-secret", UVS_E2E_LOCAL: "1", UVS_STRESS_PROFILE: "local-simulated" },
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    configured: true,
+    provider: "pancake_pos",
+    resource: "shops",
+    data: [{ id: 900000001, name: "Local simulated shop", avatarUrl: null, pages: [] }],
+  });
+});
+
 test("Pancake resource proxy encodes shop IDs, bounds query values, and never follows redirects", async () => {
   let calledUrl = "";
   let redirectMode = "";
   const response = await handleAdminPancakeIntegrationRequest(
-    new Request("https://api.test/api/admin/integrations/pancake?resource=orders&shopId=a%2Fb&limit=1000&offset=-5&api_key=attacker", { headers: { Authorization: `Bearer ${jwt()}` } }),
+    new Request("https://api.test/api/admin/integrations/pancake?resource=orders&shopId=7&limit=1000&offset=-5&api_key=attacker", { headers: { Authorization: `Bearer ${jwt()}` } }),
     database,
-    { CMS_ADMIN_JWT_SECRET: "worker-secret", PANCAKE_POS_API_KEY: "worker-key", fetch: async (input, init) => { calledUrl = String(input); redirectMode = String(init?.redirect); return Response.json({ orders: [] }); } },
+    { CMS_ADMIN_JWT_SECRET: "worker-secret", PANCAKE_POS_API_KEY: "worker-key", PANCAKE_SHOP_ID: "7", fetch: async (input, init) => { calledUrl = String(input); redirectMode = String(init?.redirect); return Response.json({ orders: [] }); } },
   );
   const upstream = new URL(calledUrl);
   assert.equal(response.status, 200);
-  assert.equal(upstream.pathname, "/api/v1/shops/a%2Fb/orders");
+  assert.equal(upstream.pathname, "/api/v1/shops/7/orders");
   assert.equal(upstream.searchParams.get("limit"), "100");
   assert.equal(upstream.searchParams.get("offset"), "0");
   assert.equal(upstream.searchParams.get("api_key"), "worker-key");
   assert.equal(redirectMode, "error");
 });
 
-test("Pancake proxy rejects unsupported resources and unsafe base URLs", async () => {
+test("Pancake proxy rejects unsupported resources", async () => {
   const headers = { Authorization: `Bearer ${jwt()}` };
   const unsupported = await handleAdminPancakeIntegrationRequest(new Request("https://api.test/api/admin/integrations/pancake?resource=../../secret", { headers }), database, { CMS_ADMIN_JWT_SECRET: "worker-secret" });
   assert.equal(unsupported.status, 400);
-  const unsafe = await handleAdminPancakeIntegrationRequest(new Request("https://api.test/api/admin/integrations/pancake?resource=shops", { headers }), database, { CMS_ADMIN_JWT_SECRET: "worker-secret", PANCAKE_POS_API_KEY: "key", PANCAKE_POS_API_URL: "http://169.254.169.254/latest" });
-  assert.equal(unsafe.status, 503);
 });
 
 test("Pancake proxy rejects oversized responses and reports upstream failure without leaking details", async () => {
   const request = new Request("https://api.test/api/admin/integrations/pancake?resource=shops", { headers: { Authorization: `Bearer ${jwt()}` } });
-  const tooLarge = await handleAdminPancakeIntegrationRequest(request, database, { CMS_ADMIN_JWT_SECRET: "worker-secret", PANCAKE_POS_API_KEY: "key", fetch: async () => new Response("x".repeat(2 * 1024 * 1024 + 1)) });
+  const tooLarge = await handleAdminPancakeIntegrationRequest(request, database, { CMS_ADMIN_JWT_SECRET: "worker-secret", PANCAKE_POS_API_KEY: "key", PANCAKE_SHOP_ID: "7", fetch: async () => new Response("x".repeat(2 * 1024 * 1024 + 1)) });
   assert.equal(tooLarge.status, 502);
   assert.ok(!(await tooLarge.text()).includes("key"));
-  const failed = await handleAdminPancakeIntegrationRequest(request, database, { CMS_ADMIN_JWT_SECRET: "worker-secret", PANCAKE_POS_API_KEY: "key", fetch: async () => new Response("upstream detail", { status: 500 }) });
+  const failed = await handleAdminPancakeIntegrationRequest(request, database, { CMS_ADMIN_JWT_SECRET: "worker-secret", PANCAKE_POS_API_KEY: "key", PANCAKE_SHOP_ID: "7", fetch: async () => new Response("upstream detail", { status: 500 }) });
   assert.equal(failed.status, 502);
   assert.ok(!(await failed.text()).includes("upstream detail"));
+});
+
+test("Pancake resource responses are mapped and strip vendor credentials", async () => {
+  const response = await handleAdminPancakeIntegrationRequest(
+    new Request("https://api.test/api/admin/integrations/pancake?resource=orders&shopId=7", { headers: { Authorization: `Bearer ${jwt()}` } }),
+    database,
+    {
+      CMS_ADMIN_JWT_SECRET: "worker-secret",
+      PANCAKE_POS_API_KEY: "worker-key",
+      PANCAKE_SHOP_ID: "7",
+      fetch: async () => Response.json({ data: [{ id: 1, customer: { name: "Buyer" }, api_key: "leak", authorization: "Bearer leak" }] }),
+    },
+  );
+  const body = await response.json() as { data: unknown };
+  assert.deepEqual(body.data, [{ id: 1, customer: { name: "Buyer" } }]);
+  assert.ok(!JSON.stringify(body).includes("leak"));
 });

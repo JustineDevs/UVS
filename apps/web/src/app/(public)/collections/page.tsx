@@ -8,6 +8,7 @@ import { shouldUnoptimizeImage } from "@/lib/image-helpers";
 import { fetchCategorySummaries } from "@/lib/catalog-fetch";
 import { buildCatalogCategoryTree } from "@/lib/catalog-category-tree";
 import { buildPageMetadata, SEO_KEYWORDS, SITE_NAME, SITE_DESCRIPTION } from "@/lib/seo";
+import { CmsEditableStorefrontPage } from "@/components/storefront/CmsEditableStorefrontPage";
 
 const getCachedCmsCategoryContent = unstable_cache(
   loadCmsCategoryContentListPublic,
@@ -47,7 +48,8 @@ export default async function CollectionsPage() {
   );
 
   return (
-    <main className="storefront-page-shell max-w-[1200px]">
+    <CmsEditableStorefrontPage slug="collections" mode="prepend">
+      <main className="storefront-page-shell max-w-[1200px]">
       <header className="mb-10 sm:mb-12 md:mb-16">
         <p className="mb-3 font-label text-xs uppercase tracking-[0.25em] text-primary sm:mb-4">
           {SITE_NAME}
@@ -136,6 +138,7 @@ export default async function CollectionsPage() {
           View full shop
         </Link>
       </p>
-    </main>
+      </main>
+    </CmsEditableStorefrontPage>
   );
 }

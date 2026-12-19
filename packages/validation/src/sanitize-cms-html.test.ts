@@ -25,7 +25,7 @@ test("sanitizeCmsHtml returns empty for empty input", () => {
   assert.equal(sanitizeCmsHtml(""), "");
 });
 
-test("applyCmsDomOverrides preserves Vvveb child edits by relative path", () => {
+test("applyCmsDomOverrides preserves VisualEditor child edits by relative path", () => {
   const out = applyCmsDomOverrides(
     '<h2>Original</h2><a href="/old">Link</a><img src="/old.jpg">',
     {

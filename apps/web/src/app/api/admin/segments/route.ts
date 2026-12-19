@@ -1,7 +1,9 @@
-import { createWorkerSegmentForAdmin, fetchWorkerSegmentsForAdmin } from "@/lib/worker-admin-bridge";
+import { fetchWorkerSegmentsForAdmin } from "@/lib/worker-admin-bridge";
 import { getCorrelationId } from "@/lib/request-correlation";
 
 export const dynamic = "force-dynamic";
-function fallback(requestId: string) { return new Response(JSON.stringify({ error: "Worker backend is unavailable", requestId }), { status: 503, headers: { "Content-Type": "application/json" } }); }
-export async function GET(request: Request) { const requestId = getCorrelationId(request); return await fetchWorkerSegmentsForAdmin() ?? fallback(requestId); }
-export async function POST(request: Request) { const requestId = getCorrelationId(request); const key = request.headers.get("Idempotency-Key")?.trim(); if (!key) return new Response(JSON.stringify({ error: "Idempotency-Key is required", requestId }), { status: 400, headers: { "Content-Type": "application/json" } }); const length = Number(request.headers.get("content-length") ?? 0); if (length > 128 * 1024) return new Response(JSON.stringify({ error: "Payload too large", requestId }), { status: 413, headers: { "Content-Type": "application/json" } }); let body: Record<string, unknown>; try { const text = await request.text(); if (text.length > 128 * 1024) throw new Error("large"); const value = JSON.parse(text) as unknown; if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("invalid"); body = value as Record<string, unknown>; } catch (error) { const status = error instanceof Error && error.message === "large" ? 413 : 400; return new Response(JSON.stringify({ error: status === 413 ? "Payload too large" : "Invalid JSON body", requestId }), { status, headers: { "Content-Type": "application/json" } }); } return await createWorkerSegmentForAdmin(body, key) ?? fallback(requestId); }
+
+export async function GET(request: Request): Promise<Response> {
+  const response = await fetchWorkerSegmentsForAdmin(new URL(request.url).searchParams.toString());
+  return response ?? Response.json({ error: "Worker backend is unavailable", requestId: getCorrelationId(request) }, { status: 503 });
+}

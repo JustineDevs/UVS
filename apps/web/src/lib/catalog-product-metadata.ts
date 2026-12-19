@@ -1,5 +1,5 @@
 /**
- * Medusa product.metadata keys aligned with storefront {@link mapMedusaProductToProduct}.
+ * Storefront product metadata keys aligned with the source product projection.
  */
 
 export type CatalogProductMetadataFields = {
@@ -40,93 +40,10 @@ export const EMPTY_CATALOG_METADATA_FIELDS: CatalogProductMetadataFields = {
   trustContentJson: "",
 };
 
-function strOrNull(s: unknown): string | null {
-  if (typeof s !== "string") return null;
-  const t = s.trim();
-  return t.length ? t : null;
-}
-
-function numOrNull(n: unknown): number | null {
-  if (typeof n === "number" && Number.isFinite(n)) return n;
-  if (typeof n === "string" && n.trim()) {
-    const v = Number(n);
-    if (Number.isFinite(v)) return v;
-  }
-  return null;
-}
-
-export function catalogMetadataFromMedusa(
-  meta: Record<string, unknown> | null | undefined,
-): CatalogProductMetadataFields {
-  if (!meta || typeof meta !== "object") {
-    return { ...EMPTY_CATALOG_METADATA_FIELDS };
-  }
-  const m = meta;
-  const rawRelated = m.related_handles ?? m.relatedHandles;
-  let relatedText = "";
-  if (Array.isArray(rawRelated)) {
-    relatedText = rawRelated
-      .filter((x): x is string => typeof x === "string" && x.trim().length > 0)
-      .join(", ");
-  } else if (typeof rawRelated === "string") {
-    relatedText = rawRelated.trim();
-  }
-  const hotspotsRaw = m.hotspots ?? m.image_hotspots;
-  let hotspotsJson = "";
-  if (hotspotsRaw != null) {
-    try {
-      hotspotsJson =
-        typeof hotspotsRaw === "string"
-          ? hotspotsRaw
-          : JSON.stringify(hotspotsRaw, null, 2);
-    } catch {
-      hotspotsJson = "";
-    }
-  }
-  const gvRaw = m.gallery_video_urls;
-  let galleryVideoUrlsText = "";
-  if (Array.isArray(gvRaw)) {
-    galleryVideoUrlsText = gvRaw
-      .filter((x): x is string => typeof x === "string" && x.trim().length > 0)
-      .map((x) => x.trim())
-      .join("\n");
-  } else if (typeof gvRaw === "string" && gvRaw.trim()) {
-    try {
-      const p = JSON.parse(gvRaw) as unknown;
-      if (Array.isArray(p)) {
-        galleryVideoUrlsText = p
-          .filter((x): x is string => typeof x === "string" && x.trim().length > 0)
-          .map((x) => x.trim())
-          .join("\n");
-      }
-    } catch {
-      galleryVideoUrlsText = "";
-    }
-  }
-  return {
-    mediaIds: Array.isArray(m.media_ids)
-      ? m.media_ids.filter((x): x is string => typeof x === "string" && x.trim().length > 0).map((x) => x.trim())
-      : [],
-    brand: strOrNull(m.brand ?? m.brand_name),
-    videoUrl: strOrNull(m.video_url),
-    galleryVideoUrlsText,
-    weightKg: numOrNull(m.weight_kg),
-    dimensionsLabel: strOrNull(m.dimensions_label ?? m.dimensions_cm),
-    material: strOrNull(m.material),
-    lifestyleImageUrl: strOrNull(m.lifestyle_image_url),
-    seoDescription: strOrNull(m.seo_description),
-    relatedHandlesText: relatedText,
-    hotspotsJson,
-    guitarSpecsJson: typeof m.guitar_specs_json === "string" ? m.guitar_specs_json : "",
-    audioDemosJson: typeof m.audio_demos_json === "string" ? m.audio_demos_json : "",
-    trustContentJson: typeof m.trust_content_json === "string" ? m.trust_content_json : "",
-  };
-}
-
 /**
- * Builds metadata patch for Medusa. Omits keys when value is empty (removes from merged object).
+ * Builds a storefront metadata patch. Omits keys when value is empty (removes from merged object).
  */
-export function buildMedusaMetadataPatch(
+export function buildStorefrontMetadataPatch(
   fields: CatalogProductMetadataFields,
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -181,7 +98,7 @@ export function buildMedusaMetadataPatch(
   return out;
 }
 
-export function parseRelatedHandlesInput(text: string): string[] {
+function parseRelatedHandlesInput(text: string): string[] {
   const t = text.trim();
   if (!t) return [];
   if (t.includes(",")) {
@@ -263,7 +180,7 @@ function parseHotspotsJsonInput(
 }
 
 /**
- * Merge storefront metadata: clear empty keys, then apply patch from {@link buildMedusaMetadataPatch}.
+ * Merge storefront metadata: clear empty keys, then apply the storefront metadata patch.
  */
 export function mergeStorefrontProductMetadata(
   existing: Record<string, unknown> | null | undefined,
@@ -273,7 +190,7 @@ export function mergeStorefrontProductMetadata(
   for (const key of metadataKeysToClear(fields)) {
     delete merged[key];
   }
-  const patch = buildMedusaMetadataPatch(fields);
+  const patch = buildStorefrontMetadataPatch(fields);
   Object.assign(merged, patch);
   return merged;
 }

@@ -137,12 +137,12 @@ function ReportButton({ reviewId }: { reviewId: string }) {
 export function ProductReviewsFeedClient({
   reviews,
   productSlug,
-  medusaProductId,
+  webcakeProductId,
   onReviewsChange,
 }: {
   reviews: ProductReviewRow[];
   productSlug: string;
-  medusaProductId: string;
+  webcakeProductId: string;
   onReviewsChange?: (_reviews: ProductReviewRow[]) => void;
 }) {
   const [additionalReviews, setAdditionalReviews] = useState<ProductReviewRow[]>([]);
@@ -170,7 +170,7 @@ export function ProductReviewsFeedClient({
     try {
       const params = new URLSearchParams({
         productSlug,
-        medusaProductId,
+        webcakeProductId,
         cursor: nextCursor,
         limit: "50",
       });

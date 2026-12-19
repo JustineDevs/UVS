@@ -19,19 +19,6 @@ export function firstAdminAllowedEmail(): string | undefined {
 }
 
 /**
- * Guide demos (`/guide-demos/*`) are restricted to addresses listed in `ADMIN_ALLOWED_EMAILS`
- * (same list used to promote Google accounts to staff). If the list is empty, access is denied
- * until you configure at least one allowed email.
- */
-export function isEmailAllowedForGuideDemos(email: string | null | undefined): boolean {
-  const list = parseAdminAllowedEmailList();
-  const key = email ? normalizeAdminEmailKey(email) : "";
-  if (!key) return false;
-  if (list.length === 0) return false;
-  return list.includes(key);
-}
-
-/**
  * Registers the E2E Credentials provider for a local E2E process. Production
  * mode is allowed only with the explicit local marker so stable browser proof
  * can avoid development hot-reload churn; Vercel is always denied.

@@ -54,7 +54,7 @@ export async function GET(req: Request) {
   }
 
   // The Worker is the commerce authority after the backend cutover. Do not
-  // gate its cart read on legacy Medusa client configuration.
+  // gate its cart read on legacy client configuration.
   if (!process.env.API_URL?.trim()) {
     return NextResponse.json(cartResumeResponseSchema.parse({
       lines: [],

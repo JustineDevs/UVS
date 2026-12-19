@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uvmusicstore.shop/schemas/cms-page.json",
+  "title": "UVS file-driven CMS page",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "slug", "title", "route", "renderer", "sections"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "slug": { "type": "string" },
+    "title": { "type": "string" },
+    "route": { "type": "string", "pattern": "^/" },
+    "renderer": { "enum": ["native-home", "native-route", "blocks"] },
+    "body": { "type": "string" },
+    "seo": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "canonicalUrl": { "type": "string" },
+        "imageUrl": { "type": "string" }
+      }
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "type", "settings"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "type": {
+            "type": "string",
+            "description": "Stable id from packages/platform-data/src/cms-component-registry.ts"
+          },
+          "settings": { "type": "object" },
+          "variantId": { "type": "string" },
+          "slots": { "type": "object" },
+          "styles": { "type": "object", "additionalProperties": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

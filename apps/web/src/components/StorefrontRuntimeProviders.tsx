@@ -7,10 +7,8 @@ import { CartSyncOnSignIn } from "@/components/CartSyncOnSignIn";
 import { CookieConsentBanner } from "@/components/CookieConsentBanner";
 import { SupabaseSessionProvider } from "@/components/SupabaseSessionProvider";
 import { OnboardingGuard } from "@/components/OnboardingGuard";
-import { PostHogAnalytics } from "@/components/PostHogAnalytics";
 import { SmoothScrollProvider } from "@/components/SmoothScrollProvider";
 import { StorefrontPreferenceSync } from "@/components/StorefrontPreferenceSync";
-import { WishlistSyncOnLogin } from "@/components/WishlistSyncOnLogin";
 import { CartProvider } from "@/context/CartContext";
 
 const BotIdClient = dynamic(
@@ -25,8 +23,6 @@ const botIdDisabledForLocalAuthBypass =
   process.env.AUTH_DISABLE === "true" ||
   process.env.NEXT_PUBLIC_AUTH_DISABLED === "true" ||
   process.env.NEXT_PUBLIC_AUTH_DISABLE === "true";
-const wishlistSyncLocalE2e =
-  process.env.NEXT_PUBLIC_WISHLIST_SYNC_E2E === "1";
 
 export function StorefrontRuntimeProviders({
   children,
@@ -36,7 +32,6 @@ export function StorefrontRuntimeProviders({
   return (
     <SupabaseSessionProvider>
       <CartProvider>
-        <PostHogAnalytics />
         {!botIdDisabledForLocalAuthBypass ? (
           <BotIdClient
             protect={[
@@ -46,11 +41,7 @@ export function StorefrontRuntimeProviders({
               // hosted/in-app browsers can reject a legitimate order before
               // the server receives it.
               { path: "/api/checkout", method: "POST" },
-              { path: "/api/checkout/apply-promo", method: "POST" },
-              { path: "/api/checkout/verify-stock", method: "POST" },
-              { path: "/api/checkout/upload-payment-receipt", method: "POST" },
               { path: "/api/account/profile", method: "PATCH" },
-              { path: "/api/account/orders/*/cancel", method: "POST" },
               { path: "/api/reviews", method: "POST" },
               { path: "/api/cart/abandonment", method: "POST" },
               { path: "/api/newsletter", method: "POST" },
@@ -59,10 +50,6 @@ export function StorefrontRuntimeProviders({
           />
         ) : null}
         <CartSyncOnSignIn />
-        <WishlistSyncOnLogin
-          disabled={botIdDisabledForLocalAuthBypass && !wishlistSyncLocalE2e}
-          allowLocalAuthBypass={wishlistSyncLocalE2e}
-        />
         <StorefrontPreferenceSync />
         <CartAbandonmentBeacon />
         <OnboardingGuard>

@@ -7,21 +7,32 @@ const validConfig = `
     "dev": {
       "hyperdrive": [{ "binding": "APP_HYPERDRIVE", "id": "app-dev" }],
       "vars": {
-        "ALLOWED_ORIGINS": "https://universalmusic-preview.vercel.app,http://localhost:3000",
-        "PUBLIC_SITE_URL": "https://universalmusic-preview.vercel.app",
-        "PUBLIC_WORKER_URL": "https://ums-backend-preview.pcg0255.workers.dev",
+        "ALLOWED_ORIGINS": "https://preview.uvmusicstore.shop,http://localhost:3000",
+        "PUBLIC_SITE_URL": "https://preview.uvmusicstore.shop",
+        "PUBLIC_WORKER_URL": "https://uvs-backend-preview.pcg0255.workers.dev",
         "CMS_ORGANIZATION_ID": "dev-tenant",
-        "DEFAULT_ORGANIZATION_ID": "dev-tenant"
+        "DEFAULT_ORGANIZATION_ID": "dev-tenant",
+        "APP_ENV": "dev",
+        "PANCAKE_SHOP_ID": "1943092442",
+        "PANCAKE_ORDER_CREATION_ENABLED": "false",
+        "HITPAY_API_BASE_URL": "https://api.sandbox.hit-pay.com"
       }
     },
     "production": {
-      "hyperdrive": [{ "binding": "APP_HYPERDRIVE", "id": "app-prod" }],
+      "hyperdrive": [
+        { "binding": "APP_HYPERDRIVE", "id": "app-prod" },
+        { "binding": "APP_READ_REPLICA_HYPERDRIVE", "id": "app-prod-read" }
+      ],
       "vars": {
-        "ALLOWED_ORIGINS": "https://universalmusic.vercel.app",
-        "PUBLIC_SITE_URL": "https://universalmusic.vercel.app",
-        "PUBLIC_WORKER_URL": "https://ums-backend-production.pcg0255.workers.dev",
+        "ALLOWED_ORIGINS": "https://uvmusicstore.shop",
+        "PUBLIC_SITE_URL": "https://uvmusicstore.shop",
+        "PUBLIC_WORKER_URL": "https://uvs-backend-production.pcg0255.workers.dev",
         "CMS_ORGANIZATION_ID": "prod-tenant",
-        "DEFAULT_ORGANIZATION_ID": "prod-tenant"
+        "DEFAULT_ORGANIZATION_ID": "prod-tenant",
+        "APP_ENV": "production",
+        "PANCAKE_SHOP_ID": "430189493",
+        "PANCAKE_ORDER_CREATION_ENABLED": "true",
+        "HITPAY_API_BASE_URL": "https://api.hit-pay.com"
       }
     }
   }
@@ -30,14 +41,14 @@ const validConfig = `
 test("accepts separate APP Hyperdrive bindings in both environments", () => {
   assert.deepEqual(validateWorkerConfig(validConfig), {
     ok: true,
-    message: "Worker database bindings and environment-specific vars are explicit for dev and production.",
+    message: "Worker database bindings, tenant routing, Pancake shops, and environment-specific vars are explicit for dev and production.",
   });
 });
 
 test("rejects root-level shared vars that could leak across environments", () => {
   const result = validateWorkerConfig(validConfig.replace(
     '"env": {',
-    '"vars": { "PUBLIC_SITE_URL": "https://universalmusic.vercel.app" }, "env": {',
+    '"vars": { "PUBLIC_SITE_URL": "https://uvmusicstore.shop" }, "env": {',
   ));
   assert.deepEqual(result, {
     ok: false,
@@ -45,29 +56,37 @@ test("rejects root-level shared vars that could leak across environments", () =>
   });
 });
 
-test("rejects a config that only binds the Medusa database", () => {
-  const result = validateWorkerConfig(validConfig.replaceAll("APP_HYPERDRIVE", "MEDUSA_HYPERDRIVE"));
+test("rejects a config without an application database binding", () => {
+  const result = validateWorkerConfig(validConfig.replaceAll("APP_HYPERDRIVE", "LEGACY_HYPERDRIVE"));
   assert.equal(result.ok, false);
   assert.match(result.message, /dev, production/);
-  assert.match(result.message, /cannot be reused/);
+  assert.match(result.message, /APP_HYPERDRIVE/);
 });
 
 test("reports only the environment missing the APP binding", () => {
   const result = validateWorkerConfig(validConfig.replace(
     '"binding": "APP_HYPERDRIVE", "id": "app-prod"',
-    '"binding": "MEDUSA_HYPERDRIVE", "id": "medusa-prod"',
+    '"binding": "LEGACY_HYPERDRIVE", "id": "legacy-prod"',
   ));
   assert.deepEqual(result, {
     ok: false,
     message:
-      "Missing APP_HYPERDRIVE binding in: production. Provision a separate application-database Hyperdrive config before deployment; the existing MEDUSA_HYPERDRIVE cannot be reused for APP queries.",
+      "Missing APP_HYPERDRIVE binding in: production. Provision the UVS application database Hyperdrive before deployment.",
   });
+});
+
+test("accepts production without a separate read replica", () => {
+  const result = validateWorkerConfig(validConfig.replace(
+    ',\n        { "binding": "APP_READ_REPLICA_HYPERDRIVE", "id": "app-prod-read" }',
+    '',
+  ));
+  assert.equal(result.ok, true);
 });
 
 test("rejects container bindings in the Worker-only topology", () => {
   const result = validateWorkerConfig(validConfig.replace(
     '"env": {',
-    '"containers": [{ "class_name": "MedusaContainer" }], "env": {',
+    '"containers": [{ "class_name": "RetiredCommerceContainer" }], "env": {',
   ));
   assert.equal(result.ok, false);
   assert.match(result.message, /container binding/);
@@ -90,9 +109,55 @@ test("rejects environment-specific vars that are only inherited from the root", 
 
 test("rejects a preview environment pointing at the stable storefront", () => {
   const result = validateWorkerConfig(validConfig.replace(
-    '"PUBLIC_SITE_URL": "https://universalmusic-preview.vercel.app"',
-    '"PUBLIC_SITE_URL": "https://universalmusic.vercel.app"',
+    '"PUBLIC_SITE_URL": "https://preview.uvmusicstore.shop"',
+    '"PUBLIC_SITE_URL": "https://uvmusicstore.shop"',
   ));
   assert.equal(result.ok, false);
   assert.match(result.message, /origins are misaligned/);
+});
+
+test("rejects Production CORS access from the Preview storefront", () => {
+  const result = validateWorkerConfig(validConfig.replace(
+    '"ALLOWED_ORIGINS": "https://uvmusicstore.shop",',
+    '"ALLOWED_ORIGINS": "https://uvmusicstore.shop,https://preview.uvmusicstore.shop",',
+  ));
+  assert.deepEqual(result, {
+    ok: false,
+    message: "Worker environment origins are misaligned: dev must use the preview site and preview Worker; production must use the stable site and production Worker.",
+  });
+});
+
+test("rejects a production Worker scoped to a test tenant", () => {
+  const result = validateWorkerConfig(validConfig.replaceAll('"prod-tenant"', '"e2e-admin"'));
+  assert.deepEqual(result, {
+    ok: false,
+    message: "Production Worker organization vars must be a real production tenant; test, local, development, and placeholder values are forbidden.",
+  });
+});
+
+test("rejects a production Worker with an unresolved organization placeholder", () => {
+  const result = validateWorkerConfig(validConfig.replaceAll('"prod-tenant"', '"__REQUIRED_PRODUCTION_ORGANIZATION_ID__"'));
+  assert.deepEqual(result, {
+    ok: false,
+    message: "Production Worker organization vars must be a real production tenant; test, local, development, and placeholder values are forbidden.",
+  });
+});
+
+test("allows a preview-only deployment while keeping the production tenant gate available", () => {
+  const previewConfig = validConfig.replaceAll('"prod-tenant"', '"__REQUIRED_PRODUCTION_ORGANIZATION_ID__"');
+  assert.equal(validateWorkerConfig(previewConfig, { target: "dev" }).ok, true);
+});
+
+test("accepts a protected production tenant override", () => {
+  const productionConfig = validConfig.replaceAll('"prod-tenant"', '"__REQUIRED_PRODUCTION_ORGANIZATION_ID__"');
+  assert.equal(validateWorkerConfig(productionConfig, { target: "production", productionOrganization: "real-production-tenant" }).ok, true);
+});
+
+test("rejects preview payment configuration that could reach live providers", () => {
+  const result = validateWorkerConfig(validConfig.replace(
+    '"HITPAY_API_BASE_URL": "https://api.sandbox.hit-pay.com"',
+    '"HITPAY_API_BASE_URL": "https://api.hit-pay.com"',
+  ));
+  assert.equal(result.ok, false);
+  assert.match(result.message, /payment environments are misaligned/);
 });

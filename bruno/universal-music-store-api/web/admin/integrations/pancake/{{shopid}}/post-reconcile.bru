@@ -1,0 +1,20 @@
+meta {
+  name: Post Admin Integrations Pancake By Shopid Reconcile
+  type: http
+  seq: 73
+}
+
+post {
+  url: {{webBaseUrl}}/api/admin/integrations/pancake/{{shopid}}/reconcile
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/integrations/pancake/[shopId]/reconcile/route.ts
+}

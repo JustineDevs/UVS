@@ -78,7 +78,7 @@ function MegaTrigger({
     return (
       <Link
         href={link.href}
-        onClick={(event) => scrollToSamePageHash(event, link.href)}
+        onClick={(event: MouseEvent<HTMLAnchorElement>) => scrollToSamePageHash(event, link.href)}
         data-testid="nav-link"
         className={
           active
@@ -105,7 +105,7 @@ function MegaTrigger({
     <div className="group relative shrink-0">
       <Link
         href={link.href}
-        onClick={(event) => scrollToSamePageHash(event, link.href)}
+        onClick={(event: MouseEvent<HTMLAnchorElement>) => scrollToSamePageHash(event, link.href)}
         className={
           active
             ? "inline-flex items-center border-b-2 border-primary pb-0.5 text-[11px] font-semibold text-primary outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary xs:text-xs sm:text-sm"
@@ -137,7 +137,7 @@ function MegaTrigger({
                 <Link
                   key={`${c.href}-${c.label}`}
                   href={c.href}
-                  onClick={(event) => scrollToSamePageHash(event, c.href)}
+                  onClick={(event: MouseEvent<HTMLAnchorElement>) => scrollToSamePageHash(event, c.href)}
                   className="block rounded-md px-2 py-1.5 text-sm text-on-surface-variant hover:bg-surface-container-low hover:text-primary"
                 >
                   {c.label}
@@ -148,7 +148,7 @@ function MegaTrigger({
             {link.featured?.href ? (
               <Link
                 href={link.featured.href}
-                onClick={(event) => scrollToSamePageHash(event, link.featured?.href ?? "")}
+                onClick={(event: MouseEvent<HTMLAnchorElement>) => scrollToSamePageHash(event, link.featured?.href ?? "")}
                 className="hidden w-40 shrink-0 sm:block"
               >
                 {link.featured.imageUrl ? (
@@ -307,7 +307,7 @@ export function StorefrontMainNav({
                     aria-current={active ? "page" : undefined}
                     data-testid={item.href === "/shop" ? "nav-shop" : undefined}
                     className="rounded px-3 py-3 text-sm font-semibold text-on-surface-variant outline-none hover:bg-surface-container-low hover:text-primary focus-visible:ring-2 focus-visible:ring-primary"
-                    onClick={(event) => {
+                    onClick={(event: MouseEvent<HTMLAnchorElement>) => {
                       scrollToSamePageHash(event, item.href);
                       setMobileOpen(false);
                     }}

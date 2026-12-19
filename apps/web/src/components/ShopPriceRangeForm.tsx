@@ -13,8 +13,6 @@ type Props = {
   pickupConfig?: string;
   bodyWood?: string;
   condition?: string;
-  skillLevel?: string;
-  shippingSpeed?: string;
   sort: string;
   search?: string;
   minPrice?: number;
@@ -29,8 +27,6 @@ export function ShopPriceRangeForm({
   pickupConfig,
   bodyWood,
   condition,
-  skillLevel,
-  shippingSpeed,
   sort,
   search,
   minPrice,
@@ -38,12 +34,8 @@ export function ShopPriceRangeForm({
 }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [min, setMin] = useState(
-    minPrice != null ? String(minPrice) : "",
-  );
-  const [max, setMax] = useState(
-    maxPrice != null ? String(maxPrice) : "",
-  );
+  const [min, setMin] = useState(minPrice != null ? String(minPrice) : "");
+  const [max, setMax] = useState(maxPrice != null ? String(maxPrice) : "");
   const [error, setError] = useState<string | null>(null);
 
   function apply(e: React.FormEvent) {
@@ -56,8 +48,6 @@ export function ShopPriceRangeForm({
       pickupConfig,
       bodyWood,
       condition,
-      skillLevel,
-      shippingSpeed,
       sort,
       search,
     };
@@ -76,10 +66,8 @@ export function ShopPriceRangeForm({
       return;
     }
     setError(null);
-    base.minPrice =
-      nMin != null ? nMin : undefined;
-    base.maxPrice =
-      nMax != null ? nMax : undefined;
+    base.minPrice = nMin != null ? nMin : undefined;
+    base.maxPrice = nMax != null ? nMax : undefined;
     startTransition(() => {
       router.push(shopHref(base));
     });

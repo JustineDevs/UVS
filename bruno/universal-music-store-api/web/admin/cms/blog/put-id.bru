@@ -1,0 +1,20 @@
+meta {
+  name: Put Admin Cms Blog By Id
+  type: http
+  seq: 22
+}
+
+put {
+  url: {{webBaseUrl}}/api/admin/cms/blog/{{id}}
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/cms/blog/[id]/route.ts
+}

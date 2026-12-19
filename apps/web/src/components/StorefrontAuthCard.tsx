@@ -19,9 +19,9 @@ export function StorefrontAuthCard({
   subheading: string;
   googleLabel: string;
   onGoogleLogin: () => void;
-  footerPrompt: string;
-  footerLabel: string;
-  footerHref: string;
+  footerPrompt?: string;
+  footerLabel?: string;
+  footerHref?: string;
   children?: ReactNode;
   googleTestId?: string;
 }) {
@@ -74,15 +74,17 @@ export function StorefrontAuthCard({
           {googleLabel}
         </button>
         {children}
-        <p className="mt-6 text-center text-sm text-on-surface-variant">
-          {footerPrompt}{" "}
-          <Link
-            href={footerHref}
-            className="font-semibold text-primary underline underline-offset-4"
-          >
-            {footerLabel}
-          </Link>
-        </p>
+        {footerPrompt && footerLabel && footerHref ? (
+          <p className="mt-6 text-center text-sm text-on-surface-variant">
+            {footerPrompt}{" "}
+            <Link
+              href={footerHref}
+              className="font-semibold text-primary underline underline-offset-4"
+            >
+              {footerLabel}
+            </Link>
+          </p>
+        ) : null}
         <p className="mt-5 text-center text-xs leading-5 text-on-surface-variant">
           By continuing, you agree to our{" "}
           <Link href="/terms" className="underline underline-offset-2">

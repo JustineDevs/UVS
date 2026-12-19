@@ -1,6 +1,6 @@
 # Vercel Deployment (Unified Web App)
 
-This runbook covers the unified Next.js web application on Vercel. It serves both customer-facing storefront routes and protected admin routes. Production also requires the reachable **Cloudflare Worker backend** configured by `API_URL`, **Supabase** (for the payment ledger, staff RBAC, and related platform data), and scheduled calls to the payment recovery cron route when using hosted checkout. See `docs/runbooks/PAYMENT-INTEGRATION.md` for the full payment lifecycle. The backend deployment contract is in `wrangler.jsonc`.
+This runbook covers the unified Next.js web application on Vercel. It serves both customer-facing storefront routes and protected admin routes. Production also requires the reachable **Cloudflare Worker backend** configured by `API_URL`, **Supabase** (for CMS, staff RBAC, and related platform data), and the protected operations scheduler described below. The backend deployment contract is in `wrangler.jsonc`.
 
 The canonical Worker origins are the named environment-specific `workers.dev`
 URLs declared as `PUBLIC_WORKER_URL` in `wrangler.jsonc`. `workers_dev: true`
@@ -35,24 +35,51 @@ Set these in Vercel → Project → Settings → Environment Variables. Without 
 
 | Variable | Description | Example |
 |----------|-------------|---------|
-| `API_URL` | Deployed Cloudflare Worker API origin; must equal the environment's `PUBLIC_WORKER_URL` | `https://ums-backend-production.<account>.workers.dev` |
+| `API_URL` | Deployed Cloudflare Worker API origin; must equal the environment's `PUBLIC_WORKER_URL` | `https://uvs-backend-production.<account>.workers.dev` |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Browser-restricted key for Maps JavaScript API and Places API address search | `AIza...` |
+| `NEXT_PUBLIC_GOOGLE_MAP_ID` | Google Maps map ID required by the address picker and Advanced Marker | `map-id` |
 
-Do not set legacy `MEDUSA_*` storefront variables. The web application talks to
-the Cloudflare Worker through `API_URL`; the Worker reaches the commerce database
-through its configured Hyperdrive binding.
+Do not set retired commerce-provider storefront variables. The web application
+talks to the Cloudflare Worker through `API_URL`; the Worker reaches the
+Pancake integration through its configured runtime boundary.
+
+For production checkout address search, restrict the Google browser key to the
+storefront origins (`https://uvmusicstore.shop/*` and the approved
+preview origin when needed), and enable only Maps JavaScript API and Places API (New).
+Never commit or paste the browser key into the repository or chat. See
+`docs/operations/google-maps-checkout.md` for the complete checkout behavior.
 
 ---
 
 ## Node.js Version
 
-The project requires Node 20. Set in Vercel: **Settings → General → Node.js Version → 20.x**.  
+The project requires Node 20. Set in Vercel: **Settings → General → Node.js Version → 20.x**.
 The unified web app has `engines.node: "20.x"` and `.nvmrc`; Vercel should pick 20.x. If builds still use Node 24, set it explicitly in the dashboard.
 
-Production customer-facing links should resolve to `https://universalmusic.vercel.app` unless a route-specific origin is documented elsewhere.
+Production customer-facing links should resolve to `https://uvmusicstore.shop` unless a route-specific origin is documented elsewhere. DNS is an external release prerequisite: verify the domain's current records in Vercel and at the registrar before changing them. Do not copy DNS values from this document if Vercel displays different target records. After the registrar points the apex, `www`, and `preview` names to the intended Vercel project, run `vercel domains verify uvmusicstore.shop` and complete the TLS, API, and checkout smoke checks before calling the public release live.
+
+Vercel environment mapping:
+
+| Vercel environment | Git source | Runtime contract |
+| --- | --- | --- |
+| Development | local CLI / local checkout | `dev` values; localhost origin |
+| Preview | `dev` branch | `dev` values; `preview.uvmusicstore.shop` |
+| Production | `main` branch | production values; `uvmusicstore.shop` |
+
+Preview and Development must not import production secrets. `API_URL` must
+point to `uvs-backend-preview` for Development/Preview and to
+`uvs-backend-production` for Production.
 
 ## Scheduled Operations
 
-Vercel Hobby does not support the web app's five-minute operational cadence. Production scheduled calls are made by `.github/workflows/storefront-cron.yml` every five minutes. Configure the repository secret `STOREFRONT_CRON_SECRET` with the same value as production Vercel `CRON_SECRET`. The workflow invokes payment finalization, campaign execution, payment reconciliation, and inventory reservation routes with a bearer token; each route remains fail-closed without it.
+Vercel does not own the Worker operations cadence. Production scheduled calls are
+made by `.github/workflows/storefront-cron.yml` every minute. Configure the
+repository secret `STOREFRONT_CRON_SECRET`; the Worker validates it as the
+bearer token for each protected task. The workflow currently invokes campaign
+execution, media cleanup, Pancake catalog inbox sweeping, Pancake catalog
+reconciliation enqueueing, and back-in-stock processing. The catalog
+reconciliation task enqueues eligible enabled organization/shop bindings; the
+queue consumer performs the paginated POS import and projection update.
 
 ---
 
@@ -62,17 +89,17 @@ Vercel Hobby does not support the web app's five-minute operational cadence. Pro
 ```
 apps/web
 ```
-**Path:** Settings → General → Root Directory  
+**Path:** Settings → General → Root Directory
 No leading or trailing spaces.
 
 ### 2. Include source files outside of the Root Directory
-**Must be enabled** for monorepo workspace dependencies.  
+**Must be enabled** for monorepo workspace dependencies.
 **Path:** Settings → General → Root Directory → Edit → enable the option
 
 Without this, Vercel cannot access parent `packages/` and the build may produce an incomplete output → 404.
 
 ### 3. Framework Preset
-Set to **Next.js** (or leave auto-detect if it picks it up).  
+Set to **Next.js** (or leave auto-detect if it picks it up).
 **Path:** Settings → General → Framework Preset
 
 ---

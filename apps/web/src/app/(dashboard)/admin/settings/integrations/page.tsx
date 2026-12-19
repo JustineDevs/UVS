@@ -3,6 +3,7 @@
 import useSWR from "swr";
 import PancakeIntegrationCard from "./PancakeIntegrationCard";
 import type { IntegrationHealthEntry } from "@/app/api/admin/integration-health/route";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AdminPageShell } from "@/components/admin-console";
 
@@ -42,6 +43,7 @@ function IntegrationHealthSkeleton() {
 }
 
 export default function IntegrationHealthPage() {
+  const [commerceStatus, setCommerceStatus] = useState<"checking" | "connected" | "unconfigured" | "unavailable">("checking");
   const { data, error, isLoading, mutate } = useSWR<{ entries: IntegrationHealthEntry[] }>(
     "/api/admin/integration-health",
     async (url: string) => {
@@ -78,18 +80,22 @@ export default function IntegrationHealthPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-outline-variant/20 bg-surface-container-lowest px-4 py-3">
         <div>
           <p className="text-sm font-semibold text-foreground">System connections</p>
-          <p className="text-xs text-muted-foreground">Payment, shipping, POS, and callback health in one view.</p>
+          <p className="text-xs text-muted-foreground">Shipping, POS, and callback health in one view.</p>
         </div>
         {!isLoading && !error ? (
           <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-800">
-            {operationalCount} / {entries.length} connections operational
+            {commerceStatus === "unavailable"
+              ? "Commerce check unavailable"
+              : commerceStatus === "unconfigured"
+                ? "Commerce not connected"
+                : `${operationalCount} / ${entries.length} provider checks healthy`}
           </span>
         ) : null}
       </div>
 
       {isLoading ? <IntegrationHealthSkeleton /> : null}
 
-      {!isLoading && !error ? <PancakeIntegrationCard /> : null}
+      {!isLoading && !error ? <PancakeIntegrationCard onStatusChange={setCommerceStatus} /> : null}
 
       {!isLoading && !error ? <div className="flex justify-end">
         <Button
@@ -159,7 +165,7 @@ export default function IntegrationHealthPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-neutral-600 text-xs font-mono">
-                        {entry.sdkVersion ?? "—"}
+                        {entry.sdkVersion ?? "N/A"}
                       </td>
                       <td className="px-4 py-3">
                         <span className={`text-xs font-medium ${WEBHOOK_STYLES[entry.webhookStatus]}`}>

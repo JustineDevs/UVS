@@ -1,18 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import {
-  createSupabaseClient,
   blockFromComponentInstance,
   cmsBlockTypeForComponentId,
   getCmsBlockDefinition,
   isSafeCmsStyleKey,
-  getCmsPaymentLinkById,
   resolveCmsInstanceProps,
   type CmsBlock,
   type CmsComponentInstance,
-  type CmsPaymentLinkRow,
 } from "@universal-music-store/platform-data";
-import { cloneElement, isValidElement, type CSSProperties } from "react";
+import { cloneElement, isValidElement, type CSSProperties, type ReactElement } from "react";
 import { applyCmsDomOverrides, sanitizeCmsHtml } from "@universal-music-store/validation";
 import { CatalogProductCard } from "@/components/CatalogProductCard";
 import { getCachedProductBySlug } from "@/lib/cached-product";
@@ -61,6 +58,7 @@ function cmsLayoutStyle(layout: unknown): CSSProperties {
 type FaqItem = { q: string; a: string };
 
 type FeatureItem = { id: string; title: string; body: string };
+type BentoItem = FeatureItem & { span: "wide" | "tall" | "standard" };
 type TestimonialItem = { id: string; quote: string; name: string; role: string };
 
 function parseFaqItems(raw: unknown): FaqItem[] {
@@ -90,6 +88,19 @@ function parseFeatureItems(raw: unknown): FeatureItem[] {
   });
 }
 
+function parseBentoItems(raw: unknown): BentoItem[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.slice(0, 12).flatMap((value, index) => {
+    if (!value || typeof value !== "object") return [];
+    const item = value as Record<string, unknown>;
+    const title = String(item.title ?? "").trim();
+    const body = String(item.body ?? "").trim();
+    const span = item.span === "wide" || item.span === "tall" ? item.span : "standard";
+    const id = String(item.id ?? `bento-${index}-${title}-${body}`);
+    return title || body ? [{ id, title, body, span }] : [];
+  });
+}
+
 function parseTestimonialItems(raw: unknown): TestimonialItem[] {
   if (!Array.isArray(raw)) return [];
   return raw.slice(0, 12).flatMap((value, index) => {
@@ -107,31 +118,32 @@ function isInternalHref(value: string): boolean {
   return value.startsWith("/") && !value.startsWith("//");
 }
 
-function renderCmsAction(href: string, label: string, className: string) {
-  if (!href || !label) return null;
-  if (isInternalHref(href)) {
-    return <Link href={href} className={className}>{label}</Link>;
-  }
+function safeCmsHref(value: string): string | null {
+  const href = value.trim();
+  if (!href) return null;
+  if (isInternalHref(href)) return href;
   try {
     const url = new URL(href);
-    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-    return <a href={url.toString()} target="_blank" rel="noreferrer" className={className}>{label}</a>;
+    if (url.username || url.password: redacted;
+    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null;
   } catch {
     return null;
   }
 }
 
-async function loadPaymentLinkById(id: string): Promise<CmsPaymentLinkRow | null> {
-  const key = id.trim();
-  const organizationId = process.env.DEFAULT_ORGANIZATION_ID?.trim();
-  if (!key || !organizationId) return null;
-  try {
-    const supabase = createSupabaseClient();
-    return await getCmsPaymentLinkById(supabase, key, organizationId);
-  } catch (error) {
-    console.warn("[cms-blocks-renderer] loadPaymentLinkById", error);
-    return null;
+function safeCmsEmail(value: string): string | null {
+  const email = value.trim();
+  return /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email) ? email : null;
+}
+
+function renderCmsAction(href: string, label: string, className: string) {
+  if (!href || !label) return null;
+  const safeHref = safeCmsHref(href);
+  if (!safeHref) return null;
+  if (isInternalHref(safeHref)) {
+    return <Link href={safeHref} className={className}>{label}</Link>;
   }
+  return <a href={safeHref} target="_blank" rel="noreferrer" className={className}>{label}</a>;
 }
 
 const MAX_RENDERED_CMS_BLOCKS = 200;
@@ -145,18 +157,6 @@ async function renderCmsBlocks(
   if (!blocks.length || depth > MAX_RENDERED_CMS_DEPTH) return null;
   const boundedBlocks = blocks.slice(0, MAX_RENDERED_CMS_BLOCKS);
   const nodes: React.ReactNode[] = [];
-  const paymentLinkCache = new Map<string, Promise<CmsPaymentLinkRow | null>>();
-
-  const getPaymentLink = (id: string) => {
-    const key = id.trim();
-    if (!key) return Promise.resolve(null);
-    const cached = paymentLinkCache.get(key);
-    if (cached) return cached;
-    const promise = loadPaymentLinkById(key);
-    paymentLinkCache.set(key, promise);
-    return promise;
-  };
-
   const renderSlot = async (instances: CmsComponentInstance[] | undefined) => {
     if (!instances?.length) return null;
     return renderCmsBlocks(instances.map(blockFromComponentInstance), false, depth + 1);
@@ -216,6 +216,7 @@ async function renderCmsBlocks(
         const rawHref = props.href;
         const imageUrl = typeof rawImageUrl === "string" ? rawImageUrl : "";
         const href = typeof rawHref === "string" ? rawHref : "";
+        const safeHref = safeCmsHref(href);
         const cta = String(props.ctaLabel ?? "Learn more");
         const actions = await renderSlot(b.slots?.actions);
         nodes.push(
@@ -252,17 +253,26 @@ async function renderCmsBlocks(
                   {subtitle}
                 </p>
               ) : null}
-              {href ? (
-                <Link
+              {safeHref ? (
+                isInternalHref(safeHref) ? <Link
                   data-cms-id={`${b.id}::cta`}
                   data-cms-label="Primary action"
                   data-cms-prop="ctaLabel"
                   data-cms-url-prop="href"
-                  href={href}
+                  href={safeHref}
                   className="mt-6 inline-flex rounded-full border border-primary px-5 py-2 text-sm font-semibold text-primary hover:bg-primary/5"
                 >
                   {cta}
-                </Link>
+                </Link> : <a
+                  data-cms-id={`${b.id}::cta`}
+                  data-cms-label="Primary action"
+                  data-cms-prop="ctaLabel"
+                  data-cms-url-prop="href"
+                  href={safeHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-6 inline-flex rounded-full border border-primary px-5 py-2 text-sm font-semibold text-primary hover:bg-primary/5"
+                >{cta}</a>
               ) : null}
               {actions}
             </div>
@@ -323,7 +333,8 @@ async function renderCmsBlocks(
       case "cta_row": {
         const label = String(props.label ?? "");
         const href = String(props.href ?? "");
-        if (!href) break;
+        const safeHref = safeCmsHref(href);
+        if (!safeHref) break;
         nodes.push(
           <div
             key={b.id}
@@ -331,16 +342,7 @@ async function renderCmsBlocks(
             data-cms-block-type="cta_row"
             className="flex justify-center"
           >
-            <Link
-              data-cms-id={`${b.id}::action`}
-              data-cms-label="Action"
-              data-cms-prop="label"
-              data-cms-url-prop="href"
-              href={href}
-              className="inline-flex rounded-full bg-primary px-8 py-3 text-sm font-semibold text-white hover:opacity-90"
-            >
-              {label || "Continue"}
-            </Link>
+            {renderCmsAction(safeHref, label || "Continue", "inline-flex rounded-full bg-primary px-8 py-3 text-sm font-semibold text-white hover:opacity-90")}
           </div>,
         );
         break;
@@ -511,7 +513,7 @@ async function renderCmsBlocks(
       }
       case "contact_strip": {
         const phone = String(b.props.phone ?? "");
-        const email = String(b.props.email ?? "");
+        const email = safeCmsEmail(String(b.props.email ?? ""));
         const hours = String(b.props.hours ?? "");
         nodes.push(
           <div
@@ -542,6 +544,7 @@ async function renderCmsBlocks(
         const heading = String(props.heading ?? "Newsletter");
         const sub = String(props.subtitle ?? "");
         const actionUrl = String(props.actionUrl ?? "");
+        const safeActionUrl = safeCmsHref(actionUrl);
         const formSlot = await renderSlot(b.slots?.form);
         nodes.push(
           <section
@@ -552,8 +555,8 @@ async function renderCmsBlocks(
           >
             <h2 data-cms-id={`${b.id}::heading`} data-cms-label="Signup heading" data-cms-prop="heading" className="font-headline text-xl font-bold text-primary">{heading}</h2>
             {sub ? <p data-cms-id={`${b.id}::subtitle`} data-cms-label="Signup supporting text" data-cms-prop="subtitle" className="mt-2 text-sm text-on-surface-variant">{sub}</p> : null}
-            {formSlot ?? (actionUrl ? (
-              <form data-cms-id={`${b.id}::form`} data-cms-label="Signup form" data-cms-url-prop="action" method="get" action={actionUrl} className="mt-4 flex flex-col gap-3 sm:flex-row">
+            {formSlot ?? (safeActionUrl ? (
+              <form data-cms-id={`${b.id}::form`} data-cms-label="Signup form" data-cms-url-prop="action" method="get" action={safeActionUrl} className="mt-4 flex flex-col gap-3 sm:flex-row">
                 <label className="sr-only" htmlFor={`nl-${b.id}`}>
                   Email
                 </label>
@@ -642,6 +645,28 @@ async function renderCmsBlocks(
         );
         break;
       }
+      case "bento_grid": {
+        const heading = String(props.heading ?? "").trim();
+        const items = parseBentoItems(props.items);
+        if (!items.length) break;
+        nodes.push(
+          <section key={b.id} data-cms-id={b.id} data-cms-label={b.type} data-cms-block-id={b.id} data-cms-block-type="bento_grid" className="space-y-5">
+            {heading ? <h2 data-cms-id={`${b.id}::heading`} data-cms-label="Heading" data-cms-prop="heading" className="font-headline text-2xl font-bold text-primary">{heading}</h2> : null}
+            <div className="grid auto-rows-[minmax(9rem,auto)] gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {items.map((item, index) => (
+                <article
+                  key={item.id}
+                  className={`rounded-2xl border border-outline-variant/20 bg-surface-container-low/50 p-5 ${item.span === "wide" ? "sm:col-span-2" : item.span === "tall" ? "sm:row-span-2" : ""}`}
+                >
+                  {item.title ? <h3 data-cms-id={`${b.id}::item-${index}-title`} data-cms-label={`Bento card ${index + 1} title`} data-cms-prop="items" data-cms-array-index={index} data-cms-array-field="title" className="font-headline text-lg font-bold text-primary">{item.title}</h3> : null}
+                  {item.body ? <p data-cms-id={`${b.id}::item-${index}-body`} data-cms-label={`Bento card ${index + 1} body`} data-cms-prop="items" data-cms-array-index={index} data-cms-array-field="body" className="mt-2 text-sm leading-relaxed text-on-surface-variant">{item.body}</p> : null}
+                </article>
+              ))}
+            </div>
+          </section>,
+        );
+        break;
+      }
       case "testimonial_grid": {
         const heading = String(b.props.heading ?? "").trim();
         const items = parseTestimonialItems(b.props.items);
@@ -711,64 +736,6 @@ async function renderCmsBlocks(
         );
         break;
       }
-      case "payment_link": {
-        const paymentLinkId = String(b.props.paymentLinkId ?? "").trim();
-        const showDescription = b.props.showDescription !== false;
-        if (!paymentLinkId) break;
-        const paymentLink = await getPaymentLink(paymentLinkId);
-        if (!paymentLink) break;
-        const isActive = paymentLink.active;
-        const paymentUrl = paymentLink.payment_url.trim();
-        if (!paymentUrl) break;
-        nodes.push(
-          <section
-            key={b.id}
-            data-cms-id={b.id} data-cms-label={b.type} data-cms-block-id={b.id}
-            data-cms-block-type="payment_link"
-            className="rounded-2xl border border-outline-variant/20 bg-surface-container-low p-6"
-          >
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="space-y-2">
-                  <p data-cms-id={`${b.id}::provider`} data-cms-label="Payment provider" data-cms-prop="provider" className="text-xs font-bold uppercase tracking-wider text-primary">
-                  {paymentLink.provider}
-                </p>
-                <h2 data-cms-id={`${b.id}::title`} data-cms-label="Payment title" data-cms-prop="title" className="font-headline text-2xl font-bold text-primary">
-                  {paymentLink.title}
-                </h2>
-                {showDescription && paymentLink.description.trim() ? (
-                  <p data-cms-id={`${b.id}::description`} data-cms-label="Payment description" data-cms-prop="description" className="max-w-2xl text-sm leading-relaxed text-on-surface-variant">
-                    {paymentLink.description}
-                  </p>
-                ) : null}
-                <p className="text-xs text-on-surface-variant">
-                  Locale {paymentLink.locale} · {isActive ? "Active" : "Inactive"}
-                </p>
-              </div>
-              <div className="flex shrink-0 flex-col items-start gap-3 sm:items-end">
-                {isActive ? (
-                  <a
-                    data-cms-id={`${b.id}::action`}
-                    data-cms-label="Payment action"
-                    data-cms-prop="cta_label"
-                    data-cms-url-prop="href"
-                    href={paymentUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white hover:opacity-90"
-                  >
-                    {paymentLink.cta_label || "Pay now"}
-                  </a>
-                ) : (
-                  <span className="inline-flex rounded-full border border-outline-variant/20 px-6 py-3 text-sm font-semibold text-on-surface-variant">
-                    Temporarily unavailable
-                  </span>
-                )}
-              </div>
-            </div>
-          </section>,
-        );
-        break;
-      }
       default:
         break;
     }
@@ -798,9 +765,10 @@ async function renderCmsBlocks(
         const themeStyles = Object.fromEntries(
           Object.entries(styleOverrides).filter(([key]) => key.startsWith("--cms-")),
         );
-        const existingStyle = typeof node.props.style === "object" && node.props.style ? node.props.style : {};
+        const typedNode = node as ReactElement<{ style?: CSSProperties; [key: string]: unknown }>;
+        const existingStyle = typeof typedNode.props.style === "object" && typedNode.props.style ? typedNode.props.style : {};
         const layoutStyle = cmsLayoutStyle(rawBlock.props.layout);
-        return cloneElement(node, {
+        return cloneElement(typedNode, {
           "data-cms-instance-id": rawBlock.id,
           "data-cms-component-id": rawBlock.componentId ?? rawBlock.type.replaceAll("_", "-"),
           "data-cms-variant": rawBlock.variantId ?? "default",

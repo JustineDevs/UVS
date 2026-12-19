@@ -27,95 +27,17 @@ export const ADMIN_NAV_GROUPS: {
         icon: "dashboard",
         permission: "dashboard:read",
       },
-      {
-        href: "/admin/analytics",
-        label: "Analytics",
-        icon: "bar_chart",
-        permission: "analytics:read",
-      },
-      {
-        href: "/admin/catalog",
-        label: "Products",
-        icon: "shopping_bag",
-        permission: "catalog:read",
-        children: [
-          {
-            href: "/admin/catalog/media",
-            label: "Catalog media",
-            icon: "perm_media",
-            permission: "catalog:read",
-          },
-        ],
-      },
-      {
-        href: "/admin/inventory",
-        label: "Inventory",
-        icon: "inventory_2",
-        permission: "inventory:read",
-      },
-      {
-        href: "/admin/orders",
-        label: "Orders",
-        icon: "shopping_cart",
-        permission: "orders:read",
-        children: [
-          {
-            href: "/admin/delivery-logistics",
-            label: "Delivery",
-            icon: "local_shipping",
-            permission: "content:read",
-          },
-          {
-            href: "/admin/receipts",
-            label: "Receipts",
-            icon: "receipt_long",
-            permission: "receipts:read",
-          },
-          {
-            href: "/admin/invoice",
-            label: "Invoices",
-            icon: "receipt_long",
-            permission: "receipts:read",
-          },
-          {
-            href: "/admin/payments",
-            label: "Payments & recovery",
-            icon: "account_balance_wallet",
-            permission: "dashboard:read",
-          },
-        ],
-      },
-      {
-        href: "/admin/pos",
-        label: "POS",
-        icon: "pos",
-        permission: "pos:use",
-        children: [
-          {
-            href: "/admin/offline-queue",
-            label: "Offline queue",
-            icon: "cloud_sync",
-            permission: "pos:use",
-          },
-        ],
-      },
     ],
   },
   {
     label: "Customers",
     items: [
       {
-        href: "/admin/crm",
-        label: "Customer relationships",
-        icon: "groups",
-        permission: "crm:read",
+        href: "/admin/reviews",
+        label: "Customer feedback",
+        icon: "rate_review",
+        permission: "content:read",
         children: [
-          {
-            href: "/admin/loyalty",
-            label: "Loyalty",
-            icon: "loyalty",
-            permission: "loyalty:read",
-          },
           {
             href: "/admin/reviews",
             label: "Reviews",
@@ -156,7 +78,7 @@ export const ADMIN_NAV_GROUPS: {
     items: [
       {
         href: "/admin/users",
-        label: "Users and devices",
+        label: "Users",
         icon: "badge",
         permission: "employees:read",
         children: [
@@ -172,24 +94,6 @@ export const ADMIN_NAV_GROUPS: {
             icon: "group",
             permission: "employees:read",
           },
-          {
-            href: "/admin/devices",
-            label: "Devices",
-            icon: "devices",
-            permission: "devices:manage",
-          },
-          {
-            href: "/admin/channels",
-            label: "Channels",
-            icon: "hub",
-            permission: "channels:manage",
-          },
-          {
-            href: "/admin/chat-orders",
-            label: "Chat orders",
-            icon: "chat",
-            permission: "chat_orders:manage",
-          },
         ],
       },
     ],
@@ -204,36 +108,12 @@ export const ADMIN_NAV_GROUPS: {
         permission: "settings:read",
         children: [
           {
-            href: "/admin/settings/payments",
-            label: "Payments",
-            icon: "payments",
-            permission: "settings:read",
-          },
-          {
             href: "/admin/settings/runtime",
             label: "Runtime settings",
             icon: "tune",
             permission: "settings:read",
           },
-          {
-            href: "/admin/workflow",
-            label: "Workflow",
-            icon: "account_tree",
-            permission: "dashboard:read",
-          },
         ],
-      },
-      {
-        href: "/admin/audit",
-        label: "Audit log",
-        icon: "fact_check",
-        permission: "dashboard:read",
-      },
-      {
-        href: "/admin/docs",
-        label: "Admin guide",
-        icon: "menu_book",
-        permission: "dashboard:read",
       },
     ],
   },

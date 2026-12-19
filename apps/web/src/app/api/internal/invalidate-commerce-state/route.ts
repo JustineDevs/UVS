@@ -25,7 +25,7 @@ type Body = {
   productHandles?: string[];
   productIds?: string[];
   variantIds?: string[];
-  /** Medusa category handles (maps to Next cache tag `collection:{handle}`). */
+  /** Webcake category handles (maps to Next cache tag `collection:{handle}`). */
   collectionHandles?: string[];
   actorEmail?: string | null;
   reason?: string;
@@ -103,7 +103,7 @@ export async function POST(req: Request) {
   const revalidatedPaths = new Set(plan.paths);
 
   for (const tag of plan.tags) {
-    revalidateTag(tag);
+    revalidateTag(tag, "max");
   }
   for (const path of plan.paths) {
     revalidatePath(path);

@@ -7,7 +7,10 @@ export const revalidate = 3600;
 export async function GET() {
   const [blogPosts, categories] = await Promise.all([
     loadCmsBlogListPublic("en").catch(() => []),
-    fetchCategorySummaries().catch(() => ({ kind: "err" as const, summaries: [] })),
+    fetchCategorySummaries().catch(() => ({
+      kind: "err" as const,
+      summaries: [],
+    })),
   ]);
 
   const sections: string[] = [
@@ -19,29 +22,33 @@ export async function GET() {
     `- ${canonicalUrl("/")}`,
     `- ${canonicalUrl("/shop")}`,
     `- ${canonicalUrl("/blog")}`,
-    `- ${canonicalUrl("/faq")}`,
     `- ${canonicalUrl("/help")}`,
-    `- ${canonicalUrl("/contact")}`,
     `- ${canonicalUrl("/shipping")}`,
     `- ${canonicalUrl("/returns")}`,
     `- ${canonicalUrl("/privacy")}`,
     `- ${canonicalUrl("/terms")}`,
     "",
     "## Blog index",
-    ...blogPosts.slice(0, 20).flatMap((post) => [
-      `### ${post.title}`,
-      `- URL: ${canonicalUrl(`/blog/${encodeURIComponent(post.slug)}`)}`,
-      post.excerpt ? `- Summary: ${post.excerpt}` : "- Summary: Not provided",
-      post.author_name ? `- Author: ${post.author_name}` : "- Author: Not provided",
-      "",
-    ]),
+    ...blogPosts
+      .slice(0, 20)
+      .flatMap((post) => [
+        `### ${post.title}`,
+        `- URL: ${canonicalUrl(`/blog/${encodeURIComponent(post.slug)}`)}`,
+        post.excerpt ? `- Summary: ${post.excerpt}` : "- Summary: Not provided",
+        post.author_name
+          ? `- Author: ${post.author_name}`
+          : "- Author: Not provided",
+        "",
+      ]),
     "## Category index",
-    ...((categories.kind === "ok" ? categories.summaries : []).slice(0, 20).flatMap((category) => [
-      `### ${category.category}`,
-      `- URL: ${canonicalUrl("/shop")}`,
-      `- Active products: ${category.count}`,
-      "",
-    ])),
+    ...(categories.kind === "ok" ? categories.summaries : [])
+      .slice(0, 20)
+      .flatMap((category) => [
+        `### ${category.category}`,
+        `- URL: ${canonicalUrl(`/collections/${encodeURIComponent(category.handle)}`)}`,
+        `- Active products: ${category.count}`,
+        "",
+      ]),
   ];
 
   return new Response(sections.join("\n"), {

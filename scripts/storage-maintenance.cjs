@@ -8,6 +8,7 @@ const { execFileSync } = require("node:child_process");
 const root = path.resolve(__dirname, "..");
 const generatedPaths = [
   "apps/web/.next",
+  "apps/web/.next-dev",
   "apps/web/.next-production",
   ".turbo/cache",
   ".wrangler/tmp",

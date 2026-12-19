@@ -3,13 +3,20 @@
  * Explicitly listing the dev alias prevents preview OAuth from falling back
  * to the production origin when Vercel does not preserve the forwarded host.
  */
-export function isAllowedBrowserOrigin(value: string): boolean {
+export function isAllowedBrowserOrigin(value: string, configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL): boolean {
   try {
     const url = new URL(value);
     if (url.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(url.hostname)) return false;
+    const configuredOrigin = configuredSiteUrl?.trim()
+      ? new URL(configuredSiteUrl).origin
+      : null;
+    const isConfiguredPublicOrigin = configuredOrigin ? url.origin === configuredOrigin : false;
     return (
-      url.origin === "https://universalmusic.vercel.app" ||
-      url.origin === "https://universalmusic-preview.vercel.app" ||
+      isConfiguredPublicOrigin ||
+      (!configuredOrigin && (
+        url.origin === "https://uvmusicstore.shop" ||
+        url.origin === "https://preview.uvmusicstore.shop"
+      )) ||
       url.hostname.endsWith("-justinedevs-projects.vercel.app") ||
       ["localhost", "127.0.0.1"].includes(url.hostname)
     );

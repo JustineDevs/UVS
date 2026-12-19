@@ -6,6 +6,7 @@ import {
   StorefrontPageFrame,
   StorefrontPageHeader,
 } from "@/components/storefront/StorefrontPagePrimitives";
+import { CmsEditableStorefrontPage } from "@/components/storefront/CmsEditableStorefrontPage";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Returns & exchanges",
@@ -15,9 +16,10 @@ export const metadata: Metadata = buildPageMetadata({
   keywords: [...SEO_KEYWORDS.policies],
 });
 
-export default function ReturnsPage() {
+export default async function ReturnsPage() {
   return (
-    <StorefrontPageFrame
+    <CmsEditableStorefrontPage slug="returns">
+      <StorefrontPageFrame
       width="narrow"
       className="font-body leading-relaxed text-on-surface-variant"
     >
@@ -68,9 +70,9 @@ export default function ReturnsPage() {
             eligible items (when inspection applies).
           </li>
           <li>
-            <strong>Refund to original payment:</strong> Typically 5 to 14
-            business days after we approve and process, depending on your bank
-            or card network.
+            <strong>Cash-on-delivery orders:</strong> Approved refunds are
+            coordinated by support after the returned item is inspected.
+            Allow 5 to 14 business days for the refund arrangement to finish.
           </li>
           <li>
             <strong>Store credit:</strong> If offered and accepted, credit is
@@ -102,6 +104,7 @@ export default function ReturnsPage() {
           </Link>
         </p>
       </div>
-    </StorefrontPageFrame>
+      </StorefrontPageFrame>
+    </CmsEditableStorefrontPage>
   );
 }

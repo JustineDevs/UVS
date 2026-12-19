@@ -20,8 +20,6 @@ type Props = {
   pickupConfig?: string;
   bodyWood?: string;
   condition?: string;
-  skillLevel?: string;
-  shippingSpeed?: string;
   minPrice?: number;
   maxPrice?: number;
   search?: string;
@@ -43,8 +41,6 @@ export function ShopSortSelect({
   pickupConfig,
   bodyWood,
   condition,
-  skillLevel,
-  shippingSpeed,
   minPrice,
   maxPrice,
   search,
@@ -61,8 +57,6 @@ export function ShopSortSelect({
     if (pickupConfig) params.set("pickupConfig", pickupConfig);
     if (bodyWood) params.set("bodyWood", bodyWood);
     if (condition) params.set("condition", condition);
-    if (skillLevel) params.set("skillLevel", skillLevel);
-    if (shippingSpeed) params.set("shippingSpeed", shippingSpeed);
     if (minPrice != null && Number.isFinite(minPrice)) {
       params.set("minPrice", String(minPrice));
     }
@@ -77,23 +71,23 @@ export function ShopSortSelect({
   }
 
   return (
-    <div className="flex w-full max-w-xs flex-col gap-2">
-      <Label htmlFor="shop-sort" variant="form" className="font-label">
-        Sort
-      </Label>
-      <Select
-        value={value}
-        disabled={pending}
-        onValueChange={(v) => apply(v)}
+    <div className="flex w-full items-center gap-3 sm:w-auto">
+      <Label
+        htmlFor="shop-sort"
+        variant="form"
+        className="shrink-0 font-label text-xs text-on-surface-variant"
       >
+        Sort by
+      </Label>
+      <Select value={value} disabled={pending} onValueChange={(v) => apply(v)}>
         <SelectTrigger id="shop-sort" aria-label="Sort products">
-        <SelectValue placeholder={SORT_LABELS[value] ?? "Sort"} />
+          <SelectValue placeholder={SORT_LABELS[value] ?? "Sort"} />
         </SelectTrigger>
         <SelectContent>
-        <SelectItem value="newest">{SORT_LABELS.newest}</SelectItem>
-        <SelectItem value="name_asc">{SORT_LABELS.name_asc}</SelectItem>
-        <SelectItem value="price_asc">{SORT_LABELS.price_asc}</SelectItem>
-        <SelectItem value="price_desc">{SORT_LABELS.price_desc}</SelectItem>
+          <SelectItem value="newest">{SORT_LABELS.newest}</SelectItem>
+          <SelectItem value="name_asc">{SORT_LABELS.name_asc}</SelectItem>
+          <SelectItem value="price_asc">{SORT_LABELS.price_asc}</SelectItem>
+          <SelectItem value="price_desc">{SORT_LABELS.price_desc}</SelectItem>
         </SelectContent>
       </Select>
     </div>

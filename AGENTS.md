@@ -1,7 +1,9 @@
 <!-- intent-skills:start -->
-## Skill Loading
+
+## Mandatory skill loading
 
 Before editing files for a substantial task:
+
 - Run `pnpm dlx @tanstack/intent@latest list` from the workspace root to see available local skills.
 - If a listed skill matches the task, run `pnpm dlx @tanstack/intent@latest load <package>#<skill>` before changing files.
 - Use the loaded `SKILL.md` guidance while making the change.
@@ -9,7 +11,131 @@ Before editing files for a substantial task:
 - Multiple matches: prefer the most specific local skill for the package or concern you are changing; load additional skills only when the task spans multiple packages or concerns.
 <!-- intent-skills:end -->
 
+## Skill routing and Maestro orchestration
+
+- Before a substantial task, inspect applicable skills in this order: repository
+  `.agents/skills/` and `.codex/skills/`, then user-level
+  `~/.agents/skills/` and `~/.codex/skills/`. Use the most specific applicable
+  skill and follow its `SKILL.md` before editing; do not modify skill files as
+  part of ordinary repository work.
+- When the task spans architecture, integrations, release readiness, security,
+  stress testing, or multiple application surfaces, trigger the Maestro
+  workflow when available. Maestro owns next-step selection and may route
+  bounded work through `$align`, `$diagnose`, `$tdd`, `$cleanup`, or the gated
+  sequence `$arch -> $sage -> $flow -> $vet -> $vibe -> $build`.
+- A named skill is mandatory. If both repository-local and user/global skills
+  match, prefer the repository-local skill for repository behavior and use the
+  user/global skill for general methodology or additional review.
+- Record the selected skill(s), gate state, evidence, blockers, and next
+  trigger in the task update; do not claim completion without the verification
+  required by the selected workflow.
+
+## Mandatory UVS operating contract
+
+These rules apply to every coding, documentation, deployment, browser, API, and
+integration task in this repository. If a task conflicts with a rule, stop and
+report the conflict instead of silently weakening the boundary.
+
+### Architecture and ownership
+
+- Vercel hosts the unified Next.js storefront and owner/admin UI.
+- Cloudflare Workers are the complete backend and API boundary. Do not add a
+  second commerce backend, container fallback, Render/Fly/ECS service, or direct
+  vendor calls from browser code.
+- Supabase provides PostgreSQL, Auth, CMS data, and platform data. Use the
+  Worker Hyperdrive boundary for backend database access.
+- Pancake POS owns products, variations, prices, stock, orders, COD collection,
+  and fulfillment. UVS CMS owns presentation content, page structure, SEO,
+  navigation, and draft/publish state only.
+- HitPay online payments are server-to-server through the Worker. A browser
+  return is never payment confirmation; only a verified, idempotent webhook or
+  matching authoritative reconciliation may mark payment complete.
+
+### Environment isolation
+
+- Local development and Vercel Preview are the same `dev` environment; only the
+  public web origin changes. They must never use production credentials or data.
+- `dev` uses Worker `uvs-backend-preview`, organization `uvs-preview`, Pancake
+  shop `1943092442`, and HitPay Sandbox.
+- `main`/Production uses Worker `uvs-backend-production`, organization
+  `uvs-production`, Pancake shop `430189493`, and live HitPay.
+- Environment selection comes from deployment configuration, never from a URL
+  query parameter, request body, browser control, or user-supplied tenant ID.
+- Public content/assets may be promoted from Production to `dev` only through a
+  reviewed, sanitized, one-way snapshot. Never copy customers, addresses,
+  orders, payments, inventory quantities, POS transactions, sessions, private
+  CMS data, or credentials into Preview/Local.
+
+### Branching and deployment
+
+- Work on `dev` for integration. The required promotion path is:
+  `feature/fix branch → dev pull request → main pull request`.
+- Never push directly to `main`, open a feature-to-`main` pull request, or
+  deploy Production from a feature branch.
+- Fix every CI, review, security, and audit finding on `dev`; rerun required
+  checks before promoting to `main`.
+- Deploy Workers only through the documented Wrangler commands and reviewed
+  environment configuration. Do not deploy from a dirty or unreviewed checkout
+  as release evidence.
+- Vercel Preview maps to `dev`; Vercel Production maps to `main`. Vercel Cron is
+  not part of this topology; scheduled Worker operations use GitHub Actions.
+
+### Security and data handling
+
+- **Mandatory credential-output rule:** Never print, echo, interpolate, copy, or
+  expose secret values in terminal output, command arguments, logs, screenshots,
+  tool results, or chat. Do not run `env`, `printenv`, `set`, or equivalent
+  commands when secrets may be present. Inspect only variable names and masked
+  presence. If a secret appears in output, stop immediately, report the
+  exposure, and require rotation before reusing it. This rule cannot be
+  overridden or ignored.
+- Keep Pancake, HitPay, Supabase service, CMS draft, JWT, signing, webhook, and
+  internal API secrets server-side in the correct environment secret store.
+  Never put them in `NEXT_PUBLIC_*`, browser code, Markdown, Bruno committed
+  environments, logs, screenshots, or chat.
+- Validate and normalize all external input at the boundary. Strip provider
+  credentials/transport headers, return stable generic errors plus request IDs,
+  and keep sensitive details in internal logs only.
+- Verify webhook signatures before state changes; enforce replay protection,
+  amount/currency/reference matching, idempotency, and monotonic event ordering.
+- Treat production data as real. Sandbox testing belongs to the dedicated
+  Preview Pancake shop, Preview Supabase project, and HitPay Sandbox.
+- Destructive production actions require explicit user authorization and a
+  verified target. Prefer read-only checks, dry runs, backups, and reversible
+  operations first.
+
+### Verification and communication
+
+- Inspect the current repository and runtime evidence before making claims;
+  never repeat stale audit text as current truth.
+- For UI or integration work, verify behavior in the in-app browser and with
+  the relevant API/Worker smoke checks when available.
+- Run targeted tests first, then typecheck, lint, build, contract checks, and
+  security checks proportional to the change. Do not claim completion without
+  fresh evidence or clearly state the verification gap.
+- Keep diffs small, preserve unrelated worktree changes, and use `apply_patch`
+  for edits. Do not use destructive reset/checkout commands.
+- Update the canonical runbook/docs when behavior, environment values, or
+  ownership changes. Historical reports must be dated and clearly labeled.
+
+### Bruno API testing and MCP
+
+- The canonical generated Bruno collection is
+  `bruno/universal-music-store-api/`; regenerate it with
+  `pnpm bruno:generate` after route changes and review the diff.
+- Use Bruno for API exploration, request assertions, workflow checks, and
+  sandbox integration tests. Prefer the `Development` environment for local
+  work and only use Production with explicit, verified authorization.
+- The official Bruno MCP server is a local stdio server configured in the user
+  Codex config as `bruno` (`npx -y @usebruno/mcp`). It may discover and execute
+  requests from the local collection, so treat responses as potentially
+  sensitive and never expose credentials in prompts or committed files.
+- Do not commit Bruno private/local/secret environment files. Do not use Bruno
+  to bypass Worker authorization or environment isolation.
+- Whenever modifying routes in `workers/backend/` or schemas in `packages/validation/`, update the corresponding request in `collections/uvs-api/` and run `pnpm test:api`.
+
 <!-- VERCEL BEST PRACTICES START -->
+
 ## Best practices for developing on Vercel
 
 These defaults are optimized for AI coding agents (and humans) working on apps that deploy to Vercel.
@@ -36,24 +162,28 @@ These defaults are optimized for AI coding agents (and humans) working on apps t
 
 ## Branch and Deployment Topology
 
-## Backend Hosting Architecture
+This section is the repository-level release contract. The guardrails near the
+top of this file are the minimum rules; the details below describe the same
+topology and must not introduce a second interpretation.
+
+### Backend Hosting Architecture
+
 - Vercel hosts the frontend.
 - Cloudflare Workers (managed by Wrangler) are the complete backend runtime.
-- The Worker-native route handlers are the commerce origin; do not add a Medusa runtime or container fallback.
+- The Worker-native route handlers are the commerce origin; do not add a second commerce runtime or container fallback.
 - Supabase Cloud provides PostgreSQL; do not deploy Supabase inside the Worker.
 - Upstash provides Redis; do not deploy Redis inside the Worker.
-- The topology has exactly two PostgreSQL databases: `MEDUSA_DB_URL` is the
-  Medusa commerce database (catalog, carts, orders, inventory, payments, and
-  customers), while `APP_DB_URL` is the application/platform database (CMS,
-  staff/RBAC, audit, and platform data). Do not introduce a third database or
-  use a generic database-URL alias.
+- The topology has one PostgreSQL database: `APP_DB_URL` is the application
+  and platform database. Pancake POS is the external commerce authority reached
+  through the Worker integration boundary. Do not introduce a second database
+  or use a generic database-URL alias.
 - Do not deploy the unified web application to the backend origin.
 - Use the Cloudflare Worker deployment URL configured through `API_URL`; a custom DNS hostname is optional and is not a release prerequisite.
-- Do not deploy Medusa, compliance, Render, Fly.io, ECS, or any external backend origin. All backend contracts must execute in the Worker with Hyperdrive, Queues, and fetch/Web Crypto.
+- Do not deploy a second commerce runtime, compliance, Render, Fly.io, ECS, or any external backend origin. All backend contracts must execute in the Worker with Hyperdrive, Queues, and fetch/Web Crypto.
 
 - `dev` is the only development and integration branch; make all changes there.
-- `dev` deploys to the preview environment at `https://universalmusic-preview.vercel.app`.
-- `main` is production and deploys to `https://universalmusic.vercel.app`.
+- `dev` deploys to the preview environment at `https://preview.uvmusicstore.shop`.
+- `main` is production and deploys to `https://uvmusicstore.shop`.
 - Never make direct production changes or deploy production from a feature branch.
 - Promote changes through a pull request from `dev` to `main` only after reviewing all CI results, PR comments, and findings.
 - Fix every review or CI finding on `dev`, rerun the required checks, and merge only when the PR is verified clean.
@@ -63,6 +193,15 @@ These defaults are optimized for AI coding agents (and humans) working on apps t
 - Local Act validates the non-secret release workflow. Provider sandbox, security, and production-only checks still require their documented credentials or infrastructure and must not be simulated with empty secrets.
 
 <!-- CONTINUAL LEARNING -->
+
 - Sprint and `/sprint` backlog: Treat the user's listed sprint items as mandatory commitments—they stay under Committed unless Blocked by a concrete, named external blocker; do not downgrade to optional/stretch, silently drop items, narrow acceptance criteria, or replace implementation work with docs or placeholders without explicit Product Owner approval.
-- Payments: The codebase standardizes on Stripe plus PayPal; Lemon Squeezy was removed across Medusa, storefront, admin, and BYOK—do not re-add MoR PSP integration unless product direction explicitly changes again.
+- Payments: COD is owned by Pancake POS; HitPay card and QR flows are exposed only through the Worker BFF with normalized contracts, server-only credentials, and verified webhooks. Do not expose provider APIs or credentials to the UI.
 - TypeScript workspace resolution: keep workspace dependencies explicit so pnpm and `tsc` resolve shared packages consistently.
+
+## API Gateway and Vendor Boundary Rules
+
+- The storefront and CMS UI communicate with external services only through the Worker BFF/API gateway; do not call Pancake, HitPay, Supabase, or other vendor APIs directly from browser code.
+- Treat every vendor integration as a reverse-proxy boundary: validate and map request inputs, strip forwarded credentials and vendor transport headers, and return only an internal response contract.
+- Never return raw vendor payloads or upstream error bodies. Sanitize credentials, tokens, signatures, secrets, and internal headers; expose a stable generic error code plus a request ID while keeping diagnostic details in internal logs.
+- Keep provider credentials server-to-server in Worker secrets. If a provider requires browser initialization, use provider tokenization and return only the short-lived public token needed by the UI.
+- Use verified, allowlisted webhook endpoints and enforce provider-specific signature checks before changing application state. Proxy external assets through a controlled route when the browser must consume a vendor asset.

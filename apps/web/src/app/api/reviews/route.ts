@@ -7,7 +7,7 @@ import { verifyBotIdProtection } from "@/lib/botid-protection";
 import {
   isRecaptchaConfigured,
   verifyRecaptchaAction,
-} from "@/lib/recaptcha-enterprise";
+} from "@/lib/recaptcha";
 import { storefrontReviewPostBodySchema } from "@universal-music-store/validation";
 import {
   reviewFormTimingIsValid,
@@ -191,7 +191,7 @@ async function handlePOST(req: Request) {
   if (!content.ok) return reviewError({ error: content.reason }, 400);
 
   const productSlug = o.productSlug;
-  const medusaProductId = o.medusaProductId;
+  const webcakeProductId = o.webcakeProductId;
   const rating = o.rating;
 
   const metadata = userData.user?.user_metadata as Record<string, unknown> | undefined;
@@ -229,7 +229,7 @@ async function handlePOST(req: Request) {
       },
       body: JSON.stringify({
         productSlug,
-        medusaProductId,
+        webcakeProductId,
         rating,
         body: content.cleaned,
         authorName,

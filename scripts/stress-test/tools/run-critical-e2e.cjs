@@ -4,6 +4,38 @@ const path = require("path");
 const { spawnSync } = require("child_process");
 
 const root = path.resolve(__dirname, "..", "..");
+// The critical specs use the canonical local storefront/Worker URLs directly.
+// The runner therefore owns the normal sandbox ports for each bounded pass;
+// cleanup runs before and after the suite so it cannot share a live session.
+const e2eWebPort = process.env.PLAYWRIGHT_WEB_PORT || "3000";
+const e2eWorkerPort = process.env.CLOUDFLARE_DEV_PORT || "8787";
+const isolatedPorts = [e2eWebPort, e2eWorkerPort].filter((port) => /^\d{2,5}$/.test(port));
+
+function cleanupRunnerPorts() {
+  // cleanup:dev handles workspace-owned processes; this exact-port fallback
+  // removes only a listener left by the Playwright webServer supervisor.
+  for (const port of isolatedPorts) {
+    const owners = spawnSync("fuser", ["-n", "tcp", port], {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    const pids = String(owners.stdout ?? "")
+      .split(/\s+/)
+      .filter((value) => /^\d+$/.test(value))
+      .map(Number);
+    for (const pid of pids) {
+      if (pid > 1 && pid !== process.pid) {
+        try {
+          process.kill(pid, "SIGTERM");
+        } catch {
+          // The listener may have exited between discovery and cleanup.
+        }
+      }
+    }
+  }
+}
+
 const cleanup = () => spawnSync("pnpm", ["cleanup:dev"], {
   cwd: root,
   shell: true,
@@ -12,7 +44,15 @@ const cleanup = () => spawnSync("pnpm", ["cleanup:dev"], {
 
 function run(label, specs, extraEnv = {}) {
   console.log(`\n━━━ ${label} ━━━`);
-  const env = { ...process.env, PLAYWRIGHT_SERVER_MODE: "production", PLAYWRIGHT_WORKERS: "1", ...extraEnv };
+  cleanupRunnerPorts();
+  const env = {
+    ...process.env,
+    PLAYWRIGHT_SERVER_MODE: "production",
+    PLAYWRIGHT_WORKERS: "1",
+    PLAYWRIGHT_WEB_PORT: e2eWebPort,
+    CLOUDFLARE_DEV_PORT: e2eWorkerPort,
+    ...extraEnv,
+  };
   if (!extraEnv.UVS_E2E_LOCAL) delete env.UVS_E2E_LOCAL;
   const result = spawnSync(
     "pnpm",
@@ -24,7 +64,6 @@ function run(label, specs, extraEnv = {}) {
 
 const commerce = [
   "scripts/stress-test/e2e/flows/full-commerce-journey.spec.ts",
-  "scripts/stress-test/e2e/flows/psp-checkout-cod.spec.ts",
 ];
 const security = [
   "scripts/stress-test/e2e/smoke/storefront-api-security.spec.ts",
@@ -34,13 +73,15 @@ const security = [
 let failed = cleanup().status !== 0;
 if (run("Critical commerce and admin E2E (local deterministic identity)", commerce, {
   UVS_E2E_LOCAL: "1",
-  CLOUDFLARE_DEV_PORT: "8787",
+  UVS_E2E_REAL_SESSION: "1",
 }) !== 0) failed = true;
 if (cleanup().status !== 0) failed = true;
 if (run("Critical API security E2E (real auth boundary)", security, {
-  CLOUDFLARE_DEV_PORT: "8788",
+  UVS_E2E_LOCAL: "1",
+  UVS_E2E_REAL_SESSION: "1",
   UVS_E2E_BOTID_BYPASS: "1",
 }) !== 0) failed = true;
 if (cleanup().status !== 0) failed = true;
+cleanupRunnerPorts();
 
 process.exit(failed ? 1 : 0);

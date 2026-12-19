@@ -9,10 +9,10 @@ import { getRecaptchaToken } from "@/lib/recaptcha-client";
 
 export function ProductReviewForm({
   productSlug,
-  medusaProductId,
+  webcakeProductId,
 }: {
   productSlug: string;
-  medusaProductId: string;
+  webcakeProductId: string;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -24,7 +24,7 @@ export function ProductReviewForm({
   const [done, setDone] = useState(false);
   const [verifiedHint, setVerifiedHint] = useState<boolean | null>(null);
   const [csrfToken, setCsrfToken] = useState("");
-  const formStartedAtRef = useRef<number | undefined>(undefined);
+  const formStartedAtRef = useRef<number>(Date.now());
   const honeypotRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -60,12 +60,12 @@ export function ProductReviewForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           productSlug,
-          medusaProductId,
+          webcakeProductId,
           rating,
           body: body.trim(),
           recaptchaToken,
           csrfToken,
-          formStartedAt: formStartedAtRef.current ?? Date.now(),
+          formStartedAt: formStartedAtRef.current,
           _hp: honeypotRef.current?.value ?? "",
         }),
       });

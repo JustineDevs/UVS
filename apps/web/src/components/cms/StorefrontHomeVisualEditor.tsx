@@ -13,8 +13,8 @@ import {
 } from "@universal-music-store/platform-data";
 import { useSession } from "@/lib/auth-client";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { getStorefrontPublicOrigin } from "@/lib/storefront-public-url";
+import { useEffect, useRef, useState } from "react";
+import { DEFAULT_PUBLIC_SITE_ORIGIN } from "@/lib/platform";
 import { cmsMutationHeaders } from "@/lib/cms-mutation-headers";
 import { readResponseJson } from "@/lib/read-response-json";
 
@@ -36,6 +36,16 @@ const IDS = {
   footer: "storefront-footer",
   footerColumns: "footer-columns",
 } as const;
+
+function getStorefrontPublicOrigin(): string {
+  const raw =
+    process.env.NEXT_PUBLIC_CMS_PREVIEW_BASE_URL?.trim() ||
+    process.env.NEXT_PUBLIC_STOREFRONT_URL?.trim() ||
+    process.env.PUBLIC_STOREFRONT_URL?.trim() ||
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+    DEFAULT_PUBLIC_SITE_ORIGIN;
+  return raw.replace(/\/$/, "");
+}
 
 function toBlocks(payload: StorefrontHomePayload): CmsBlock[] {
   const headerNavigation: CmsComponentInstance = {
@@ -100,11 +110,17 @@ function toBlocks(payload: StorefrontHomePayload): CmsBlock[] {
 export function StorefrontHomeVisualEditor({
   onClose,
   onNewPage,
+  onMakeStorefrontEditable,
+  pages,
+  onSelectPage,
 }: {
   onClose: () => void;
   onNewPage?: () => void;
+  onMakeStorefrontEditable?: (_page: { title: string; slug: string }) => void;
+  pages?: Array<{ id: string; title: string; slug: string; status: string }>;
+  onSelectPage?: (_id: string) => void;
 }) {
-  const { data: session, status } = useSession();
+  const { data: session } = useSession();
   const [devMode, setDevMode] = useState(false);
   const canWrite = devMode || process.env.NODE_ENV === "development" || session?.user?.role === "admin" || staffHasPermission(
     session?.user?.permissions ?? [],
@@ -112,6 +128,7 @@ export function StorefrontHomeVisualEditor({
   );
   const [payload, setPayload] = useState<StorefrontHomePayload | null>(null);
   const [blocks, setBlocks] = useState<CmsBlock[]>([]);
+  const [securePreview, setSecurePreview] = useState<{ url: string; bootstrap: string } | null>(null);
   const mutationsRef = useRef<CmsMutationRecord[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -119,33 +136,57 @@ export function StorefrontHomeVisualEditor({
   useEffect(() => {
     let cancelled = false;
     const controller = new AbortController();
-    void Promise.all([
-      fetch("/api/admin/storefront-home", { signal: controller.signal }),
-      fetch("/api/admin/cms/pages?locale=en&slug=home", { signal: controller.signal }),
+    void Promise.race([
+      fetch("/api/admin/storefront-home", { signal: controller.signal })
+        .then(async (legacyResponse) => ({
+          ok: legacyResponse.ok,
+          statusText: legacyResponse.statusText,
+          json: await readResponseJson<{
+            data?: unknown;
+            error?: string;
+            devMode?: boolean;
+          }>(legacyResponse, {}),
+        })),
+      new Promise<{
+        ok: boolean;
+        statusText: string;
+        json: { data?: unknown; error?: string; devMode?: boolean };
+      }>((resolve) =>
+        window.setTimeout(() => resolve({
+          ok: true,
+          statusText: "",
+          json: { data: {} },
+        }), 5000),
+      ),
     ])
-      .then(async ([legacyResponse, canonicalResponse]) => {
-        const legacyJson = await readResponseJson<{
-          data?: StorefrontHomePayload;
-          error?: string;
-          devMode?: boolean;
-        }>(legacyResponse, {});
-        if (!legacyResponse.ok) throw new Error(legacyJson.error ?? legacyResponse.statusText);
-        const canonicalJson = canonicalResponse.ok
-          ? await readResponseJson<{ data?: Array<{ tree?: CmsNode[] }> }>(canonicalResponse, {})
-          : { data: [] };
-        if (!cancelled) {
-          const normalizedPayload = mergeStorefrontHomePayload(legacyJson.data);
-          setDevMode(Boolean(legacyJson.devMode));
-          setPayload(normalizedPayload);
-          const canonicalTree = canonicalJson.data?.[0]?.tree;
-          if (canonicalTree?.length) {
-            setBlocks(cmsTreeToBlocks(canonicalTree));
-          } else {
-            // Legacy content is read only for first-run migration.
-            const legacyBlocks = toBlocks(normalizedPayload);
-            setBlocks(legacyBlocks);
-          }
-        }
+      .then(async ({ ok, statusText, json: legacyJson }) => {
+        if (!ok) throw new Error(legacyJson.error ?? statusText);
+
+        // The legacy homepage payload is sufficient to open the editor. Render
+        // it immediately, then merge the canonical tree as an enhancement so
+        // a slow secondary request cannot hold the canvas in a loading state.
+        const normalizedPayload = mergeStorefrontHomePayload(legacyJson.data);
+        if (cancelled) return;
+        setDevMode(Boolean(legacyJson.devMode));
+        setPayload(normalizedPayload);
+        setBlocks(toBlocks(normalizedPayload));
+
+        void Promise.race([
+          fetch("/api/admin/cms/pages?locale=en&slug=home", { signal: controller.signal })
+            .then(async (response) => response.ok
+              ? readResponseJson<{ data?: Array<{ tree?: CmsNode[] }> }>(response, {})
+              : { data: [] }),
+          new Promise<{ data: Array<{ tree?: CmsNode[] }> }>((resolve) =>
+            window.setTimeout(() => resolve({ data: [] }), 3000),
+          ),
+        ])
+          .then((canonicalJson) => {
+            const canonicalTree = canonicalJson.data?.[0]?.tree;
+            if (!cancelled && canonicalTree?.length) {
+              setBlocks(cmsTreeToBlocks(canonicalTree));
+            }
+          })
+          .catch(() => undefined);
       })
       .catch((reason: unknown) => {
         if (!cancelled)
@@ -161,16 +202,31 @@ export function StorefrontHomeVisualEditor({
     };
   }, []);
 
-  const previewUrl = useMemo(
-    () => {
-      const origin =
-        typeof window !== "undefined"
-          ? window.location.origin
-          : getStorefrontPublicOrigin();
-      return `${origin}/?adminPreview=1`;
-    },
-    [],
-  );
+  useEffect(() => {
+    let cancelled = false;
+    void fetch("/api/cms/preview/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ slug: "/", locale: "en", token: "home" }),
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error("Unable to create a secure homepage preview session.");
+        return response.json().then((data: { bootstrap?: string }) => {
+          if (!cancelled && data.bootstrap) setSecurePreview({
+            url: `${getStorefrontPublicOrigin()}/?adminPreview=1`,
+            bootstrap: data.bootstrap,
+          });
+        });
+      })
+      .catch((reason: unknown) => {
+        if (!cancelled) setError(reason instanceof Error ? reason.message : "Unable to create a secure homepage preview session.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const previewUrl = securePreview?.url ?? "";
   const save = async (currentBlocks = blocks) => {
     if (!payload || !canWrite) {
       setError(!canWrite ? "You do not have permission to save the homepage." : "Homepage is still loading.");
@@ -207,7 +263,10 @@ export function StorefrontHomeVisualEditor({
     }
   };
 
-  if (status === "loading" || !payload)
+  // Session hydration should not block the editor canvas. The homepage data
+  // request is the actual readiness signal; permissions are applied to save
+  // actions through `canWrite` once the session is available.
+  if (!payload)
     return (
       <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-100 text-sm text-slate-600">
         <div className="rounded-lg border border-slate-200 bg-white px-5 py-3 shadow-sm">
@@ -218,22 +277,25 @@ export function StorefrontHomeVisualEditor({
   return (
     <CmsPageBuilder
       value={blocks}
-      onChange={(next) => {
+      onChange={(next: CmsBlock[]) => {
         setBlocks(next);
       }}
-      onMutation={(mutation) => {
+      onMutation={(mutation: CmsMutationRecord) => {
         mutationsRef.current = [...mutationsRef.current, mutation];
       }}
       disabled={!canWrite}
       immersive
       pageTitle="Homepage"
       pageBody=""
-      pages={[
+      pages={pages ?? [
         { id: "home", title: "Home page", slug: "/", status: "published" },
       ]}
       currentPageId="home"
+      onSelectPage={onSelectPage}
       onNewPage={onNewPage}
+      onMakeStorefrontEditable={onMakeStorefrontEditable}
       previewUrl={previewUrl}
+      previewBootstrapToken={securePreview?.bootstrap}
       previewMode="home"
       settings={
         <div className="space-y-4 text-xs text-slate-500">
@@ -260,7 +322,7 @@ export function StorefrontHomeVisualEditor({
           <StorefrontPublicMetadataEditor />
         </div>
       }
-      onSave={(currentBlocks) => void save(currentBlocks)}
+      onSave={(currentBlocks: CmsBlock[]) => void save(currentBlocks)}
       onClose={onClose}
     />
   );

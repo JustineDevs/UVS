@@ -1,0 +1,39 @@
+meta {
+  name: Reject empty checkout preview
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{workerBaseUrl}}/store/checkout/preview
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "paymentMethod": "gateway",
+    "gatewayMethod": "card",
+    "lines": []
+  }
+}
+
+tests {
+  test("rejects an empty checkout before provider mutation", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+
+  test("returns a structured validation error", function () {
+    expect(res.getBody()).to.be.an("object");
+    expect(res.getBody()).to.have.property("error").that.is.a("string");
+  });
+}
+
+docs {
+  Exercises checkout validation with no cart lines. This must fail before HitPay or Pancake is called, making it safe for every local run.
+}

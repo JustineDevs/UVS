@@ -3,7 +3,7 @@
   "workflows": [
     {
       "id": "guest-landing-to-checkout",
-      "prerequisites": ["Medusa up", "storefront dev"],
+      "prerequisites": ["Worker up", "storefront dev"],
       "steps": ["GET /api/health", "GET /", "GET /shop", "optional PDP", "GET /checkout"],
       "outputs": ["checkout shell visible"],
       "tags": ["@workflow", "@checkout", "@smoke"]
@@ -34,7 +34,7 @@
     {
       "from": "storefront order placement",
       "to": "admin /admin/orders visibility",
-      "note": "Full sync requires seeded catalog, checkout completion, and Medusa order; harness verifies routes and health when order is absent."
+      "note": "Full projection requires seeded Webcake catalog, checkout completion, and a Webcake order; harness verifies routes and health when order is absent."
     }
   ]
 }

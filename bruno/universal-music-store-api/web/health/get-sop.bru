@@ -1,0 +1,18 @@
+meta {
+  name: Get Health Sop
+  type: http
+  seq: 115
+}
+
+get {
+  url: {{webBaseUrl}}/api/health/sop
+  body: none
+}
+
+headers {
+  Accept: application/json
+}
+
+docs {
+  Source: apps/web/src/app/api/health/sop/route.ts
+}

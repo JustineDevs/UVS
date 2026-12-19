@@ -6,7 +6,7 @@ import { ChevronRight, Star } from "lucide-react";
 
 const testimonials = [
   {
-    text: "Setting up smart spend limits and approvals took minutes — now our team moves faster.",
+    text: "Setting up smart spend limits and approvals took minutes, so our team moves faster.",
     name: "Guillermo Rauch",
     avatar: "https://github.com/rauchg.png",
     fallback: "GR",
@@ -53,7 +53,7 @@ export default function Testimonials2() {
 
         <p className="text-oklch(0.556 0 0) mx-auto mt-4 max-w-2xl dark:text-oklch(0.708 0 0)">
           Reduce risk, gain visibility, and help your finance team stay focused
-          — not buried in approvals.
+          , not buried in approvals.
         </p>
 
         <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">

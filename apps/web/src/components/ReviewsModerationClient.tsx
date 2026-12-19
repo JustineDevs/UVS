@@ -10,16 +10,16 @@ import { Input } from "@/components/ui/input";
 type ReviewRow = {
   id: string;
   product_slug: string;
-  medusa_product_id: string | null;
+  webcake_product_id: string | null;
   rating: number;
   author_name: string;
   body: string;
   status: string;
   created_at: string;
   customer_email: string | null;
-  medusa_customer_id: string | null;
+  webcake_customer_id: string | null;
   is_verified_buyer: boolean | null;
-  verified_medusa_order_id: string | null;
+  verified_webcake_order_id: string | null;
   moderated_by_staff_email: string | null;
   moderated_at: string | null;
   moderation_note: string | null;
@@ -92,7 +92,10 @@ export function ReviewsModerationClient() {
     try {
       const res = await fetch(`/api/admin/reviews/${encodeURIComponent(id)}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": `review-moderation-${id}-${crypto.randomUUID()}`,
+        },
         body: JSON.stringify({ status, ...(shadowBanned === undefined ? {} : { shadow_banned: shadowBanned }) }),
       });
       const j = (await res.json()) as { error?: string };
@@ -190,11 +193,11 @@ export function ReviewsModerationClient() {
                   <td className="whitespace-nowrap px-3 py-2 text-xs text-slate-600">
                     {new Date(r.created_at).toLocaleString()}
                   </td>
-                  <td className="max-w-[140px] truncate px-3 py-2 text-xs" title={r.medusa_product_id ?? ""}>
+                  <td className="max-w-[140px] truncate px-3 py-2 text-xs" title={r.webcake_product_id ?? ""}>
                     {r.product_slug}
                   </td>
                   <td className="max-w-[160px] truncate px-3 py-2 text-xs" title={r.customer_email ?? ""}>
-                    {r.customer_email ?? "—"}
+                    {r.customer_email ?? "N/A"}
                   </td>
                   <td className="px-3 py-2">{r.rating}</td>
                   <td className="max-w-md px-3 py-2 text-xs text-slate-700">
@@ -207,7 +210,7 @@ export function ReviewsModerationClient() {
                     {r.open_report_count > 0 ? (
                       <span className="font-semibold text-red-700">{r.open_report_count} open</span>
                     ) : (
-                      "—"
+                      "N/A"
                     )}
                   </td>
                   <td className="space-x-1 whitespace-nowrap px-3 py-2">

@@ -1,0 +1,20 @@
+meta {
+  name: Patch Admin Cms Media By Id
+  type: http
+  seq: 45
+}
+
+patch {
+  url: {{webBaseUrl}}/api/admin/cms/media/{{id}}
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/cms/media/[id]/route.ts
+}

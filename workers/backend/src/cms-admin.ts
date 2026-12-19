@@ -301,6 +301,8 @@ async function savePage(
     const publishedAt = input.published_at !== undefined ? input.published_at : existing?.published_at ?? null;
     const scheduledPublishAt = input.scheduled_publish_at !== undefined ? input.scheduled_publish_at : existing?.scheduled_publish_at ?? null;
     if (status === "scheduled" && !validTimestamp(scheduledPublishAt)) return json({ error: "scheduled_publish_at_required" }, 400);
+    const previewToken =
+      input.preview_token?.trim() || existing?.preview_token || crypto.randomUUID();
     const values = [
       organizationId,
       input.slug,
@@ -313,7 +315,7 @@ async function savePage(
       status,
       status === "published" ? publishedAt : null,
       status === "scheduled" ? scheduledPublishAt : null,
-      input.preview_token !== undefined ? input.preview_token : existing?.preview_token ?? null,
+      previewToken,
       input.meta_title !== undefined ? input.meta_title : existing?.meta_title ?? null,
       input.meta_description !== undefined ? input.meta_description : existing?.meta_description ?? null,
       input.canonical_url !== undefined ? input.canonical_url : existing?.canonical_url ?? null,

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { GET } from "./route";
 
-test("search suggestions expand catalog queries, deduplicate, rank, and normalize prices", async () => {
+test("search suggestions expand catalog queries, deduplicate, rank, and use the Pancake catalog boundary", async () => {
   const previousApiUrl = process.env.API_URL;
   const previousDisableRemoteRateLimit = process.env.UVS_DISABLE_REMOTE_RATE_LIMIT;
   const originalFetch = globalThis.fetch;
@@ -12,20 +12,14 @@ test("search suggestions expand catalog queries, deduplicate, rank, and normaliz
   globalThis.fetch = (async (input) => {
     const url = String(input);
     requests.push(url);
-    if (url.includes("q=amp")) {
-      return Response.json({
-        suggestions: [
-          { slug: "electric-amplifier", name: "Electric Amplifier", minPrice: 125000 },
-          { slug: "amplifier", name: "Amplifier", minPrice: 99000 },
-        ],
-      });
-    }
-    return Response.json({
-      suggestions: [
-        { slug: "amplifier", name: "Amplifier", minPrice: 99000 },
-        { slug: "bass-guitar", name: "Bass Guitar", minPrice: "not-a-number" },
-      ],
-    });
+    const amp = url.includes("q=amp");
+    return Response.json({ products: amp ? [
+      { id: "p2", title: "Electric Amplifier", handle: "electric-amplifier-p2", status: "published", variants: [{ id: "v2", prices: [{ amount: 1250, currency_code: "PHP" }], inventory_quantity: 2, available: true }], thumbnail: null },
+      { id: "p1", title: "Amplifier", handle: "amplifier-p1", status: "published", variants: [{ id: "v1", prices: [{ amount: 990, currency_code: "PHP" }], inventory_quantity: 2, available: true }], thumbnail: null },
+    ] : [
+      { id: "p1", title: "Amplifier", handle: "amplifier-p1", status: "published", variants: [{ id: "v1", prices: [{ amount: 990, currency_code: "PHP" }], inventory_quantity: 2, available: true }], thumbnail: null },
+      { id: "p3", title: "Bass Guitar", handle: "bass-guitar-p3", status: "published", variants: [], thumbnail: null },
+    ] });
   }) as typeof fetch;
 
   try {
@@ -36,13 +30,13 @@ test("search suggestions expand catalog queries, deduplicate, rank, and normaliz
     assert.equal(response.headers.get("cache-control"), "public, max-age=5, s-maxage=60, stale-while-revalidate=300");
     assert.deepEqual(await response.json(), {
       suggestions: [
-        { slug: "amplifier", name: "Amplifier", minPrice: 990, },
-        { slug: "electric-amplifier", name: "Electric Amplifier", minPrice: 1250, },
+        { slug: "amplifier-p1", name: "Amplifier", minPrice: 990 },
+        { slug: "electric-amplifier-p2", name: "Electric Amplifier", minPrice: 1250 },
       ],
     });
     assert.deepEqual(requests, [
-      "https://worker.test/store/search/suggestions?q=amp",
-      "https://worker.test/store/search/suggestions?q=amplifier",
+      "https://worker.test/store/pancake/catalog?limit=24&offset=0&q=amp",
+      "https://worker.test/store/pancake/catalog?limit=24&offset=0&q=amplifier",
     ]);
   } finally {
     if (previousApiUrl === undefined) delete process.env.API_URL;

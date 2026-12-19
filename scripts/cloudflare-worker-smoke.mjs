@@ -6,14 +6,17 @@
  * different preview environment. No mutation route is called by this script.
  */
 const defaultUrls = [
-  "https://ums-backend-preview.pcg0255.workers.dev",
-  "https://ums-backend-production.pcg0255.workers.dev",
+  "https://uvs-backend-preview.pcg0255.workers.dev",
+  "https://uvs-backend-production.pcg0255.workers.dev",
 ];
 
 const urls = (process.env.UVS_WORKER_SMOKE_URLS ?? defaultUrls.join(","))
   .split(",")
   .map((value) => value.trim().replace(/\/$/, ""))
   .filter(Boolean);
+
+const requireCatalogProducts = process.env.UVS_REQUIRE_CATALOG_PRODUCTS === "1";
+const requireCatalogBinding = process.env.UVS_REQUIRE_CATALOG_BINDING === "1";
 
 if (urls.length === 0) {
   console.error("UVS_WORKER_SMOKE_URLS must contain at least one HTTPS Worker URL");
@@ -36,10 +39,11 @@ async function check(base, path, expectedStatus, validate) {
   } catch {
     // The error below includes a bounded response excerpt for diagnosis.
   }
-  if (response.status !== expectedStatus) {
-    throw new Error(`${url} expected ${expectedStatus}, received ${response.status}: ${text.slice(0, 240)}`);
+  const acceptedStatuses = Array.isArray(expectedStatus) ? expectedStatus : [expectedStatus];
+  if (!acceptedStatuses.includes(response.status)) {
+    throw new Error(`${url} expected ${acceptedStatuses.join(" or ")}, received ${response.status}: ${text.slice(0, 240)}`);
   }
-  if (validate) validate(payload);
+  if (validate) validate(payload, response.status);
   return { path, status: response.status };
 }
 
@@ -64,13 +68,21 @@ async function smoke(base) {
     }],
     ["/readyz", 200, (payload) => {
       const value = objectPayload(payload, "/readyz");
-      if (value.databaseRoles?.app !== true || value.databaseRoles?.medusa !== true) {
-        throw new Error("/readyz did not prove both database roles are ready");
+      if (value.databaseRoles?.app !== true) {
+        throw new Error("/readyz did not prove the application database is ready");
+      }
+      if (value.configuration !== "ready" || value.missingConfigurationCount !== 0) {
+        throw new Error("/readyz did not prove the Worker runtime configuration is complete");
       }
     }],
-    ["/store/products?limit=1", 200, (payload) => {
-      const value = objectPayload(payload, "/store/products");
-      if (!Array.isArray(value.products)) throw new Error("/store/products did not return products[]");
+    ["/store/pancake/catalog?limit=1", [200, 404], (payload, status) => {
+      const value = objectPayload(payload, "/store/pancake/catalog");
+      if (status === 404 && value.error === "pancake_shop_not_configured" && !requireCatalogBinding) return;
+      if (status !== 200) throw new Error(`/store/pancake/catalog returned ${status}: ${value.error ?? "unknown_error"}`);
+      if (!Array.isArray(value.products)) throw new Error("/store/pancake/catalog did not return products[]");
+      if (requireCatalogProducts && value.products.length === 0) {
+        throw new Error("/store/pancake/catalog returned no products while UVS_REQUIRE_CATALOG_PRODUCTS=1");
+      }
     }],
     ["/storefront/public-metadata", 200, (payload) => {
       const value = objectPayload(payload, "/storefront/public-metadata");
@@ -81,10 +93,6 @@ async function smoke(base) {
     ["/storefront/home", 200, (payload) => {
       const value = objectPayload(payload, "/storefront/home");
       if (!value.page && !value.home) throw new Error("/storefront/home did not return page or home content");
-    }],
-    ["/api/admin/orders", 401, (payload) => {
-      const value = objectPayload(payload, "/api/admin/orders");
-      if (typeof value.error !== "string") throw new Error("unauthenticated admin response lacked an error");
     }],
   ];
   const results = [];

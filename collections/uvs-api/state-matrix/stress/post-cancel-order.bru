@@ -1,0 +1,31 @@
+meta {
+  name: Cancel simulated order before late payment event
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{workerBaseUrl}}/store/stress/orders/{{order_id}}/cancel
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+script:pre-request {
+  const scenario = bru.runner.iterationData.get("scenario");
+  if (scenario !== "late_hitpay_after_cancel") bru.runner.skipRequest();
+}
+
+tests {
+  test("cancellation is local-only and returns a safe contract", function () {
+    expect([200, 404, 503]).to.include(res.getStatus());
+    if (res.getStatus() === 200) expect(res.getBody()).to.have.property("status").that.equals("cancelled");
+  });
+}
+
+docs {
+  Cancels only the in-memory stress order when the Worker is configured for local simulation. It never calls Pancake or HitPay. The following late HitPay request must not move a cancelled payment attempt forward.
+}

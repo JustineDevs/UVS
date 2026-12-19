@@ -37,6 +37,12 @@ function internalStorefrontToken(userId: string, email: string): string | null {
   return `${signingInput}.${createHmac("sha256", secret).update(signingInput).digest("base64url")}`;
 }
 
+function localProfileReauthBypassEnabled(): boolean {
+  return process.env.NODE_ENV !== "production"
+    && process.env.VERCEL !== "1"
+    && process.env.UVS_LOCAL_PROFILE_REAUTH_BYPASS === "1";
+}
+
 async function patchWorkerProfile(req: Request): Promise<Response> {
   const baseUrl = process.env.API_URL?.trim().replace(/\/$/, "");
   if (!baseUrl) return Response.json({ error: "Profile service is not configured", code: "WORKER_API_URL_MISSING" }, { status: 503 });
@@ -61,7 +67,7 @@ async function patchWorkerProfile(req: Request): Promise<Response> {
   }
   if (!email || !token) return Response.json({ error: "Unauthorized" }, { status: 401 });
   const authenticatedAt = user?.last_sign_in_at ? Date.parse(user.last_sign_in_at) / 1000 : undefined;
-  if (!e2eSession && !hasRecentAuthentication({ authenticatedAt })) {
+  if (!e2eSession && !localProfileReauthBypassEnabled() && !hasRecentAuthentication({ authenticatedAt })) {
     return Response.json(
       {
         error: "Please sign in again before changing your profile or addresses.",

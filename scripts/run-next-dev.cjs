@@ -208,7 +208,10 @@ const existingNodeOptions = (appEnv.NODE_OPTIONS || "")
   .replace(/(?:^|\s)--max-old-space-size=\S+/g, "")
   .replace(/\s+/g, " ")
   .trim();
-appEnv.NODE_OPTIONS = `${existingNodeOptions} --max-old-space-size=${webHeapMb}`.trim();
+const nodeOptions = `${existingNodeOptions} --max-old-space-size=${webHeapMb}`.trim();
+appEnv.NODE_OPTIONS = nodeOptions.includes("--max-http-header-size=")
+  ? nodeOptions
+  : `${nodeOptions} --max-http-header-size=65536`.trim();
 
 // Keep the storefront private to this workstation. Next's default bind is
 // `0.0.0.0`, which makes an accidental LAN-facing dev server too easy.

@@ -201,7 +201,7 @@ const DropdownMenuTrigger = React.forwardRef<
   };
 
   if (asChild && React.isValidElement(children)) {
-    return React.cloneElement(children as React.ReactElement, {
+    return React.cloneElement(children as React.ReactElement<Record<string, unknown>>, {
       ...props,
       ref: (node: HTMLButtonElement | null) => {
         triggerRef.current = node;

@@ -76,13 +76,13 @@ test("same-origin mutation policy accepts an explicitly configured HTTPS dev tun
 test("same-origin mutation policy accepts the configured public origin behind a proxy", () => {
   const previous = process.env.NEXT_PUBLIC_SITE_URL;
   const previousVercel = process.env.VERCEL;
-  process.env.NEXT_PUBLIC_SITE_URL = "https://universalmusic.vercel.app";
+  process.env.NEXT_PUBLIC_SITE_URL = "https://uvmusicstore.shop";
   process.env.VERCEL = "1";
   try {
     assert.equal(
       isSameOriginMutation(
         new Request("https://internal-vercel-origin.invalid/api/checkout/cod-place-order", {
-          headers: { origin: "https://universalmusic.vercel.app" },
+      headers: { origin: "https://uvmusicstore.shop" },
         }),
       ),
       true,
@@ -103,9 +103,9 @@ test("same-origin mutation policy accepts a matching forwarded public host", () 
     isSameOriginMutation(
       new Request("https://internal-vercel-origin.invalid/api/checkout/cod-place-order", {
         headers: {
-          origin: "https://universalmusic.vercel.app",
+      origin: "https://uvmusicstore.shop",
           "x-forwarded-proto": "https",
-          "x-forwarded-host": "universalmusic.vercel.app",
+      "x-forwarded-host": "uvmusicstore.shop",
         },
       }),
     ),
@@ -137,11 +137,11 @@ test("request-facing origin follows the trusted Vercel forwarded host", () => {
         new Request("https://internal-vercel-origin.invalid/api/auth/callback", {
           headers: {
             "x-forwarded-proto": "https",
-            "x-forwarded-host": "universalmusic-preview.vercel.app",
+      "x-forwarded-host": "preview.uvmusicstore.shop",
           },
         }),
       ),
-      "https://universalmusic-preview.vercel.app",
+      "https://preview.uvmusicstore.shop",
     );
   } finally {
     if (previousVercel === undefined) delete process.env.VERCEL;

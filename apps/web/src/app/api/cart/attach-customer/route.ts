@@ -5,7 +5,7 @@ import {
   applyUserRateLimit,
   readCartIdFromCookie,
 } from "@/lib/cart-api-helpers";
-import { extractSessionEmail } from "@universal-music-store/sdk";
+import { extractSessionEmail } from "@/lib/platform";
 import { isSameOriginMutation } from "@/lib/request-origin";
 import { cartEmailMatchesOwner } from "@/lib/cart-session-boundary";
 import { cartAttachCustomerResponseSchema } from "@/lib/admin-api-contracts";

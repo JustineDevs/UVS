@@ -13,7 +13,7 @@ interface FaqItem {
   answer: string;
 }
 
-export interface Faq4Props {
+interface Faq4Props {
   badge?: string;
   title: string;
   description?: string;

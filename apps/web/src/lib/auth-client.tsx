@@ -23,7 +23,6 @@ export function SupabaseSessionProvider({ children }: { children: ReactNode }) {
     }
   }, []);
   useEffect(() => {
-    if (process.env.NEXT_PUBLIC_AUTH_DISABLED === "true" || process.env.NEXT_PUBLIC_AUTH_DISABLE === "true") { setState({ data: { user: { id: "local-admin", email: "local-admin@example.com", name: "Local admin", role: "admin", permissions: ["*"] }, expires: "2099-01-01T00:00:00.000Z" }, status: "authenticated", update: refresh }); return; }
     void refresh();
     try {
       const supabase = createSupabaseBrowserClient();

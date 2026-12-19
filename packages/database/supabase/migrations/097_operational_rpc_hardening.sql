@@ -1,7 +1,7 @@
 -- Harden operational RPC boundaries and make canonical previous-state capture explicit.
 CREATE OR REPLACE FUNCTION public.append_canonical_order_state(
   p_organization_id text,
-  p_medusa_order_id text,
+  p_webcake_order_id text,
   p_status text,
   p_event_type text,
   p_source text,
@@ -22,13 +22,13 @@ DECLARE
 BEGIN
   SELECT * INTO existing FROM public.canonical_order_state_ledger
   WHERE organization_id = trim(p_organization_id)
-    AND medusa_order_id = trim(p_medusa_order_id)
+    AND webcake_order_id = trim(p_webcake_order_id)
     AND idempotency_key = trim(p_idempotency_key);
   IF FOUND THEN RETURN existing; END IF;
 
   SELECT * INTO previous FROM public.canonical_order_state_ledger
   WHERE organization_id = trim(p_organization_id)
-    AND medusa_order_id = trim(p_medusa_order_id)
+    AND webcake_order_id = trim(p_webcake_order_id)
   ORDER BY occurred_at DESC, created_at DESC
   LIMIT 1 FOR UPDATE;
   has_previous := FOUND;
@@ -47,10 +47,10 @@ BEGIN
   END IF;
 
   INSERT INTO public.canonical_order_state_ledger (
-    organization_id, medusa_order_id, status, previous_status, event_type, source,
+    organization_id, webcake_order_id, status, previous_status, event_type, source,
     idempotency_key, metadata, occurred_at
   ) VALUES (
-    trim(p_organization_id), trim(p_medusa_order_id), p_status,
+    trim(p_organization_id), trim(p_webcake_order_id), p_status,
     CASE WHEN has_previous THEN previous.status ELSE NULL END,
     trim(p_event_type), trim(p_source), trim(p_idempotency_key),
     coalesce(p_metadata, '{}'::jsonb), p_occurred_at

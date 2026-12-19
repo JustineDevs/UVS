@@ -4,7 +4,7 @@ import { verifyWorkerBearerToken, type WorkerAuthConfig } from "./auth.ts";
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const FIELDS =
-  "id, rating, author_name, image_url, body, created_at, product_slug, medusa_product_id, is_verified_buyer, helpful_votes";
+  "id, rating, author_name, image_url, body, created_at, product_slug, webcake_product_id, is_verified_buyer, helpful_votes";
 
 function response(body: unknown, status = 200, cache = "no-store"): Response {
   return new Response(JSON.stringify(body), {
@@ -38,7 +38,7 @@ export async function handleReviewListRequest(
     return response({ error: "method_not_allowed" }, 405);
   const url = new URL(request.url);
   const productSlug = url.searchParams.get("productSlug")?.trim() || "";
-  const productId = url.searchParams.get("medusaProductId")?.trim() || "";
+  const productId = url.searchParams.get("webcakeProductId")?.trim() || "";
   const rawLimit = url.searchParams.get("limit") || "20";
   const limit = /^\d+$/.test(rawLimit)
     ? Math.min(100, Math.max(1, Number(rawLimit)))
@@ -52,7 +52,7 @@ export async function handleReviewListRequest(
   const filters = ["status = 'approved'", "shadow_banned = false"];
   if (productId) {
     values.push(productId);
-    filters.push(`medusa_product_id = $${values.length}`);
+    filters.push(`webcake_product_id = $${values.length}`);
   } else {
     values.push(productSlug);
     filters.push(`product_slug = $${values.length}`);
@@ -141,8 +141,8 @@ export async function handleReviewCreateRequest(
   const productSlug =
     typeof input.productSlug === "string" ? input.productSlug.trim() : "";
   const productId =
-    typeof input.medusaProductId === "string"
-      ? input.medusaProductId.trim()
+    typeof input.webcakeProductId === "string"
+      ? input.webcakeProductId.trim()
       : "";
   const body = typeof input.body === "string" ? input.body.trim() : "";
   const rating =
@@ -204,9 +204,9 @@ export async function handleReviewCreateRequest(
   try {
     await appDatabase.query(
       `INSERT INTO public.product_reviews
-        (product_slug, medusa_product_id, rating, author_name, image_url, body, body_hash,
-         risk_score, shadow_banned, status, medusa_customer_id, customer_email,
-         is_verified_buyer, verified_medusa_order_id, verified_at)
+        (product_slug, webcake_product_id, rating, author_name, image_url, body, body_hash,
+         risk_score, shadow_banned, status, webcake_customer_id, customer_email,
+         is_verified_buyer, verified_webcake_order_id, verified_at)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,false,'pending',$9,$10,$11,$12,$13)`,
       [
         productSlug,

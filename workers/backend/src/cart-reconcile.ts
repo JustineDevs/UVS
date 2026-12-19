@@ -16,6 +16,15 @@ type ReconcileRow = {
   allow_backorder: boolean;
 };
 
+type PancakeReconcileRow = ReconcileRow & {
+  price_is_major: boolean;
+};
+
+function normalizeCurrencyCode(value: string | null | undefined): string {
+  const normalized = (value ?? "").trim().toUpperCase();
+  return normalized.match(/^([A-Z]{3})(?:\d+)?$/)?.[1] ?? (normalized || "PHP");
+}
+
 function majorFromMinor(value: number, currencyCode: string): number {
   return Math.round(minorToMajor(value, currencyCode) * 1_000_000) / 1_000_000;
 }
@@ -32,6 +41,39 @@ function metadataString(metadata: Record<string, unknown> | null, key: string): 
   return typeof value === "string" ? value.trim() : "";
 }
 
+function metadataList(metadata: Record<string, unknown> | null, keys: string[]): string[] {
+  const value = keys.map((key) => metadata?.[key]).find((candidate) => candidate !== undefined);
+  if (Array.isArray(value)) {
+    return [...new Set(value
+      .filter((item): item is string => typeof item === "string" && Boolean(item.trim()))
+      .map((item) => item.trim()))];
+  }
+  if (typeof value !== "string" || !value.trim()) return [];
+  const normalized = value.trim();
+  if (normalized.startsWith("[")) {
+    try {
+      return metadataList({ value: JSON.parse(normalized) }, ["value"]);
+    } catch {
+      return [];
+    }
+  }
+  return [...new Set(normalized.split(",").map((item) => item.trim()).filter(Boolean))];
+}
+
+function metadataIncludedItems(metadata: Record<string, unknown> | null): string[] {
+  const direct = metadataList(metadata, ["starter_kit", "starterKit", "included_accessories", "includedAccessories"]);
+  const trustRaw = metadata?.trust_content_json ?? metadata?.trustContentJson;
+  if (typeof trustRaw !== "string" || !trustRaw.trim()) return direct;
+  try {
+    const trust = JSON.parse(trustRaw) as Record<string, unknown>;
+    return metadataList(trust, ["includedAccessories"]).length
+      ? metadataList(trust, ["includedAccessories"])
+      : direct;
+  } catch {
+    return direct;
+  }
+}
+
 function parseInput(value: unknown): ReconcileInputLine[] | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const lines = (value as { lines?: unknown }).lines;
@@ -46,7 +88,7 @@ function parseInput(value: unknown): ReconcileInputLine[] | null {
   return parsed;
 }
 
-export async function handleCartReconcileRequest(request: Request, database: WorkerDatabaseClient): Promise<Response> {
+export async function handleCartReconcileRequest(request: Request, database: WorkerDatabaseClient, organizationId?: string): Promise<Response> {
   if (request.method !== "POST") return json(405, { error: "method_not_allowed" });
   let body: unknown;
   try { body = await request.json(); } catch { return json(400, { error: "invalid_json" }); }
@@ -55,7 +97,9 @@ export async function handleCartReconcileRequest(request: Request, database: Wor
   if (lines.length === 0) return json(200, { ok: true, reconciledAt: new Date().toISOString(), lines: [], currency: "PHP", cartTotal: 0 });
 
   const variantIds = [...new Set(lines.map((line) => line.variantId))];
-  const result = await database.query<ReconcileRow>(
+  let legacyRows: ReconcileRow[] = [];
+  try {
+    const result = await database.query<ReconcileRow>(
     `SELECT v.id AS variant_id, p.handle AS product_handle, p.title AS product_title,
             p.thumbnail AS product_thumbnail, v.sku AS variant_sku, p.metadata AS product_metadata,
             price_row.currency_code, price_row.amount AS unit_price,
@@ -77,16 +121,44 @@ export async function handleCartReconcileRequest(request: Request, database: Wor
           LIMIT 1
        ) price_row ON true
       WHERE v.id = ANY($1::text[]) AND v.deleted_at IS NULL`,
-    [variantIds],
-  );
-  const rowsByVariant = new Map(result.rows.map((row) => [row.variant_id, row]));
+      [variantIds],
+    );
+    legacyRows = result.rows;
+  } catch {
+    // The storefront can run entirely from the Pancake projection while the
+    // retired local product tables are absent. Continue to the source-backed
+    // reconciliation path below instead of failing the cart outright.
+  }
+  let rows = legacyRows;
+  if (rows.length !== variantIds.length && organizationId?.trim()) {
+    const pancakeResult = await database.query<PancakeReconcileRow>(
+      `SELECT v.pancake_variation_id AS variant_id,
+              lower(regexp_replace(COALESCE(p.name, v.name), '[^a-zA-Z0-9]+', '-', 'g')) || '-' || left(lower(regexp_replace(v.pancake_product_id, '[^a-zA-Z0-9]+', '-', 'g')), 32) AS product_handle,
+              COALESCE(p.name, v.name) AS product_title,
+              COALESCE(NULLIF((p.images->0->>'url'), ''), NULLIF((p.metadata->>'thumbnail'), '')) AS product_thumbnail,
+              COALESCE(v.sku, v.metadata->>'barcode') AS variant_sku, p.metadata AS product_metadata,
+              v.currency_code, v.price_major AS unit_price,
+              COALESCE(v.remain_quantity, 0) AS available_quantity,
+              TRUE AS allow_backorder,
+              TRUE AS price_is_major
+         FROM public.pancake_catalog_variation_projection v
+         LEFT JOIN public.pancake_catalog_read_projection p
+           ON p.organization_id=v.organization_id AND p.shop_id=v.shop_id AND p.pancake_product_id=v.pancake_product_id
+        WHERE v.organization_id=$1 AND v.available=true AND v.purchase_mapping='mapped'
+          AND v.pancake_variation_id=ANY($2::text[])`,
+      [organizationId.trim(), variantIds],
+    );
+    if (pancakeResult.rows.length) rows = [...rows, ...pancakeResult.rows];
+  }
+  const rowsByVariant = new Map(rows.map((row) => [row.variant_id, row]));
   const reconciled = lines.map((line) => {
     const row = rowsByVariant.get(line.variantId);
     if (!row || row.unit_price === null || !Number.isFinite(Number(row.unit_price))) return { variantId: line.variantId, status: "error" as const };
-    const currencyCode = (row.currency_code ?? "php").toUpperCase();
+    const currencyCode = normalizeCurrencyCode(row.currency_code);
     const availableQuantity = Math.max(0, Math.floor(Number(row.available_quantity)));
     const overLimit = !row.allow_backorder && line.quantity > availableQuantity;
     const thumbnail = normalizeCatalogMediaUrl(row.product_thumbnail);
+    const includedItems = metadataIncludedItems(row.product_metadata);
     return {
       variantId: line.variantId,
       quantity: line.quantity,
@@ -95,9 +167,12 @@ export async function handleCartReconcileRequest(request: Request, database: Wor
       sku: row.variant_sku ?? line.variantId.slice(-8),
       type: metadataString(row.product_metadata, "type"),
       finish: metadataString(row.product_metadata, "finish"),
-      price: majorFromMinor(Number(row.unit_price), currencyCode),
+      price: "price_is_major" in row && row.price_is_major
+        ? Number(row.unit_price)
+        : majorFromMinor(Number(row.unit_price), row.currency_code ?? "php"),
       currencyCode,
       ...(thumbnail ? { thumbnail } : {}),
+      ...(includedItems.length ? { includedItems } : {}),
       availableQuantity,
       status: overLimit ? ("over_limit" as const) : ("current" as const),
     };

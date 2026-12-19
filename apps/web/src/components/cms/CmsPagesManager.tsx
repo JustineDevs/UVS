@@ -12,12 +12,13 @@ import {
   type CmsMutationRecord,
   type CmsNode,
 } from "@universal-music-store/platform-data";
-import { sanitizeTrustedPublicUrl } from "@universal-music-store/sdk";
+import { sanitizeTrustedPublicUrl } from "@/lib/platform";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readResponseJson } from "@/lib/read-response-json";
-import { getStorefrontPublicOrigin } from "@/lib/storefront-public-url";
-import { cmsPagePreviewUrl } from "@/lib/cms-preview-url";
+import { DEFAULT_PUBLIC_SITE_ORIGIN } from "@/lib/platform";
 import { Button } from "@universal-music-store/ui";
+import { storefrontPreviewPath } from "./storefront-cms-pages";
+import { getFileCmsPageBlocks } from "@/lib/cms-file-content";
 
 const CmsPageBuilder = dynamic(
   () => import("./CmsPageBuilder").then((module) => module.CmsPageBuilder),
@@ -71,7 +72,13 @@ function cmsPreviewOrigin(): string {
   if (typeof window !== "undefined" && /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(window.location.hostname)) {
     return window.location.origin;
   }
-  return getStorefrontPublicOrigin();
+  const raw =
+    process.env.NEXT_PUBLIC_CMS_PREVIEW_BASE_URL?.trim() ||
+    process.env.NEXT_PUBLIC_STOREFRONT_URL?.trim() ||
+    process.env.PUBLIC_STOREFRONT_URL?.trim() ||
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+    DEFAULT_PUBLIC_SITE_ORIGIN;
+  return raw.replace(/\/$/, "");
 }
 
 function sanitizePreviewToken(value: string): string {
@@ -134,13 +141,14 @@ export function CmsPagesManager({
   const [newPageTitle, setNewPageTitle] = useState("New page");
   const [newPageSlug, setNewPageSlug] = useState("new-page");
   const [newPageTemplate, setNewPageTemplate] = useState("");
+  const [securePreview, setSecurePreview] = useState<{ url: string; bootstrap: string } | null>(null);
   const latestBlocksRef = useRef<CmsBlock[] | null>(null);
   const saveRequestRef = useRef<{ fingerprint: string; key: string } | null>(null);
 
   const load = useCallback((signal?: AbortSignal) => {
     setLoadingRows(true);
     setLoadError(null);
-    void fetch("/api/admin/cms/pages", { signal })
+    void fetch("/api/admin/cms/pages", { signal, cache: "no-store" })
       .then(async (response) => {
         const json = await readResponseJson<{
           data?: CmsPageRow[];
@@ -175,6 +183,56 @@ export function CmsPagesManager({
       editing.json_ld == null ? "" : JSON.stringify(editing.json_ld, null, 2),
     );
   }, [editing]);
+
+  const previewPageId = editing?.id ?? null;
+  const previewSlug = editing?.slug ?? "";
+  const previewLocale = editing?.locale ?? "en";
+  const previewToken = editing?.preview_token ?? null;
+
+  useEffect(() => {
+    if (!previewPageId && !previewSlug) {
+      setSecurePreview(null);
+      return;
+    }
+    const slug = previewSlug.trim().replace(/^\/+/, "").replace(/^p\//, "");
+    const isHomepage = slug.toLowerCase() === "home" || slug === "";
+    const storefrontPath = isHomepage ? null : storefrontPreviewPath(slug);
+    if (storefrontPath) {
+      setSecurePreview({ url: `${cmsPreviewOrigin()}${storefrontPath}`, bootstrap: "" });
+      return;
+    }
+    if (!isHomepage && !previewToken) {
+      setSecurePreview(null);
+      return;
+    }
+    let cancelled = false;
+    setSecurePreview(null);
+    void fetch("/api/cms/preview/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        slug: isHomepage ? "/" : slug,
+        locale: previewLocale,
+        token: isHomepage ? "home" : previewToken,
+      }),
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error("Unable to create a secure preview session.");
+        const payload = response.json() as Promise<{ bootstrap?: string }>;
+        return payload.then((data) => {
+          if (!cancelled && data.bootstrap) setSecurePreview({
+            url: isHomepage ? `${cmsPreviewOrigin()}/?adminPreview=1` : `${cmsPreviewOrigin()}/preview/p/${slug}`,
+            bootstrap: data.bootstrap,
+          });
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setLoadError("Unable to create a secure preview session.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [previewLocale, previewPageId, previewSlug, previewToken]);
 
   const openPage = (page: CmsPageRow) => {
     saveRequestRef.current = null;
@@ -212,7 +270,7 @@ export function CmsPagesManager({
     setNewPageDialogOpen(true);
   };
 
-  const createNewPageDraft = () => {
+  const createNewPageDraft = async () => {
     const template = rows.find((page) => page.id === newPageTemplate);
     const base = emptyPage();
     const slug = newPageSlug.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "new-page";
@@ -232,73 +290,37 @@ export function CmsPagesManager({
     const draftBlocks = Array.isArray(draft.blocks)
       ? (draft.blocks as CmsBlock[])
       : [];
+    setSaveError(null);
+    const response = await fetch("/api/admin/cms/pages", {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey("cms-page-create"),
+      },
+      body: JSON.stringify({
+        slug: draft.slug,
+        locale: draft.locale,
+        page_type: draft.page_type,
+        title: draft.title,
+        body: draft.body,
+        blocks: draftBlocks,
+        tree: cmsBlocksToTree(draftBlocks),
+        status: "draft",
+      }),
+    });
+    const json = await readResponseJson<{ data?: CmsPageRow; error?: string }>(response, {});
+    if (!response.ok || !json.data) {
+      setSaveError(json.error ?? "Unable to create page");
+      return;
+    }
     saveRequestRef.current = null;
     latestBlocksRef.current = draftBlocks;
     mutationsRef.current = [];
-    setSlugWhenOpened(null);
+    setSlugWhenOpened(json.data.slug);
     setRedirectMessage(null);
-    setSaveError(null);
-    setEditing({ ...draft, blocks: draftBlocks });
+    setEditing({ ...json.data, blocks: draftBlocks });
     setNewPageDialogOpen(false);
-  };
-
-  const duplicatePage = (id: string) => {
-    if (!canWrite) return;
-    const source = rows.find((page) => page.id === id);
-    if (!source) return;
-    const sourceBlocks = Array.isArray(source.tree) && source.tree.length
-      ? cmsTreeToBlocks(source.tree as CmsNode[])
-      : source.blocks;
-    const duplicateBlocks = Array.isArray(sourceBlocks)
-      ? (sourceBlocks as CmsBlock[])
-      : [];
-    saveRequestRef.current = null;
-    latestBlocksRef.current = duplicateBlocks;
-    mutationsRef.current = [];
-    setSlugWhenOpened(null);
-    setRedirectMessage(null);
-    setSaveError(null);
-    setEditing({
-      ...source,
-      id: "",
-      title: `${source.title || source.slug} copy`,
-      slug: `${source.slug.replace(/^\/+|\/+$/g, "")}-copy`,
-      blocks: duplicateBlocks,
-      status: "draft",
-      published_at: null,
-      scheduled_publish_at: null,
-      preview_token: null,
-      version: 1,
-    });
-  };
-
-  const previewPage = (id: string) => {
-    const page = rows.find((item) => item.id === id);
-    if (!page) return;
-    const normalizedSlug = page.slug.trim().toLowerCase();
-    const isHomepage = normalizedSlug === "home" || normalizedSlug === "/";
-    const pageUrl = isHomepage
-      ? `${cmsPreviewOrigin()}/`
-      : `${cmsPreviewOrigin()}/p/${page.slug.replace(/^\/+/, "").replace(/^p\//, "")}`;
-    const previewUrl = sanitizeTrustedPublicUrl(
-      cmsPagePreviewUrl(pageUrl, page.preview_token),
-      [cmsPreviewOrigin()],
-    );
-    if (previewUrl) window.open(previewUrl, "_blank", "noopener,noreferrer");
-  };
-
-  const deletePage = async (id: string) => {
-    if (!canWrite || !confirm("Delete this page?")) return;
-    const response = await fetch(`/api/admin/cms/pages/${id}`, {
-      method: "DELETE",
-      headers: { "Idempotency-Key": idempotencyKey(`cms-page-delete-${id}`) },
-    });
-    if (!response.ok) {
-      const json = (await response.json().catch(() => ({}))) as { error?: string };
-      setLoadError(json.error ?? "Unable to delete page");
-      return;
-    }
-    if (editing?.id === id) setEditing(null);
     load();
   };
 
@@ -326,7 +348,7 @@ export function CmsPagesManager({
     document.body,
   ) : null;
 
-  const save = async (currentBlocks?: CmsBlock[]) => {
+  const save = async (currentBlocks?: CmsBlock[], statusOverride?: string) => {
     if (!editing || !canWrite) {
       setSaveError(!canWrite ? "You do not have permission to save this page." : "No page is selected.");
       return;
@@ -367,7 +389,7 @@ export function CmsPagesManager({
       blocks,
       tree: cmsBlocksToTree(blocks),
       mutations: mutationsRef.current,
-      status: editing.status,
+      status: statusOverride ?? editing.status,
       published_at: editing.published_at,
       scheduled_publish_at: editing.scheduled_publish_at,
       preview_token: editing.preview_token,
@@ -421,18 +443,148 @@ export function CmsPagesManager({
 
   const remove = async () => {
     if (!editing?.id || !canWrite || !confirm("Delete this page?")) return;
-    const response = await fetch(`/api/admin/cms/pages/${editing.id}`, {
+    await deletePage(editing.id, true);
+  };
+
+  const deletePage = async (pageId: string, closeCurrent = false) => {
+    if (!canWrite) return;
+    const page = rows.find((item) => item.id === pageId);
+    if (!page || (page.slug.trim().toLowerCase() === "home" && rows.length <= 1)) return;
+    if (!closeCurrent && !confirm(`Delete “${page.title || page.slug}”?`)) return;
+    const response = await fetch(`/api/admin/cms/pages/${encodeURIComponent(pageId)}`, {
       method: "DELETE",
-      headers: { "Idempotency-Key": idempotencyKey(`cms-page-delete-${editing.id}`) },
+      headers: { "Idempotency-Key": idempotencyKey(`cms-page-delete-${pageId}`) },
     });
     if (!response.ok) {
       const json = (await response.json()) as { error?: string };
       setSaveError(json.error ?? "Unable to delete");
       return;
     }
-    setEditing(null);
+    if (editing?.id === pageId || closeCurrent) setEditing(null);
     load();
   };
+
+  const duplicatePage = async (pageId: string) => {
+    if (!canWrite) return;
+    const source = rows.find((item) => item.id === pageId);
+    if (!source) return;
+    const sourceSlug = source.slug.trim().replace(/^\/+|\/+$/g, "") || "page";
+    const usedSlugs = new Set(rows.map((page) => page.slug.trim().toLowerCase()));
+    const baseSlug = `${sourceSlug}-copy`;
+    let slug = baseSlug;
+    let suffix = 2;
+    while (usedSlugs.has(slug.toLowerCase())) slug = `${baseSlug}-${suffix++}`;
+    const response = await fetch("/api/admin/cms/pages", {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey(`cms-page-duplicate-${pageId}`),
+      },
+      body: JSON.stringify({
+        slug,
+        locale: source.locale,
+        page_type: source.page_type,
+        title: `${source.title || source.slug} copy`,
+        body: source.body,
+        blocks: source.blocks,
+        status: "draft",
+        meta_title: source.meta_title,
+        meta_description: source.meta_description,
+        canonical_url: null,
+        og_image_url: source.og_image_url,
+        json_ld: source.json_ld,
+        parent_slug: source.parent_slug,
+        breadcrumb_label: source.breadcrumb_label,
+      }),
+    });
+    const json = await readResponseJson<{ data?: CmsPageRow; error?: string }>(response, {});
+    if (!response.ok || !json.data) {
+      setSaveError(json.error ?? "Unable to duplicate page");
+      return;
+    }
+    setSaveError(null);
+    if (startInBuilder) setShowStorefrontHome(false);
+    setRows((current) =>
+      current.some((item) => item.id === json.data?.id)
+        ? current
+        : [...current, json.data as CmsPageRow],
+    );
+    openPage(json.data);
+    load();
+  };
+
+  const makeStorefrontPageEditable = async (page: { title: string; slug: string }) => {
+    if (!canWrite) return;
+    const slug = page.slug.trim().replace(/^\/+|\/+$/g, "");
+    const existing = rows.find((item) => item.slug.trim().replace(/^\/+|\/+$/g, "") === slug);
+    if (existing) {
+      if (startInBuilder) setShowStorefrontHome(false);
+      openPage(existing);
+      return;
+    }
+    const response = await fetch("/api/admin/cms/pages", {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey(`cms-storefront-page-${slug}`),
+      },
+      body: JSON.stringify({
+        slug,
+        locale: "en",
+        page_type: "static",
+        title: page.title,
+        body: "",
+        blocks: getFileCmsPageBlocks(slug),
+        status: "draft",
+      }),
+    });
+    const json = await readResponseJson<{ data?: CmsPageRow; error?: string }>(response, {});
+    if (!response.ok || !json.data) {
+      setSaveError(json.error ?? "Unable to make storefront page editable");
+      return;
+    }
+    setSaveError(null);
+    if (startInBuilder) setShowStorefrontHome(false);
+    openPage(json.data);
+    load();
+  };
+
+  const previewPage = async (page: { title: string; slug: string; previewPath?: string }) => {
+    const slug = page.slug.trim().replace(/^\/+|\/+$/g, "");
+    const source = rows.find((item) => item.slug.trim().replace(/^\/+|\/+$/g, "") === slug);
+    let url = page.previewPath
+      ? `${cmsPreviewOrigin()}${page.previewPath}`
+      : `${cmsPreviewOrigin()}/${encodeURIComponent(slug)}`;
+    if (!slug || slug.toLowerCase() === "home") {
+      url = `${cmsPreviewOrigin()}/`;
+    } else if (source?.preview_token) {
+      const previewWindow = window.open("about:blank", "_blank");
+      if (!previewWindow) return;
+      const response = await fetch("/api/cms/preview/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug, locale: source.locale, token: source.preview_token }),
+      });
+      url = response.ok
+        ? `${cmsPreviewOrigin()}/preview/p/${encodeURIComponent(slug)}`
+        : `${cmsPreviewOrigin()}/p/${encodeURIComponent(slug)}`;
+      previewWindow.location.href = url;
+      return;
+    }
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
+  // Home is backed by the native homepage editor rather than a CMS page row,
+  // but it still belongs in the same page switcher as every editable page.
+  const builderPages = [
+    { id: "home", title: "Home page", slug: "/", status: "published" },
+    ...rows.filter((page) => {
+      const slug = page.slug.trim().replace(/^\/+|\/+$/g, "").toLowerCase();
+      return slug !== "home";
+    }),
+  ];
 
   const createSlugRedirect = async () => {
     if (
@@ -490,6 +642,16 @@ export function CmsPagesManager({
           else setShowStorefrontHome(false);
         }}
         onNewPage={openNewPage}
+        onMakeStorefrontEditable={(page: { title: string; slug: string }) => void makeStorefrontPageEditable(page)}
+        pages={builderPages}
+        onSelectPage={(id: string) => {
+          if (id === "home") return;
+          const page = rows.find((item) => item.id === id);
+          if (page) {
+            setShowStorefrontHome(false);
+            openPage(page);
+          }
+        }}
       />
     );
     if (startInBuilder) {
@@ -530,14 +692,9 @@ export function CmsPagesManager({
 
   if (editing) {
     const isHomepage = editing.slug.trim().toLowerCase() === "home" || editing.slug.trim() === "/";
-    const pageUrl = isHomepage
-      ? `${cmsPreviewOrigin()}/?adminPreview=1`
-      : `${cmsPreviewOrigin()}/p/${editing.slug.replace(/^\/+/, "").replace(/^p\//, "")}`;
-    const previewUrl =
-      sanitizeTrustedPublicUrl(
-        cmsPagePreviewUrl(pageUrl, editing.preview_token),
-        [cmsPreviewOrigin()],
-      ) ?? "";
+    const previewUrl = securePreview
+      ? sanitizeTrustedPublicUrl(securePreview.url, [cmsPreviewOrigin()]) ?? ""
+      : "";
     const settings = (
       <div className="space-y-4 text-xs">
         <div>
@@ -815,25 +972,33 @@ export function CmsPagesManager({
         immersive
         pageTitle={editing.title}
         pageBody={editing.body}
-        onPageBodyChange={(body) => setEditing({ ...editing, body })}
-        onSave={(currentBlocks) => void save(currentBlocks)}
+        onPageBodyChange={(body: string) => setEditing({ ...editing, body })}
+        onSave={(currentBlocks: CmsBlock[]) => void save(currentBlocks)}
+        onPublish={(currentBlocks: CmsBlock[]) => void save(currentBlocks, "published")}
         previewUrl={previewUrl}
+        previewBootstrapToken={securePreview?.bootstrap}
         previewMode={isHomepage ? "home" : "page"}
-        pages={rows.map((page) => ({
+        pages={builderPages.map((page) => ({
           id: page.id,
           title: page.title,
           slug: page.slug,
           status: page.status,
         }))}
         currentPageId={editing.id}
-        onSelectPage={(id) => {
+        onSelectPage={(id: string) => {
+          if (id === "home") {
+            setEditing(null);
+            setShowStorefrontHome(true);
+            return;
+          }
           const page = rows.find((item) => item.id === id);
           if (page) openPage(page);
         }}
         onNewPage={openNewPage}
-        onDeletePage={(id) => void deletePage(id)}
-        onDuplicatePage={duplicatePage}
-        onPreviewPage={previewPage}
+        onDuplicatePage={(id: string) => void duplicatePage(id)}
+        onPreviewPage={(page: { id: string; title: string; slug: string; status: string }) => void previewPage(page)}
+        onMakeStorefrontEditable={(page: { title: string; slug: string }) => void makeStorefrontPageEditable(page)}
+        onDeletePage={(id: string) => void deletePage(id)}
         settings={settings}
         onClose={() => {
           if (onBuilderClose) onBuilderClose();
@@ -842,7 +1007,7 @@ export function CmsPagesManager({
         onChange={(next: CmsBlock[]) =>
           (latestBlocksRef.current = next, setEditing((current) => current ? { ...current, blocks: next } : current))
         }
-        onMutation={(mutation) => {
+        onMutation={(mutation: CmsMutationRecord) => {
           mutationsRef.current = [...mutationsRef.current, mutation];
         }}
       />

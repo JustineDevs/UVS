@@ -1,12 +1,4 @@
-type RecaptchaProvider = "enterprise" | "standard";
-
 const READY_TIMEOUT_MS = 4_000;
-
-export function recaptchaProvider(): RecaptchaProvider {
-  return process.env.NEXT_PUBLIC_RECAPTCHA_PROVIDER?.trim().toLowerCase() === "standard"
-    ? "standard"
-    : "enterprise";
-}
 
 function isLocalRecaptchaBypassEnabled(): boolean {
   return (
@@ -30,10 +22,8 @@ export async function getRecaptchaToken(action: string): Promise<string | null> 
 
   const grecaptcha = window.grecaptcha;
   if (!grecaptcha) return null;
-  const provider = recaptchaProvider();
-  const api = provider === "enterprise" ? grecaptcha.enterprise : grecaptcha;
-  const readyCallback = api?.ready;
-  const execute = api?.execute;
+  const readyCallback = grecaptcha.ready;
+  const execute = grecaptcha.execute;
   if (typeof readyCallback !== "function" || typeof execute !== "function") return null;
 
   const ready = await new Promise<boolean>((resolve) => {
@@ -46,7 +36,7 @@ export async function getRecaptchaToken(action: string): Promise<string | null> 
     };
     const timeout = setTimeout(() => finish(false), READY_TIMEOUT_MS);
     try {
-      readyCallback.call(api, () => finish(true));
+      readyCallback.call(grecaptcha, () => finish(true));
     } catch {
       finish(false);
     }
@@ -55,7 +45,7 @@ export async function getRecaptchaToken(action: string): Promise<string | null> 
 
   try {
     const token = await Promise.race([
-      execute.call(api, siteKey, { action }),
+      execute.call(grecaptcha, siteKey, { action }),
       new Promise<string | null>((resolve) =>
         setTimeout(() => resolve(null), READY_TIMEOUT_MS),
       ),

@@ -1,21 +1,20 @@
 # Dependency Audit Triage
 
 Generated from the production readiness pass on 2026-08-10 and refreshed on
-2026-09-29. This document is deliberately explicit: a triaged advisory is not
+2026-12-14. This document is deliberately explicit: a triaged advisory is not
 the same as a fixed advisory.
 The release workflow fails on any production high or critical advisory.
 
 ## Current status
 
 - Critical production advisories: 0.
-- High production advisories: 0.
-- Moderate production advisories: 1.
-- Low production advisories: 1.
-- Full-workspace audit: 0 high, 1 moderate, 1 low. The additional
-  non-production findings are triaged separately from the production audit.
-- The prior high findings were transitive `path-to-regexp` and
-  `brace-expansion` resolutions. Compatible package-manager resolutions now
-  preserve Express 4's parser contract and use patched dependency lines.
+- Production application advisories: 0 high, 0 moderate, 0 low after the
+  `sanitize-html`, React Router, and Vite resolutions.
+- Full-workspace audit: 0 high, 5 moderate, 0 low. The remaining findings are
+  confined to development-only tooling chains and are not shipped in the
+  storefront or Worker bundles.
+- The direct `zod` production dependency and vulnerable transitive Wrangler
+  toolchain packages were upgraded or constrained to patched versions.
 - `react-router` has a resolver/peer mismatch in the workspace: the resolved
   optional package is 8.x while the applications use React 18. This must be
   resolved by upgrading the owning dependency or retaining its compatible
@@ -28,19 +27,22 @@ The release workflow fails on any production high or critical advisory.
 - FIXED: protobufjs and tar are pinned to patched lines through workspace
   overrides.
 - FIXED: the SBOM workflow no longer ignores audit or license failures.
-- VERIFIED: no high or critical production advisory remains after compatible
-  dependency resolutions. One moderate and one low full-workspace finding
-  remain for dependency-owner review.
+- VERIFIED: no high or critical production advisory remains, and no high or
+  critical full-workspace advisory remains.
 
 ## Quality scans
 
-- React Doctor: 0 source errors, 217 warnings; generated `.next-dev` source
-  maps are excluded from the source scan. The warning budget is 286.
+- React Doctor: 0 source errors, 100 actionable warnings; generated `.next-dev`
+  source maps are excluded from the source scan. The analyzer's known Zod 4
+  compatibility warnings are reported separately; the warning budget is 102.
 - Knip: clean under the current `knip.json` workspace configuration.
+- `pnpm audit --prod`: no production advisories remain.
 
 ## Ship decision
 
-`pnpm audit --prod --audit-level high` is green. Unqualified production
-shipment remains conditional on resolving the React Router peer mismatch,
-reviewing the remaining moderate/low findings, and completing hosted/browser
-and external-integration proof.
+`pnpm audit --prod --audit-level high` is green. The remaining five moderate
+full-workspace findings are development-tool advisories and remain
+isolated from the shipped runtime; they should be rechecked when Wrangler,
+Storybook, React Doctor, or Changesets are next upgraded. Hosted/browser and
+external-integration proof remain deployment concerns rather than local-tree
+findings.

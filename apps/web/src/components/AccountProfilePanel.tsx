@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { LockKeyhole } from "lucide-react";
+import { Check, LockKeyhole } from "lucide-react";
 import {
   isPhilippinesMobilePhone,
+  storefrontCustomerProfilePatchSchema,
   type StorefrontShippingAddress,
 } from "@universal-music-store/validation";
 import { PhilippineAddressFields } from "./PhilippineAddressFields";
+import { PhilippinePhoneInput } from "./PhilippinePhoneInput";
 
 type Initial = {
   email: string;
@@ -29,6 +31,7 @@ function emptyAddress(): StorefrontShippingAddress {
     barangay: "",
     city: "",
     province: "",
+    postalCode: "",
     country: "PH",
   };
 }
@@ -46,9 +49,13 @@ export function AccountProfilePanel({
   const [avatarUrl] = useState(initial.avatarUrl ?? "");
   const [addresses, setAddresses] = useState<StorefrontShippingAddress[]>(() =>
     initial.shippingAddresses.length > 0
-      ? initial.shippingAddresses
+      ? initial.shippingAddresses.map((address) => ({
+          ...address,
+          id: address.id ?? crypto.randomUUID(),
+        }))
       : [],
   );
+  const [openAddresses, setOpenAddresses] = useState<Record<string, boolean>>({});
   const updatedAtRef = useRef(initial.updatedAt);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -113,26 +120,20 @@ export function AccountProfilePanel({
       ...address,
       isDefault: index === defaultAddressIndex,
     }));
-    for (let i = 0; i < normalizedAddresses.length; i++) {
-      const a = normalizedAddresses[i];
-      if (
-        !a.fullName.trim() ||
-        !a.line1.trim() ||
-        !(a.barangay?.trim() ?? "") ||
-        !a.city.trim() ||
-        !a.province.trim()
-      ) {
-        setErr(
-          `Address ${i + 1}: full name, line 1, barangay, city, and province are required.`,
-        );
-        return;
-      }
-      if (!isPhilippinesMobilePhone(a.phone)) {
-        setErr(
-          `Address ${i + 1}: use a Philippine mobile for the contact phone.`,
-        );
-        return;
-      }
+    const parsed = storefrontCustomerProfilePatchSchema.safeParse({
+      updatedAt: updatedAtRef.current ?? undefined,
+      displayName: displayName.trim() || undefined,
+      phone: ph || undefined,
+      avatarUrl: avatarUrl.trim() || undefined,
+      shippingAddresses: normalizedAddresses,
+    });
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      const addressIndex = issue?.path[0] === "shippingAddresses" && typeof issue.path[1] === "number"
+        ? issue.path[1] + 1
+        : null;
+      setErr(`${addressIndex ? `Address ${addressIndex}: ` : ""}${issue?.message ?? "Check your profile fields and try again."}`);
+      return;
     }
     setSaving(true);
     try {
@@ -140,11 +141,11 @@ export function AccountProfilePanel({
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          updatedAt: updatedAtRef.current ?? undefined,
-          displayName: displayName.trim() || undefined,
-          phone: ph || undefined,
-          avatarUrl: avatarUrl.trim() || undefined,
-          shippingAddresses: normalizedAddresses,
+          updatedAt: parsed.data.updatedAt,
+          displayName: parsed.data.displayName,
+          phone: parsed.data.phone,
+          avatarUrl: parsed.data.avatarUrl,
+          shippingAddresses: parsed.data.shippingAddresses,
         }),
       });
       const j = (await res.json()) as { error?: string; updatedAt?: string; reauthUrl?: string };
@@ -170,23 +171,47 @@ export function AccountProfilePanel({
   return (
     <section className="rounded-2xl border border-outline-variant/20 bg-surface-container-lowest p-6 sm:p-8 md:col-span-2">
       {mode === "profile" ? (
-        <div>
-          <h2 className="font-headline text-2xl font-bold tracking-tight text-primary">
-            Profile information
-          </h2>
-          <p className="mt-2 text-sm leading-6 text-on-surface-variant">
-            Keep your contact details current for order updates and delivery.
-          </p>
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className="font-headline text-2xl font-bold tracking-tight text-primary">
+              Profile information
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-on-surface-variant">
+              Keep your contact details current for order updates and delivery.
+            </p>
+          </div>
+          {msg ? (
+            <span
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-600/25 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800"
+              role="status"
+              aria-live="polite"
+            >
+              <Check className="size-3.5" aria-hidden="true" />
+              {msg}
+            </span>
+          ) : null}
         </div>
       ) : (
-        <>
-          <h2 className="font-headline text-2xl font-bold tracking-tight text-primary">
-            Shipping addresses
-          </h2>
-          <p className="mt-2 text-sm text-on-surface-variant">
-            Save up to five delivery locations and choose a default for checkout.
-          </p>
-        </>
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className="font-headline text-2xl font-bold tracking-tight text-primary">
+              Shipping addresses
+            </h2>
+            <p className="mt-2 text-sm text-on-surface-variant">
+              Save up to five delivery locations and choose a default for checkout.
+            </p>
+          </div>
+          {msg ? (
+            <span
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-600/25 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800"
+              role="status"
+              aria-live="polite"
+            >
+              <Check className="size-3.5" aria-hidden="true" />
+              {msg}
+            </span>
+          ) : null}
+        </div>
       )}
 
       {err ? (
@@ -211,12 +236,6 @@ export function AccountProfilePanel({
           ) : null}
         </p>
       ) : null}
-      {msg ? (
-        <p className="mt-4 text-sm text-emerald-800" role="status">
-          {msg}
-        </p>
-      ) : null}
-
       {mode === "profile" ? (
         <div className="mt-8 space-y-8">
           <div className="flex items-center gap-4 border-b border-outline-variant/15 pb-6">
@@ -262,15 +281,12 @@ export function AccountProfilePanel({
               <label htmlFor="account-phone" className="block text-sm font-semibold text-primary">
                 Mobile number <span className="font-normal text-on-surface-variant">(Philippines)</span>
               </label>
-              <input
+              <PhilippinePhoneInput
                 id="account-phone"
-                className="mt-2 w-full rounded-lg border border-outline-variant/30 px-3 py-2.5 text-sm"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={setPhone}
                 aria-describedby={feedbackId}
-                maxLength={40}
                 placeholder="+639XXXXXXXXX or 09XXXXXXXXX"
-                inputMode="tel"
                 autoComplete="tel"
               />
             </div>
@@ -302,52 +318,67 @@ export function AccountProfilePanel({
           </p>
         ) : (
           <ul className="mt-4 space-y-4">
-        {addresses.map((a, i) => (
+        {addresses.map((a, i) => {
+          const addressKey = a.id ?? `address-${i}`;
+          const isDefault = a.isDefault || (addresses.every((address) => address.isDefault !== true) && i === 0);
+          return (
               <li
-                key={a.id ?? `${a.line1 ?? "address"}-${a.city ?? "city"}-${a.postalCode ?? "postal"}-${a.country ?? "country"}`}
+                key={a.id ?? `address-${i}`}
                 className="rounded-xl border border-outline-variant/20 bg-surface-container-lowest shadow-sm"
               >
-                <details open={i === 0}>
-                  <summary className="flex flex-wrap cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
+                <details
+                  open={openAddresses[addressKey] ?? i === 0}
+                  onToggle={(event) => {
+                    const nextOpen = event.currentTarget.open;
+                    setOpenAddresses((current) => ({
+                      ...current,
+                      [addressKey]: nextOpen,
+                    }));
+                  }}
+                >
+                  <summary className="flex flex-wrap cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 [&::-webkit-details-marker]:hidden">
                     <span className="flex min-w-0 flex-wrap items-center gap-2">
                       <span className="rounded-full border border-outline-variant/25 bg-surface-container-low px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
                         {a.label?.trim() || `Address ${i + 1}`}
                       </span>
-                      {a.isDefault || (addresses.every((address) => address.isDefault !== true) && i === 0) ? (
+                      {isDefault ? (
                         <span className="rounded-full bg-primary px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-on-primary">
-                          Default
+                          Default for checkout
                         </span>
                       ) : null}
                     </span>
                     <span className="text-xs font-semibold text-on-surface-variant">Edit address</span>
                   </summary>
                   <div className="border-t border-outline-variant/15 px-5 pb-5 pt-5">
-                    <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                      <p className="text-xs text-on-surface-variant">
-                        {a.isDefault || (addresses.every((address) => address.isDefault !== true) && i === 0)
-                          ? "Used automatically at checkout."
-                          : "Choose this address for future checkouts."}
-                      </p>
-                      <div className="flex flex-wrap items-center gap-3">
-                        {!a.isDefault && !(addresses.every((address) => address.isDefault !== true) && i === 0) ? (
+                    <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface-container-low px-3 py-2.5">
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-primary">
+                          {isDefault ? "Default delivery address" : "Choose as your checkout default"}
+                        </p>
+                        <p className="mt-0.5 text-xs text-on-surface-variant">
+                          {isDefault ? "Used automatically at checkout." : "This address is available for future checkouts."}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 flex-wrap items-center gap-3">
+                        {!isDefault ? (
                           <button
                             type="button"
                             onClick={() => setDefaultAddress(i)}
-                            className="text-xs font-semibold text-primary underline underline-offset-2"
+                            className="min-h-11 rounded-full border border-primary/30 px-3 text-xs font-semibold text-primary transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                           >
-                            Set as default
+                            Make default
                           </button>
                         ) : null}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (window.confirm("Remove this saved address?")) removeAddress(i);
-                        }}
-                        className="text-xs font-semibold text-on-surface-variant underline underline-offset-2"
-                        aria-label={`Remove ${a.label?.trim() || `Address ${i + 1}`}`}
-                      >
-                        Remove
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (window.confirm("Remove this saved address?")) removeAddress(i);
+                          }}
+                          className="min-h-11 px-1 text-xs font-semibold text-on-surface-variant underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                          aria-label={`Remove ${a.label?.trim() || `Address ${i + 1}`}`}
+                        >
+                          Remove
+                        </button>
                       </div>
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
@@ -370,27 +401,14 @@ export function AccountProfilePanel({
                     <label htmlFor={`account-address-${i}-phone`} className="text-sm font-medium text-primary">
                       Phone
                     </label>
-                    <input
+                    <PhilippinePhoneInput
                       id={`account-address-${i}-phone`}
-                      className="mt-1 w-full rounded border border-outline-variant/30 px-3 py-2 text-sm"
                       value={a.phone}
-                      onChange={(e) =>
-                        updateAddress(i, { phone: e.target.value })
-                      }
+                      onChange={(phone) => updateAddress(i, { phone })}
                       aria-describedby={feedbackId}
-                      maxLength={40}
-                      inputMode="tel"
+                      autoComplete="shipping tel"
                     />
                   </div>
-                  <label className="flex min-h-11 items-center gap-2 text-xs font-semibold text-on-surface-variant sm:col-span-2">
-                    <input
-                      type="radio"
-                      name="account-default-address"
-                      checked={a.isDefault === true || (addresses.every((address) => address.isDefault !== true) && i === 0)}
-                      onChange={() => updateAddress(i, { isDefault: true })}
-                    />
-                    Use as default delivery address
-                  </label>
                   <div>
                     <label htmlFor={`account-address-${i}-label`} className="text-sm font-medium text-primary">
                       Label (optional)
@@ -414,36 +432,6 @@ export function AccountProfilePanel({
                       onChange={(next) => updateAddress(i, next)}
                     />
                   </div>
-                  <div className="sm:col-span-2">
-                    <label htmlFor={`account-address-${i}-line2`} className="text-sm font-medium text-primary">
-                      Address line 2 (optional)
-                    </label>
-                    <input
-                      id={`account-address-${i}-line2`}
-                      className="mt-1 w-full rounded border border-outline-variant/30 px-3 py-2 text-sm"
-                      value={a.line2 ?? ""}
-                      onChange={(e) =>
-                        updateAddress(i, { line2: e.target.value })
-                      }
-                      aria-describedby={feedbackId}
-                      maxLength={200}
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor={`account-address-${i}-postal-code`} className="text-sm font-medium text-primary">
-                      Postal code (optional)
-                    </label>
-                    <input
-                      id={`account-address-${i}-postal-code`}
-                      className="mt-1 w-full rounded border border-outline-variant/30 px-3 py-2 text-sm"
-                      value={a.postalCode ?? ""}
-                      onChange={(e) =>
-                        updateAddress(i, { postalCode: e.target.value })
-                      }
-                      aria-describedby={feedbackId}
-                      maxLength={20}
-                    />
-                  </div>
                   <div>
                     <label htmlFor={`account-address-${i}-country`} className="text-sm font-medium text-primary">
                       Country
@@ -452,11 +440,7 @@ export function AccountProfilePanel({
                       id={`account-address-${i}-country`}
                       className="mt-1 w-full rounded border border-outline-variant/30 px-3 py-2 text-sm"
                       value={a.country}
-                      onChange={(e) =>
-                        updateAddress(i, {
-                          country: e.target.value.toUpperCase().slice(0, 2),
-                        })
-                      }
+                      onChange={() => updateAddress(i, { country: "PH" })}
                       aria-describedby={feedbackId}
                     >
                       <option value="PH">PH</option>
@@ -466,7 +450,8 @@ export function AccountProfilePanel({
                   </div>
                 </details>
               </li>
-            ))}
+          );
+        })}
           </ul>
         )}
       </div> : null}

@@ -6,6 +6,7 @@ import { correlatedJson } from "@/lib/staff-api-response";
 import { proxyWorkerAdminRoute } from "@/lib/worker-admin-route-proxy";
 import { adminCmsMediaDeleteResponseSchema, adminCmsMediaDetailResponseSchema, adminCmsMediaItemResponseSchema } from "@/lib/admin-api-contracts";
 import { readResponseJson } from "@/lib/read-response-json";
+import { revalidateCmsStorefront } from "@/lib/cms-local-revalidation";
 
 type RouteCtx = { params: Promise<{ id: string }> };
 
@@ -33,6 +34,7 @@ async function patch(req: NextRequest, ctx: RouteCtx) {
   if (!response.ok) return response;
   const parsed = adminCmsMediaItemResponseSchema.safeParse(await readResponseJson<unknown>(response, null));
   if (!parsed.success) return correlatedJson(getCorrelationId(req), { error: "Invalid Worker media response" }, { status: 502 });
+  revalidateCmsStorefront();
   return correlatedJson(getCorrelationId(req), parsed.data, { status: response.status });
 }
 
@@ -47,6 +49,7 @@ async function deleteHandler(req: NextRequest, ctx: RouteCtx) {
   if (!response.ok) return response;
   const parsed = adminCmsMediaDeleteResponseSchema.safeParse(await readResponseJson<unknown>(response, null));
   if (!parsed.success) return correlatedJson(cid, { error: "Invalid Worker media response" }, { status: 502 });
+  revalidateCmsStorefront();
   return correlatedJson(cid, parsed.data, { status: response.status });
 }
 

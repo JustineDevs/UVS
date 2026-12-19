@@ -53,13 +53,4 @@ test.describe("Storefront commerce HTTP integration", () => {
     );
   });
 
-  test("GET /api/checkout/available-payment-methods returns Medusa region provider keys shape", async ({
-    request,
-  }) => {
-    const res = await request.get("/api/checkout/available-payment-methods");
-    expect(res.ok()).toBeTruthy();
-    const json = (await res.json()) as { ok: boolean; keys: unknown[] };
-    expect(typeof json.ok).toBe("boolean");
-    expect(Array.isArray(json.keys)).toBeTruthy();
-  });
 });

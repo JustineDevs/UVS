@@ -252,6 +252,10 @@ export const CMS_COMPONENT_DEFINITIONS: CmsComponentDefinition[] = [
     prop("heading", "Heading", "text", "Why shop with us"),
     prop("items", "Features", "json", [{ title: "Feature", body: "Description" }]),
   ]),
+  persistedDefinition("bento-grid", "Bento grid", "A responsive editorial grid with varied card sizes.", "Sections", [
+    prop("heading", "Heading", "text", "Explore the collection"),
+    prop("items", "Cards", "json", [{ title: "Card title", body: "Description", span: "wide" }]),
+  ], "section > bento cards"),
   persistedDefinition("testimonial-grid", "Testimonials", "Customer quotes displayed as a responsive grid.", "Content", [
     prop("heading", "Heading", "text", "What customers say"),
     prop("items", "Testimonials", "json", [{ quote: "A great experience.", name: "Customer", role: "" }]),

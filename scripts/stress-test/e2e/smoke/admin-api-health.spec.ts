@@ -18,22 +18,11 @@ const base =
 const PUBLIC_GET_ROUTES: string[] = [];
 
 const AUTH_REQUIRED_GET_ROUTES = [
-  "/api/admin/inventory",
-  "/api/admin/payments",
-  "/api/admin/loyalty",
-  "/api/admin/devices",
   "/api/admin/employees",
   "/api/admin/campaigns",
   "/api/admin/reviews",
-  "/api/admin/shifts",
-  "/api/admin/audit-logs",
-  "/api/admin/reconciliation",
   "/api/admin/segments",
   "/api/admin/integration-health",
-  "/api/admin/payment-health",
-  "/api/admin/analytics/retention",
-  "/api/admin/analytics/sales-trends",
-  "/api/admin/crm/bridge",
 ];
 
 const ADMIN_API_ROUTE_GROUPS: Record<string, readonly string[]> = {

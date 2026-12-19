@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Fails if a Supabase migration introduces parallel commerce tables that belong in Medusa
+ * Fails if a Supabase migration introduces parallel commerce tables owned by Webcake
  * (orders, carts, products, inventory, payment sessions, etc.).
  *
- * Medusa DB = commerce of record. Supabase = platform + bridges only.
+ * Webcake = commerce of record. Supabase = platform + storefront bridges only.
  * @see packages/database/src/data-boundaries.ts
  */
 import fs from "node:fs";
@@ -20,7 +20,7 @@ const dir = path.join(
   "migrations",
 );
 
-/** Match `create table [if not exists] [public.]name (` — name must not mirror Medusa core entities. */
+/** Match `create table [if not exists] [public.]name (` — name must not mirror Webcake commerce entities. */
 const forbidden = [
   /\bcreate\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?orders\s*\(/i,
   /\bcreate\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?order\s*\(/i,
@@ -56,7 +56,7 @@ for (const name of fs.readdirSync(dir)) {
   for (const re of forbidden) {
     if (re.test(text)) {
       console.error(
-        `[migration-boundary] ${name} matches forbidden Medusa-commerce table pattern ${re}`,
+        `[migration-boundary] ${name} matches forbidden Webcake-commerce table pattern ${re}`,
       );
       failed = true;
     }

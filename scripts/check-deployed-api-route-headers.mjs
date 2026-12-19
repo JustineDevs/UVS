@@ -4,13 +4,10 @@ import { readdirSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const DEFAULT_BASE_URL = "https://universalmusic.vercel.app";
+const DEFAULT_BASE_URL = "https://uvmusicstore.shop";
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const apiRoot = join(scriptDirectory, "..", "apps/web/src/app/api");
-const PUBLIC_CACHE_ROUTES = new Set([
-  "/api/feature-mappings",
-  "/api/shop/search-suggest",
-]);
+const PUBLIC_CACHE_ROUTES = new Set(["/api/shop/search-suggest"]);
 
 function walk(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {

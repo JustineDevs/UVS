@@ -1,0 +1,55 @@
+meta {
+  name: Pancake out-of-order order updates
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{workerBaseUrl}}/webhooks/pancake
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "id": "{{event_id}}",
+    "event": "order.updated",
+    "shop_id": "{{organizationId}}",
+    "order_id": "{{order_id}}",
+    "status": "{{payment_status}}",
+    "updated_at": "{{updated_at}}"
+  }
+}
+
+script:pre-request {
+  const scenario = bru.runner.iterationData.get("scenario");
+  if (scenario !== "out_of_order_pancake_update") {
+    bru.runner.skipRequest();
+  } else {
+    const interpolatedToken = bru.interpolate("{{pancakeWebhookToken}}");
+    const token = interpolatedToken && !interpolatedToken.includes("{{")
+      ? interpolatedToken
+      : bru.getSecretVar("pancakeWebhookToken") || bru.getEnvVar("pancakeWebhookToken") || "";
+    req.setHeader("x-callback-token", token);
+    req.setHeader("x-pancake-event-id", bru.runner.iterationData.get("event_id"));
+  }
+}
+
+tests {
+  test("Pancake callback is accepted or safely rejected by local infrastructure", function () {
+    expect([202, 401, 503]).to.include(res.getStatus());
+  });
+
+  test("Pancake callback response is JSON when the route responds", function () {
+    if (res.getStatus() !== 503) expect(res.getBody()).to.be.an("object");
+  });
+}
+
+docs {
+  Sends two order updates with different event timestamps. The projection SQL only applies an update when source_updated_at is older than or equal to the incoming timestamp, preventing a late older event from rolling a newer state backward. Pancake authentication is token-based in workers/backend/src/webhooks.ts.
+}

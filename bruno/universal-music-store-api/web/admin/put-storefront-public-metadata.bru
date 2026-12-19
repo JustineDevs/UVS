@@ -1,0 +1,20 @@
+meta {
+  name: Put Admin Storefront Public Metadata
+  type: http
+  seq: 87
+}
+
+put {
+  url: {{webBaseUrl}}/api/admin/storefront-public-metadata
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/storefront-public-metadata/route.ts
+}

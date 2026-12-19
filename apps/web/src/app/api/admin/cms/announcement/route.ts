@@ -7,6 +7,7 @@ import {
   fetchWorkerCmsAnnouncementsForAdmin,
   saveWorkerCmsAnnouncementForAdmin,
 } from "@/lib/worker-admin-bridge";
+import { revalidateCmsStorefront } from "@/lib/cms-local-revalidation";
 
 export async function GET(req: NextRequest) {
   const response = await fetchWorkerCmsAnnouncementsForAdmin();
@@ -19,6 +20,7 @@ export async function PUT(req: NextRequest) {
   if (body.tooLarge) return correlatedJson(correlationId, { error: "Request body is too large" }, { status: 413 });
   if (!body.valid || !body.value || typeof body.value !== "object" || Array.isArray(body.value)) return correlatedJson(correlationId, { error: "Invalid announcement payload" }, { status: 400 });
   const response = await saveWorkerCmsAnnouncementForAdmin(body.value as Record<string, unknown>, req.headers.get("idempotency-key")?.trim() ?? "");
+  if (response?.ok) revalidateCmsStorefront();
   return response ?? correlatedJson(correlationId, { error: "Worker backend is unavailable" }, { status: 503 });
 }
 
@@ -29,5 +31,6 @@ export async function DELETE(req: NextRequest) {
     req.nextUrl.searchParams.get("locale")?.trim() || "en",
     req.headers.get("idempotency-key")?.trim() ?? "",
   );
+  if (response?.ok) revalidateCmsStorefront();
   return response ?? correlatedJson(correlationId, { error: "Worker backend is unavailable" }, { status: 503 });
 }

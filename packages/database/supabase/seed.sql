@@ -2,7 +2,7 @@
 -- Run with: pnpm db:seed
 --
 -- Target schema (ADR-0002): Identity, RBAC, compliance, audit only.
--- Medusa owns commerce. No products, orders, payments, inventory, shipments here.
+-- Webcake owns commerce. No products, orders, payments, inventory, shipments here.
 
 create extension if not exists "pgcrypto";
 

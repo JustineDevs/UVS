@@ -23,20 +23,39 @@ import {
 } from "@/lib/cms-component-contract";
 import { cmsMutationHeaders } from "@/lib/cms-mutation-headers";
 import { sanitizeCmsHtml } from "@universal-music-store/validation";
-import { sanitizeTrustedPublicUrl } from "@universal-music-store/sdk";
+import { sanitizeTrustedPublicUrl } from "@/lib/platform";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import Image from "next/image";
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { animate, stagger } from "animejs";
 import type { PickedMedia } from "@/components/catalog/CatalogMediaPickerDialog";
 import {
   ArrowLeft,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Copy,
   Box,
+  Copy,
   Eye,
+  ExternalLink,
   FileText,
+  GripVertical,
   History,
   Layers,
   Laptop,
@@ -47,9 +66,12 @@ import {
   Monitor,
   Paintbrush,
   Paperclip,
+  Pencil,
   Plus,
   Redo2,
+  Rocket,
   Save,
+  Search,
   Smartphone,
   Settings2,
   Sparkles,
@@ -62,7 +84,7 @@ import {
   ZoomOut,
   MousePointer2,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, DragEvent, ReactNode } from "react";
 import {
   createCmsHistory,
@@ -74,16 +96,16 @@ import {
   type CmsHistory,
   type CmsMutation,
 } from "@/lib/cms-tree-commands";
-import type { StyleTheme } from "@/lib/visual-builder/style-manager";
+import type { StyleTheme } from "@/lib/visual-editor/style-manager";
 import type {
   ColorPalette,
   PaletteVariableType,
-} from "@/lib/visual-builder/color-palette";
-import { UvsCmsClient } from "@/lib/visual-builder/cms-rest-client";
+} from "@/lib/visual-editor/color-palette";
+import { UvsCmsClient } from "@/lib/visual-editor/cms-rest-client";
 import {
   UVS_DEFINITIONS,
   type VisualComponentDefinition,
-} from "@/lib/visual-builder/component-definitions";
+} from "@/lib/visual-editor/component-definitions";
 import { readResponseJson } from "@/lib/read-response-json";
 import {
   cmsPreviewSandbox,
@@ -91,6 +113,7 @@ import {
   isCmsPreviewMessageFromFrame,
 } from "@/lib/cms-preview-frame";
 import { mapCmsPreviewRectToCanvas } from "./cms-preview-geometry";
+import { STOREFRONT_CMS_PAGES, type StorefrontCmsPage } from "./storefront-cms-pages";
 
 const BLOCK_TYPES = listCmsBlockPalette().map((item) => ({
   ...item,
@@ -103,7 +126,23 @@ const FIXED_COMPONENT_TYPES = new Set([
   "header_actions",
   "storefront_footer",
   "footer_columns",
+  "cms_page_dom",
 ]);
+
+export const CMS_PAGE_DOM_BLOCK_ID = "__cms-page-dom__";
+const CMS_PAGE_DOM_BLOCK_TYPE = "cms_page_dom";
+
+function pageDomBlock(): CmsBlock {
+  return {
+    id: CMS_PAGE_DOM_BLOCK_ID,
+    type: CMS_PAGE_DOM_BLOCK_TYPE,
+    props: { domOverrides: {} },
+  };
+}
+
+function isPageDomBlock(block: CmsBlock): boolean {
+  return block.id === CMS_PAGE_DOM_BLOCK_ID || block.type === CMS_PAGE_DOM_BLOCK_TYPE;
+}
 
 function componentPaletteGroup(category: string) {
   switch (category.toLowerCase()) {
@@ -131,9 +170,9 @@ function sourcePaletteGroup(type: string) {
   return "Base";
 }
 
-// Keep the palette in the same registration order as the vendored Vvveb editor.
+// Keep the palette in the same registration order as the vendored VisualEditor editor.
 // Unknown/custom groups stay after the source groups and remain alphabetic.
-const VVVEB_PALETTE_GROUP_ORDER = [
+const VISUAL_EDITOR_PALETTE_GROUP_ORDER = [
   "Base",
   "Bootstrap 5",
   "Elements",
@@ -148,11 +187,11 @@ function comparePaletteGroups(
   [left]: [string, unknown],
   [right]: [string, unknown],
 ) {
-  const leftRank = VVVEB_PALETTE_GROUP_ORDER.indexOf(left);
-  const rightRank = VVVEB_PALETTE_GROUP_ORDER.indexOf(right);
+  const leftRank = VISUAL_EDITOR_PALETTE_GROUP_ORDER.indexOf(left);
+  const rightRank = VISUAL_EDITOR_PALETTE_GROUP_ORDER.indexOf(right);
   return (
-    (leftRank === -1 ? VVVEB_PALETTE_GROUP_ORDER.length : leftRank) -
-      (rightRank === -1 ? VVVEB_PALETTE_GROUP_ORDER.length : rightRank) ||
+    (leftRank === -1 ? VISUAL_EDITOR_PALETTE_GROUP_ORDER.length : leftRank) -
+      (rightRank === -1 ? VISUAL_EDITOR_PALETTE_GROUP_ORDER.length : rightRank) ||
     left.localeCompare(right)
   );
 }
@@ -166,7 +205,7 @@ function visualIconPath(definition: VisualComponentDefinition) {
       : definition.type.includes("video")
         ? "video.svg"
         : "icon.svg");
-  return `/vvveb-icons/${icon}`;
+  return `/editor-icons/${icon}`;
 }
 
 function visualDefinitionForBlock(block: CmsBlock | null | undefined) {
@@ -296,6 +335,15 @@ function visualInitialProps(definition: VisualComponentDefinition) {
 }
 
 type BuilderPage = { id: string; title: string; slug: string; status: string };
+type StorefrontPage = StorefrontCmsPage;
+type CmsLeftTab =
+  | "pages"
+  | "components"
+  | "sections"
+  | "layers"
+  | "files"
+  | "configuration"
+  | "ai";
 type BrowserSpeechRecognition = {
   lang: string;
   interimResults: boolean;
@@ -376,7 +424,7 @@ function makeId() {
     : `block_${Date.now()}`;
 }
 
-function VvvebIcon({
+function VisualEditorIcon({
   name,
   className = "size-4",
 }: {
@@ -391,13 +439,63 @@ function VvvebIcon({
 }) {
   return (
     <Image
-      src={`/vvveb-icons/${name}.svg`}
+      src={`/editor-icons/${name}.svg`}
       alt=""
       aria-hidden="true"
       className={className}
       width={16}
       height={16}
     />
+  );
+}
+
+function BuilderNavigationRail({
+  open,
+  selectedTab,
+  onToggle,
+  onSelect,
+}: {
+  open: boolean;
+  selectedTab: CmsLeftTab;
+  onToggle: () => void;
+  onSelect: (_tab: Exclude<CmsLeftTab, "layers" | "files">) => void;
+}) {
+  const items = [
+    ["components", "Components", Box],
+    ["configuration", "Style", Paintbrush],
+    ["ai", "Ai Assistant", Sparkles],
+  ] as const;
+
+  return (
+    <nav
+      aria-label="Builder navigation"
+      className="absolute bottom-0 left-0 top-0 z-40 flex w-11 flex-col items-center gap-2 border-r border-slate-200 bg-white py-3"
+    >
+      <div className="h-9 shrink-0" aria-hidden="true" />
+      <button
+        type="button"
+        onClick={onToggle}
+        className="grid size-7 place-items-center rounded text-slate-500 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+        aria-label={open ? "Collapse navigation" : "Expand navigation"}
+        title={open ? "Collapse navigation" : "Expand navigation"}
+      >
+        <Menu className="size-3.5" />
+      </button>
+      <span className="my-1 h-px w-5 bg-slate-200" />
+      {items.map(([tab, label, Icon]) => (
+        <button
+          key={tab}
+          type="button"
+          className={`grid size-8 place-items-center rounded hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 ${open && selectedTab === tab ? "bg-slate-100 text-slate-900" : "text-slate-400"}`}
+          onClick={() => onSelect(tab)}
+          aria-label={label}
+          aria-pressed={open && selectedTab === tab}
+          title={label}
+        >
+          <Icon className="size-4" />
+        </button>
+      ))}
+    </nav>
   );
 }
 
@@ -1271,6 +1369,107 @@ function ComponentTree({
   );
 }
 
+function SortableSlotItem({
+  id,
+  label,
+  disabled,
+  selected,
+  onSelect,
+  onMove,
+  onRemove,
+  canMoveUp,
+  canMoveDown,
+}: {
+  id: string;
+  label: string;
+  disabled: boolean;
+  selected: boolean;
+  onSelect: () => void;
+  onMove: (_direction: -1 | 1) => void;
+  onRemove: () => void;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id, disabled });
+  return (
+    <div
+      ref={setNodeRef}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+      }}
+      className={`flex items-center gap-1 rounded-lg border px-1.5 py-1 shadow-sm transition-colors ${
+        isDragging
+          ? "z-10 border-slate-900 bg-white shadow-lg"
+          : selected
+            ? "border-slate-300 bg-slate-100"
+            : "border-slate-200 bg-white hover:border-slate-300"
+      }`}
+    >
+      <button
+        type="button"
+        className="grid size-6 shrink-0 cursor-grab place-items-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-40"
+        {...attributes}
+        {...listeners}
+        disabled={disabled}
+        aria-label={`Reorder ${label}`}
+        title="Drag to reorder"
+      >
+        <GripVertical className="size-3.5" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        className="min-w-0 flex-1 truncate rounded-md px-1.5 py-1 text-left text-[10px] font-medium text-slate-600 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+        onClick={onSelect}
+      >
+        {label}
+      </button>
+      <button
+        type="button"
+        className="grid size-6 place-items-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30"
+        onClick={() => onMove(-1)}
+        disabled={disabled || !canMoveUp}
+        aria-label={`Move ${label} up`}
+        title="Move up"
+      >
+        <ChevronLeft className="size-3 rotate-90" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        className="grid size-6 place-items-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30"
+        onClick={() => onMove(1)}
+        disabled={disabled || !canMoveDown}
+        aria-label={`Move ${label} down`}
+        title="Move down"
+      >
+        <ChevronRight className="size-3 rotate-90" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        className="grid size-6 place-items-center rounded-md text-slate-400 hover:bg-red-50 hover:text-red-700 disabled:opacity-30"
+        onClick={onRemove}
+        disabled={disabled}
+        aria-label={`Remove ${label}`}
+        title="Remove"
+      >
+        <X className="size-3" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+const inspectorLabelClass = "block text-[11px] font-medium text-slate-600";
+const inspectorInputClass = "mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400";
+const inspectorTextareaClass = "mt-1 min-h-20 w-full resize-y rounded-lg border border-slate-200 bg-white p-2.5 text-xs leading-5 text-slate-700 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400";
+const inspectorSelectClass = inspectorInputClass;
+
 function LayoutFields({
   block,
   disabled,
@@ -1291,16 +1490,17 @@ function LayoutFields({
       ? (block.props.accessibility as Record<string, unknown>)
       : {};
   return (
-    <details className="rounded border border-slate-200" open>
-      <summary className="cursor-pointer px-2.5 py-2 text-[11px] font-medium text-slate-600">
-        Layout
+    <details className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm" open>
+      <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-3 text-xs font-semibold text-slate-800 [&::-webkit-details-marker]:hidden">
+        <span>Layout &amp; accessibility</span>
+        <ChevronDown className="size-3.5 text-slate-400" />
       </summary>
-      <div className="grid grid-cols-2 gap-2 border-t border-slate-200 p-2.5">
+      <div className="grid grid-cols-2 gap-3 border-t border-slate-200 bg-slate-50/60 p-3">
         {LAYOUT_FIELDS.map(([key, label]) => (
-          <label key={key} className="text-[10px] text-slate-500">
+          <label key={key} className={inspectorLabelClass}>
             {label}
             <input
-              className="mt-1 h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs text-slate-700"
+              className={inspectorInputClass}
               value={text(layout[key])}
               onChange={(event) =>
                 onChange({ ...layout, [key]: event.target.value })
@@ -1310,10 +1510,10 @@ function LayoutFields({
             />
           </label>
         ))}
-        <label className="col-span-2 text-[10px] text-slate-500">
+        <label className={`col-span-2 ${inspectorLabelClass}`}>
           Semantic element
           <select
-            className="mt-1 h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs text-slate-700"
+            className={inspectorSelectClass}
             value={text(accessibility.semanticTag, "section")}
             onChange={(event) =>
               onAccessibilityChange({
@@ -1340,10 +1540,10 @@ function LayoutFields({
           </select>
         </label>
         {["ariaLabel", "ariaDescription", "role", "tabIndex"].map((key) => (
-          <label key={key} className="text-[10px] text-slate-500">
+          <label key={key} className={inspectorLabelClass}>
             {propertyLabel(key)}
             <input
-              className="mt-1 h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs text-slate-700"
+              className={inspectorInputClass}
               value={text(accessibility[key])}
               onChange={(event) =>
                 onAccessibilityChange({
@@ -1424,11 +1624,11 @@ function BlockPropertyFields({
                     (field) => (
                       <label
                         key={field}
-                        className="block text-[11px] text-slate-500"
+                        className={inspectorLabelClass}
                       >
                         {propertyLabel(field)}
                         <input
-                          className="mt-1 h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs text-slate-700"
+                          className={inspectorInputClass}
                           value={text(tile[field])}
                           onChange={(event) => {
                             const next = [...rawValue];
@@ -1443,10 +1643,10 @@ function BlockPropertyFields({
                       </label>
                     ),
                   )}
-                  <label className="block text-[11px] text-slate-500">
+                  <label className={inspectorLabelClass}>
                     Background image URL
                     <input
-                      className="mt-1 h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs text-slate-700"
+                    className={inspectorInputClass}
                       value={text(tile.imageUrl)}
                       onChange={(event) => {
                         const next = [...rawValue];
@@ -1474,10 +1674,10 @@ function BlockPropertyFields({
               );
             }
             return (
-              <label key={key} className="block text-[11px] text-slate-500">
+              <label key={key} className={inspectorLabelClass}>
                 {registryProp?.label ?? propertyLabel(key)}
                 <textarea
-                  className="mt-1 min-h-24 w-full rounded border border-slate-200 bg-white p-2 font-mono text-[11px] text-slate-700"
+                  className={`${inspectorTextareaClass} font-mono text-[11px]`}
                   value={JSON.stringify(value ?? {}, null, 2)}
                   onChange={(event) => {
                     try {
@@ -1510,10 +1710,10 @@ function BlockPropertyFields({
           );
         if (Array.isArray(value))
           return (
-            <label key={key} className="block text-[11px] text-slate-500">
+            <label key={key} className={inspectorLabelClass}>
               {registryProp?.label ?? propertyLabel(key)}
               <textarea
-                className="mt-1 min-h-24 w-full rounded border border-slate-200 bg-white p-2 font-mono text-[11px] text-slate-700"
+                className={`${inspectorTextareaClass} font-mono text-[11px]`}
                 value={JSON.stringify(value, null, 2)}
                 onChange={(event) => {
                   try {
@@ -1534,10 +1734,10 @@ function BlockPropertyFields({
           key.endsWith("Body");
         if (key === "mediaType")
           return (
-            <label key={key} className="block text-[11px] text-slate-500">
+            <label key={key} className={inspectorLabelClass}>
               {registryProp?.label ?? "Hero media type"}
               <select
-                className="mt-1 h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs text-slate-700"
+                className={inspectorSelectClass}
                 value={text(value, "image")}
                 onChange={(event) => onChange(key, event.target.value)}
                 disabled={disabled}
@@ -1548,11 +1748,11 @@ function BlockPropertyFields({
             </label>
           );
         return (
-          <label key={key} className="block text-[11px] text-slate-500">
+          <label key={key} className={inspectorLabelClass}>
             {registryProp?.label ?? propertyLabel(key)}
             {multiline ? (
               <textarea
-                className="mt-1 min-h-20 w-full rounded border border-slate-200 bg-white p-2 text-xs text-slate-700"
+                className={inspectorTextareaClass}
                 value={text(value)}
                 onChange={(event) => onChange(key, event.target.value)}
                 disabled={disabled}
@@ -1560,7 +1760,7 @@ function BlockPropertyFields({
             ) : (
               <input
                 type={key === "heightPx" ? "number" : "text"}
-                className="mt-1 h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs text-slate-700"
+                className={inspectorInputClass}
                 value={text(value)}
                 onChange={(event) =>
                   onChange(
@@ -1612,7 +1812,7 @@ function VisualPropertyFields({
   return (
     <div className="space-y-3">
       <p className="text-[10px] leading-4 text-slate-400">
-        Properties are copied from the Vvveb component registration and apply to
+        Properties are copied from the VisualEditor component registration and apply to
         the source markup.
       </p>
       {definition.properties.map((property) => {
@@ -1643,11 +1843,11 @@ function VisualPropertyFields({
           return (
             <label
               key={property.key}
-              className="block text-[11px] text-slate-500"
+              className={inspectorLabelClass}
             >
               {property.name}
               <select
-                className="mt-1 h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs text-slate-700"
+                className={inspectorSelectClass}
                 value={String(value)}
                 onChange={(event) => onChange(property.key, event.target.value)}
                 disabled={disabled}
@@ -1666,12 +1866,12 @@ function VisualPropertyFields({
         return (
           <label
             key={property.key}
-            className="block text-[11px] text-slate-500"
+            className={inspectorLabelClass}
           >
             {property.name}
             {multiline ? (
               <textarea
-                className="mt-1 min-h-20 w-full rounded border border-slate-200 bg-white p-2 text-xs text-slate-700"
+                className={inspectorTextareaClass}
                 value={String(value)}
                 onChange={(event) => onChange(property.key, event.target.value)}
                 disabled={disabled}
@@ -1685,7 +1885,7 @@ function VisualPropertyFields({
                       ? "url"
                       : "text"
                 }
-                className="mt-1 h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs text-slate-700"
+                className={inspectorInputClass}
                 value={String(value)}
                 onChange={(event) => onChange(property.key, event.target.value)}
                 disabled={disabled}
@@ -1725,17 +1925,20 @@ export function CmsPageBuilder({
   onChange,
   disabled,
   previewUrl,
+  previewBootstrapToken,
   pages = [],
   currentPageId,
   onSelectPage,
   onNewPage,
-  onDeletePage,
   onDuplicatePage,
   onPreviewPage,
+  onMakeStorefrontEditable,
+  onDeletePage,
   pageTitle,
   pageBody,
   onPageBodyChange,
   onSave,
+  onPublish,
   settings,
   toolbarActions,
   onClose,
@@ -1748,48 +1951,63 @@ export function CmsPageBuilder({
   onMutation?: (_mutation: CmsMutationShape) => void;
   disabled: boolean;
   previewUrl: string;
+  previewBootstrapToken?: string;
   pages?: BuilderPage[];
   currentPageId?: string;
   onSelectPage?: (_id: string) => void;
   onNewPage?: () => void;
-  onDeletePage?: (_id: string) => void;
   onDuplicatePage?: (_id: string) => void;
-  onPreviewPage?: (_id: string) => void;
+  onPreviewPage?: (_page: StorefrontPage) => void;
+  onMakeStorefrontEditable?: (_page: StorefrontPage) => void;
+  onDeletePage?: (_id: string) => void;
   pageTitle?: string;
   pageBody?: string;
   onPageBodyChange?: (_body: string) => void;
   onSave?: (_blocks: CmsBlock[]) => void;
+  onPublish?: (_blocks: CmsBlock[]) => void;
   settings?: ReactNode;
   toolbarActions?: ReactNode;
   onClose?: () => void;
   immersive?: boolean;
   previewMode?: "home" | "page";
 }) {
-  const blocks = useMemo(() => normalize(value), [value]);
+  const blocks = useMemo(() => {
+    const normalized = normalize(value);
+    if (previewMode !== "page" || normalized.some(isPageDomBlock)) return normalized;
+    return [...normalized, pageDomBlock()];
+  }, [previewMode, value]);
+  const visibleBlocks = useMemo(
+    () => blocks.filter((block) => !isPageDomBlock(block)),
+    [blocks],
+  );
   const assistantLocked = true;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedComponentId, setSelectedComponentId] = useState<string | null>(
     null,
   );
-  const [device, setDevice] = useState<
-    "desktop" | "laptop" | "tablet-landscape" | "tablet" | "mobile" | null
-  >("desktop");
-  const [leftOpen, setLeftOpen] = useState(true);
-  const [rightOpen, setRightOpen] = useState(true);
+  type CanvasDevice =
+    | "responsive"
+    | "4k"
+    | "laptop-l"
+    | "laptop"
+    | "surface-pro-7"
+    | "ipad-air"
+    | "ipad-mini"
+    | "surface-duo"
+    | "iphone-15-pro-max"
+    | "pixel-8"
+    | "iphone-15-pro"
+    | "galaxy-s24-ultra"
+    | "iphone-se";
+  const [device, setDevice] = useState<CanvasDevice>("responsive");
+  const [leftOpen, setLeftOpen] = useState(false);
+  const [rightOpen, setRightOpen] = useState(false);
   const [leftPaneWidth, setLeftPaneWidth] = useState(290);
   const [rightPaneWidth, setRightPaneWidth] = useState(310);
   const [resizingPane, setResizingPane] = useState<"left" | "right" | null>(
     null,
   );
-  const [leftTab, setLeftTab] = useState<
-    | "pages"
-    | "components"
-    | "sections"
-    | "layers"
-    | "files"
-    | "configuration"
-    | "ai"
-  >("pages");
+  const [leftTab, setLeftTab] = useState<CmsLeftTab>("components");
   // The reference workflow exposes components from the Components panel
   // rather than adding a separate custom canvas mode to the toolbar.
   const [builderMode, setBuilderMode] = useState<"instance" | "canvas">(
@@ -1800,7 +2018,9 @@ export function CmsPageBuilder({
   );
   const [zoom, setZoom] = useState(100);
   const [breakpointsOpen, setBreakpointsOpen] = useState(false);
-  const [showHidden, setShowHidden] = useState(false);
+  const [pageMenuOpen, setPageMenuOpen] = useState(false);
+  const canvasTransitionRef = useRef<HTMLDivElement>(null);
+  const [layoutDialogOpen, setLayoutDialogOpen] = useState(false);
   const [styleState, setStyleState] = useState("");
   const [styleTheme, setStyleTheme] = useState<StyleTheme>(null);
   const [fullscreen, setFullscreen] = useState(false);
@@ -1813,14 +2033,84 @@ export function CmsPageBuilder({
     | "code"
     | "settings"
   >("content");
+  const slotSensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
   const [history, setHistory] = useState<CmsHistory>(() => createCmsHistory());
   const [presets, setPresets] = useState<CmsPageBlockPresetRow[]>([]);
   const [presetId, setPresetId] = useState("");
   const [presetName, setPresetName] = useState("");
   const [pageQuery, setPageQuery] = useState("");
   const [navigatorOpen, setNavigatorOpen] = useState(true);
+  const pageListRef = useRef<HTMLDivElement>(null);
+  const visiblePages = useMemo(() => {
+    const query = pageQuery.trim().toLowerCase();
+    if (!query) return pages;
+    return pages.filter((page) =>
+      `${page.title} ${page.slug}`.toLowerCase().includes(query),
+    );
+  }, [pageQuery, pages]);
+  const visibleStorefrontPages = useMemo(() => {
+    const query = pageQuery.trim().toLowerCase();
+    const editableSlugs = new Set(
+      pages.map((page) => page.slug.trim().replace(/^\/+|\/+$/g, "").toLowerCase()),
+    );
+    return STOREFRONT_CMS_PAGES.filter((page) =>
+      !editableSlugs.has(page.slug.toLowerCase()) &&
+      (!query || `${page.title} ${page.slug}`.toLowerCase().includes(query)),
+    );
+  }, [pageQuery, pages]);
+  const pageSignature = useMemo(
+    () => pages.map((page) => `${page.id}:${page.slug}`).join("|") + `|${STOREFRONT_CMS_PAGES.length}`,
+    [pages],
+  );
+  useEffect(() => {
+    if (!pageMenuOpen || !pageListRef.current) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const entries = pageListRef.current.querySelectorAll<HTMLElement>("[data-cms-page-entry]");
+    if (!entries.length) return;
+
+    const animation = animate(entries, {
+      opacity: [0, 1],
+      translateY: [8, 0],
+      duration: 360,
+      delay: stagger(18),
+      ease: "out(3)",
+    });
+
+    return () => {
+      animation.pause();
+    };
+  }, [pageMenuOpen, pageSignature]);
+  useEffect(() => {
+    if (!canvasTransitionRef.current) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const animation = animate(canvasTransitionRef.current, {
+      opacity: [0.62, 1],
+      translateY: [12, 0],
+      duration: 420,
+      ease: "out(3)",
+    });
+
+    return () => {
+      animation.pause();
+    };
+  }, [currentPageId, previewUrl]);
+  const availablePageCount = useMemo(() => {
+    const editableSlugs = new Set(
+      pages.map((page) => page.slug.trim().replace(/^\/+|\/+$/g, "").toLowerCase()),
+    );
+    return pages.length + STOREFRONT_CMS_PAGES.filter(
+      (page) => !editableSlugs.has(page.slug.toLowerCase()),
+    ).length;
+  }, [pages]);
+  // Lead with curated, registry-backed blocks; low-level source primitives stay
+  // available in the Components tab for advanced authors.
   const [paletteTab, setPaletteTab] = useState<"components" | "sections">(
-    "components",
+    "sections",
   );
   const [sectionPaletteTab, setSectionPaletteTab] = useState<
     "sections" | "page-sections"
@@ -1886,6 +2176,8 @@ export function CmsPageBuilder({
   const rawHoveredPreviewRef = useRef<PreviewTarget | null>(null);
   const componentVersionsRef = useRef<Record<string, number>>({});
   const selectedMessageKeyRef = useRef("");
+  const selectedComponentIdRef = useRef<string | null>(null);
+  const selectionEpochRef = useRef(0);
   const sendDraftRef = useRef<(() => void) | null>(null);
   const previewReadyRef = useRef(false);
   const remeasureFrameRef = useRef<number | null>(null);
@@ -1906,6 +2198,49 @@ export function CmsPageBuilder({
   >(null);
   const previewOriginRef = useRef("");
   const zoomRef = useRef(zoom);
+  const clearSelection = useCallback(() => {
+    const selectionEpoch = selectionEpochRef.current + 1;
+    selectionEpochRef.current = selectionEpoch;
+    const frame = iframeRef.current;
+    if (frame) {
+      frame.contentWindow?.postMessage(
+        { source: "cms-builder-select", id: null, selectionEpoch },
+        cmsPreviewTargetOrigin(frame, previewOriginRef.current),
+      );
+    }
+    rawPreviewRef.current = null;
+    rawHoveredPreviewRef.current = null;
+    selectedMessageKeyRef.current = "";
+    setSelectedId(null);
+    setSelectedComponentId(null);
+    setSelectedPreview(null);
+    setHoveredPreview(null);
+    setRightOpen(false);
+  }, []);
+  useEffect(() => {
+    // A page switch reuses the builder instance. Reset transient editor state
+    // before the new preview can report its first selection, otherwise the
+    // previous page's inspector and canvas overlay can leak into the new page.
+    clearSelection();
+    setHistory(createCmsHistory());
+    setMessage(null);
+    setPageMenuOpen(false);
+    setPageQuery("");
+    setRevisionsOpen(false);
+    setMediaPickerTarget(null);
+    setRightTab("content");
+  }, [clearSelection, currentPageId]);
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setFullscreen(document.fullscreenElement === surfaceRef.current);
+    };
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    return () => document.removeEventListener("fullscreenchange", onFullscreenChange);
+  }, []);
+  useLayoutEffect(() => {
+    selectedComponentIdRef.current = selectedComponentId;
+  }, [selectedComponentId]);
   useEffect(() => {
     if (!resizingPane) return;
 
@@ -1958,12 +2293,15 @@ export function CmsPageBuilder({
         source: "cms-builder-frame-state",
         state: styleState,
         theme: styleTheme,
-        showHidden,
+        showHidden: false,
       },
       cmsPreviewTargetOrigin(frame, previewOriginRef.current),
     );
-  }, [showHidden, styleState, styleTheme]);
-  const componentTree = useMemo(() => buildComponentTree(blocks), [blocks]);
+  }, [styleState, styleTheme]);
+  const componentTree = useMemo(
+    () => buildComponentTree(visibleBlocks),
+    [visibleBlocks],
+  );
   const revisions = useMemo(
     () =>
       Array.from(
@@ -2466,7 +2804,10 @@ export function CmsPageBuilder({
   const sendDomMutation = (property: string, value: string) => {
     const target = visibleSelectedPreview;
     if (!target?.id) return;
-    const blockId = target.blockId ?? target.id.split("::", 1)[0];
+    const blockId = target.blockId ??
+      (previewMode === "page"
+        ? CMS_PAGE_DOM_BLOCK_ID
+        : target.id.split("::", 1)[0]);
     const current = blocksRef.current;
     const next = applyDomMutation(current, blockId, target.id, property, value);
     if (next === current) return;
@@ -2574,12 +2915,14 @@ export function CmsPageBuilder({
         href?: string;
         src?: string;
         style?: Record<string, string>;
+        attributes?: Record<string, string>;
         visualPath?: string;
         parentId?: string | null;
         propertyKey?: string | null;
         arrayIndex?: number | null;
         index?: number;
         componentId?: string;
+        selectionEpoch?: number;
       }>,
     ) => {
       const frame = iframeRef.current;
@@ -2603,12 +2946,14 @@ export function CmsPageBuilder({
         href?: string;
         src?: string;
         style?: Record<string, string>;
+        attributes?: Record<string, string>;
         visualPath?: string;
         parentId?: string | null;
         propertyKey?: string | null;
         arrayIndex?: number | null;
         index?: number;
         componentId?: string;
+        selectionEpoch?: number;
       };
       const { source, id, blockId, rect, label, visualPath } = data;
       if (source === "cms-preview-css-variables") {
@@ -2618,6 +2963,12 @@ export function CmsPageBuilder({
       }
       if (source === "cms-preview-ready") {
         previewReadyRef.current = true;
+        if (previewBootstrapToken) {
+          frame.contentWindow?.postMessage(
+            { source: "cms-preview-bootstrap", bootstrap: previewBootstrapToken },
+            cmsPreviewTargetOrigin(frame, previewOrigin),
+          );
+        }
         sendDraftRef.current?.();
         return;
       }
@@ -2695,6 +3046,7 @@ export function CmsPageBuilder({
           href: data.href,
           src: data.src,
           style: data.style,
+          attributes: data.attributes,
           parentId: data.parentId,
           propertyKey: data.propertyKey,
           arrayIndex: data.arrayIndex,
@@ -2713,7 +3065,53 @@ export function CmsPageBuilder({
         });
         return;
       }
-      if (source !== "cms-builder" || !id) return;
+        if (source === "cms-builder-refresh") {
+          if (!id || id !== selectedComponentIdRef.current || !rect) return;
+          const target = {
+            id,
+            blockId,
+            label: label ?? id,
+            rect,
+            tagName: data.tagName,
+            text: data.text,
+            href: data.href,
+            src: data.src,
+            style: data.style,
+            attributes: data.attributes,
+            parentId: data.parentId,
+            propertyKey: data.propertyKey,
+            arrayIndex: data.arrayIndex,
+          };
+          rawPreviewRef.current = target;
+          setMappedPreview(setSelectedPreview, target);
+          return;
+        }
+      if (source !== "cms-builder") return;
+      const messageSelectionEpoch = data.selectionEpoch ?? 0;
+      const isPageDomSelection =
+        previewMode === "page" &&
+        (!blockId || blockId === CMS_PAGE_DOM_BLOCK_ID);
+      if (
+        id &&
+        messageSelectionEpoch < selectionEpochRef.current &&
+        !isPageDomSelection
+      )
+        return;
+      if (id && data.selectionEpoch !== undefined) {
+        selectionEpochRef.current = Math.max(
+          selectionEpochRef.current,
+          data.selectionEpoch,
+        );
+      }
+      if (!id) {
+          rawPreviewRef.current = null;
+          selectedMessageKeyRef.current = "";
+          setSelectedPreview(null);
+          setSelectedId(null);
+          setSelectedComponentId(null);
+          setRightOpen(false);
+          return;
+        }
       if (rect) {
         const target = {
           id,
@@ -2725,6 +3123,7 @@ export function CmsPageBuilder({
           href: data.href,
           src: data.src,
           style: data.style,
+          attributes: data.attributes,
           parentId: data.parentId,
           propertyKey: data.propertyKey,
           arrayIndex: data.arrayIndex,
@@ -2752,7 +3151,12 @@ export function CmsPageBuilder({
         blockId && blocksRef.current.some((block) => block.id === blockId)
           ? blockId
           : (component?.blockId ??
-            (blocksRef.current.some((block) => block.id === id) ? id : null));
+            (blocksRef.current.some((block) => block.id === id)
+              ? id
+              : previewMode === "page" &&
+                  blocksRef.current.some((block) => block.id === CMS_PAGE_DOM_BLOCK_ID)
+                ? CMS_PAGE_DOM_BLOCK_ID
+                : null));
       if (!resolvedBlockId) return;
       setSelectedId((current) =>
         current === resolvedBlockId ? current : resolvedBlockId,
@@ -2779,7 +3183,7 @@ export function CmsPageBuilder({
       typeof ResizeObserver === "undefined"
         ? null
         : new ResizeObserver(remeasure);
-    resizeObserver?.observe(iframeRef.current as Element);
+    if (iframeRef.current) resizeObserver?.observe(iframeRef.current);
     if (canvasScrollRef.current)
       resizeObserver?.observe(canvasScrollRef.current);
     const visualViewport = window.visualViewport;
@@ -2797,7 +3201,7 @@ export function CmsPageBuilder({
       visualViewport?.removeEventListener("scroll", remeasure);
       resizeObserver?.disconnect();
     };
-  }, []);
+  }, [previewUrl]);
   useEffect(() => {
     const frame = iframeRef.current;
     if (!frame || !previewUrl) return;
@@ -2812,15 +3216,14 @@ export function CmsPageBuilder({
         },
         cmsPreviewTargetOrigin(frame, previewOrigin),
       );
-      if (selectedId) {
-        frame.contentWindow?.postMessage(
-          {
-            source: "cms-builder-select",
-            id: selectedComponentId ?? selectedId,
-          },
-          cmsPreviewTargetOrigin(frame, previewOrigin),
-        );
-      }
+      frame.contentWindow?.postMessage(
+        {
+          source: "cms-builder-select",
+          id: selectedId ? (selectedComponentId ?? selectedId) : null,
+          selectionEpoch: selectionEpochRef.current,
+        },
+        cmsPreviewTargetOrigin(frame, previewOrigin),
+      );
     };
     sendDraftRef.current = sendDraft;
     previewReadyRef.current = false;
@@ -3458,6 +3861,14 @@ export function CmsPageBuilder({
   };
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.key === "Escape" &&
+        (selectedId || selectedComponentId || selectedPreview || rightOpen)
+      ) {
+        event.preventDefault();
+        clearSelection();
+        return;
+      }
       if (event.key === "F11") {
         event.preventDefault();
         void toggleFullscreen();
@@ -3503,29 +3914,53 @@ export function CmsPageBuilder({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [blocks, history, onChange, onMutation, onNewPage, onSave]);
-  const canvasWidth =
-    device === "desktop"
-      ? "min(100%, 1400px)"
-      : device === "laptop"
-        ? "1200px"
-        : device === "tablet-landscape"
-          ? "992px"
-          : device === "tablet"
-            ? "768px"
-            : device === "mobile"
-              ? "576px"
-              : "100%";
+  }, [
+    blocks,
+    clearSelection,
+    history,
+    onChange,
+    onMutation,
+    onNewPage,
+    onSave,
+    rightOpen,
+    selectedComponentId,
+    selectedId,
+    selectedPreview,
+  ]);
+  const canvasDevices = [
+    ["responsive", "Responsive", "100%", "calc(100dvh - 128px)", Monitor],
+    ["4k", "4K", "3840px", "2160px", Monitor],
+    ["laptop-l", "Laptop L", "1440px", "900px", Laptop],
+    ["laptop", "Laptop", "1366px", "768px", Laptop],
+    ["surface-pro-7", "Surface Pro 7", "912px", "1368px", Tablet],
+    ["ipad-air", "iPad Air", "820px", "1180px", Tablet],
+    ["ipad-mini", "iPad Mini", "768px", "1024px", Tablet],
+    ["surface-duo", "Surface Duo", "540px", "720px", Tablet],
+    ["iphone-15-pro-max", "iPhone 15 Pro Max", "430px", "932px", Smartphone],
+    ["pixel-8", "Pixel 8", "412px", "915px", Smartphone],
+    ["iphone-15-pro", "iPhone 15 Pro", "393px", "852px", Smartphone],
+    ["galaxy-s24-ultra", "Samsung Galaxy S24 Ultra", "412px", "915px", Smartphone],
+    ["iphone-se", "iPhone SE", "375px", "667px", Smartphone],
+  ] as const satisfies ReadonlyArray<readonly [CanvasDevice, string, string, string, typeof Monitor]>;
+  const selectedCanvasDevice = canvasDevices.find(([name]) => name === device) ?? canvasDevices[0];
+  const canvasWidth = selectedCanvasDevice[2];
+  const canvasHeight = selectedCanvasDevice[3];
 
   const navigatorPanel = (
     <div className="min-h-0 flex-1 overflow-y-auto border-t border-slate-200 bg-white p-3">
       <div className="mb-2 flex items-center justify-between">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-          Navigator
-        </p>
+        <div>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+            Navigator
+          </p>
+          <p className="mt-1 text-[10px] text-slate-400">Page structure</p>
+        </div>
         <button
           type="button"
-          onClick={() => setNavigatorOpen(false)}
+          onClick={() => {
+            setNavigatorOpen(false);
+            setLeftOpen(false);
+          }}
           className="grid size-6 place-items-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-700"
           aria-label="Close Navigator"
           title="Close Navigator"
@@ -3558,13 +3993,27 @@ export function CmsPageBuilder({
   const surface = (
     <section
       ref={surfaceRef}
-      className={`${immersive && !fullscreen ? "fixed inset-0 z-50 h-screen w-screen" : "relative min-h-[760px] rounded-xl"} flex flex-col overflow-hidden border border-slate-200 bg-slate-100 text-slate-700 shadow-2xl ${resizingPane ? "cursor-col-resize" : ""}`}
+      className={`${immersive && !fullscreen ? "fixed inset-0 z-50 h-screen w-screen" : "relative min-h-[760px] rounded-2xl"} flex flex-col overflow-hidden border border-slate-200/90 bg-slate-100 text-slate-700 shadow-[0_24px_80px_-32px_rgba(15,23,42,0.45)] ring-1 ring-slate-950/[0.03] ${resizingPane ? "cursor-col-resize" : ""}`}
       aria-label="Visual page builder"
     >
-      <header className="flex h-11 shrink-0 items-center gap-1 border-b border-slate-200 bg-white pl-12 pr-2 text-slate-500">
+      <header
+        className="relative z-50 flex min-h-14 shrink-0 flex-wrap items-center gap-1 overflow-y-auto border-b border-slate-200/90 bg-white/95 pl-12 pr-3 text-slate-500 backdrop-blur max-sm:max-h-24"
+        role="toolbar"
+        aria-label="CMS editor actions"
+        aria-controls="cms-editor-canvas"
+      >
         <button
           type="button"
-          className="grid size-8 place-items-center rounded hover:bg-slate-100"
+          className="absolute left-2 grid size-9 place-items-center rounded-lg hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
+          onClick={onClose}
+          aria-label="Back to admin"
+          title="Back to admin"
+        >
+          <ArrowLeft className="size-4 text-slate-600" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="grid size-9 place-items-center rounded-lg hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
           onClick={() => {
             setLeftOpen(true);
             setLeftTab("files");
@@ -3573,32 +4022,106 @@ export function CmsPageBuilder({
           aria-pressed={leftOpen && leftTab === "files"}
           title="Toggle file manager"
         >
-          <VvvebIcon name="file-manager-layout" />
+          <VisualEditorIcon name="file-manager-layout" />
         </button>
         <button
           type="button"
-          className="grid size-8 place-items-center rounded hover:bg-slate-100"
+          className="grid size-9 place-items-center rounded-lg hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
           onClick={() => setLeftOpen((v) => !v)}
           aria-label="Toggle left column"
           aria-pressed={leftOpen}
           title="Toggle left column"
         >
-          <VvvebIcon name="left-column-layout" />
+          <VisualEditorIcon name="left-column-layout" />
         </button>
+        <div className="relative">
+          <button
+            type="button"
+            className={`grid size-9 place-items-center rounded-lg hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 ${layoutDialogOpen ? "bg-slate-100 text-slate-900" : ""}`}
+            onClick={() => setLayoutDialogOpen((open) => !open)}
+            aria-expanded={layoutDialogOpen}
+            aria-haspopup="dialog"
+            aria-label="Open layout options"
+            title="Layout options"
+          >
+            <VisualEditorIcon name="right-column-layout" />
+          </button>
+          {layoutDialogOpen ? (
+            <div
+              role="dialog"
+              aria-label="Canvas layout options"
+              className="absolute left-0 top-full z-50 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-3 shadow-2xl"
+            >
+              <div className="mb-2 border-b border-slate-100 px-1 pb-2">
+                <p className="text-xs font-semibold text-slate-900">Canvas layout</p>
+                <p className="mt-1 text-[11px] leading-4 text-slate-500">
+                  Choose which workspace panels stay visible while editing.
+                </p>
+              </div>
+              <div className="space-y-1">
+                {([
+                  ["Canvas focus", "Full-width canvas", false, false],
+                  ["Pages + canvas", "Keep page navigation open", true, false],
+                  ["Canvas + inspector", "Keep the selected element inspector open", false, true],
+                  ["Split workspace", "Show navigation and inspector", true, true],
+                ] as const).map(([label, description, showLeft, showRight]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => {
+                      setLeftOpen(showLeft);
+                      setRightOpen(showRight);
+                      setLayoutDialogOpen(false);
+                    }}
+                    className={`flex w-full items-start gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-slate-50 ${leftOpen === showLeft && rightOpen === showRight ? "bg-slate-100" : ""}`}
+                  >
+                    <span className="mt-0.5 grid size-4 shrink-0 grid-cols-2 gap-0.5 rounded border border-slate-300 p-0.5">
+                      <span className={showLeft ? "bg-slate-500" : "bg-slate-200"} />
+                      <span className={showRight ? "bg-slate-500" : "bg-slate-200"} />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-xs font-medium text-slate-800">{label}</span>
+                      <span className="mt-0.5 block text-[10px] leading-4 text-slate-500">{description}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <div className="mt-3 border-t border-slate-100 pt-3">
+                <div className="flex items-center justify-between gap-3 px-1">
+                  <div>
+                    <p className="text-xs font-medium text-slate-800">Navigator</p>
+                    <p className="mt-0.5 text-[10px] leading-4 text-slate-500">
+                      Show the page structure when arranging sections.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const visible = leftOpen && leftTab === "layers" && navigatorOpen;
+                      if (visible) {
+                        setNavigatorOpen(false);
+                        setLeftOpen(false);
+                      } else {
+                        setNavigatorOpen(true);
+                        setLeftOpen(true);
+                        setLeftTab("layers");
+                      }
+                      setLayoutDialogOpen(false);
+                    }}
+                    className={`shrink-0 rounded-md px-2 py-1 text-[10px] font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 ${leftOpen && leftTab === "layers" && navigatorOpen ? "bg-slate-900 text-white hover:bg-slate-800" : "border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900"}`}
+                    aria-pressed={leftOpen && leftTab === "layers" && navigatorOpen}
+                  >
+                    {leftOpen && leftTab === "layers" && navigatorOpen ? "Visible" : "Show"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : null}
+        </div>
+        <div className="mx-2 h-5 w-px bg-slate-200" aria-hidden="true" />
         <button
           type="button"
-          className="grid size-8 place-items-center rounded hover:bg-slate-100"
-          onClick={() => setRightOpen((v) => !v)}
-          aria-label="Toggle right column"
-          aria-pressed={rightOpen}
-          title="Toggle right column"
-        >
-          <VvvebIcon name="right-column-layout" />
-        </button>
-        <div className="mx-1 h-5 w-px bg-slate-200" />
-        <button
-          type="button"
-          className="grid size-8 place-items-center rounded hover:bg-slate-100 disabled:opacity-30"
+          className="grid size-9 place-items-center rounded-lg hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:opacity-30"
           onClick={() => {
             const result = undoCmsCommand(history, blocks);
             if (result.state !== blocks) {
@@ -3616,7 +4139,7 @@ export function CmsPageBuilder({
         </button>
         <button
           type="button"
-          className="grid size-8 place-items-center rounded hover:bg-slate-100 disabled:opacity-30"
+          className="grid size-9 place-items-center rounded-lg hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:opacity-30"
           onClick={() => {
             const result = redoCmsCommand(history, blocks);
             if (result.state !== blocks) {
@@ -3631,6 +4154,19 @@ export function CmsPageBuilder({
           title="Redo (Ctrl/Cmd + Shift + Y)"
         >
           <Redo2 className="size-4" />
+        </button>
+        <button
+          type="button"
+          className={`grid size-8 place-items-center rounded hover:bg-slate-100 ${leftOpen && leftTab === "layers" ? "bg-slate-100 text-slate-900" : ""}`}
+          onClick={() => {
+            setLeftOpen(true);
+            setLeftTab("layers");
+            setNavigatorOpen(true);
+          }}
+          aria-label="Open Navigator"
+          title="Open Navigator"
+        >
+          <Layers className="size-3.5" aria-hidden="true" />
         </button>
         {currentPageId ? (
           <div className="relative">
@@ -3692,15 +4228,234 @@ export function CmsPageBuilder({
             ) : null}
           </div>
         ) : null}
-        <div className="ml-2 hidden min-w-0 items-center gap-2 text-xs font-medium text-slate-700 sm:flex">
-          <span className="grid size-6 place-items-center rounded bg-slate-100">
-            <VvvebIcon name="icon-list" className="size-3.5" />
-          </span>
-          <span className="max-w-48 truncate">
-            {pageTitle || "Page editor"}
-          </span>
+        <div className="relative ml-2 hidden min-w-0 sm:block">
+          <button
+            type="button"
+            className="inline-flex max-w-56 items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
+            onClick={() => setPageMenuOpen((open) => !open)}
+            aria-expanded={pageMenuOpen}
+            aria-haspopup="listbox"
+            aria-label="Choose page"
+            title="Choose page"
+          >
+            <span className="grid size-6 place-items-center rounded bg-slate-100">
+              <VisualEditorIcon name="icon-list" className="size-3.5" />
+            </span>
+            <span className="truncate">{pageTitle || "Page editor"}</span>
+            <ChevronDown className="size-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+          </button>
+          {pageMenuOpen ? (
+            <div
+              className="absolute left-0 top-full z-50 mt-2 w-80 rounded-xl border border-slate-200 bg-white p-2 shadow-xl"
+              role="dialog"
+              aria-label="Page switcher"
+            >
+              <div className="flex items-center justify-between px-1 pb-2">
+                <div>
+                  <p className="text-xs font-semibold text-slate-900">Pages</p>
+                  <p className="mt-0.5 text-[10px] text-slate-500">Choose a page to edit</p>
+                </div>
+                <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-slate-500">
+                  {availablePageCount}
+                </span>
+              </div>
+              <label className="relative block">
+                <Search
+                  className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={pageQuery}
+                  onChange={(event) => setPageQuery(event.target.value)}
+                  placeholder="Find a page"
+                  aria-label="Find a page"
+                  autoFocus
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-8 text-xs text-slate-700 outline-none transition-[border-color,box-shadow] placeholder:text-slate-400 focus:border-slate-400 focus:bg-white focus:ring-2 focus:ring-slate-900/10"
+                />
+                {pageQuery ? (
+                  <button
+                    type="button"
+                    onClick={() => setPageQuery("")}
+                    className="absolute right-1.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+                    aria-label="Clear page search"
+                    title="Clear search"
+                  >
+                    <X className="size-3" />
+                  </button>
+                ) : null}
+              </label>
+              <div className="mt-2 grid grid-cols-3 gap-1 border-b border-slate-100 pb-2">
+                {onNewPage ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onNewPage();
+                      setPageMenuOpen(false);
+                    }}
+                    className="inline-flex h-8 items-center justify-center gap-1 rounded-md bg-slate-900 px-2 text-[10px] font-semibold text-white hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-1"
+                    aria-label="Create a new page"
+                    title="Create a new page"
+                  >
+                    <Plus className="size-3" aria-hidden="true" />
+                    New page
+                  </button>
+                ) : null}
+                {settings ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRightTab("settings");
+                      setRightOpen(true);
+                      setPageMenuOpen(false);
+                    }}
+                    className="inline-flex h-8 items-center justify-center gap-1 rounded-md px-2 text-[10px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-1"
+                    aria-label="Page settings"
+                    title="Page settings"
+                  >
+                    <Settings2 className="size-3" aria-hidden="true" />
+                    Settings
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLeftOpen(true);
+                    setLeftTab("sections");
+                    setPaletteTab("sections");
+                    setPageMenuOpen(false);
+                  }}
+                  className="inline-flex h-8 items-center justify-center gap-1 rounded-md px-2 text-[10px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-1"
+                  aria-label="Add a section"
+                  title="Add a section"
+                >
+                  <Plus className="size-3" aria-hidden="true" />
+                  Section
+                </button>
+              </div>
+              <div ref={pageListRef} className="max-h-80 overflow-y-auto pt-1" role="listbox" aria-label="Pages">
+                {visiblePages.length ? (
+                  <>
+                    <p className="px-2.5 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                      Editable pages
+                    </p>
+                    {visiblePages.map((page) => (
+                      <div
+                        key={page.id}
+                        data-cms-page-entry
+                        data-cms-page-id={page.id}
+                        role="option"
+                        aria-selected={page.id === currentPageId}
+                        className={`group flex items-center gap-1 rounded-lg px-1.5 py-1 ${page.id === currentPageId ? "bg-slate-100" : "hover:bg-slate-50"}`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onSelectPage?.(page.id);
+                            setPageMenuOpen(false);
+                          }}
+                          className={`flex min-w-0 flex-1 items-center gap-2 rounded-md px-1 py-1.5 text-left text-xs ${page.id === currentPageId ? "font-semibold text-slate-900" : "text-slate-600"}`}
+                        >
+                          <FileText className="size-3.5 shrink-0" aria-hidden="true" />
+                          <span className="min-w-0 truncate">{page.title || page.slug}</span>
+                        </button>
+                        <div className="flex shrink-0 items-center gap-0.5">
+                          {onPreviewPage ? (
+                            <button
+                              type="button"
+                              onClick={() => onPreviewPage(page)}
+                              className="grid size-7 place-items-center rounded-md text-slate-400 hover:bg-white hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+                              aria-label={`Preview ${page.title || page.slug}`}
+                              title="Preview page"
+                            >
+                              <Eye className="size-3.5" aria-hidden="true" />
+                            </button>
+                          ) : null}
+                          {onDuplicatePage && page.slug.trim().replace(/^\/+|\/+$/g, "").toLowerCase() !== "home" ? (
+                            <button
+                              type="button"
+                              onClick={() => onDuplicatePage(page.id)}
+                              className="grid size-7 place-items-center rounded-md text-slate-400 hover:bg-white hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+                              aria-label={`Duplicate ${page.title || page.slug}`}
+                              title="Duplicate page"
+                            >
+                              <Copy className="size-3.5" aria-hidden="true" />
+                            </button>
+                          ) : null}
+                          {onDeletePage && page.slug.trim().replace(/^\/+|\/+$/g, "").toLowerCase() !== "home" ? (
+                            <button
+                              type="button"
+                              onClick={() => onDeletePage(page.id)}
+                              className="grid size-7 place-items-center rounded-md text-slate-400 hover:bg-red-50 hover:text-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
+                              aria-label={`Delete ${page.title || page.slug}`}
+                              title="Delete page"
+                            >
+                              <Trash2 className="size-3.5" aria-hidden="true" />
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+                    ))}
+                  </>
+                ) : null}
+                {visibleStorefrontPages.length ? (
+                  <>
+                    <p className="px-2.5 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                      Storefront pages
+                    </p>
+                    {visibleStorefrontPages.map((page) => (
+                      <div key={page.id} data-cms-page-entry data-cms-page-id={page.id} className="group flex items-center gap-1 rounded-lg px-1.5 py-1 hover:bg-slate-50">
+                        {onMakeStorefrontEditable ? (
+                          <button
+                            type="button"
+                            onClick={() => onMakeStorefrontEditable(page)}
+                            className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1 py-1.5 text-left text-xs text-slate-600 hover:text-slate-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+                            aria-label={`Edit ${page.title}`}
+                            title={`Edit ${page.title}`}
+                          >
+                            <ExternalLink className="size-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                            <span className="min-w-0 truncate">{page.title}</span>
+                          </button>
+                        ) : (
+                          <div className="flex min-w-0 flex-1 items-center gap-2 px-1 py-1.5 text-xs text-slate-600">
+                            <ExternalLink className="size-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                            <span className="min-w-0 truncate">{page.title}</span>
+                          </div>
+                        )}
+                        {onMakeStorefrontEditable ? (
+                          <button
+                            type="button"
+                            onClick={() => onMakeStorefrontEditable(page)}
+                            className="grid size-7 place-items-center rounded-md text-slate-400 hover:bg-white hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+                            aria-label={`Make ${page.title} editable`}
+                            title="Open in editor"
+                          >
+                            <Pencil className="size-3.5" aria-hidden="true" />
+                          </button>
+                        ) : null}
+                        {onPreviewPage ? (
+                          <button
+                            type="button"
+                            onClick={() => onPreviewPage(page)}
+                            className="grid size-7 place-items-center rounded-md text-slate-400 hover:bg-white hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+                            aria-label={`Open ${page.title}`}
+                            title="Open storefront page"
+                          >
+                            <Eye className="size-3.5" aria-hidden="true" />
+                          </button>
+                        ) : null}
+                      </div>
+                    ))}
+                  </>
+                ) : null}
+                {!visiblePages.length && !visibleStorefrontPages.length ? (
+                  <p className="px-2.5 py-3 text-xs text-slate-500">No pages found.</p>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
         </div>
-        <div className="ml-auto flex items-center gap-1 border-l border-slate-200 pl-2">
+        <div className="ml-auto flex items-center gap-1 border-l border-slate-200 pl-2 max-sm:ml-0 max-sm:w-full max-sm:flex-wrap max-sm:justify-end max-sm:border-l-0 max-sm:pl-0">
           <div className="relative">
             <button
               type="button"
@@ -3714,28 +4469,19 @@ export function CmsPageBuilder({
             </button>
             {breakpointsOpen ? (
               <div className="absolute right-0 top-9 z-50 w-44 rounded border border-slate-200 bg-white p-1 shadow-xl">
-                {(
-                  [
-                    ["mobile", Smartphone, "Mobile view"],
-                    ["tablet", Tablet, "Tablet view"],
-                    ["tablet-landscape", Tablet, "Tablet landscape view"],
-                    ["laptop", Laptop, "Laptop view"],
-                    ["desktop", Monitor, "Desktop view"],
-                  ] as const
-                ).map(([name, Icon, label]) => (
+                {canvasDevices.map(([name, label, width, height, Icon]) => (
                   <button
                     key={name}
                     type="button"
                     onClick={() => {
-                      setDevice((current) => (current === name ? null : name));
+                      setDevice(name);
                       setBreakpointsOpen(false);
                     }}
                     className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[11px] hover:bg-slate-100 ${device === name ? "bg-slate-100 text-slate-900" : "text-slate-600"}`}
-                    aria-label={label}
+                    aria-label={`Preview at ${label}`}
+                    title={`${label} · ${width} × ${height}`}
                   >
-                    <Icon
-                      className={`size-3.5 ${name === "tablet" ? "rotate-90" : ""}`}
-                    />
+                    <Icon className="size-3.5" />
                     <span>{label}</span>
                   </button>
                 ))}
@@ -3748,6 +4494,7 @@ export function CmsPageBuilder({
             className="grid size-8 place-items-center rounded hover:bg-slate-100"
             onClick={() => setZoom((v) => Math.max(10, v - 10))}
             aria-label="Zoom out"
+            title="Zoom out"
           >
             <ZoomOut className="size-3.5" />
           </button>
@@ -3759,24 +4506,10 @@ export function CmsPageBuilder({
             className="grid size-8 place-items-center rounded hover:bg-slate-100"
             onClick={() => setZoom((v) => Math.min(100, v + 10))}
             aria-label="Zoom in"
+            title="Zoom in"
           >
             <ZoomIn className="size-3.5" />
           </button>
-          {previewUrl ? (
-            <button
-              type="button"
-              className="ml-1 grid size-8 place-items-center rounded hover:bg-slate-100"
-              onClick={() => {
-                const safePreviewUrl = sanitizeTrustedPublicUrl(previewUrl);
-                if (safePreviewUrl)
-                  window.open(safePreviewUrl, "_blank", "noopener,noreferrer");
-              }}
-              aria-label="Preview"
-              title="Preview"
-            >
-              <Eye className="size-3.5" />
-            </button>
-          ) : null}
           <button
             type="button"
             className="grid size-8 place-items-center rounded hover:bg-slate-100"
@@ -3785,16 +4518,6 @@ export function CmsPageBuilder({
             title="Fullscreen (F11)"
           >
             <Maximize2 className="size-3.5" />
-          </button>
-          <button
-            type="button"
-            className={`grid size-8 place-items-center rounded hover:bg-slate-100 ${showHidden ? "bg-slate-100 text-slate-900" : ""}`}
-            onClick={() => setShowHidden((current) => !current)}
-            aria-pressed={showHidden}
-            aria-label="Show hidden elements"
-            title="Show hidden elements"
-          >
-            <Eye className="size-3.5" />
           </button>
           <button
             type="button"
@@ -3810,19 +4533,6 @@ export function CmsPageBuilder({
           >
             <SunMoon className="size-3.5" />
           </button>
-          <button
-            type="button"
-            className="grid size-8 place-items-center rounded hover:bg-slate-100"
-            onClick={() => {
-              setLeftOpen(true);
-              setNavigatorOpen((open) => !open);
-            }}
-            aria-label="Toggle navigator"
-            aria-pressed={leftOpen && navigatorOpen}
-            title="Toggle navigator (Ctrl + Shift + L)"
-          >
-            <VvvebIcon name="icon-list" className="size-3.5" />
-          </button>
           {!toolbarActions && onSave ? (
             <button
               type="button"
@@ -3836,204 +4546,81 @@ export function CmsPageBuilder({
               <Save className="size-3.5" />
             </button>
           ) : null}
+          {previewUrl || onPublish ? (
+            <div className="ml-1 flex h-8 items-stretch overflow-hidden rounded-lg border border-slate-200 bg-white">
+              <button
+                type="button"
+                className={`inline-flex items-center gap-1.5 px-2.5 text-[11px] font-medium hover:bg-slate-50 ${rightOpen && rightTab === "code" ? "bg-slate-100 text-slate-900" : "text-slate-600"}`}
+                onClick={() => {
+                  if (rightOpen && rightTab === "code") {
+                    setRightOpen(false);
+                    return;
+                  }
+                  setRightTab("code");
+                  setRightOpen(true);
+                  setMessage("Edit the page body source, then save the page.");
+                }}
+                aria-expanded={rightOpen && rightTab === "code"}
+                aria-label="Code"
+                title="Open code editor"
+              >
+                <span className="font-mono text-[10px]" aria-hidden="true">&lt;/&gt;</span>
+                Code
+              </button>
+              <span className="my-1 w-px bg-slate-200" aria-hidden="true" />
+              {previewUrl ? (
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1.5 px-2.5 text-[11px] font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-inset"
+                  onClick={() => {
+                    const safePreviewUrl = sanitizeTrustedPublicUrl(previewUrl);
+                    if (safePreviewUrl)
+                      window.open(safePreviewUrl, "_blank", "noopener,noreferrer");
+                  }}
+                  aria-label="Preview"
+                  title="Open preview in a new tab"
+                >
+                  <Eye className="size-3.5" aria-hidden="true" />
+                  Preview
+                </button>
+              ) : null}
+              {onPublish ? (
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1.5 bg-slate-900 px-3 text-[11px] font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-inset"
+                  onClick={() => onPublish(blocks)}
+                  disabled={disabled}
+                  aria-label="Publish page"
+                  title="Publish page"
+                >
+                  <Rocket className="size-3.5" aria-hidden="true" />
+                  Publish
+                </button>
+              ) : null}
+            </div>
+          ) : null}
           {toolbarActions}
         </div>
       </header>
-      <div className="flex min-h-0 flex-1 pl-10">
-        <nav className="absolute bottom-0 left-0 top-0 z-40 flex w-10 flex-col items-center gap-2 border-r border-slate-200 bg-white py-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="grid size-7 place-items-center rounded hover:bg-slate-100"
-            aria-label="Back to admin"
-            title="Back to admin"
-          >
-            <ArrowLeft className="size-3.5 text-slate-600" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setLeftOpen((open) => !open)}
-            className="grid size-7 place-items-center rounded text-slate-500 hover:bg-slate-100"
-            aria-label="Toggle navigation"
-            title="Toggle navigation"
-          >
-            <Menu className="size-3.5" />
-          </button>
-          <span className="my-1 h-px w-5 bg-slate-200" />
-          {(
-            [
-              ["Pages", FileText],
-              ["Components", Box],
-              ["Sections", Layers],
-              ["Style", Paintbrush],
-              ["Ai Assistant", Sparkles],
-            ] as const
-          ).map(([label, Icon]) => (
-            <button
-              key={label}
-              type="button"
-              className={`grid size-8 place-items-center rounded hover:bg-slate-100 ${
-                (
-                  label === "Style"
-                    ? leftOpen && leftTab === "configuration"
-                    : leftOpen &&
-                      ((label === "Pages" && leftTab === "pages") ||
-                        (label === "Components" && leftTab === "components") ||
-                        (label === "Sections" && leftTab === "sections") ||
-                        (label === "Ai Assistant" && leftTab === "ai"))
-                )
-                  ? "bg-slate-100 text-slate-900"
-                  : "text-slate-400"
-              }`}
-              onClick={() => {
-                if (label === "Style") {
-                  setLeftOpen(true);
-                  setLeftTab("configuration");
-                  return;
-                }
-                if (label === "Ai Assistant") {
-                  setLeftOpen(true);
-                  setLeftTab("ai");
-                  return;
-                }
-                setLeftOpen(true);
-                setLeftTab(
-                  label === "Pages"
-                    ? "pages"
-                    : label === "Components"
-                      ? "components"
-                      : "sections",
-                );
-              }}
-              aria-label={label}
-            >
-              <Icon className="size-4" />
-            </button>
-          ))}
-        </nav>
+      <div className="flex min-h-0 flex-1 pl-11">
+        <BuilderNavigationRail
+          open={leftOpen}
+          selectedTab={leftTab}
+          onToggle={() => setLeftOpen((open) => !open)}
+          onSelect={(tab) => {
+            setLeftOpen(true);
+            setLeftTab(tab);
+          }}
+        />
         {leftOpen ? (
           <aside
-            className="z-30 flex min-h-0 w-[var(--cms-pane-width)] shrink-0 flex-col border-r border-slate-200 bg-white max-sm:absolute max-sm:left-10 max-sm:top-11 max-sm:bottom-0 max-sm:w-[min(290px,max(0px,calc(100vw_-_40px)))] max-sm:shadow-xl"
+            className="z-30 flex min-h-0 w-[var(--cms-pane-width)] shrink-0 flex-col border-r border-slate-200 bg-slate-50/80 max-sm:absolute max-sm:left-11 max-sm:top-14 max-sm:bottom-0 max-sm:w-[min(290px,max(0px,calc(100vw_-_44px)))] max-sm:shadow-xl"
             style={{ "--cms-pane-width": `${leftPaneWidth}px` } as CSSProperties}
           >
-            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3">
-              {leftTab === "pages" ? (
-                <div className="flex min-h-0 flex-1 flex-col">
-                  <input
-                    type="search"
-                    value={pageQuery}
-                    onChange={(event) => setPageQuery(event.target.value)}
-                    placeholder="Pages"
-                    aria-label="Pages"
-                    className="mb-3 h-8 w-full rounded border border-slate-200 bg-white px-2.5 text-xs text-slate-700 outline-none placeholder:text-slate-400 focus:border-slate-400"
-                  />
-                  <div className="mb-3 flex items-center justify-between">
-                    <span />
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={onNewPage}
-                        className="inline-flex h-7 items-center gap-1 rounded border border-slate-200 px-2 text-[10px] font-medium text-slate-600 hover:bg-slate-50"
-                        aria-label="Add page"
-                        title="New page (Ctrl + Shift + P)"
-                      >
-                        Add page <Plus className="size-3" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setLeftTab("sections");
-                          setPaletteTab("sections");
-                        }}
-                        className="grid size-7 place-items-center rounded border border-blue-200 text-blue-700 hover:bg-blue-50"
-                        aria-label="Add section"
-                        title="New section (Ctrl + Shift + S)"
-                      >
-                        <Plus className="size-3" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setRightTab("settings");
-                          setRightOpen(true);
-                        }}
-                        className="grid size-7 place-items-center rounded border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-                        aria-label="Page settings"
-                        title="Page settings"
-                      >
-                        <Settings2 className="size-3" />
-                      </button>
-                    </div>
-                  </div>
-                  <div className="space-y-1">
-                    {pages.reduce<React.ReactNode[]>((matches, page) => {
-                      if (
-                        !`${page.title} ${page.slug}`
-                          .toLowerCase()
-                          .includes(pageQuery.trim().toLowerCase())
-                      ) {
-                        return matches;
-                      }
-                      matches.push(
-                        <div
-                          key={page.id}
-                          className={`flex w-full items-center gap-1 rounded px-1.5 py-1.5 text-left text-xs ${page.id === currentPageId ? "bg-slate-100 text-slate-900" : "text-slate-500"}`}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => onSelectPage?.(page.id)}
-                            aria-pressed={page.id === currentPageId}
-                            className="flex min-w-0 flex-1 items-center gap-2 rounded px-1 py-1 text-left hover:bg-slate-50 hover:text-slate-900"
-                          >
-                            <VvvebIcon name="file" className="size-3 shrink-0" />
-                            <span className="min-w-0 truncate">{page.title || page.slug}</span>
-                          </button>
-                          <div className="flex shrink-0 items-center gap-0.5">
-                            {onDeletePage ? (
-                              <button
-                                type="button"
-                                onClick={() => onDeletePage(page.id)}
-                                aria-label={`Delete ${page.title || page.slug}`}
-                                title="Delete page"
-                                className="grid size-6 place-items-center rounded text-slate-400 hover:bg-red-50 hover:text-red-700"
-                              >
-                                <Trash2 className="size-3" />
-                              </button>
-                            ) : null}
-                            {onPreviewPage ? (
-                              <button
-                                type="button"
-                                onClick={() => onPreviewPage(page.id)}
-                                aria-label={`Preview ${page.title || page.slug}`}
-                                title="Preview page"
-                                className="grid size-6 place-items-center rounded text-slate-400 hover:bg-slate-200 hover:text-slate-700"
-                              >
-                                <Eye className="size-3" />
-                              </button>
-                            ) : null}
-                            {onDuplicatePage ? (
-                              <button
-                                type="button"
-                                onClick={() => onDuplicatePage(page.id)}
-                                aria-label={`Duplicate ${page.title || page.slug}`}
-                                title="Duplicate page"
-                                className="grid size-6 place-items-center rounded text-slate-400 hover:bg-slate-200 hover:text-slate-700"
-                              >
-                                <Copy className="size-3" />
-                              </button>
-                            ) : null}
-                          </div>
-                        </div>,
-                      );
-                      return matches;
-                    }, [])}
-                  </div>
-                  {navigatorOpen ? navigatorPanel : null}
-                </div>
-              ) : null}
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
               {leftTab === "layers" ? navigatorPanel : null}
               {leftTab === "files" ? (
-                <div className="-m-3 min-h-full">
+                <div className="-m-4 min-h-full">
                   <CmsMediaManager />
                 </div>
               ) : null}
@@ -4084,7 +4671,7 @@ export function CmsPageBuilder({
                           }
                           placeholder="Search styles"
                           aria-label="Search styles"
-                          className="h-8 min-w-0 flex-1 rounded border border-slate-200 bg-white px-2.5 text-xs text-slate-700 outline-none placeholder:text-slate-400 focus:border-slate-400"
+                          className="h-8 min-w-0 flex-1 rounded border border-slate-200 bg-white px-2.5 text-xs text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 placeholder:text-slate-400 focus:border-slate-400"
                         />
                         <button
                           type="button"
@@ -4128,7 +4715,7 @@ export function CmsPageBuilder({
                         }
                         placeholder="Search variables"
                         aria-label="Search variables"
-                        className="h-8 w-full rounded border border-slate-200 bg-white px-2.5 text-xs text-slate-700 outline-none placeholder:text-slate-400 focus:border-slate-400"
+                        className="h-8 w-full rounded border border-slate-200 bg-white px-2.5 text-xs text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 placeholder:text-slate-400 focus:border-slate-400"
                       />
                       {(["font", "color", "dimensions"] as const).map(
                         (type: PaletteVariableType) => {
@@ -4349,7 +4936,7 @@ export function CmsPageBuilder({
                     onChange={(event) => setAssistantPrompt(event.target.value)}
                     placeholder="Describe what to build or change…"
                     aria-label="Describe what to build or change…"
-                    className="min-h-24 w-full resize-y rounded border border-slate-200 bg-white p-2.5 text-xs text-slate-700 outline-none placeholder:text-slate-400 focus:border-slate-400"
+                    className="min-h-24 w-full resize-y rounded border border-slate-200 bg-white p-2.5 text-xs text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 placeholder:text-slate-400 focus:border-slate-400"
                   />
                   <div className="flex items-center gap-1">
                     <button
@@ -4575,7 +5162,7 @@ export function CmsPageBuilder({
                               ? "Search blocks"
                               : "Search components"
                         }
-                        className="h-8 min-w-0 flex-1 rounded border border-slate-200 bg-white px-2.5 text-xs text-slate-700 outline-none placeholder:text-slate-400 focus:border-slate-400"
+                        className="h-8 min-w-0 flex-1 rounded border border-slate-200 bg-white px-2.5 text-xs text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 placeholder:text-slate-400 focus:border-slate-400"
                       />
                       <button
                         type="button"
@@ -4891,7 +5478,8 @@ export function CmsPageBuilder({
         ) : null}
         <main
           ref={canvasScrollRef}
-          className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto overscroll-contain bg-slate-200/90 p-3 sm:p-5"
+          id="cms-editor-canvas"
+            className="admin-sidebar-scrollbar flex min-h-0 min-w-0 basis-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain bg-slate-200/90 p-0"
         >
           {builderMode === "canvas" ? (
             canvasDefinition ? (
@@ -5180,7 +5768,7 @@ export function CmsPageBuilder({
                         }
                       }}
                       spellCheck={false}
-                      className="mt-3 min-h-32 w-full resize-y rounded border border-slate-700 bg-slate-900 p-3 font-mono text-xs leading-5 text-slate-100 outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400"
+                      className="mt-3 min-h-32 w-full resize-y rounded border border-slate-700 bg-slate-900 p-3 font-mono text-xs leading-5 text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 focus:border-blue-400 focus:ring-1 focus:ring-blue-400"
                       aria-label="Component HTML"
                       placeholder="Optional sanitized component HTML"
                     />
@@ -5198,7 +5786,7 @@ export function CmsPageBuilder({
                         }
                       }}
                       spellCheck={false}
-                      className="mt-3 min-h-32 w-full resize-y rounded border border-slate-700 bg-slate-900 p-3 font-mono text-xs leading-5 text-slate-100 outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400"
+                      className="mt-3 min-h-32 w-full resize-y rounded border border-slate-700 bg-slate-900 p-3 font-mono text-xs leading-5 text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 focus:border-blue-400 focus:ring-1 focus:ring-blue-400"
                       aria-label="Component CSS"
                       placeholder="Optional sanitized component CSS"
                     />
@@ -5206,7 +5794,7 @@ export function CmsPageBuilder({
                       value={canvasDraft}
                       onChange={(event) => setCanvasDraft(event.target.value)}
                       spellCheck={false}
-                      className="mt-3 min-h-72 w-full resize-y rounded border border-slate-700 bg-slate-900 p-3 font-mono text-xs leading-5 text-slate-100 outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400"
+                      className="mt-3 min-h-72 w-full resize-y rounded border border-slate-700 bg-slate-900 p-3 font-mono text-xs leading-5 text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 focus:border-blue-400 focus:ring-1 focus:ring-blue-400"
                       aria-label="Main component definition JSON"
                     />
                   </div>
@@ -5272,34 +5860,42 @@ export function CmsPageBuilder({
           ) : null}
           {builderMode === "instance" ? (
             <div
-              className="w-full transition-[width] duration-200"
+              ref={canvasTransitionRef}
+              className="w-full max-w-none transition-[width,height] duration-200"
               style={{
                 width: canvasWidth,
+                minHeight: canvasHeight,
                 transform: `scale(${zoom / 100})`,
                 transformOrigin: "top center",
                 marginBottom: `${(zoom - 100) * 4}px`,
               }}
             >
-              <div className="overflow-hidden bg-white shadow-xl ring-1 ring-slate-900/10">
+              <div className="min-h-full overflow-hidden bg-white shadow-xl ring-1 ring-slate-900/10">
                 <div className="flex h-9 items-center justify-between border-b border-slate-200 px-4 text-[10px] text-slate-400">
                   <span>
                     {currentPageId ? "Draft canvas" : "New page canvas"}
                   </span>
-                  <span>{blocks.length} blocks</span>
+                  <span>{visibleBlocks.length} blocks</span>
                 </div>
                 <div
-                  className="relative min-h-[620px] bg-white"
+              className="relative min-h-[calc(100dvh_-_92px)] bg-white"
                   onDragOver={(event) => event.preventDefault()}
                   onDrop={(event) => onDropBlock(event)}
                 >
-                  <iframe
-                    ref={iframeRef}
-                    title="Storefront canvas"
-                    sandbox={previewSandbox}
-                    src={previewUrl}
-                    className="block min-h-[720px] w-full border-0 bg-white"
-                    style={{ pointerEvents: "auto" }}
-                  />
+                  {previewUrl ? (
+                    <iframe
+                      ref={iframeRef}
+                      title="Storefront canvas"
+                      sandbox={previewSandbox}
+                      src={previewUrl}
+                      className="block w-full border-0 bg-white"
+                      style={{ height: canvasHeight, pointerEvents: "auto" }}
+                    />
+                  ) : (
+                    <div className="grid min-h-[720px] place-items-center px-6 text-center text-sm text-slate-500" role="status">
+                      Preparing a secure storefront preview…
+                    </div>
+                  )}
                   {hoveredPreview ? (
                     <div
                       className="pointer-events-none absolute z-20 border border-blue-400/80 bg-blue-500/5 transition-[left,top,width,height] duration-75"
@@ -5340,22 +5936,6 @@ export function CmsPageBuilder({
               </div>
             </div>
           ) : null}
-          <button
-            type="button"
-            className="sticky bottom-0 ml-auto mt-3 flex items-center gap-1 rounded-t border border-b-0 border-slate-300 bg-white px-3 py-2 text-[10px] font-medium text-slate-500 shadow-sm hover:text-slate-900"
-            onClick={() => {
-              if (rightOpen && rightTab === "code") {
-                setRightOpen(false);
-                return;
-              }
-              setRightTab("code");
-              setRightOpen(true);
-              setMessage("Edit the page body source, then save the page.");
-            }}
-            aria-expanded={rightOpen && rightTab === "code"}
-          >
-            <span className="font-mono">&lt;/&gt;</span> Code editor
-          </button>
         </main>
         {rightOpen ? (
           <>
@@ -5382,20 +5962,23 @@ export function CmsPageBuilder({
               <span className="h-8 w-px bg-slate-300 transition-colors group-hover:bg-blue-400" />
             </button>
             <aside
-              className="z-30 flex min-h-0 w-[var(--cms-pane-width)] shrink-0 flex-col overflow-hidden border-l border-slate-200 bg-white max-sm:absolute max-sm:right-0 max-sm:top-11 max-sm:bottom-0 max-sm:w-[min(310px,max(0px,calc(100vw_-_40px)))] max-sm:shadow-xl"
+              className="z-30 flex min-h-0 w-[var(--cms-pane-width)] shrink-0 flex-col overflow-hidden border-l border-slate-200 bg-slate-50/80 max-sm:absolute max-sm:right-0 max-sm:top-14 max-sm:bottom-0 max-sm:w-[min(310px,max(0px,calc(100vw_-_44px)))] max-sm:shadow-xl"
               style={{ "--cms-pane-width": `${rightPaneWidth}px` } as CSSProperties}
             >
             <div
               role="tablist"
               aria-label="Element inspector"
-              className="flex h-12 shrink-0 items-center gap-1 overflow-x-auto border-b border-slate-200 px-3"
+              className="grid shrink-0 grid-cols-3 gap-1 border-b border-slate-200 bg-white px-3 py-2 shadow-[0_1px_0_rgba(15,23,42,0.03)]"
             >
+              <span className="col-span-3 px-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+                Inspector
+              </span>
               <button
                 type="button"
                 onClick={() => setRightTab("content")}
                 role="tab"
                 aria-selected={rightTab === "content"}
-                className={`inline-flex items-center gap-1 rounded px-2.5 py-1.5 text-[11px] ${rightTab === "content" ? "bg-slate-100 text-slate-900" : "text-slate-500"}`}
+                className={`inline-flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] transition-colors ${rightTab === "content" ? "bg-slate-900 text-white shadow-sm" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"}`}
               >
                 <FileText className="size-3" />
                 Content
@@ -5405,17 +5988,37 @@ export function CmsPageBuilder({
                 onClick={() => setRightTab("style")}
                 role="tab"
                 aria-selected={rightTab === "style"}
-                className={`inline-flex items-center gap-1 rounded px-2.5 py-1.5 text-[11px] ${rightTab === "style" ? "bg-slate-100 text-slate-900" : "text-slate-500"}`}
+                className={`inline-flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] transition-colors ${rightTab === "style" ? "bg-slate-900 text-white shadow-sm" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"}`}
               >
                 <Paintbrush className="size-3" />
                 Style
               </button>
               <button
                 type="button"
+                onClick={() => setRightTab("layout")}
+                role="tab"
+                aria-selected={rightTab === "layout"}
+                className={`inline-flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] transition-colors ${rightTab === "layout" ? "bg-slate-900 text-white shadow-sm" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"}`}
+              >
+                <Layers className="size-3" />
+                Layout
+              </button>
+              <button
+                type="button"
+                onClick={() => setRightTab("responsive")}
+                role="tab"
+                aria-selected={rightTab === "responsive"}
+                className={`inline-flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] transition-colors ${rightTab === "responsive" ? "bg-slate-900 text-white shadow-sm" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"}`}
+              >
+                <Smartphone className="size-3" />
+                Responsive
+              </button>
+              <button
+                type="button"
                 onClick={() => setRightTab("advanced")}
                 role="tab"
                 aria-selected={rightTab === "advanced"}
-                className={`inline-flex items-center gap-1 rounded px-2.5 py-1.5 text-[11px] ${rightTab === "advanced" ? "bg-slate-100 text-slate-900" : "text-slate-500"}`}
+                className={`inline-flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] transition-colors ${rightTab === "advanced" ? "bg-slate-900 text-white shadow-sm" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"}`}
               >
                 <Settings2 className="size-3" />
                 Advanced
@@ -5425,27 +6028,34 @@ export function CmsPageBuilder({
                 onClick={() => setRightTab("settings")}
                 role="tab"
                 aria-selected={rightTab === "settings"}
-                className={`inline-flex items-center gap-1 rounded px-2.5 py-1.5 text-[11px] ${rightTab === "settings" ? "bg-slate-100 text-slate-900" : "text-slate-500"}`}
+                className={`inline-flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] transition-colors ${rightTab === "settings" ? "bg-slate-900 text-white shadow-sm" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"}`}
               >
                 <Box className="size-3" />
                 Page
               </button>
-              {selected ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedId(null);
-                    setSelectedComponentId(null);
-                    setSelectedPreview(null);
-                  }}
-                  className="ml-auto grid size-7 place-items-center rounded hover:bg-slate-100"
-                  aria-label="Close properties"
-                >
-                  <X className="size-3.5" />
-                </button>
-              ) : null}
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50/70">
+              {selected ? (
+                <div className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-slate-900">
+                      {visibleSelectedPreview?.label ?? selectedComponent?.label ?? LABELS[selected.type]}
+                    </p>
+                    <p className="mt-0.5 truncate text-[10px] text-slate-400">
+                      {visibleSelectedPreview?.tagName ?? selected.type} · press Esc to close
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={clearSelection}
+                    className="grid size-7 shrink-0 place-items-center rounded-md border border-slate-200 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+                    aria-label="Close inspector"
+                    title="Close inspector (Esc)"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </div>
+              ) : null}
               {rightTab === "settings" ? (
                 <div className="p-4">{settings}</div>
               ) : rightTab === "code" ? (
@@ -5461,7 +6071,7 @@ export function CmsPageBuilder({
                   </div>
                   {onPageBodyChange ? (
                     <textarea
-                      className="min-h-[420px] w-full rounded border border-slate-200 bg-slate-950 p-3 font-mono text-[11px] leading-5 text-slate-100 outline-none focus:border-blue-500"
+                      className="min-h-[420px] w-full rounded border border-slate-200 bg-slate-950 p-3 font-mono text-[11px] leading-5 text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 focus:border-blue-500"
                       value={pageBody ?? ""}
                       onChange={(event) => onPageBodyChange(event.target.value)}
                       disabled={disabled}
@@ -5481,23 +6091,21 @@ export function CmsPageBuilder({
                   (rightTab === "content" || rightTab === "style") ? (
                     <div
                       key={visibleSelectedPreview.id}
-                      className="space-y-3 border-b border-slate-200 pb-4"
+                      className="space-y-4 rounded-xl border border-slate-200 bg-white p-3 shadow-sm"
                     >
                       <div>
-                        <p className="text-xs font-medium text-slate-700">
-                          Properties
-                        </p>
+                        <p className="text-xs font-semibold text-slate-900">Element properties</p>
                         <p className="mt-0.5 text-[10px] text-slate-400">
                           {visibleSelectedPreview.tagName ?? "element"} ·{" "}
                           {visibleSelectedPreview.id}
                         </p>
                       </div>
                       {rightTab === "content" && visibleSelectedPreview.text ? (
-                        <label className="block text-[10px] text-slate-600">
+                        <label className={inspectorLabelClass}>
                           Content
                           <textarea
                             defaultValue={visibleSelectedPreview.text}
-                            className="mt-1 min-h-16 w-full resize-y rounded border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700 outline-none focus:border-blue-500"
+                            className={inspectorTextareaClass}
                             disabled={disabled}
                             onChange={(event) =>
                               sendDomMutation("textContent", event.target.value)
@@ -5509,11 +6117,11 @@ export function CmsPageBuilder({
                         </label>
                       ) : null}
                       {rightTab === "content" && visibleSelectedPreview.href ? (
-                        <label className="block text-[10px] text-slate-600">
+                        <label className={inspectorLabelClass}>
                           Link URL
                           <input
                             defaultValue={visibleSelectedPreview.href}
-                            className="mt-1 h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs text-slate-700 outline-none focus:border-blue-500"
+                            className={inspectorInputClass}
                             disabled={disabled}
                             onKeyDown={(event) => {
                               if (event.key === "Enter") {
@@ -5528,11 +6136,11 @@ export function CmsPageBuilder({
                         </label>
                       ) : null}
                       {rightTab === "content" && visibleSelectedPreview.src ? (
-                        <label className="block text-[10px] text-slate-600">
+                        <label className={inspectorLabelClass}>
                           Image URL
                           <input
                             defaultValue={visibleSelectedPreview.src}
-                            className="mt-1 h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs text-slate-700 outline-none focus:border-blue-500"
+                            className={inspectorInputClass}
                             disabled={disabled}
                             onKeyDown={(event) => {
                               if (event.key === "Enter") {
@@ -5571,16 +6179,13 @@ export function CmsPageBuilder({
                           "border-radius",
                           "box-shadow",
                         ].map((property) => (
-                          <label
-                            key={property}
-                            className="block text-[10px] text-slate-600"
-                          >
+                          <label key={property} className={inspectorLabelClass}>
                             {property}
                             <input
                               defaultValue={
                                 visibleSelectedPreview.style?.[property] ?? ""
                               }
-                              className="mt-1 h-7 w-full rounded border border-slate-200 bg-white px-1.5 text-[11px] text-slate-700 outline-none focus:border-blue-500"
+                              className={inspectorInputClass}
                               disabled={disabled}
                               onKeyDown={(event) => {
                                 if (event.key === "Enter") {
@@ -5602,10 +6207,10 @@ export function CmsPageBuilder({
                     </div>
                   ) : null}
                   <div className={rightTab === "content" ? "" : "hidden"}>
-                  <label className="block text-[11px] text-slate-500">
+                  <label className={inspectorLabelClass}>
                     Element
                     <input
-                      className="mt-1 h-8 w-full rounded border border-slate-200 bg-slate-50 px-2 text-xs text-slate-700"
+                      className={inspectorInputClass}
                       value={selectedComponent?.label ?? LABELS[selected.type]}
                       readOnly
                     />
@@ -5617,21 +6222,24 @@ export function CmsPageBuilder({
                     </p>
                   ) : null}
                   {selectedDefinition ? (
-                    <div className="space-y-3 rounded border border-slate-200 bg-slate-50 p-2.5">
+                    <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
                       <div className="flex items-center justify-between gap-2">
                         <div>
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-                            Component instance
+                          <p className="text-xs font-semibold text-slate-900">
+                            Component settings
                           </p>
-                          <p className="mt-0.5 text-xs font-medium text-slate-700">
+                          <p className="mt-0.5 text-[10px] text-slate-400">
                             {selectedDefinition.name}
                           </p>
                         </div>
+                        <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-medium text-slate-500">
+                          Instance
+                        </span>
                       </div>
-                      <label className="block text-[10px] text-slate-500">
+                      <label className={inspectorLabelClass}>
                         Variant
                         <select
-                          className="mt-1 h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs text-slate-700"
+                          className={inspectorSelectClass}
                           value={
                             selectedEditorBlock?.variantId ??
                             selectedDefinition.defaultVariantId ??
@@ -5655,126 +6263,74 @@ export function CmsPageBuilder({
                         </select>
                       </label>
                       <div>
-                        <p className="text-[10px] text-slate-500">Slots</p>
+                        <div className="flex items-center justify-between">
+                          <p className="text-[11px] font-semibold text-slate-700">Slots</p>
+                          <span className="text-[10px] text-slate-400">Drag to reorder</span>
+                        </div>
                         <div className="mt-1 space-y-2">
                           {selectedDefinition.slots.length ? (
                             selectedDefinition.slots.map((slot) => (
                               <div
                                 key={slot.name}
                                 data-testid={`cms-slot-${selected.id}-${slot.name}`}
-                                className="rounded border border-dashed border-slate-300 bg-white p-2 transition-colors hover:border-blue-400 hover:bg-blue-50/30"
+                                className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-2.5 transition-colors hover:border-slate-400 hover:bg-slate-50"
                                 onDragOver={(event) => event.preventDefault()}
                                 onDrop={(event) => onDropSlot(event, slot.name)}
                               >
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className="text-[10px] font-medium text-slate-600">
+                                  <span className="text-[11px] font-medium text-slate-700">
                                     {slot.label}
                                   </span>
-                                  <span className="text-[10px] text-slate-400">
+                                  <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-medium text-slate-400 shadow-sm">
                                     {selectedEditorBlock?.slots?.[slot.name]
                                       ?.length ?? 0}
                                   </span>
                                 </div>
-                                <div className="mt-1 space-y-1">
-                                  {(
-                                    selectedEditorBlock?.slots?.[slot.name] ??
-                                    []
-                                  ).map((child, index) => {
-                                    const childDefinition =
-                                      componentDefinitions.find(
-                                        (definition) =>
-                                          definition.id === child.componentId,
-                                      );
-                                    const childLabel =
-                                      childDefinition?.name ??
-                                      child.componentId;
-                                    const itemCount =
-                                      selectedEditorBlock?.slots?.[slot.name]
-                                        ?.length ?? 0;
-                                    return (
-                                      <div
-                                        key={child.id}
-                                        draggable={!disabled}
-                                        onDragOver={(event) =>
-                                          event.preventDefault()
-                                        }
-                                        onDrop={(event) => {
-                                          event.stopPropagation();
-                                          onDropSlot(event, slot.name, index);
-                                        }}
-                                        onDragStart={(event) =>
-                                          event.dataTransfer.setData(
-                                            "application/x-cms-component-instance",
-                                            JSON.stringify({
-                                              id: child.id,
-                                              blockId: selected.id,
-                                              componentId: child.componentId,
-                                            }),
-                                          )
-                                        }
-                                        className="flex items-center gap-1 rounded bg-slate-50 px-2 py-1"
-                                      >
-                                        <button
-                                          type="button"
-                                          className="min-w-0 flex-1 truncate text-left text-[10px] text-slate-600 hover:text-slate-900"
-                                          onClick={() => {
-                                            setSelectedId(selected.id);
-                                            setSelectedComponentId(child.id);
-                                            setRightTab("content");
-                                          }}
-                                        >
-                                          {childLabel}
-                                        </button>
-                                        <button
-                                          type="button"
-                                          className="grid size-5 place-items-center rounded text-slate-500 hover:bg-white disabled:opacity-30"
-                                          onClick={() =>
-                                            moveInstanceInSlot(
-                                              slot.name,
-                                              index,
-                                              -1,
-                                            )
-                                          }
-                                          disabled={disabled || index === 0}
-                                          aria-label={`Move ${childLabel} up`}
-                                        >
-                                          <ChevronLeft className="size-3 rotate-90" />
-                                        </button>
-                                        <button
-                                          type="button"
-                                          className="grid size-5 place-items-center rounded text-slate-500 hover:bg-white disabled:opacity-30"
-                                          onClick={() =>
-                                            moveInstanceInSlot(
-                                              slot.name,
-                                              index,
-                                              1,
-                                            )
-                                          }
-                                          disabled={
-                                            disabled || index === itemCount - 1
-                                          }
-                                          aria-label={`Move ${childLabel} down`}
-                                        >
-                                          <ChevronRight className="size-3 rotate-90" />
-                                        </button>
-                                        <button
-                                          type="button"
-                                          className="grid size-5 place-items-center rounded text-red-500 hover:bg-red-50"
-                                          onClick={() =>
-                                            removeInstanceFromSlot(
-                                              slot.name,
-                                              index,
-                                            )
-                                          }
-                                          disabled={disabled}
-                                          aria-label={`Remove ${childLabel}`}
-                                        >
-                                          <X className="size-3" />
-                                        </button>
-                                      </div>
-                                    );
-                                  })}
-                                </div>
+                                <DndContext
+                                  sensors={slotSensors}
+                                  collisionDetection={closestCenter}
+                                  onDragEnd={({ active, over }: DragEndEvent) => {
+                                    if (!over || active.id === over.id) return;
+                                    const items = selectedEditorBlock?.slots?.[slot.name] ?? [];
+                                    const from = items.findIndex((item) => item.id === active.id);
+                                    const to = items.findIndex((item) => item.id === over.id);
+                                    if (from >= 0 && to >= 0) {
+                                      moveInstanceInSlot(slot.name, from, to - from);
+                                    }
+                                  }}
+                                >
+                                  <SortableContext
+                                    items={(selectedEditorBlock?.slots?.[slot.name] ?? []).map((child) => child.id)}
+                                    strategy={verticalListSortingStrategy}
+                                  >
+                                    <div className="mt-2 space-y-1.5">
+                                      {(selectedEditorBlock?.slots?.[slot.name] ?? []).map((child, index, items) => {
+                                        const childDefinition = componentDefinitions.find(
+                                          (definition) => definition.id === child.componentId,
+                                        );
+                                        const childLabel = childDefinition?.name ?? child.componentId;
+                                        return (
+                                          <SortableSlotItem
+                                            key={child.id}
+                                            id={child.id}
+                                            label={childLabel}
+                                            disabled={disabled}
+                                            selected={selectedComponentId === child.id}
+                                            canMoveUp={index > 0}
+                                            canMoveDown={index < items.length - 1}
+                                            onSelect={() => {
+                                              setSelectedId(selected.id);
+                                              setSelectedComponentId(child.id);
+                                              setRightTab("content");
+                                            }}
+                                            onMove={(direction) => moveInstanceInSlot(slot.name, index, direction)}
+                                            onRemove={() => removeInstanceFromSlot(slot.name, index)}
+                                          />
+                                        );
+                                      })}
+                                    </div>
+                                  </SortableContext>
+                                </DndContext>
                               </div>
                             ))
                           ) : (
@@ -5784,7 +6340,7 @@ export function CmsPageBuilder({
                           )}
                         </div>
                       </div>
-                      <p className="text-[10px] leading-4 text-slate-400">
+                      <p className="rounded-lg bg-slate-50 px-2.5 py-2 text-[10px] leading-4 text-slate-500">
                         Structure and style tokens are owned by the main
                         component. This instance can change props, slots, and
                         its selected variant.
@@ -5793,7 +6349,14 @@ export function CmsPageBuilder({
                   ) : null}
                   </div>
                   {rightTab === "content" ? (
-                    <>
+                    <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+                      <div className="mb-3 flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                        <div>
+                          <p className="text-xs font-semibold text-slate-900">Content controls</p>
+                          <p className="mt-0.5 text-[10px] text-slate-400">Edit the selected component</p>
+                        </div>
+                        <FileText className="size-4 text-slate-300" aria-hidden="true" />
+                      </div>
                       {selectedVisualDefinition && selectedEditorBlock ? (
                         <VisualPropertyFields
                           block={selectedEditorBlock}
@@ -5815,7 +6378,7 @@ export function CmsPageBuilder({
                               [key]: value,
                               markup,
                             });
-                            setMessage("Vvveb property updated.");
+                            setMessage("VisualEditor property updated.");
                           }}
                         />
                       ) : (
@@ -5834,19 +6397,23 @@ export function CmsPageBuilder({
                           }}
                         />
                       )}
-                    </>
+                    </div>
                   ) : null}
                   {rightTab === "layout" ||
                   rightTab === "style" ||
                   rightTab === "responsive" ? (
                     <>
                       {rightTab === "style" ? (
-                        <div className="rounded border border-slate-200 p-2.5">
+                        <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+                          <div className="mb-3">
+                            <p className="text-xs font-semibold text-slate-900">Appearance</p>
+                            <p className="mt-0.5 text-[10px] text-slate-400">Choose where these styles apply.</p>
+                          </div>
                           <div className="grid grid-cols-2 gap-2">
-                            <label className="text-[10px] text-slate-500">
+                            <label className={inspectorLabelClass}>
                               State
                               <select
-                                className="mt-1 h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs text-slate-700"
+                                className={inspectorSelectClass}
                                 value={styleState}
                                 onChange={(event) =>
                                   setStyleState(event.target.value)
@@ -5861,10 +6428,10 @@ export function CmsPageBuilder({
                                 </option>
                               </select>
                             </label>
-                            <label className="text-[10px] text-slate-500">
+                            <label className={inspectorLabelClass}>
                               Theme
                               <select
-                                className="mt-1 h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs text-slate-700"
+                                className={inspectorSelectClass}
                                 value={styleTheme ?? ""}
                                 onChange={(event) =>
                                   setStyleTheme(
@@ -5912,10 +6479,11 @@ export function CmsPageBuilder({
                   {rightTab === "advanced" ? (
                     <>
                       {visibleSelectedPreview?.id ? (
-                        <div className="space-y-2 border-b border-slate-200 pb-4">
-                          <p className="text-xs font-medium text-slate-700">
-                            Attributes
-                          </p>
+                        <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+                          <div>
+                            <p className="text-xs font-semibold text-slate-900">Attributes</p>
+                            <p className="mt-0.5 text-[10px] text-slate-400">Improve semantics and accessibility.</p>
+                          </div>
                           <div className="grid grid-cols-2 gap-2">
                             {[
                               ["id", "ID"],
@@ -5928,7 +6496,7 @@ export function CmsPageBuilder({
                             ].map(([attribute, label]) => (
                               <label
                                 key={attribute}
-                                className="block text-[10px] text-slate-600"
+                                className={inspectorLabelClass}
                               >
                                 {label}
                                 <input
@@ -5937,7 +6505,7 @@ export function CmsPageBuilder({
                                       attribute
                                     ] ?? ""
                                   }
-                                  className="mt-1 h-7 w-full rounded border border-slate-200 bg-white px-1.5 text-[11px] text-slate-700 outline-none focus:border-blue-500"
+                                  className={inspectorInputClass}
                                   disabled={disabled}
                                   onKeyDown={(event) => {
                                     if (event.key === "Enter") {
@@ -5957,12 +6525,12 @@ export function CmsPageBuilder({
                           </div>
                         </div>
                       ) : null}
-                      <details open className="rounded border border-slate-200">
-                      <summary className="cursor-pointer px-2.5 py-2 text-[11px] font-medium text-slate-600">
+                      <details open className="rounded-xl border border-slate-200 bg-white shadow-sm">
+                      <summary className="cursor-pointer px-3 py-3 text-xs font-semibold text-slate-900">
                         Advanced JSON
                       </summary>
                       <textarea
-                        className="min-h-48 w-full border-t border-slate-200 bg-white p-2 font-mono text-[11px] leading-5 text-slate-700 outline-none"
+                        className="min-h-48 w-full rounded-b-xl border-t border-slate-200 bg-slate-50/60 p-3 font-mono text-[11px] leading-5 text-slate-700 outline-none focus:ring-2 focus:ring-slate-900/10"
                         value={propsDraft}
                         onChange={(e) => setPropsDraft(e.target.value)}
                         onBlur={() => {
@@ -5986,11 +6554,16 @@ export function CmsPageBuilder({
                       </details>
                     </>
                   ) : null}
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+                    <div className="mb-3">
+                      <p className="text-xs font-semibold text-slate-900">Structure</p>
+                      <p className="mt-0.5 text-[10px] text-slate-400">Reorder this block or remove it from the page.</p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       aria-label="Move selected block left"
-                      className="h-8 rounded border border-slate-200 text-xs hover:bg-slate-50 disabled:opacity-30"
+                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-30"
                       onClick={() => move(-1)}
                       disabled={
                         disabled ||
@@ -5998,12 +6571,13 @@ export function CmsPageBuilder({
                         blocks.findIndex((b) => b.id === selected.id) === 0
                       }
                     >
-                      <ChevronLeft className="mx-auto size-3.5" />
+                      <ChevronLeft className="size-3.5" />
+                      <span>Move left</span>
                     </button>
                     <button
                       type="button"
                       aria-label="Move selected block right"
-                      className="h-8 rounded border border-slate-200 text-xs hover:bg-slate-50 disabled:opacity-30"
+                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-30"
                       onClick={() => move(1)}
                       disabled={
                         disabled ||
@@ -6012,12 +6586,14 @@ export function CmsPageBuilder({
                           blocks.length - 1
                       }
                     >
-                      <ChevronRight className="mx-auto size-3.5" />
+                      <ChevronRight className="size-3.5" />
+                      <span>Move right</span>
                     </button>
+                    </div>
                   </div>
                   <button
                     type="button"
-                    className="h-8 w-full rounded border border-red-200 text-xs text-red-600 hover:bg-red-50"
+                    className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-red-200 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
                     onClick={removeSelected}
                     disabled={
                       disabled ||
@@ -6038,7 +6614,7 @@ export function CmsPageBuilder({
                     className="grid size-6 shrink-0 place-items-center rounded hover:bg-white"
                     aria-label="Close"
                     title="Close"
-                    onClick={() => setRightOpen(false)}
+                    onClick={clearSelection}
                   >
                     <X className="size-3.5" />
                   </button>

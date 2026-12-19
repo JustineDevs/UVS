@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, Inter } from "next/font/google";
-import { DEFAULT_PUBLIC_SITE_ORIGIN } from "@universal-music-store/sdk";
+import { DEFAULT_PUBLIC_SITE_ORIGIN } from "@/lib/platform";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 import "./globals.css";
 import "../admin-globals.css";
@@ -63,7 +63,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_PH",
     siteName: SITE_NAME,
-    title: `${SITE_NAME} — Music store`,
+    title: `${SITE_NAME}, music store`,
     description: SITE_DESCRIPTION,
     images: [{ url: "/brand/universal-music-store-logo-landscape.png", alt: SITE_NAME }],
   },

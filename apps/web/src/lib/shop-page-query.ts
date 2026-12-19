@@ -10,11 +10,10 @@ export type ShopPageSearchParams = {
   type?: string;
   finish?: string;
   brand?: string;
+  tag?: string;
   pickupConfig?: string;
   bodyWood?: string;
   condition?: string;
-  skillLevel?: string;
-  shippingSpeed?: string;
   minPrice?: string;
   maxPrice?: string;
   sort?: string;
@@ -25,7 +24,10 @@ export type ShopPageSearchParams = {
 type NextShopPageSearchParams = Record<string, string | string[] | undefined>;
 
 export function normalizeShopPageSearchParams(
-  searchParams: ShopPageSearchParams | NextShopPageSearchParams | URLSearchParams,
+  searchParams:
+    | ShopPageSearchParams
+    | NextShopPageSearchParams
+    | URLSearchParams,
 ): ShopPageSearchParams {
   if (typeof (searchParams as URLSearchParams).entries === "function") {
     return Object.fromEntries(
@@ -46,11 +48,10 @@ const KNOWN_QUERY_KEYS = new Set([
   "type",
   "finish",
   "brand",
+  "tag",
   "pickupConfig",
   "bodyWood",
   "condition",
-  "skillLevel",
-  "shippingSpeed",
   "minPrice",
   "maxPrice",
   "sort",
@@ -66,11 +67,10 @@ function buildCandidate(searchParams: ShopPageSearchParams) {
     type: searchParams.type,
     finish: searchParams.finish,
     brand: searchParams.brand,
+    tag: searchParams.tag,
     pickupConfig: searchParams.pickupConfig,
     bodyWood: searchParams.bodyWood,
     condition: searchParams.condition,
-    skillLevel: searchParams.skillLevel,
-    shippingSpeed: searchParams.shippingSpeed,
     minPrice: searchParams.minPrice,
     maxPrice: searchParams.maxPrice,
     q: searchParams.q,
@@ -140,17 +140,16 @@ export function parseShopPageQuery(
 export function shopPageShouldNoIndex(query: ProductListQuery): boolean {
   return Boolean(
     query.q ||
-      query.type ||
-      query.finish ||
-      query.brand ||
-      query.pickupConfig ||
-      query.bodyWood ||
-      query.condition ||
-      query.skillLevel ||
-      query.shippingSpeed ||
-      query.minPrice !== undefined ||
-      query.maxPrice !== undefined ||
-      (query.offset ?? 0) > 0 ||
-      (query.sort ?? "newest") !== "newest",
+    query.type ||
+    query.finish ||
+    query.brand ||
+    query.tag ||
+    query.pickupConfig ||
+    query.bodyWood ||
+    query.condition ||
+    query.minPrice !== undefined ||
+    query.maxPrice !== undefined ||
+    (query.offset ?? 0) > 0 ||
+    (query.sort ?? "newest") !== "newest",
   );
 }

@@ -1,0 +1,87 @@
+meta {
+  name: HitPay duplicate and late webhook matrix
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{workerBaseUrl}}/webhooks/hitpay
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "id": "{{event_id}}",
+    "status": "{{payment_status}}",
+    "reference_number": "{{order_id}}",
+    "amount": "1.00",
+    "currency": "PHP",
+    "updated_at": "{{updated_at}}",
+    "payments": [
+      {
+        "id": "{{event_id}}-payment",
+        "amount": "1.00",
+        "currency": "PHP",
+        "payment_type": "qrph_netbank"
+      }
+    ]
+  }
+}
+
+script:pre-request {
+  const scenario = bru.runner.iterationData.get("scenario");
+  if (scenario !== "duplicate_hitpay_webhook" && scenario !== "late_hitpay_after_cancel") {
+    bru.runner.skipRequest();
+  } else {
+    const CryptoJS = require("crypto-js");
+    const interpolatedSalt = bru.interpolate("{{hitpaySalt}}");
+    const salt = interpolatedSalt && !interpolatedSalt.includes("{{")
+      ? interpolatedSalt
+      : bru.getSecretVar("hitpaySalt") || bru.getEnvVar("hitpaySalt") || "";
+    const row = bru.runner.iterationData;
+    let runId = bru.getVar("stateMatrixRunId");
+    if (!runId) {
+      runId = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      bru.setVar("stateMatrixRunId", runId);
+    }
+    const eventId = `${row.get("event_id")}-${runId}`;
+    const rawBody = JSON.stringify({
+      id: eventId,
+      status: row.get("payment_status"),
+      reference_number: row.get("order_id"),
+      amount: "1.00",
+      currency: "PHP",
+      updated_at: row.get("updated_at"),
+      payments: [{ id: `${eventId}-payment`, amount: "1.00", currency: "PHP", payment_type: "qrph_netbank" }]
+    });
+    req.setBody(rawBody, { raw: true });
+    req.setHeader("Hitpay-Signature", CryptoJS.HmacSHA256(rawBody, salt).toString(CryptoJS.enc.Hex));
+    req.setHeader("Hitpay-Event-Object", "payment_request");
+  }
+}
+
+tests {
+  test("signed HitPay state cases return the declared HTTP contract", function () {
+    expect([202, 401, 503]).to.include(res.getStatus());
+  });
+
+  test("duplicate delivery is acknowledged without creating a second failure", function () {
+    const body = res.getBody();
+    if (res.getStatus() === 202) {
+      expect(body).to.have.property("accepted").that.equals(true);
+      expect(body).to.have.property("duplicate").that.is.a("boolean");
+      const expected = bru.runner.iterationData.get("expected_duplicate");
+      if (expected) expect(body.duplicate).to.equal(expected === "true");
+    }
+  });
+}
+
+docs {
+  Exercises duplicate HitPay delivery and a completed event arriving after a cancellation-shaped test case. The Worker verifies the raw-body signature, persists an event key, and delegates payment transition rules to record_gateway_payment_event. Run with data/state-matrix.csv.
+}

@@ -3,6 +3,7 @@
 import type { ProductGallerySlide } from "@universal-music-store/types";
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   effectiveGallerySlideKind,
   urlLooksLikeRasterImage,
@@ -184,25 +185,27 @@ export function ProductGalleryCarousel({
     return () => window.removeEventListener("keydown", onKey);
   }, [go]);
 
-  const mainStageClass =
-    count > 1
-      ? "relative min-w-0 flex-1 overflow-hidden bg-surface-container-low"
-      : "relative w-full min-w-0 self-start overflow-hidden bg-surface-container-low";
-
   if (!count) {
     return (
-      <div className="relative h-[500px] w-full self-start bg-surface-container-high md:h-[716px]" />
+      <div className="relative aspect-[4/5] w-full rounded-2xl border border-outline-variant/20 bg-surface-container-low" />
     );
   }
 
   return (
-    <div className="flex flex-col gap-4 md:flex-row md:items-start md:gap-6">
-      <div className={mainStageClass}>
-        <div className="relative h-[500px] w-full md:h-[716px]">
+    <section
+      className="space-y-3"
+      aria-roledescription="carousel"
+      aria-label={`${productName} product media`}
+    >
+      <div className="relative overflow-hidden rounded-2xl border border-outline-variant/20 bg-surface-container-low shadow-sm">
+        <div className="relative aspect-[2/3] w-full">
           {slide && effectiveGallerySlideKind(slide) === "image" ? (
             isKnownUnavailableExternalImage(slide.url) ? (
-              <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-surface-container-high via-surface-container-low to-surface-container-high p-8 text-center text-sm text-on-surface-variant">
-                Image unavailable
+              <div className="flex h-full w-full items-center justify-center bg-surface-container-high p-8 text-center text-sm text-on-surface-variant">
+                <div>
+                  <p className="font-medium text-on-surface">Product image coming soon</p>
+                  <p className="mt-1">More views will appear here when available.</p>
+                </div>
               </div>
             ) : (
               <ProductImageZoom
@@ -221,48 +224,28 @@ export function ProductGalleryCarousel({
             <button
               type="button"
               onClick={() => go(-1)}
-              className="absolute left-2 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/45 text-white shadow-md backdrop-blur-sm transition hover:bg-black/60"
+              className="absolute left-3 top-1/2 z-10 grid size-11 -translate-y-1/2 place-items-center rounded-full border border-outline-variant/20 bg-surface-container-lowest/90 text-primary shadow-sm transition-[transform,background-color] duration-200 hover:scale-105 hover:bg-surface-container-lowest active:scale-95"
               aria-label="Previous image or video"
             >
-              <span className="material-symbols-outlined text-xl" aria-hidden>
-                chevron_left
-              </span>
+              <ChevronLeft className="size-5" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => go(1)}
-              className="absolute right-2 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/45 text-white shadow-md backdrop-blur-sm transition hover:bg-black/60"
+              className="absolute right-3 top-1/2 z-10 grid size-11 -translate-y-1/2 place-items-center rounded-full border border-outline-variant/20 bg-surface-container-lowest/90 text-primary shadow-sm transition-[transform,background-color] duration-200 hover:scale-105 hover:bg-surface-container-lowest active:scale-95"
               aria-label="Next image or video"
             >
-              <span className="material-symbols-outlined text-xl" aria-hidden>
-                chevron_right
-              </span>
+              <ChevronRight className="size-5" aria-hidden="true" />
             </button>
-            <div
-              className="absolute bottom-3 left-0 right-0 z-10 flex justify-center gap-1.5"
-              role="tablist"
-              aria-label="Gallery position"
-            >
-              {slides.map((slide, i) => (
-                <button
-                  key={`${slide.kind}-${slide.url}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={i === safe}
-                  aria-label={`Slide ${i + 1} of ${count}`}
-                  onClick={() => setActive(i)}
-                  className={`h-2 w-2 rounded-full transition ${
-                    i === safe ? "bg-white" : "bg-white/40 hover:bg-white/70"
-                  }`}
-                />
-              ))}
-            </div>
+            <p className="sr-only" role="status" aria-live="polite">
+              Slide {safe + 1} of {count}
+            </p>
           </>
         ) : null}
       </div>
       {count > 1 ? (
         <div
-          className="flex gap-3 overflow-x-auto pb-1 md:max-h-[716px] md:w-28 md:flex-col md:overflow-y-auto md:pb-0"
+          className="flex gap-2 overflow-x-auto pb-1"
           role="tablist"
           aria-label="Gallery thumbnails"
         >
@@ -278,7 +261,7 @@ export function ProductGalleryCarousel({
                   : `Video ${idx + 1}`
               }
               onClick={() => setActive(idx)}
-              className={`relative h-24 w-20 shrink-0 overflow-hidden rounded-md border-2 bg-surface-container-highest transition ${
+              className={`relative h-20 w-16 shrink-0 overflow-hidden rounded-lg border-2 bg-surface-container-highest transition-[border-color,opacity,transform] duration-200 ${
                 idx === safe
                   ? "border-primary ring-1 ring-primary"
                   : "border-transparent opacity-90 hover:opacity-100"
@@ -286,7 +269,9 @@ export function ProductGalleryCarousel({
             >
               {effectiveGallerySlideKind(s) === "image" ? (
                 isKnownUnavailableExternalImage(s.url) ? (
-                  <div className="h-full w-full bg-gradient-to-br from-surface-container-high via-surface-container-low to-surface-container-high" />
+                  <div className="flex h-full w-full items-center justify-center bg-surface-container-high text-[9px] font-medium text-on-surface-variant">
+                    Unavailable
+                  </div>
                 ) : (
                   <Image
                     src={s.url}
@@ -304,6 +289,6 @@ export function ProductGalleryCarousel({
           ))}
         </div>
       ) : null}
-    </div>
+    </section>
   );
 }

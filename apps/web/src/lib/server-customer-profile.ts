@@ -1,4 +1,5 @@
 import type { StorefrontShippingAddress } from "@universal-music-store/validation";
+import { isStorefrontAuthDisabled } from "@/lib/auth";
 import { readResponseJson } from "@/lib/read-response-json";
 import { getStorefrontWorkerAuth } from "@/lib/storefront-worker-auth";
 
@@ -45,10 +46,11 @@ export function normalizeStorefrontShippingAddress(
     ...(stringValue(row.barangay) ? { barangay: stringValue(row.barangay) } : {}),
     city,
     province,
-    ...(stringValue(row.postalCode ?? row.postal_code)
-      ? { postalCode: stringValue(row.postalCode ?? row.postal_code) }
-      : {}),
-    country: stringValue(row.country ?? row.country_code) ?? "PH",
+    postalCode: stringValue(row.postalCode ?? row.postal_code) ?? "",
+    // The storefront currently supports Philippine delivery only. Normalize
+    // legacy lowercase values at the boundary instead of leaking arbitrary
+    // country strings into the strongly typed address model.
+    country: "PH",
   };
 }
 
@@ -72,7 +74,8 @@ const localE2eProfile: ServerCustomerProfile = {
 };
 
 function isLocalE2eProfileEnabled(): boolean {
-  return process.env.UVS_E2E_LOCAL === "1" && process.env.VERCEL !== "1";
+  return process.env.VERCEL !== "1" &&
+    (process.env.UVS_E2E_LOCAL === "1" || isStorefrontAuthDisabled());
 }
 
 function workerBaseUrl() {

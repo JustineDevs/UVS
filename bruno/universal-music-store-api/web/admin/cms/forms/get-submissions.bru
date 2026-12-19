@@ -1,0 +1,19 @@
+meta {
+  name: Get Admin Cms Forms Submissions
+  type: http
+  seq: 42
+}
+
+get {
+  url: {{webBaseUrl}}/api/admin/cms/forms/submissions
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/cms/forms/submissions/route.ts
+}

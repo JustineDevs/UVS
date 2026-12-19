@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { Button } from "@universal-music-store/ui";
+import { HttpErrorPage } from "@/components/HttpErrorPage";
 
 export default function AdminDashboardError({
   error,
@@ -15,22 +15,11 @@ export default function AdminDashboardError({
   }, [error]);
 
   return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 p-8 text-center">
-      <div className="rounded-lg border border-error/20 bg-error-container/10 p-8 max-w-lg">
-        <h2 className="text-lg font-semibold text-on-surface">
-          Something went wrong
-        </h2>
-        <p className="mt-2 text-sm text-on-surface-variant">
-          {error.message || "An unexpected error occurred loading this page."}
-        </p>
-        <Button
-          type="button"
-          onClick={reset}
-          className="mt-6 text-sm font-medium"
-        >
-          Try again
-        </Button>
-      </div>
-    </div>
+    <HttpErrorPage
+      code={500}
+      title="Admin workspace unavailable"
+      description="We could not load this workspace. Try again or return to the store."
+      onRetry={reset}
+    />
   );
 }

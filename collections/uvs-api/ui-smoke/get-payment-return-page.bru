@@ -1,0 +1,25 @@
+meta {
+  name: Payment return page is read-only
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{storefrontBaseUrl}}/account/orders/state-matrix-order?payment=hitpay&status=completed&reference=ui-smoke-reference
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  req.setMaxRedirects(0);
+}
+
+tests {
+  test("payment return page responds without treating query status as a mutation", function () {
+    expect([200, 302, 401, 404, 503]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  A single storefront smoke request for the browser return URL. The URL may display an order or redirect to sign-in, but payment state must still be established only by verified server-side reconciliation, never by the query parameters.
+}

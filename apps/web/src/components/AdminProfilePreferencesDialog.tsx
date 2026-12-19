@@ -14,7 +14,7 @@ import {
 } from "@universal-music-store/ui";
 import Link from "next/link";
 import { useSession } from "@/lib/auth-client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export function AdminProfilePreferencesDialog() {
   const { data: session, update } = useSession();
@@ -22,6 +22,7 @@ export function AdminProfilePreferencesDialog() {
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const savingRef = useRef(false);
 
   useEffect(() => {
     if (open) {
@@ -31,12 +32,17 @@ export function AdminProfilePreferencesDialog() {
   }, [open, session?.user?.name]);
 
   const save = useCallback(async () => {
+    if (savingRef.current) return;
+    savingRef.current = true;
     setSaving(true);
     setError(null);
     try {
       const r = await fetch("/api/admin/profile", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": `admin-profile-${crypto.randomUUID()}`,
+        },
         body: JSON.stringify({ name }),
       });
       const j = (await r.json()) as { error?: string };
@@ -46,6 +52,7 @@ export function AdminProfilePreferencesDialog() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Save failed");
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   }, [name, update]);

@@ -1,0 +1,20 @@
+meta {
+  name: Post Checkout Pancake Order
+  type: http
+  seq: 105
+}
+
+post {
+  url: {{webBaseUrl}}/api/checkout/pancake-order
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{customerSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/checkout/pancake-order/route.ts
+}

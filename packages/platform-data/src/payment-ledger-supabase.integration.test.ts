@@ -8,12 +8,16 @@ import {
   updatePaymentAttemptByCorrelationId,
 } from "./payment-ledger.js";
 
-describe("payment_ledger Supabase integration (service role)", () => {
+describe("payment_ledger Supabase integration (secret key)", () => {
   it("bumps quote_version when quote_fingerprint changes via updatePaymentAttemptByCorrelationId", async (t) => {
+    if (process.env.UVS_RUN_SUPABASE_INTEGRATION !== "1") {
+      t.skip("Set UVS_RUN_SUPABASE_INTEGRATION=1 to run the credentialed Supabase integration test");
+      return;
+    }
     const url = process.env.SUPABASE_URL?.trim();
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+    const key = process.env.SUPABASE_SECRET_KEY?.trim();
     if (!url || !key) {
-      t.skip("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set");
+      t.skip("SUPABASE_URL and SUPABASE_SECRET_KEY must be set");
       return;
     }
 
@@ -22,7 +26,7 @@ describe("payment_ledger Supabase integration (service role)", () => {
 
     const { correlationId } = await registerPaymentAttempt(sb, {
       cartId,
-      provider: "stripe",
+      provider: "cod",
       amountMinor: 100,
       currencyCode: "php",
       quoteFingerprint: "qf_integration_a",

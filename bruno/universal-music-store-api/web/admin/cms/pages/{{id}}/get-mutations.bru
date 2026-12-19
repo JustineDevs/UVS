@@ -1,0 +1,19 @@
+meta {
+  name: Get Admin Cms Pages By Id Mutations
+  type: http
+  seq: 53
+}
+
+get {
+  url: {{webBaseUrl}}/api/admin/cms/pages/{{id}}/mutations
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/cms/pages/[id]/mutations/route.ts
+}

@@ -1,0 +1,33 @@
+meta {
+  name: Get published storefront home
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{workerBaseUrl}}/storefront/home
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+tests {
+  test("returns HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("returns a published page or legacy home payload", function () {
+    const body = res.getBody();
+    expect(body).to.be.an("object");
+    expect(body.page || body.home).to.exist;
+  });
+}
+
+docs {
+  Reads the public storefront home boundary after CMS publication. The Worker
+  resolves tenant-scoped CMS content first and uses the tenant-scoped legacy
+  home row only as a fallback.
+}

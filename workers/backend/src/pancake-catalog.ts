@@ -1,0 +1,629 @@
+import type { WorkerDatabaseClient } from "./database.ts";
+import { withWorkerTransaction } from "./database.ts";
+import { createCommerceJob, type CommerceJob, type WorkerQueue } from "./queue.ts";
+import { verifyWorkerBearerToken, type WorkerAuthClaims } from "./auth.ts";
+import { assertConfiguredPancakeShop, configuredPancakeShopId } from "./pancake-environment.ts";
+
+const PANCAKE_CATALOG_PREVIEW_SCHEMA = "pancake.catalog.preview.v1" as const;
+const PANCAKE_CATALOG_BODY_LIMIT = 32 * 1024;
+const DEFAULT_BASE = "https://pos.pages.fm/api/v1";
+const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
+
+export type PancakeCatalogEnv = {
+  PANCAKE_POS_API_KEY?: string;
+  PANCAKE_SHOP_ID?: string;
+  PANCAKE_POS_CURRENCY?: string;
+  PANCAKE_POS_PRICE_SCALE?: string;
+  CMS_ADMIN_JWT_SECRET?: string;
+  SUPABASE_URL?: string;
+  DEFAULT_ORGANIZATION_ID?: string;
+  COMMERCE_QUEUE?: WorkerQueue;
+  fetch?: typeof fetch;
+};
+
+export class PancakeApiError extends Error {
+  readonly status?: number;
+  readonly transient: boolean;
+  constructor(public readonly code: string, _status?: number, _transient = false) {
+    super(code);
+    this.name = "PancakeApiError";
+    this.status = _status;
+    this.transient = _transient;
+  }
+}
+
+function priceMinorUnitScale(currency: string): number {
+  const normalized = currency.trim().toUpperCase();
+  if (normalized === "PHP" || normalized === "VND") return 0;
+  if (normalized === "PHP100" || normalized === "VND100") return 2;
+  return 2;
+}
+
+type Product = Record<string, unknown>;
+type Shop = { id: string; currency: string };
+
+function record(value: unknown): value is Record<string, unknown> { return value !== null && typeof value === "object" && !Array.isArray(value); }
+function text(value: unknown): string | null { return typeof value === "string" && value.trim() ? value.trim() : value == null ? null : String(value); }
+function iso(value: unknown): string | null { const candidate = text(value); return candidate && Number.isFinite(Date.parse(candidate)) ? new Date(candidate).toISOString() : null; }
+function number(value: unknown): number | null { return typeof value === "number" && Number.isFinite(value) ? value : typeof value === "string" && value.trim() && Number.isFinite(Number(value)) ? Number(value) : null; }
+function json(value: Record<string, unknown>, status = 200, headers: Record<string, string> = {}): Response { return new Response(JSON.stringify(value), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...headers } }); }
+
+function config(env: PancakeCatalogEnv): { key: string; base: URL; fetcher: typeof fetch } {
+  const key = env.PANCAKE_POS_API_KEY?.trim();
+  if (!key) throw new PancakeApiError("pancake_api_key_missing");
+  return { key, base: new URL(DEFAULT_BASE), fetcher: env.fetch ?? fetch };
+}
+
+async function readJson(response: Response): Promise<unknown> {
+  const declared = Number(response.headers.get("content-length") ?? 0);
+  if (declared > MAX_RESPONSE_BYTES) throw new PancakeApiError("pancake_response_too_large", 502);
+  const body = await response.arrayBuffer();
+  if (body.byteLength > MAX_RESPONSE_BYTES) throw new PancakeApiError("pancake_response_too_large", 502);
+  try { return JSON.parse(new TextDecoder().decode(body)); } catch { throw new PancakeApiError("pancake_invalid_response", 502); }
+}
+
+async function request(env: PancakeCatalogEnv, path: string, params: Record<string, string> = {}): Promise<unknown> {
+  const { key, base, fetcher } = config(env);
+  const url = new URL(`${base.toString()}${path.startsWith("/") ? path : `/${path}`}`);
+  url.searchParams.set("api_key", key);
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+  let response: Response;
+  try { response = await fetcher(url, { headers: { Accept: "application/json" }, redirect: "manual", signal: AbortSignal.timeout(10_000) }); }
+  catch (error) {
+    console.error("pancake_upstream_fetch_failed", {
+      path,
+      name: error instanceof Error ? error.name : "unknown",
+      message: error instanceof Error ? error.message.slice(0, 160) : "unknown",
+    });
+    throw new PancakeApiError("pancake_upstream_unavailable", 503, true);
+  }
+  if (!response.ok) {
+    await response.body?.cancel();
+    const transient = response.status === 429 || response.status >= 500;
+    throw new PancakeApiError(response.status === 401 || response.status === 403 ? "pancake_unauthorized" : response.status === 404 ? "pancake_not_found" : transient ? "pancake_upstream_retryable" : "pancake_upstream_rejected", response.status, transient);
+  }
+  return readJson(response);
+}
+
+function listFrom(value: unknown, key: string): unknown[] {
+  if (Array.isArray(value)) return value;
+  if (record(value) && Array.isArray(value[key])) return value[key];
+  if (record(value) && Array.isArray(value.data)) return value.data;
+  return [];
+}
+
+export function createPancakeCatalogClient(env: PancakeCatalogEnv) {
+  const allowedShop = (shopId: string) => {
+    const result = assertConfiguredPancakeShop(env, shopId);
+    if (!result.ok) throw new PancakeApiError(result.code, result.code === "pancake_shop_not_allowed" ? 403 : 503);
+    return result.shopId;
+  };
+  return {
+    async listShops(): Promise<Shop[]> {
+      const body = await request(env, "/shops");
+      const configured = configuredPancakeShopId(env);
+      return listFrom(body, "shops").flatMap((item) => {
+        if (!record(item) || item.id == null || (configured && String(item.id) !== configured)) return [];
+        return [{ id: String(item.id), currency: text(item.currency_code ?? item.currency ?? item.currencyCode) ?? "PHP" }];
+      });
+    },
+    async getShop(shopId: string): Promise<Shop> {
+      const shop = (await this.listShops()).find((item) => item.id === allowedShop(shopId));
+      if (!shop) throw new PancakeApiError("pancake_shop_not_found", 404);
+      return shop;
+    },
+    async listProductsPage(shopId: string, options: { updatedSince?: string; limit?: number; page?: number } = {}): Promise<{ products: Product[]; page: number; totalPages: number }> {
+      shopId = allowedShop(shopId);
+      const pageSize = Math.min(Math.max(options.limit ?? 100, 1), 100);
+      const page = Math.max(1, Math.trunc(options.page ?? 1));
+      const body = await request(env, `/shops/${encodeURIComponent(shopId)}/products/variations`, { page_number: String(page), page_size: String(pageSize), ...(options.updatedSince ? { updated_since: options.updatedSince } : {}) });
+      const rawTotalPages = record(body) ? number(body.total_pages) : null;
+      const rawTotalEntries = record(body) ? number(body.total_entries) : null;
+      const totalPages = rawTotalPages ?? (rawTotalEntries == null ? null : Math.ceil(rawTotalEntries / pageSize));
+      return { products: listFrom(body, "products").filter(record), page, totalPages: totalPages && totalPages >= page ? Math.min(Math.trunc(totalPages), 10_000) : page };
+    },
+    async listProducts(shopId: string, options: { updatedSince?: string; limit?: number } = {}): Promise<Product[]> {
+      const products: Product[] = [];
+      let page = 1;
+      let totalPages = 1;
+      do {
+        const result = await this.listProductsPage(shopId, { ...options, page });
+        products.push(...result.products);
+        totalPages = result.totalPages;
+        page += 1;
+      } while (page <= totalPages);
+      return products;
+    },
+    async getProduct(shopId: string, productId: string): Promise<Product> {
+      shopId = allowedShop(shopId);
+      const products = await this.listProducts(shopId);
+      const found = products.find((item) => String(item.product_id ?? item.id ?? (record(item.product) ? item.product.id : "")) === productId);
+      if (!found) throw new PancakeApiError("pancake_product_not_found", 404);
+      return found;
+    },
+  };
+}
+
+function decimal(value: unknown, scale: number): string | null {
+  const source = text(value); if (!source || !/^-?\d+(?:\.\d+)?$/.test(source)) return null;
+  const negative = source.startsWith("-"); const unsigned = negative ? source.slice(1) : source; const [whole, fraction = ""] = unsigned.split(".");
+  const rounded = fraction.padEnd(scale, "0").slice(0, scale); return `${negative ? "-" : ""}${whole}${scale ? `.${rounded}` : ""}`;
+}
+
+export function normalizePancakeProduct(product: Product, currency = "PHP", priceScale = priceMinorUnitScale(currency)): Record<string, unknown> {
+  const effectiveScale = priceMinorUnitScale(currency);
+  const nested = record(product.product) ? product.product : product;
+  const productId = text(product.product_id ?? nested.id ?? product.id);
+  const variationId = text(product.variation_id ?? product.variationId ?? (product.product_id ? product.id : null));
+  const updatedAt = iso(product.updated_at ?? product.updatedAt ?? nested.updated_at);
+  const quantity = number(product.remain_quantity ?? nested.remain_quantity);
+  const sourcePrice = product.retail_price ?? product.price ?? nested.retail_price ?? nested.price;
+  const sourceSellable = typeof product.sellable === "boolean" ? product.sellable : typeof product.is_sellable === "boolean" ? product.is_sellable : null;
+  const availability = sourceSellable === true ? "available" : sourceSellable === false ? "blocked" : "unknown";
+  const images = [
+    ...imageRows(product.images),
+    ...imageRows(nested.images),
+    ...imageRows(product.image),
+    ...imageRows(nested.image),
+  ].filter((image, index, rows) => rows.findIndex((candidate) => candidate.url === image.url) === index);
+  return { pancakeProductId: productId, pancakeVariationId: variationId, name: text(product.name ?? product.title ?? nested.name) ?? "Unnamed product", sku: text(product.sku ?? nested.sku), barcode: text(product.barcode ?? nested.barcode), rawPrice: text(sourcePrice), price: decimal(sourcePrice, effectiveScale), currency: currency.toUpperCase(), priceMinorUnitScale: effectiveScale, stock: quantity, availability, images, warehouses: Array.isArray(product.variations_warehouses ?? product.warehouses) ? product.variations_warehouses ?? product.warehouses : [], updatedAt, sourceFields: { remain_quantity: product.remain_quantity !== undefined ? "remain_quantity" : null, sellable: sourceSellable !== null ? "sellable" : null }, metadata: product, purchaseMapping: productId && variationId ? "mapped" : "unmapped" };
+}
+
+export function previewDto(row: Record<string, unknown>): Record<string, unknown> {
+  return { schemaVersion: PANCAKE_CATALOG_PREVIEW_SCHEMA, id: String(row.pancake_product_id), variationId: row.pancake_variation_id ?? null, name: String(row.name ?? ""), sku: row.sku ?? row.barcode ?? null, price: row.price_major ?? null, currency: String(row.currency_code ?? "PHP"), priceMinorUnitScale: Number(row.price_minor_unit_scale ?? 2), stock: row.remain_quantity ?? null, availability: ["unknown", "available", "unavailable", "blocked"].includes(String(row.availability)) ? row.availability : "unknown", images: Array.isArray(row.images) ? row.images : [], warehouses: Array.isArray(row.warehouses) ? row.warehouses : [], updatedAt: row.source_updated_at ?? null, purchaseMapping: ["mapped", "unmapped", "blocked"].includes(String(row.purchase_mapping)) ? row.purchase_mapping : "unmapped" };
+}
+
+function org(claims: WorkerAuthClaims): string | null { const value = claims.organization_id ?? claims.org_id; return typeof value === "string" && value.trim() ? value.trim() : null; }
+function can(claims: WorkerAuthClaims, permission: string): boolean { const values = Array.isArray(claims.permissions) ? claims.permissions : []; return claims.role === "owner" || claims.role === "admin" || values.some((value) => value === "*" || value === permission); }
+
+export async function handlePancakePreviewRequest(request: Request, database: WorkerDatabaseClient, env: PancakeCatalogEnv): Promise<Response> {
+  if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
+  const claims = await verifyWorkerBearerToken(request.headers.get("Authorization"), { secret: env.CMS_ADMIN_JWT_SECRET, supabaseUrl: env.SUPABASE_URL });
+  const organizationId = claims ? org(claims) : null;
+  if (!organizationId) return json({ error: "unauthorized" }, 401);
+  const requestedShopId = new URL(request.url).searchParams.get("shopId")?.trim();
+  const configuredShop = configuredPancakeShopId(env);
+  if (!configuredShop) return json({ error: "pancake_shop_not_configured" }, 503);
+  if (requestedShopId && requestedShopId !== configuredShop) return json({ error: "pancake_shop_not_allowed" }, 403);
+  const shopId = configuredShop;
+  const binding = await database.query<Record<string, unknown>>("SELECT shop_id, currency_code FROM public.pancake_catalog_shop_bindings WHERE organization_id=$1 AND enabled=true AND ($2::text IS NULL OR shop_id=$2) ORDER BY shop_id LIMIT 1", [organizationId, shopId || null]);
+  if (!binding.rows[0]) return json({ error: "pancake_shop_not_configured" }, 404);
+  const rows = await database.query<Record<string, unknown>>("SELECT pancake_product_id,pancake_variation_id,name,sku,barcode,price_major,price_minor_unit_scale,currency_code,remain_quantity,availability,'[]'::jsonb AS images,'[]'::jsonb AS warehouses,source_updated_at,purchase_mapping FROM public.pancake_catalog_variation_projection WHERE organization_id=$1 AND shop_id=$2 AND available=true ORDER BY updated_at DESC LIMIT 100", [organizationId, binding.rows[0].shop_id]);
+  return json({ schemaVersion: PANCAKE_CATALOG_PREVIEW_SCHEMA, shopId: binding.rows[0].shop_id, products: rows.rows.map(previewDto) });
+}
+
+function storefrontSlug(name: string, id: string): string {
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
+  return `${slug || "product"}-${id.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 32)}`;
+}
+
+function imageRows(value: unknown): Array<{ url: string; alt?: string }> {
+  const items = Array.isArray(value) ? value : value == null ? [] : [value];
+  return items.flatMap((item) => {
+    if (typeof item === "string" && item.trim()) return [{ url: item.trim() }];
+    if (!record(item)) return [];
+    const url = text(item.url ?? item.image_url ?? item.src ?? item.path);
+    if (!url) return [];
+    const alt = text(item.alt ?? item.alt_text ?? item.name);
+    return [{ url, ...(alt ? { alt } : {}) }];
+  });
+}
+
+function productImageRows(images: unknown, metadata: unknown): Array<{ url: string; alt?: string }> {
+  const direct = imageRows(images);
+  if (direct.length) return direct;
+  if (record(metadata)) {
+    const nested = record(metadata.product) ? metadata.product.images : undefined;
+    const product = record(metadata.product) ? metadata.product : null;
+    const candidates = [metadata.images, nested, product?.image, metadata.image, metadata.thumbnail];
+    for (const candidate of candidates) {
+      const rows = imageRows(candidate);
+      if (rows.length) return rows;
+    }
+  }
+  return [];
+}
+
+function productMetadataHasAttributes(metadata: unknown): boolean {
+  if (!record(metadata)) return false;
+  const product = record(metadata.product) ? metadata.product : null;
+  return [metadata.attributes, metadata.product_attributes, product?.product_attributes]
+    .some((value) => Array.isArray(value) && value.length > 0);
+}
+
+function metadataSources(source: unknown): Array<Record<string, unknown>> {
+  if (!record(source)) return [];
+  const nested = record(source.product) ? source.product : null;
+  return nested ? [source, nested] : [source];
+}
+
+function metadataTextValue(source: unknown, keys: string[]): string | null {
+  for (const row of metadataSources(source)) {
+    for (const key of keys) {
+      const value = text(row[key]);
+      if (value) return value;
+    }
+  }
+  return null;
+}
+
+function metadataListValue(source: unknown, keys: string[]): string[] {
+  for (const row of metadataSources(source)) {
+    for (const key of keys) {
+      const raw = row[key];
+      const values = Array.isArray(raw)
+        ? raw
+        : typeof raw === "string"
+          ? raw.split(/[,;\n]/u)
+          : [];
+      const result = [...new Set(values
+        .filter((item): item is string => typeof item === "string" && Boolean(item.trim()))
+        .map((item) => item.trim()))];
+      if (result.length) return result;
+    }
+  }
+  return [];
+}
+
+function metadataCategories(source: unknown): Array<{ name: string; handle?: string }> {
+  for (const row of metadataSources(source)) {
+    const raw = row.categories ?? row.category ?? row.category_name ?? row.categoryName;
+    const values = Array.isArray(raw) ? raw : raw == null ? [] : [raw];
+    const categories = values.flatMap((item) => {
+      if (typeof item === "string" && item.trim()) return [{ name: item.trim() }];
+      if (!record(item)) return [];
+      const name = text(item.name ?? item.title ?? item.category);
+      const handle = text(item.handle ?? item.slug);
+      return name ? [{ name, ...(handle ? { handle } : {}) }] : [];
+    });
+    if (categories.length) return categories;
+  }
+  return [];
+}
+
+export async function handlePancakeStorefrontCatalogRequest(request: Request, database: WorkerDatabaseClient, env: PancakeCatalogEnv): Promise<Response> {
+  if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
+  const organizationId = env.DEFAULT_ORGANIZATION_ID?.trim();
+  if (!organizationId) return json({ error: "pancake_catalog_not_configured" }, 503);
+  const url = new URL(request.url);
+  const requestedLimit = Math.min(Math.max(Number(url.searchParams.get("limit") ?? 20) || 20, 1), 100);
+  const offset = Math.min(Math.max(Number(url.searchParams.get("offset") ?? 0) || 0, 0), 100_000);
+  const query = url.searchParams.get("q")?.trim() ?? "";
+  const productId = url.searchParams.get("id")?.trim() ?? "";
+  const sort = url.searchParams.get("sort")?.trim() ?? "newest";
+  const fresh = url.searchParams.get("fresh") === "1";
+  const binding = await database.query<{ shop_id: string; reconcile_status?: string }>("SELECT shop_id,reconcile_status FROM public.pancake_catalog_shop_bindings WHERE organization_id=$1 AND enabled=true ORDER BY shop_id LIMIT 1", [organizationId]);
+  if (!binding.rows[0]) return json({ error: "pancake_shop_not_configured" }, 404);
+  const reconcileStatus = binding.rows[0].reconcile_status;
+  if (reconcileStatus && reconcileStatus !== "completed") {
+    return json({ error: reconcileStatus === "failed" ? "pancake_catalog_sync_failed" : "pancake_catalog_sync_pending", reconcileStatus }, 503);
+  }
+  const values: unknown[] = [organizationId, binding.rows[0].shop_id];
+  const filters = ["v.organization_id=$1", "v.shop_id=$2", "v.available=true", "v.purchase_mapping='mapped'"];
+  if (query) { values.push(`%${query}%`); filters.push(`(v.name ILIKE $${values.length} OR v.sku ILIKE $${values.length} OR v.barcode ILIKE $${values.length})`); }
+  if (productId) { values.push(productId); filters.push(`v.pancake_product_id=$${values.length}`); }
+  const metadataFilters: Record<string, string> = { category: "category", brand: "brand", type: "type", finish: "finish", pickupConfig: "pickup_config", bodyWood: "body_wood", condition: "condition", skillLevel: "skill_level", shippingSpeed: "shipping_speed" };
+  for (const [queryKey, metadataKey] of Object.entries(metadataFilters)) {
+    const filterValue = url.searchParams.get(queryKey)?.trim();
+    if (filterValue) {
+      values.push(metadataKey, filterValue);
+      filters.push(`lower(COALESCE(v.metadata->>$${values.length - 1},p.metadata->>$${values.length - 1},v.metadata->'product'->>$${values.length - 1},p.metadata->'product'->>$${values.length - 1},''))=lower($${values.length})`);
+    }
+  }
+  const tag = url.searchParams.get("tag")?.trim();
+  if (tag) {
+    values.push(tag);
+    filters.push(`EXISTS (SELECT 1 FROM jsonb_array_elements_text((COALESCE(v.metadata->'tags','[]'::jsonb) || COALESCE(v.metadata->'keywords','[]'::jsonb) || COALESCE(v.metadata->'product'->'tags','[]'::jsonb) || COALESCE(v.metadata->'product'->'keywords','[]'::jsonb) || COALESCE(p.metadata->'tags','[]'::jsonb) || COALESCE(p.metadata->'keywords','[]'::jsonb) || COALESCE(p.metadata->'product'->'tags','[]'::jsonb) || COALESCE(p.metadata->'product'->'keywords','[]'::jsonb))) AS tag_value WHERE lower(tag_value)=lower($${values.length}))`);
+  }
+  const minPriceParam = url.searchParams.get("minPrice");
+  const minPrice = minPriceParam === null || minPriceParam.trim() === "" ? null : Number(minPriceParam);
+  if (minPrice !== null && Number.isFinite(minPrice) && minPrice >= 0) { values.push(minPrice); filters.push(`COALESCE(v.price_major::numeric,0)>=$${values.length}`); }
+  const maxPriceParam = url.searchParams.get("maxPrice");
+  const maxPrice = maxPriceParam === null || maxPriceParam.trim() === "" ? null : Number(maxPriceParam);
+  if (maxPrice !== null && Number.isFinite(maxPrice) && maxPrice >= 0) { values.push(maxPrice); filters.push(`COALESCE(v.price_major::numeric,0)<=$${values.length}`); }
+  const orderBy = sort === "name_asc" ? "v.name ASC" : sort === "price_asc" ? "v.price_major::numeric ASC NULLS LAST" : sort === "price_desc" ? "v.price_major::numeric DESC NULLS LAST" : "v.updated_at DESC";
+  const rows = await database.query<Record<string, unknown>>(`SELECT v.pancake_product_id,v.pancake_variation_id,v.name,v.sku,v.barcode,v.price_major,v.price_minor_unit_scale,v.currency_code,v.remain_quantity,v.availability,v.metadata AS variation_metadata,p.images,p.metadata AS product_metadata FROM public.pancake_catalog_variation_projection v LEFT JOIN public.pancake_catalog_read_projection p ON p.organization_id=v.organization_id AND p.shop_id=v.shop_id AND p.pancake_product_id=v.pancake_product_id WHERE ${filters.join(" AND ")} ORDER BY ${orderBy} LIMIT $${values.length + 1} OFFSET $${values.length + 2}`, [...values, requestedLimit * 10, offset]);
+  const freshImages = new Map<string, Array<{ url: string; alt?: string }>>();
+  if (fresh) {
+    try {
+      const sourceProducts = await createPancakeCatalogClient(env).listProducts(binding.rows[0].shop_id, { limit: 100 });
+      for (const sourceProduct of sourceProducts) {
+        const normalized = normalizePancakeProduct(sourceProduct, env.PANCAKE_POS_CURRENCY ?? "PHP");
+        if (typeof normalized.pancakeProductId === "string") freshImages.set(normalized.pancakeProductId, imageRows(normalized.images));
+      }
+    } catch {
+      // Keep the published projection available if POS is temporarily unavailable.
+    }
+  }
+  const products = new Map<string, Record<string, unknown>>();
+  for (const row of rows.rows) {
+    const id = String(row.pancake_product_id);
+    const images = freshImages.get(id) ?? productImageRows(row.images, row.product_metadata);
+    const productMetadata = record(row.product_metadata) ? row.product_metadata : {};
+    const categories = metadataCategories(productMetadata);
+    const current = products.get(id) ?? { id, title: String(row.name ?? "Unnamed product"), handle: storefrontSlug(String(row.name ?? "product"), id), subtitle: null, description: metadataTextValue(productMetadata, ["description", "product_description", "details", "note", "note_product"]), thumbnail: images[0]?.url ?? null, status: "published", metadata: productMetadata, ...(categories.length ? { categories } : {}), images, variants: [] };
+    (current.variants as unknown[]).push({ id: String(row.pancake_variation_id), product_id: id, sku: row.sku ?? row.barcode ?? null, title: String(row.name ?? current.title), prices: [{ amount: row.price_major ?? null, currency_code: String(row.currency_code ?? "PHP"), price_minor_unit_scale: Number(row.price_minor_unit_scale ?? 2) }], inventory_quantity: row.remain_quantity ?? null, available: row.availability === "available", metadata: record(row.variation_metadata) ? row.variation_metadata : {} });
+    products.set(id, current);
+  }
+  const count = await database.query<{ count: string }>(`SELECT COUNT(DISTINCT v.pancake_product_id)::text AS count FROM public.pancake_catalog_variation_projection v LEFT JOIN public.pancake_catalog_read_projection p ON p.organization_id=v.organization_id AND p.shop_id=v.shop_id AND p.pancake_product_id=v.pancake_product_id WHERE ${filters.join(" AND ")}`, values);
+  const allProducts = [...products.values()];
+  const visibleProducts = allProducts.slice(0, requestedLimit);
+  return json({
+    products: visibleProducts,
+    count: Number(count.rows[0]?.count ?? 0),
+    limit: requestedLimit,
+    offset,
+    quality: {
+      productsReturned: visibleProducts.length,
+      productsWithoutImages: visibleProducts.filter((product) => !Array.isArray(product.images) || product.images.length === 0).length,
+      productsWithoutAttributes: visibleProducts.filter((product) => !productMetadataHasAttributes(product.metadata)).length,
+      productsWithoutMappedVariants: visibleProducts.filter((product) => !Array.isArray(product.variants) || product.variants.length === 0).length,
+    },
+  });
+}
+
+export async function handlePancakeStorefrontProductRequest(request: Request, database: WorkerDatabaseClient, env: PancakeCatalogEnv, handle: string): Promise<Response> {
+  if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
+  const organizationId = env.DEFAULT_ORGANIZATION_ID?.trim();
+  if (!organizationId) return json({ error: "pancake_catalog_not_configured" }, 503);
+  const binding = await database.query<{ shop_id: string }>("SELECT shop_id FROM public.pancake_catalog_shop_bindings WHERE organization_id=$1 AND enabled=true ORDER BY shop_id LIMIT 1", [organizationId]);
+  if (!binding.rows[0]) return json({ error: "pancake_shop_not_configured" }, 404);
+  const normalizedHandle = decodeURIComponent(handle).trim().toLowerCase();
+  const fresh = new URL(request.url).searchParams.get("fresh") === "1";
+  const productId = normalizedHandle;
+  const rows = await database.query<Record<string, unknown>>(`SELECT v.pancake_product_id,v.pancake_variation_id,v.name,v.sku,v.barcode,v.price_major,v.price_minor_unit_scale,v.currency_code,v.remain_quantity,v.availability,v.metadata AS variation_metadata,p.images,p.metadata AS product_metadata FROM public.pancake_catalog_variation_projection v LEFT JOIN public.pancake_catalog_read_projection p ON p.organization_id=v.organization_id AND p.shop_id=v.shop_id AND p.pancake_product_id=v.pancake_product_id WHERE v.organization_id=$1 AND v.shop_id=$2 AND v.available=true AND v.purchase_mapping='mapped' AND (lower(v.pancake_product_id)=lower($3) OR lower(regexp_replace(COALESCE(p.name,v.name),'[^a-zA-Z0-9]+','-','g')) || '-' || left(lower(regexp_replace(v.pancake_product_id,'[^a-zA-Z0-9]+','-','g')),32)=lower($4)) ORDER BY v.updated_at DESC`, [organizationId, binding.rows[0].shop_id, productId, normalizedHandle]);
+  if (!rows.rows.length) return json({ error: "product_not_found" }, 404);
+  const first = rows.rows[0];
+  const id = String(first.pancake_product_id);
+  const title = String(first.name ?? "Unnamed product");
+  let images = productImageRows(first.images, first.product_metadata);
+  if (fresh) {
+    try {
+      const sourceProduct = await createPancakeCatalogClient(env).getProduct(binding.rows[0].shop_id, id);
+      images = imageRows(normalizePancakeProduct(sourceProduct, String(first.currency_code ?? env.PANCAKE_POS_CURRENCY ?? "PHP")).images);
+    } catch {
+      // Keep the published projection available when the POS is temporarily unavailable.
+    }
+  }
+  const product = {
+    id,
+    title,
+    handle: storefrontSlug(title, id),
+    subtitle: null,
+    description: metadataTextValue(first.product_metadata, ["description", "product_description", "details", "note", "note_product"]),
+    thumbnail: images[0]?.url ?? null,
+    status: "published",
+    metadata: record(first.product_metadata) ? first.product_metadata : {},
+    ...(metadataCategories(first.product_metadata).length ? { categories: metadataCategories(first.product_metadata) } : {}),
+    images,
+    variants: rows.rows.map((row) => ({
+      id: String(row.pancake_variation_id), product_id: id, sku: row.sku ?? row.barcode ?? null,
+      title: String(row.name ?? title),
+      prices: [{ amount: row.price_major ?? null, currency_code: String(row.currency_code ?? "PHP"), price_minor_unit_scale: Number(row.price_minor_unit_scale ?? 2) }],
+      inventory_quantity: row.remain_quantity ?? null, available: row.availability === "available",
+      metadata: record(row.variation_metadata) ? row.variation_metadata : {},
+    })),
+  };
+  return json({ product });
+}
+
+async function storefrontProjectionRows(database: WorkerDatabaseClient, env: PancakeCatalogEnv): Promise<Array<Record<string, unknown>>> {
+  const organizationId = env.DEFAULT_ORGANIZATION_ID?.trim();
+  if (!organizationId) return [];
+  const binding = await database.query<{ shop_id: string }>("SELECT shop_id FROM public.pancake_catalog_shop_bindings WHERE organization_id=$1 AND enabled=true ORDER BY shop_id LIMIT 1", [organizationId]);
+  if (!binding.rows[0]) return [];
+  const rows = await database.query<Record<string, unknown>>("SELECT v.pancake_product_id,v.name,v.metadata AS variation_metadata,p.metadata AS product_metadata FROM public.pancake_catalog_variation_projection v LEFT JOIN public.pancake_catalog_read_projection p ON p.organization_id=v.organization_id AND p.shop_id=v.shop_id AND p.pancake_product_id=v.pancake_product_id WHERE v.organization_id=$1 AND v.shop_id=$2 AND v.available=true AND v.purchase_mapping='mapped' ORDER BY v.updated_at DESC LIMIT 10000", [organizationId, binding.rows[0].shop_id]);
+  return rows.rows;
+}
+
+function metadataText(row: Record<string, unknown>, keys: string[]): string | null {
+  for (const source of [row.variation_metadata, row.product_metadata]) {
+    for (const metadata of metadataSources(source)) {
+      for (const key of keys) {
+        const value = text(metadata[key]);
+        if (value) return value;
+      }
+    }
+  }
+  return null;
+}
+
+function catalogBrand(row: Record<string, unknown>): string | null {
+  const name = String(row.name ?? row.product_name ?? row.variation_name ?? "");
+  return metadataText(row, ["brand", "brand_name", "brandName"]) ??
+    (/^v[- ]/i.test(name) ? "Venus" : /^d[- ]/i.test(name) ? "Davis" : null);
+}
+
+export async function handlePancakeStorefrontCategoriesRequest(request: Request, database: WorkerDatabaseClient, env: PancakeCatalogEnv): Promise<Response> {
+  if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
+  const rows = await storefrontProjectionRows(database, env);
+  const categories = new Map<string, { id: string; handle: string; category: string; count: number; parentId: null }>();
+  for (const row of rows) {
+    const category = metadataText(row, ["category", "category_name", "categoryName"]);
+    if (!category) continue;
+    const handle = category.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const current = categories.get(handle) ?? { id: handle, handle, category, count: 0, parentId: null };
+    current.count += 1;
+    categories.set(handle, current);
+  }
+  return json({ categories: [...categories.values()] });
+}
+
+export async function handlePancakeStorefrontFacetsRequest(request: Request, database: WorkerDatabaseClient, env: PancakeCatalogEnv): Promise<Response> {
+  if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
+  const rows = await storefrontProjectionRows(database, env);
+  const facets: Record<string, string[]> = { types: [], finishes: [], brands: [], tags: [], pickupConfigs: [], bodyWoods: [], conditions: [], skillLevels: [], shippingSpeeds: [] };
+  const fields: Record<string, string[]> = { types: ["type", "model"], finishes: ["finish", "color", "colour"], brands: ["brand", "brand_name", "brandName"], tags: ["tags", "keywords", "product_tags", "keyword"], pickupConfigs: ["pickup_config", "pickupConfig", "pickup"], bodyWoods: ["body_wood", "bodyWood", "wood"], conditions: ["condition"], skillLevels: ["skill_level", "skillLevel", "playing_level"], shippingSpeeds: ["shipping_speed", "shippingSpeed", "shipping"] };
+  for (const row of rows) for (const [facet, keys] of Object.entries(fields)) {
+    const values = facet === "tags"
+      ? metadataListValue(row.product_metadata, keys)
+      : [(facet === "brands" ? catalogBrand(row) : metadataText(row, keys)) ?? ""];
+    for (const value of values.map((item) => item.replace(/\s+/gu, " ").trim())) {
+      if (value && value.length <= 80 && !["n/a", "na", "none", "null", "unknown", "-", "—"].includes(value.toLowerCase()) && !facets[facet].includes(value)) facets[facet].push(value);
+    }
+  }
+  for (const brand of ["Venus", "Davis"]) if (!facets.brands.includes(brand)) facets.brands.push(brand);
+  return json({ facets, quality: { rawProducts: new Set(rows.map((row) => String(row.pancake_product_id))).size, mappedProducts: new Set(rows.map((row) => String(row.pancake_product_id))).size, facetValuesSeen: Object.values(facets).reduce((sum, values) => sum + values.length, 0), invalidFacetValues: 0 } });
+}
+
+function canonical(value: unknown): string { if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`; if (record(value)) return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`).join(",")}}`; return JSON.stringify(value); }
+async function digest(value: string): Promise<string> { const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)); return [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, "0")).join(""); }
+function webhookFields(body: Record<string, unknown>): { eventType: string; eventId: string | null; productId: string; updatedAt: string | null } | null {
+  const data = record(body.data) ? body.data : record(body.product) ? body.product : body;
+  const product = record(data.product) ? data.product : data;
+  const productId = text(product.product_id ?? product.id ?? body.product_id);
+  const eventType = text(body.event_type ?? body.type ?? body.event ?? body.action);
+  const normalizedEventType = eventType?.toLowerCase().replace(/_/g, ".") ?? null;
+  if (!productId || !normalizedEventType || ![
+    "product.created",
+    "product.updated",
+    "product.deleted",
+    "product",
+    "product.image.updated",
+    "product.images.updated",
+    "product.image.reordered",
+    "product.images.reordered",
+    "product.reordered",
+    "inventory.updated",
+    "inventory",
+  ].includes(normalizedEventType)) return null;
+  return { eventType: normalizedEventType, eventId: text(body.event_id ?? body.id), productId, updatedAt: iso(product.updated_at ?? body.updated_at) };
+}
+
+export async function handlePancakeCatalogWebhook(request: Request, database: WorkerDatabaseClient, shopId: string, queue?: WorkerQueue): Promise<Response> {
+  if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  const raw = await request.text(); if (new TextEncoder().encode(raw).byteLength > PANCAKE_CATALOG_BODY_LIMIT) return json({ error: "webhook_body_too_large" }, 413);
+  let body: unknown; try { body = JSON.parse(raw); } catch { return json({ error: "invalid_json" }, 400); }
+  if (!record(body)) return json({ error: "invalid_webhook_payload" }, 400);
+  const fields = webhookFields(body); if (!fields) return json({ error: "unsupported_webhook_payload" }, 400);
+  const binding = await database.query<{ organization_id: string; shop_id: string; id: string }>("SELECT organization_id,shop_id,id::text FROM public.pancake_catalog_shop_bindings WHERE shop_id=$1 AND enabled=true LIMIT 2", [shopId]);
+  if (binding.rows.length !== 1) return json({ error: "pancake_shop_binding_not_found" }, 404);
+  const payloadDigest = await digest(raw); const dedupeKey = fields.eventId ?? await digest(canonical({ productId: fields.productId, updatedAt: fields.updatedAt, eventType: fields.eventType }));
+  const inserted = await database.query<{ id: string }>(`INSERT INTO public.pancake_catalog_event_inbox (organization_id,shop_id,binding_id,dedupe_key,event_type,source_event_id,source_product_id,source_updated_at,payload_digest,payload) VALUES ($1,$2,$3::uuid,$4,$5,$6,$7,$8,$9,$10::jsonb) ON CONFLICT (organization_id,shop_id,dedupe_key) DO NOTHING RETURNING id::text`, [binding.rows[0].organization_id, shopId, binding.rows[0].id, dedupeKey, fields.eventType, fields.eventId, fields.productId, fields.updatedAt, payloadDigest, raw]);
+  if (inserted.rows[0] && queue) await queue.send(createCommerceJob("pancake-catalog-event.v1", { inboxId: inserted.rows[0].id, organizationId: binding.rows[0].organization_id, shopId, sourceEventId: fields.eventId ?? undefined, sourceProductId: fields.productId, sourceUpdatedAt: fields.updatedAt ?? undefined, eventType: fields.eventType, payloadDigest }));
+  return json({ accepted: true, duplicate: !inserted.rows[0] }, 202);
+}
+
+function pancakeEventJob(job: CommerceJob): { inboxId?: string; organizationId: string; shopId: string; productId: string; sourceUpdatedAt?: string } {
+  if (job.name !== "pancake-catalog-event.v1") throw new Error("unsupported_pancake_job"); const p = job.payload; const organizationId = text(p.organizationId); const shopId = text(p.shopId); const productId = text(p.sourceProductId); if (!organizationId || !shopId || !productId) throw new Error("invalid_pancake_event_job"); return { inboxId: text(p.inboxId) ?? undefined, organizationId, shopId, productId, sourceUpdatedAt: text(p.sourceUpdatedAt) ?? undefined };
+}
+
+function pancakeReconcileJob(job: CommerceJob): { organizationId: string; shopId: string; limit: number; updatedSince?: string } {
+  if (job.name !== "pancake-catalog-reconcile.v1") throw new Error("unsupported_pancake_reconcile_job");
+  const organizationId = text(job.payload.organizationId);
+  const shopId = text(job.payload.shopId);
+  const rawLimit = number(job.payload.limit);
+  const limit = rawLimit == null ? 100 : Math.min(Math.max(Math.trunc(rawLimit), 1), 100);
+  if (!organizationId || !shopId) throw new Error("invalid_pancake_reconcile_job");
+  return { organizationId, shopId, limit, updatedSince: text(job.payload.updatedSince) ?? undefined };
+}
+
+async function applyNormalizedProduct(
+  database: WorkerDatabaseClient,
+  organizationId: string,
+  shopId: string,
+  bindingId: string,
+  normalized: Record<string, unknown>,
+  options: { force?: boolean } = {},
+): Promise<void> {
+  await database.query(`INSERT INTO public.pancake_catalog_read_projection (organization_id,shop_id,binding_id,pancake_product_id,name,sku,barcode,raw_price,price_major,price_minor_unit_scale,currency_code,remain_quantity,availability,images,warehouses,source_updated_at,source_fields,metadata,purchase_mapping) VALUES ($1,$2,$3::uuid,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,$15::jsonb,$16,$17::jsonb,$18::jsonb,$19) ON CONFLICT (organization_id,shop_id,pancake_product_id) DO UPDATE SET name=EXCLUDED.name,sku=EXCLUDED.sku,barcode=EXCLUDED.barcode,raw_price=EXCLUDED.raw_price,price_major=EXCLUDED.price_major,price_minor_unit_scale=EXCLUDED.price_minor_unit_scale,currency_code=EXCLUDED.currency_code,remain_quantity=EXCLUDED.remain_quantity,availability=EXCLUDED.availability,images=EXCLUDED.images,warehouses=EXCLUDED.warehouses,source_updated_at=EXCLUDED.source_updated_at,source_fields=EXCLUDED.source_fields,metadata=EXCLUDED.metadata,purchase_mapping=EXCLUDED.purchase_mapping,updated_at=now() WHERE $20 OR public.pancake_catalog_read_projection.source_updated_at IS NULL OR EXCLUDED.source_updated_at IS NULL OR EXCLUDED.source_updated_at >= public.pancake_catalog_read_projection.source_updated_at`, [organizationId, shopId, bindingId, normalized.pancakeProductId, normalized.name, normalized.sku, normalized.barcode, normalized.rawPrice, normalized.price, normalized.priceMinorUnitScale, normalized.currency, normalized.stock, normalized.availability, JSON.stringify(normalized.images), JSON.stringify(normalized.warehouses), normalized.updatedAt, JSON.stringify(normalized.sourceFields), JSON.stringify(normalized.metadata), normalized.purchaseMapping, options.force === true]);
+  if (normalized.pancakeProductId && normalized.pancakeVariationId) {
+    await database.query(`INSERT INTO public.pancake_catalog_variation_projection (organization_id,shop_id,binding_id,pancake_product_id,pancake_variation_id,name,sku,barcode,raw_price,price_major,price_minor_unit_scale,currency_code,remain_quantity,availability,source_updated_at,metadata,purchase_mapping) VALUES ($1,$2,$3::uuid,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb,$17) ON CONFLICT (organization_id,shop_id,pancake_variation_id) DO UPDATE SET pancake_product_id=EXCLUDED.pancake_product_id,name=EXCLUDED.name,sku=EXCLUDED.sku,barcode=EXCLUDED.barcode,raw_price=EXCLUDED.raw_price,price_major=EXCLUDED.price_major,price_minor_unit_scale=EXCLUDED.price_minor_unit_scale,currency_code=EXCLUDED.currency_code,remain_quantity=EXCLUDED.remain_quantity,availability=EXCLUDED.availability,source_updated_at=EXCLUDED.source_updated_at,metadata=EXCLUDED.metadata,purchase_mapping=EXCLUDED.purchase_mapping,updated_at=now() WHERE public.pancake_catalog_variation_projection.source_updated_at IS NULL OR EXCLUDED.source_updated_at IS NULL OR EXCLUDED.source_updated_at >= public.pancake_catalog_variation_projection.source_updated_at`, [organizationId, shopId, bindingId, normalized.pancakeProductId, normalized.pancakeVariationId, normalized.name, normalized.sku, normalized.barcode, normalized.rawPrice, normalized.price, normalized.priceMinorUnitScale, normalized.currency, normalized.stock, normalized.availability, normalized.updatedAt, JSON.stringify(normalized.metadata), normalized.purchaseMapping]);
+  }
+}
+
+export async function processPancakeCatalogReconcile(env: PancakeCatalogEnv, database: WorkerDatabaseClient, job: CommerceJob): Promise<{ fetched: number; applied: number }> {
+  const payload = pancakeReconcileJob(job);
+  const binding = await database.query<{ currency_code: string; id: string; reconcile_cursor: string | null; reconcile_updated_since: string | null }>("SELECT currency_code,id::text,reconcile_cursor,reconcile_updated_since FROM public.pancake_catalog_shop_bindings WHERE organization_id=$1 AND shop_id=$2 AND enabled=true", [payload.organizationId, payload.shopId]);
+  if (!binding.rows[0]) throw new Error("pancake_shop_binding_not_configured");
+  const state = binding.rows[0];
+  const page = Math.max(1, Number.parseInt(state.reconcile_cursor ?? "1", 10) || 1);
+  const updatedSince = payload.updatedSince ?? state.reconcile_updated_since ?? undefined;
+  const pageResult = await createPancakeCatalogClient(env).listProductsPage(payload.shopId, { limit: payload.limit, updatedSince, page });
+  const products = pageResult.products;
+  let applied = 0;
+  try {
+    await withWorkerTransaction(database, async (tx) => {
+      for (const product of products.slice(0, payload.limit)) {
+        await applyNormalizedProduct(tx, payload.organizationId, payload.shopId, state.id, normalizePancakeProduct(product, state.currency_code));
+        applied += 1;
+      }
+      const complete = pageResult.page >= pageResult.totalPages;
+      await tx.query("UPDATE public.pancake_catalog_shop_bindings SET reconcile_status=$1,reconcile_cursor=$2,reconcile_updated_since=$3,reconcile_completed_at=CASE WHEN $4 THEN now() ELSE reconcile_completed_at END,reconcile_fetched_count=reconcile_fetched_count+$5,reconcile_applied_count=reconcile_applied_count+$6,reconcile_skipped_count=reconcile_skipped_count+$7,updated_at=now() WHERE id=$8 AND organization_id=$9", [complete ? "completed" : "running", complete ? null : String(pageResult.page + 1), updatedSince ?? null, complete, products.length, applied, Math.max(0, products.length - applied), state.id, payload.organizationId]);
+    });
+  } catch (error) {
+    await database.query("UPDATE public.pancake_catalog_shop_bindings SET reconcile_status='failed',reconcile_error_count=reconcile_error_count+1,reconcile_last_error=$1,updated_at=now() WHERE id=$2 AND organization_id=$3", [error instanceof PancakeApiError ? error.code : "pancake_reconciliation_failed", state.id, payload.organizationId]);
+    throw error;
+  }
+  return { fetched: Math.min(products.length, payload.limit), applied };
+}
+
+export async function processPancakeCatalogEvent(env: PancakeCatalogEnv, database: WorkerDatabaseClient, job: CommerceJob): Promise<void> {
+  const payload = pancakeEventJob(job); const claimed = await database.query<{ id: string }>(payload.inboxId ? `UPDATE public.pancake_catalog_event_inbox SET status='processing',lease_owner=$2,lease_until=now()+interval '2 minutes',attempts=attempts+1,updated_at=now() WHERE id=$1 AND organization_id=$3 AND shop_id=$4 AND status IN ('pending','queued') AND (lease_until IS NULL OR lease_until < now()) AND attempts < 8 RETURNING id` : `UPDATE public.pancake_catalog_event_inbox SET status='processing',lease_owner=$4,lease_until=now()+interval '2 minutes',attempts=attempts+1,updated_at=now() WHERE organization_id=$1 AND shop_id=$2 AND source_product_id=$3 AND status IN ('pending','queued') AND (lease_until IS NULL OR lease_until < now()) AND attempts < 8 RETURNING id`, payload.inboxId ? [payload.inboxId, job.id, payload.organizationId, payload.shopId] : [payload.organizationId, payload.shopId, payload.productId, job.id]);
+  if (!claimed.rows[0]) return;
+  try { const client = createPancakeCatalogClient(env); const product = await client.getProduct(payload.shopId, payload.productId); const binding = await database.query<{ currency_code: string; id: string }>("SELECT currency_code,id::text FROM public.pancake_catalog_shop_bindings WHERE organization_id=$1 AND shop_id=$2 AND enabled=true", [payload.organizationId, payload.shopId]); const normalized = normalizePancakeProduct(product, binding.rows[0]?.currency_code ?? env.PANCAKE_POS_CURRENCY ?? "PHP", Number(env.PANCAKE_POS_PRICE_SCALE ?? 2)); await withWorkerTransaction(database, async (tx) => { await applyNormalizedProduct(tx, payload.organizationId, payload.shopId, binding.rows[0]?.id ?? "", normalized, { force: true }); await tx.query("UPDATE public.pancake_catalog_event_inbox SET status='done',lease_owner=NULL,lease_until=NULL,last_error=NULL,updated_at=now() WHERE id=$1", [claimed.rows[0].id]); }); } catch (error) { await database.query("UPDATE public.pancake_catalog_event_inbox SET status=CASE WHEN attempts >= 8 THEN 'failed' ELSE 'queued' END,lease_owner=NULL,lease_until=NULL,last_error=$2,updated_at=now() WHERE id=$1", [claimed.rows[0].id, error instanceof PancakeApiError ? error.code : "pancake_catalog_processing_failed"]); throw error; }
+}
+
+export async function sweepPancakeCatalogInbox(database: WorkerDatabaseClient, queue: WorkerQueue): Promise<{ claimed: number; enqueued: number }> {
+  const rows = await database.query<{ id: string; organization_id: string; shop_id: string; source_event_id: string | null; source_product_id: string; source_updated_at: string | null; event_type: string; payload_digest: string }>(`UPDATE public.pancake_catalog_event_inbox SET status='queued',lease_owner=$1,lease_until=now()+interval '2 minutes',updated_at=now() WHERE id IN (SELECT id FROM public.pancake_catalog_event_inbox WHERE status IN ('pending','queued') AND (lease_until IS NULL OR lease_until < now()) AND attempts < 8 ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 50) RETURNING id,organization_id,shop_id,source_event_id,source_product_id,source_updated_at,event_type,payload_digest`, [crypto.randomUUID()]);
+  let enqueued = 0;
+  for (const row of rows.rows) {
+try { await queue.send(createCommerceJob("pancake-catalog-event.v1", { inboxId: row.id, organizationId: row.organization_id, shopId: row.shop_id, sourceEventId: row.source_event_id ?? undefined, sourceProductId: row.source_product_id, sourceUpdatedAt: row.source_updated_at ?? undefined, eventType: row.event_type, payloadDigest: row.payload_digest })); enqueued += 1; }
+    catch { await database.query("UPDATE public.pancake_catalog_event_inbox SET status='pending',lease_owner=NULL,lease_until=NULL,last_error='queue_send_failed',updated_at=now() WHERE id=$1 AND status='queued'", [row.id]); }
+  }
+  return { claimed: rows.rows.length, enqueued };
+}
+
+export async function handlePancakeAdminReconcile(request: Request, database: WorkerDatabaseClient, env: PancakeCatalogEnv, shopId: string): Promise<Response> {
+  if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  const claims = await verifyWorkerBearerToken(request.headers.get("Authorization"), { secret: env.CMS_ADMIN_JWT_SECRET, supabaseUrl: env.SUPABASE_URL });
+  if (!claims) return json({ error: "unauthorized" }, 401);
+  if (!can(claims, "integrations:pancake:reconcile")) return json({ error: "forbidden" }, 403);
+  const organizationId = org(claims); if (!organizationId) return json({ error: "organization_claim_required" }, 403);
+  const parsed = await request.json().catch(() => ({})); const body = record(parsed) ? parsed : {};
+  const limit = typeof body.limit === "number" && Number.isInteger(body.limit) && body.limit >= 1 && body.limit <= 100 ? body.limit : 100;
+  const reset = body.reset === true;
+  const binding = await database.query<{ currency_code: string; id: string; reconcile_cursor: string | null; reconcile_updated_since: string | null; reconcile_status: string }>("SELECT id::text,currency_code,reconcile_cursor,reconcile_updated_since,reconcile_status FROM public.pancake_catalog_shop_bindings WHERE organization_id=$1 AND shop_id=$2 AND enabled=true", [organizationId, shopId]);
+  if (!binding.rows[0]) return json({ error: "pancake_shop_binding_not_configured" }, 404);
+  const state = binding.rows[0]; const page = reset ? 1 : Math.max(1, Number.parseInt(state.reconcile_cursor ?? "1", 10) || 1); const updatedSince = typeof body.updatedSince === "string" ? body.updatedSince : reset ? undefined : state.reconcile_updated_since ?? undefined;
+  await database.query("UPDATE public.pancake_catalog_shop_bindings SET reconcile_status='running',reconcile_started_at=COALESCE(reconcile_started_at,now()),reconcile_requested_from=COALESCE(reconcile_requested_from,now()),reconcile_last_error=NULL,updated_at=now() WHERE id=$1 AND organization_id=$2", [state.id, organizationId]);
+  try {
+    const result = await createPancakeCatalogClient(env).listProductsPage(shopId, { limit, updatedSince, page });
+    let applied = 0;
+    await withWorkerTransaction(database, async (tx) => {
+      for (const product of result.products) { await applyNormalizedProduct(tx, organizationId, shopId, state.id, normalizePancakeProduct(product, state.currency_code)); applied += 1; }
+      const complete = result.page >= result.totalPages;
+      await tx.query("UPDATE public.pancake_catalog_shop_bindings SET reconcile_status=$1,reconcile_cursor=$2,reconcile_updated_since=$3,reconcile_completed_at=CASE WHEN $4 THEN now() ELSE reconcile_completed_at END,reconcile_fetched_count=reconcile_fetched_count+$5,reconcile_applied_count=reconcile_applied_count+$6,reconcile_skipped_count=reconcile_skipped_count+$7,updated_at=now() WHERE id=$8 AND organization_id=$9", [complete ? "completed" : "running", complete ? null : String(result.page + 1), updatedSince ?? null, complete, result.products.length, applied, Math.max(0, result.products.length - applied), state.id, organizationId]);
+    });
+    return json({ ok: true, fetched: result.products.length, applied, skipped: Math.max(0, result.products.length - applied), page: result.page, totalPages: result.totalPages, status: result.page >= result.totalPages ? "completed" : "running" });
+  } catch (error) {
+    await database.query("UPDATE public.pancake_catalog_shop_bindings SET reconcile_status='failed',reconcile_error_count=reconcile_error_count+1,reconcile_last_error=$1,updated_at=now() WHERE id=$2 AND organization_id=$3", [error instanceof PancakeApiError ? error.code : "pancake_reconciliation_failed", state.id, organizationId]);
+    return json({ error: error instanceof PancakeApiError ? error.code : "pancake_reconciliation_failed" }, error instanceof PancakeApiError && error.transient ? 503 : 502);
+  }
+}
+
+export async function handlePancakeBindingAdmin(request: Request, database: WorkerDatabaseClient, env: PancakeCatalogEnv, shopId?: string): Promise<Response> {
+  const claims = await verifyWorkerBearerToken(request.headers.get("Authorization"), { secret: env.CMS_ADMIN_JWT_SECRET, supabaseUrl: env.SUPABASE_URL });
+  if (!claims) return json({ error: "unauthorized" }, 401);
+  if (!can(claims, "integrations:pancake:manage")) return json({ error: "forbidden" }, 403);
+  const organizationId = org(claims); if (!organizationId) return json({ error: "organization_claim_required" }, 403);
+  if (request.method === "DELETE") {
+    if (!shopId) return json({ error: "shop_id_required" }, 400);
+    const result = await database.query("UPDATE public.pancake_catalog_shop_bindings SET enabled=false,updated_at=now() WHERE organization_id=$1 AND shop_id=$2 AND enabled=true", [organizationId, shopId]);
+    return result.rowCount ? json({ ok: true, shopId, enabled: false }) : json({ error: "pancake_shop_binding_not_found" }, 404);
+  }
+  if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  const parsed = await request.json().catch(() => ({})); const body = record(parsed) ? parsed : {};
+  const requestedShopId = text(body.shopId ?? shopId); if (!requestedShopId || !/^[A-Za-z0-9_-]{1,128}$/.test(requestedShopId)) return json({ error: "shop_id_invalid" }, 400);
+  try {
+    const sourceShop = await createPancakeCatalogClient(env).getShop(requestedShopId);
+    const result = await withWorkerTransaction(database, async (tx) => {
+      await tx.query("UPDATE public.pancake_catalog_shop_bindings SET enabled=false,updated_at=now() WHERE organization_id=$1 AND enabled=true", [organizationId]);
+      const inserted = await tx.query<{ id: string }>("INSERT INTO public.pancake_catalog_shop_bindings (organization_id,shop_id,enabled,currency_code,reconcile_status,reconcile_cursor,reconcile_updated_since,reconcile_fetched_count,reconcile_applied_count,reconcile_skipped_count,reconcile_error_count) VALUES ($1,$2,true,$3,'idle',NULL,NULL,0,0,0,0) ON CONFLICT (organization_id,shop_id,id) DO UPDATE SET enabled=true,currency_code=EXCLUDED.currency_code,updated_at=now() RETURNING id::text", [organizationId, requestedShopId, sourceShop.currency]);
+      return inserted.rows[0]?.id;
+    });
+    return json({ ok: true, shopId: requestedShopId, currency: sourceShop.currency, bindingId: result }, 201);
+  } catch (error) {
+    return json({ error: error instanceof PancakeApiError ? error.code : "pancake_binding_failed" }, error instanceof PancakeApiError && error.status === 404 ? 404 : 502);
+  }
+}

@@ -17,7 +17,7 @@ test("reconciles cart lines from published catalog price and inventory", async (
           rows: [{
             variant_id: "var-1", product_handle: "canary", product_title: "Canary",
             product_thumbnail: "/canary.jpg", variant_sku: "GTR-1",
-            product_metadata: { type: "guitar", finish: "white" }, currency_code: "php",
+            product_metadata: { type: "guitar", finish: "white", starter_kit: ["Gig bag", "Capo"] }, currency_code: "php",
             unit_price: 599700, available_quantity: 3, allow_backorder: false,
           }] as Row[],
         };
@@ -31,6 +31,7 @@ test("reconciles cart lines from published catalog price and inventory", async (
   assert.equal(payload.lines[0]?.price, 5997);
   assert.equal(payload.lines[0]?.availableQuantity, 3);
   assert.equal(payload.lines[0]?.status, "current");
+  assert.deepEqual(payload.lines[0]?.includedItems, ["Gig bag", "Capo"]);
 });
 
 test("fails closed when a requested variant is not published", async () => {
@@ -73,4 +74,38 @@ test("does not reintroduce media from the retired catalog storage project", asyn
   const payload = (await response.json()) as { lines: Array<Record<string, unknown>> };
   assert.equal(response.status, 200);
   assert.equal("thumbnail" in payload.lines[0]!, false);
+});
+
+test("reconciles Pancake variants when the retired local catalog tables are unavailable", async () => {
+  const response = await handleCartReconcileRequest(
+    new Request("https://api.test/store/cart/reconcile", {
+      method: "POST",
+      body: JSON.stringify({ lines: [{ variantId: "pancake-var-1", quantity: 1 }] }),
+      headers: { "Content-Type": "application/json" },
+    }),
+    {
+      async query<Row>(sql: string, values: readonly unknown[] = []) {
+        if (sql.includes("public.product_variant")) throw new Error("legacy catalog tables unavailable");
+        assert.deepEqual(values, ["org-1", ["pancake-var-1"]]);
+        return {
+          rowCount: 1,
+          rows: [{
+            variant_id: "pancake-var-1", product_handle: "piano-p1", product_title: "Piano",
+            product_thumbnail: "https://cdn.test/piano.jpg", variant_sku: "PIANO-1",
+            product_metadata: { type: "keyboard" }, currency_code: "PHP100",
+            unit_price: "514", available_quantity: 4, allow_backorder: true,
+            price_is_major: true,
+          }] as Row[],
+        };
+      },
+      async end() {},
+    },
+    "org-1",
+  );
+  assert.equal(response.status, 200);
+  const payload = (await response.json()) as { cartTotal: number; lines: Array<Record<string, unknown>>; currency: string };
+  assert.equal(payload.cartTotal, 514);
+  assert.equal(payload.currency, "PHP");
+  assert.equal(payload.lines[0]?.price, 514);
+  assert.equal(payload.lines[0]?.thumbnail, "https://cdn.test/piano.jpg");
 });

@@ -20,7 +20,9 @@ export async function resolveStaffOrganization(
     .eq("email", normalized)
     .maybeSingle();
   if (userError || !user?.id) {
-    if (process.env.AUTH_DISABLED !== "true" || normalized !== "local-admin@example.com") return null;
+    const localAuthBypass =
+      process.env.AUTH_DISABLED === "true" || process.env.UVS_E2E_LOCAL === "1";
+    if (!localAuthBypass || normalized !== "local-admin@example.com") return null;
     const { data: localRows, error: localError } = await client
       .from("organization_memberships")
       .select("organization_id,role")

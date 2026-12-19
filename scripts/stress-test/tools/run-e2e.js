@@ -14,6 +14,7 @@ const { spawn, spawnSync } = require("child_process");
 const http = require("http");
 const { attach } = require("./lib/runtime-log-tee.cjs");
 const { acquire, release } = require("../../uvs-runtime-lock.cjs");
+const { assertStressProfile } = require("./stress-profile.cjs");
 attach(__filename);
 
 // This runner now lives under scripts/stress-test/tools; the repository root
@@ -38,6 +39,13 @@ process.env.PWTEST_CACHE_DIR = cacheDir;
 process.env.TMP = tmpDir;
 process.env.TEMP = tmpDir;
 process.env.TMPDIR = tmpDir;
+
+try {
+  assertStressProfile(process.env);
+} catch (error) {
+  console.error(`[run-e2e] Refusing unsafe stress profile: ${error.message}`);
+  process.exit(1);
+}
 
 try {
   acquire("test", { port: process.env.PLAYWRIGHT_WEB_PORT ?? "3000" });

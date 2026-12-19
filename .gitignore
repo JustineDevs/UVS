@@ -8,7 +8,6 @@ node_modules/
 .next-dev/
 .wrangler/
 .turbo/
-.medusa/
 .cache/
 .jest-cache/
 *.jest-cache/
@@ -24,6 +23,8 @@ build/
 *.eslintcache
 
 # Environment and secrets
+# Keep every dotenv variant and Wrangler local secret file out of git. Only
+# explicitly named templates/examples below are safe to commit.
 .env
 .env.*
 .env.local
@@ -43,6 +44,12 @@ build/
 *.token
 secrets/
 credentials/
+
+# Cloudflare and Vercel local state
+.dev.vars
+.dev.vars.*
+.wrangler/
+.vercel/
 
 # IDE and editors
 .idea/
@@ -67,6 +74,11 @@ pnpm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 artifacts
+
+# Local penetration-testing tools and generated findings
+.security-tools/
+strix_runs/
+security-reports/
 
 # Testing
 coverage/
@@ -95,6 +107,7 @@ tmp/
 *.trace.zip
 *.webm
 *.mp4
+!apps/web/public/media/about/*.mp4
 *.cookies
 *.cookie
 
@@ -114,18 +127,22 @@ internal/admin/
 .cursor/
 docs/contracts/*
 .specify/extensions/.registry
+.21st/
 
 # Lockfile: pnpm only
 package-lock.json
 yarn.lock
 
-.vercel
-.env*.local
 .specify/
 .tmp-payflow-test/
 .uvs-dev-runtime/
-bruno/
+# Keep the generated, reviewable Bruno collection. Ignore only local/private
+# environment files that may contain tokens or credentials.
+bruno/**/environments/*.local.bru
+bruno/**/environments/*.private.bru
+bruno/**/environments/*.secrets.bru
+collections/**/environments/*.local.bru
+collections/**/environments/*.private.bru
+collections/**/environments/*.secrets.bru
 **/__pycache__/
 **/__MACOSX/
-.env*
-.dev.vars*

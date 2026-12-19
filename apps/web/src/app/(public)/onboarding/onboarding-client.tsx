@@ -8,6 +8,7 @@ import {
   type StorefrontShippingAddress,
 } from "@universal-music-store/validation";
 import { PhilippineAddressFields } from "@/components/PhilippineAddressFields";
+import { PhilippinePhoneInput } from "@/components/PhilippinePhoneInput";
 import { useEffect, useState } from "react";
 
 function emptyAddress(): StorefrontShippingAddress {
@@ -20,6 +21,7 @@ function emptyAddress(): StorefrontShippingAddress {
     barangay: "",
     city: "",
     province: "",
+    postalCode: "",
     country: "PH",
   };
 }
@@ -108,10 +110,11 @@ export function OnboardingClient({ nextPath }: { nextPath: string }) {
       !addr.line1.trim() ||
       !addr.barangay?.trim() ||
       !addr.city.trim() ||
-      !addr.province.trim()
+      !addr.province.trim() ||
+      !addr.postalCode?.trim()
     ) {
       setErr(
-        "Fill in the delivery contact, street, barangay, city, and province.",
+        "Fill in the delivery contact, street, barangay, city, province, and postal code.",
       );
       return;
     }
@@ -167,7 +170,7 @@ export function OnboardingClient({ nextPath }: { nextPath: string }) {
       </p>
 
       <form onSubmit={(e) => void submit(e)} className="mt-8 space-y-5">
-        <label className="block text-xs font-medium text-on-surface-variant">
+        <label className="block text-xs font-medium text-on-surface-variant" htmlFor="onboarding-mobile-number">
           Full name
           <input
             required
@@ -188,14 +191,12 @@ export function OnboardingClient({ nextPath }: { nextPath: string }) {
         </label>
         <label className="block text-xs font-medium text-on-surface-variant">
           Mobile number
-          <input
+          <PhilippinePhoneInput
             required
-            className="mt-1 w-full rounded border border-outline-variant/30 bg-surface-container-lowest px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary/25"
+            id="onboarding-mobile-number"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            name="tel"
+            onChange={setPhone}
             placeholder="+63… or 09…"
-            autoComplete="tel"
           />
         </label>
 
@@ -203,7 +204,10 @@ export function OnboardingClient({ nextPath }: { nextPath: string }) {
           <legend className="px-1 text-xs font-bold uppercase tracking-wider text-primary">
             Primary delivery address
           </legend>
-          <PhilippineAddressFields address={addr} onChange={setAddr} />
+          <PhilippineAddressFields
+            address={addr}
+            onChange={setAddr}
+          />
         </fieldset>
 
         {err ? (

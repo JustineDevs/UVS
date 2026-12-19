@@ -1,0 +1,35 @@
+meta {
+  name: Get health
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{workerBaseUrl}}/health
+  body: none
+}
+
+headers {
+  Accept: application/json
+}
+
+tests {
+  test("returns HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("matches the health response shape", function () {
+    const body = res.getBody();
+    expect(body).to.be.an("object");
+    expect(body).to.have.property("status").that.is.a("string");
+    expect(body.status).to.equal("ok");
+    expect(body).to.have.property("runtime").that.equals("cloudflare_worker");
+    expect(body).to.have.property("database").that.is.a("boolean");
+    expect(body).to.have.property("requestId").that.is.a("string");
+  });
+}
+
+docs {
+  Worker liveness check. This endpoint does not require database readiness.
+  Source: workers/backend/src/router.ts
+}

@@ -1,0 +1,18 @@
+meta {
+  name: Get Cms Preview
+  type: http
+  seq: 109
+}
+
+get {
+  url: {{webBaseUrl}}/api/cms/preview
+  body: none
+}
+
+headers {
+  Accept: application/json
+}
+
+docs {
+  Source: apps/web/src/app/api/cms/preview/route.ts
+}

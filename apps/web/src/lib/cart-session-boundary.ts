@@ -1,18 +1,14 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import {
-  generateOpaqueTrackingCapability,
-  resolveOpaqueTrackingCapability,
-  verifyTrackingCapability,
-} from "@universal-music-store/sdk";
+  generateCartRecoveryCapability,
+  resolveCartRecoveryCapability,
+} from "@/lib/platform";
 
 const TOKEN_TTL_MS = 10 * 60 * 1000;
 
 function secret(): string {
-  const value =
-    process.env.CART_BIND_SECRET?.trim() ||
-    process.env.TRACKING_HMAC_SECRET?.trim();
-  if (!value)
-    throw new Error("CART_BIND_SECRET or TRACKING_HMAC_SECRET is required");
+  const value = process.env.CART_BIND_SECRET?.trim();
+  if (!value) throw new Error("CART_BIND_SECRET is required");
   return value;
 }
 
@@ -106,8 +102,7 @@ export function validateCartResumeAccess(
   return Boolean(
     requestedCartId &&
     recoveryToken &&
-    (resolveCartResumeCapability(recoveryToken) === requestedCartId ||
-      verifyTrackingCapability(requestedCartId, recoveryToken)),
+    resolveCartResumeCapability(recoveryToken) === requestedCartId,
   );
 }
 
@@ -115,13 +110,13 @@ export function resolveCartResumeCapability(
   token: string | null,
 ): string | null {
   if (!token?.trim()) return null;
-  const opaqueCartId = resolveOpaqueTrackingCapability(token.trim());
+  const opaqueCartId = resolveCartRecoveryCapability(token.trim());
   if (opaqueCartId?.startsWith("cart_")) return opaqueCartId;
   return null;
 }
 
 /** Keep cart recovery URLs opaque; the server resolves the cart after access checks. */
 export function buildCartResumeHref(cartId: string): string | null {
-  const token = generateOpaqueTrackingCapability(cartId);
+  const token = generateCartRecoveryCapability(cartId);
   return token ? `/checkout?token=${encodeURIComponent(token)}` : null;
 }

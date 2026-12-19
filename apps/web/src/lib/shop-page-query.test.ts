@@ -58,7 +58,9 @@ test("parseShopPageQueryDiagnostics preserves valid filters while identifying in
 });
 
 test("parseShopPageQueryDiagnostics isolates every malformed field", () => {
-  const malformed: Array<[string, Partial<Parameters<typeof parseShopPageQueryDiagnostics>[0]>]> = [
+  const malformed: Array<
+    [string, Partial<Parameters<typeof parseShopPageQueryDiagnostics>[0]>]
+  > = [
     ["category", { category: "" }],
     ["type", { type: "" }],
     ["finish", { finish: "" }],
@@ -66,8 +68,6 @@ test("parseShopPageQueryDiagnostics isolates every malformed field", () => {
     ["pickupConfig", { pickupConfig: "" }],
     ["bodyWood", { bodyWood: "" }],
     ["condition", { condition: "" }],
-    ["skillLevel", { skillLevel: "" }],
-    ["shippingSpeed", { shippingSpeed: "" }],
     ["minPrice", { minPrice: "-1" }],
     ["maxPrice", { maxPrice: "not-a-number" }],
     ["sort", { sort: "random" }],
@@ -101,7 +101,18 @@ test("parseShopPageQueryDiagnostics flags unknown URL keys for canonicalization"
 });
 
 test("shop SEO keeps category landing pages indexable and noindexes filter combinations", () => {
-  assert.equal(shopPageShouldNoIndex(parseShopPageQuery({ category: "guitars" })), false);
-  assert.equal(shopPageShouldNoIndex(parseShopPageQuery({ category: "guitars", type: "electric" })), true);
-  assert.equal(shopPageShouldNoIndex(parseShopPageQuery({ offset: "24" })), true);
+  assert.equal(
+    shopPageShouldNoIndex(parseShopPageQuery({ category: "guitars" })),
+    false,
+  );
+  assert.equal(
+    shopPageShouldNoIndex(
+      parseShopPageQuery({ category: "guitars", type: "electric" }),
+    ),
+    true,
+  );
+  assert.equal(
+    shopPageShouldNoIndex(parseShopPageQuery({ offset: "24" })),
+    true,
+  );
 });

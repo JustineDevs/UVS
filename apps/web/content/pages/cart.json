@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "slug": "cart",
+  "title": "Cart",
+  "route": "/cart",
+  "renderer": "native-route",
+  "sections": []
+}

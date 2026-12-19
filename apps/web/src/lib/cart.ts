@@ -1,3 +1,5 @@
+import { normalizeCurrencyCode } from "./catalog-money";
+
 export type CartLine = {
   variantId: string;
   quantity: number;
@@ -11,6 +13,8 @@ export type CartLine = {
   currencyCode?: string;
   /** Product thumbnail URL for checkout display. */
   thumbnail?: string;
+  /** Product-level starter kit snapshot captured when the line is added. */
+  includedItems?: string[];
   /** Latest catalog stock snapshot; never replaces the requested quantity. */
   availableQuantity?: number | null;
 };
@@ -141,8 +145,11 @@ function normalizeCartLine(line: unknown): CartLine | null {
   const thumb = typeof row.thumbnail === "string" && row.thumbnail.trim()
     ? row.thumbnail.trim()
     : undefined;
+  const includedItems = Array.isArray(row.includedItems)
+    ? [...new Set(row.includedItems.filter((item): item is string => typeof item === "string" && Boolean(item.trim())).map((item) => item.trim()))]
+    : undefined;
   const currencyCode = typeof row.currencyCode === "string" && row.currencyCode.trim()
-    ? row.currencyCode.trim().toUpperCase()
+    ? normalizeCurrencyCode(row.currencyCode)
     : undefined;
   const availableQuantity =
     typeof row.availableQuantity === "number" && Number.isFinite(row.availableQuantity)
@@ -165,6 +172,7 @@ function normalizeCartLine(line: unknown): CartLine | null {
     ...(currencyCode ? { currencyCode } : {}),
     ...(hasAvailableQuantity ? { availableQuantity } : {}),
     ...(thumb ? { thumbnail: thumb } : {}),
+    ...(includedItems?.length ? { includedItems } : {}),
   };
 }
 
@@ -226,6 +234,7 @@ export function mergeReconciledCartLines(
       ...(line.currencyCode ? { currencyCode: line.currencyCode.toUpperCase() } : {}),
       availableQuantity: line.availableQuantity ?? null,
       ...(line.thumbnail ? { thumbnail: line.thumbnail } : {}),
+      ...(line.includedItems?.length ? { includedItems: line.includedItems } : {}),
     };
   });
 }

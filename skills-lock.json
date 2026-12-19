@@ -1,273 +1,234 @@
 {
-  "version": 1,
   "skills": {
     "agent-hub": {
+      "computedHash": "",
       "source": "justinedevs/collection",
-      "sourceType": "github",
-      "computedHash": "34649754abc1d10e39f7cc62800235882ec4bbcf6cd6369452244a29fd0c9473"
+      "sourceType": "github"
     },
     "analyzing-docker-container-forensics": {
-      "source": "mukul975/anthropic-cybersecurity-skills",
-      "sourceType": "github",
+      "computedHash": "a9facc02e502bc44d78900341e71d8bef082cb6d7252a294d3750a9062d44c20",
       "skillPath": "skills/analyzing-docker-container-forensics/SKILL.md",
-      "computedHash": "9c974713bbe9f66fc92b61b18727fab5f8087d99f3499b7ae4411aafb661cf04"
+      "source": "mukul975/anthropic-cybersecurity-skills",
+      "sourceType": "github"
+    },
+    "api-security-testing": {
+      "commit": "6fd105fb8ed968a7c9f1a9e850c720f64f6e8053",
+      "computedHash": "32f365479f3446fff784b2ccc48b5115cd06e27be980de90824638779d78c48b",
+      "installMode": "copy",
+      "skillPath": "skills/api-security-testing/SKILL.md",
+      "source": "usestrix/strix",
+      "sourceType": "github"
+    },
+    "application-security-testing": {
+      "commit": "6fd105fb8ed968a7c9f1a9e850c720f64f6e8053",
+      "computedHash": "28c343b8c5cf3dd8daf7dda199d387761132b80f47648eb8aeb08502e158c446",
+      "installMode": "copy",
+      "skillPath": "skills/application-security-testing/SKILL.md",
+      "source": "usestrix/strix",
+      "sourceType": "github"
     },
     "authentication-setup": {
+      "computedHash": "",
       "source": "supercent-io/skills-template",
-      "sourceType": "github",
-      "computedHash": "1cbdbf19e8473040652714fd035df46c4ae418f93203a790ee67c09ca94b71cd"
+      "sourceType": "github"
     },
     "bolder": {
+      "computedHash": "",
       "source": "pbakaus/impeccable",
-      "sourceType": "github",
-      "computedHash": "8425fa97206a284f3eb0df652f35e1cb99beee0ea57535493e401edd53584204"
+      "sourceType": "github"
     },
-    "building-admin-dashboard-customizations": {
-      "source": "medusajs/medusa-agent-skills",
-      "sourceType": "github",
-      "skillPath": "plugins/medusa-dev/skills/building-admin-dashboard-customizations/SKILL.md",
-      "computedHash": "97cb3b31a4e5bf0ec7a3627d2d21e601603f267d64cda41387274ad5e38acf6f"
+    "bruno-collection-generator": {
+      "commit": "79ea6af485698b31060b63f0066f712560757b29",
+      "computedHash": "9982dcc11327cc8582f95a97b9421d6b7dbe1c23e2ae150f9c44b0cfb96ba62e",
+      "skillPath": "testing/bruno-collection-generator/SKILL.md",
+      "source": "patricio0312rev/skills",
+      "sourceType": "github"
     },
     "building-nango-functions-locally": {
-      "source": "nangohq/skills",
-      "sourceType": "github",
+      "computedHash": "915f2c8fb6d66c798cb13540ae6fd592c1bb346d609e369d9c756f4bf957a5d1",
       "skillPath": "skills/building-nango-functions-locally/SKILL.md",
-      "computedHash": "bdaa22c737aee6480f31d132aaa860fe84ff70cb0be7ab2ebbce96647f8bc0e9"
+      "source": "nangohq/skills",
+      "sourceType": "github"
     },
-    "building-storefronts": {
-      "source": "medusajs/medusa-agent-skills",
-      "sourceType": "github",
-      "skillPath": "plugins/medusa-dev/skills/building-storefronts/SKILL.md",
-      "computedHash": "288f645ffd2b29f925f5c70077b9e57af6b787843fc98b276e84150d253511a7"
-    },
-    "building-with-medusa": {
-      "source": "medusajs/medusa-agent-skills",
-      "sourceType": "github",
-      "skillPath": "plugins/medusa-dev/skills/building-with-medusa/SKILL.md",
-      "computedHash": "e8a523a6f33e7aae2ef6b451187dd0553dbb5f18e8ee15ed240c10cf3e1f2713"
+    "ci-security-scanning-with-strix": {
+      "commit": "6fd105fb8ed968a7c9f1a9e850c720f64f6e8053",
+      "computedHash": "13949ab1e24f8cac87a11b221e55e52e6bfcf712ccd9eaeefeae4e3608c70d44",
+      "installMode": "copy",
+      "skillPath": "skills/ci-security-scanning-with-strix/SKILL.md",
+      "source": "usestrix/strix",
+      "sourceType": "github"
     },
     "co-star-ui": {
-      "source": "justinedevs/collection",
-      "sourceType": "github",
+      "computedHash": "0660e84545d32dcb16ab0f59bf6507403011c6a852a38cec84155f71972f2b7b",
       "skillPath": "co-star-ui/SKILL.md",
-      "computedHash": "0d8447328cc964829509d5de99dfb808f1f1c3bb4661c238ca2c1c0dac4d0d25"
+      "source": "justinedevs/collection",
+      "sourceType": "github"
     },
     "context-engineering": {
+      "computedHash": "",
       "source": "justinedevs/collection",
-      "sourceType": "github",
-      "computedHash": "fb53140a68a2c38badf51ec1b1992f950454c2700330ee9ac8580d4374854609"
+      "sourceType": "github"
     },
     "core-engineering": {
+      "computedHash": "",
       "source": "justinedevs/collection",
-      "sourceType": "github",
-      "computedHash": "f0f4975092d31e94410a711033ba0d7bbdb56a48eab3440924b0058af6379a32"
-    },
-    "creating-agents-in-medusa": {
-      "source": "medusajs/medusa-agent-skills",
-      "sourceType": "github",
-      "skillPath": "plugins/medusa-dev/skills/creating-internal-agents/SKILL.md",
-      "computedHash": "2b76cede98433a050244fbc4913f23580a984720a1fcf61f95811c36d15e8e23"
-    },
-    "db-generate": {
-      "source": "medusajs/medusa-agent-skills",
-      "sourceType": "github",
-      "skillPath": "plugins/medusa-dev/skills/db-generate/SKILL.md",
-      "computedHash": "054793865ece11794c7d0738304257775ca9a86460301e91233f4633c06cc9c5"
-    },
-    "db-migrate": {
-      "source": "medusajs/medusa-agent-skills",
-      "sourceType": "github",
-      "skillPath": "plugins/medusa-dev/skills/db-migrate/SKILL.md",
-      "computedHash": "67e08aa2633481106be84d196381320a4ba88410e6d710395234e23e394cd07e"
+      "sourceType": "github"
     },
     "debugging-code": {
+      "computedHash": "",
       "source": "AlmogBaku/debug-skill",
-      "sourceType": "github",
-      "computedHash": "79633c47b5b45e39f17284a294fcdb4072b997b64ea383f81b6711bf02215761"
+      "sourceType": "github"
     },
     "design-with-taste": {
+      "computedHash": "",
       "source": "cristicretu/family-taste-skill",
-      "sourceType": "github",
-      "computedHash": "b595748f7247b247fd3342383aab4b7f9372dfab2114fcb8ca1d95bc6cc3de7f"
+      "sourceType": "github"
     },
     "docker-best-practices": {
-      "source": "josiahsiegel/claude-plugin-marketplace",
-      "sourceType": "github",
+      "computedHash": "d7e922281f34eb6ee4b9aa286b5adb1458a7e905b7da5f83b8550feb5b9c6e7c",
       "skillPath": "plugins/docker-master/skills/docker-best-practices/SKILL.md",
-      "computedHash": "aa4f4c45dc4b71aa392a8cf204e5610426fe2534db9cc4c0c26a335f04cf5a68"
+      "source": "josiahsiegel/claude-plugin-marketplace",
+      "sourceType": "github"
     },
     "dogfood": {
+      "computedHash": "",
       "source": "vercel-labs/agent-browser",
-      "sourceType": "github",
-      "computedHash": "df1c342a55d5e6a37276efd32a46984270a764563ff2445527f380860596bcc4"
+      "sourceType": "github"
     },
     "e2e-testing": {
+      "computedHash": "",
       "source": "hieutrtr/ai1-skills",
-      "sourceType": "github",
-      "computedHash": "589373c5db3a01dcb5dfdd22b8fa7a07ee4b6650056c08742227d5e8996eaa03"
+      "sourceType": "github"
+    },
+    "find-security-vulnerabilities-in-code": {
+      "commit": "6fd105fb8ed968a7c9f1a9e850c720f64f6e8053",
+      "computedHash": "d9ea567e93b8add3991b0c43c1b9f3ea604c6c53e0f88ef4bcec3be9e616efac",
+      "installMode": "copy",
+      "skillPath": "skills/find-security-vulnerabilities-in-code/SKILL.md",
+      "source": "usestrix/strix",
+      "sourceType": "github"
     },
     "find-skills": {
+      "computedHash": "",
       "source": "vercel-labs/skills",
-      "sourceType": "github",
-      "computedHash": "645b891da1edbae76ab79c7b088d4e73397464f8396edaf773c0e01971ce75d6"
+      "sourceType": "github"
+    },
+    "fix-security-vulnerabilities-with-strix": {
+      "commit": "6fd105fb8ed968a7c9f1a9e850c720f64f6e8053",
+      "computedHash": "7febe815c271b39c688d583efef9a4f9674eaed063264f7218c7c67aacbd7abe",
+      "installMode": "copy",
+      "skillPath": "skills/fix-security-vulnerabilities-with-strix/SKILL.md",
+      "source": "usestrix/strix",
+      "sourceType": "github"
     },
     "github": {
-      "source": "callstackincubator/agent-skills",
-      "sourceType": "github",
+      "computedHash": "0e007f72b92750821182fb3ba181e1934a1af5bced5ee9ed700cc9286844ee18",
       "skillPath": "skills/github/SKILL.md",
-      "computedHash": "32131aefe2317287d83e1d3ed5b2a83ca5b1a08142ee3b9bb4fc9d54ea348c31"
+      "source": "callstackincubator/agent-skills",
+      "sourceType": "github"
     },
-    "learning-medusa": {
-      "source": "medusajs/medusa-agent-skills",
-      "sourceType": "github",
-      "skillPath": "plugins/learn-medusa/skills/learning-medusa/SKILL.md",
-      "computedHash": "71755c0b2531080d547a7ddacf840e6a1cdd394dc5af92879cfc604ce1be1102"
-    },
-    "mcloud-deployments": {
-      "source": "medusajs/medusa-agent-skills",
-      "sourceType": "github",
-      "skillPath": "plugins/medusa-cloud/skills/mcloud-deployments/SKILL.md",
-      "computedHash": "795c3f9d890cb1aea8cd0932c4d8db11a0856bea892c46f23d0d2afda978aad4"
-    },
-    "mcloud-environments": {
-      "source": "medusajs/medusa-agent-skills",
-      "sourceType": "github",
-      "skillPath": "plugins/medusa-cloud/skills/mcloud-environments/SKILL.md",
-      "computedHash": "07fa7f6c43c5fa7d5381d0c62d292b28bcd3dc2afc6945b15a9bcf74e0f9be18"
-    },
-    "mcloud-local": {
-      "source": "medusajs/medusa-agent-skills",
-      "sourceType": "github",
-      "skillPath": "plugins/medusa-cloud/skills/mcloud-local/SKILL.md",
-      "computedHash": "95f5ce7d4bd11d520752872ab6f782d9848859a6468f1ece2d2a34e10eb33bb3"
-    },
-    "mcloud-logs": {
-      "source": "medusajs/medusa-agent-skills",
-      "sourceType": "github",
-      "skillPath": "plugins/medusa-cloud/skills/mcloud-logs/SKILL.md",
-      "computedHash": "2cd6ca87446171761748fb6641f36d00bf8dd818c82b98d7615e566baca850fd"
-    },
-    "mcloud-organizations": {
-      "source": "medusajs/medusa-agent-skills",
-      "sourceType": "github",
-      "skillPath": "plugins/medusa-cloud/skills/mcloud-organizations/SKILL.md",
-      "computedHash": "7bff45de709c75badc330f3500e4c6ea7fe9c28cff1c2193e860a99e3b2b215f"
-    },
-    "mcloud-projects": {
-      "source": "medusajs/medusa-agent-skills",
-      "sourceType": "github",
-      "skillPath": "plugins/medusa-cloud/skills/mcloud-projects/SKILL.md",
-      "computedHash": "6f20fbdedf675b1713d2ddba19ceb06570b6cd23d9b7cda6debedc008d9abadc"
-    },
-    "mcloud-variables": {
-      "source": "medusajs/medusa-agent-skills",
-      "sourceType": "github",
-      "skillPath": "plugins/medusa-cloud/skills/mcloud-variables/SKILL.md",
-      "computedHash": "6c878304c91de3bd546be8e8d1e4acebd76e34ac16d78d4ebd03919b8af99329"
-    },
-    "medusa-admin": {
-      "source": "orcaqubits/agentic-commerce-skills-plugins",
-      "sourceType": "github",
-      "skillPath": "medusa-commerce/skills/medusa-admin/SKILL.md",
-      "computedHash": "92c9d7103ed9cd3259c2973aacade61c042a5b45edcc63f1ab0f7b35714f0a84"
+    "managed-pentesting-with-strix": {
+      "commit": "6fd105fb8ed968a7c9f1a9e850c720f64f6e8053",
+      "computedHash": "e7f6a0c7f4c7fece66e138e8b61648d75d91806b8b7a0141f25a6408f00ea43a",
+      "installMode": "copy",
+      "skillPath": "skills/managed-pentesting-with-strix/SKILL.md",
+      "source": "usestrix/strix",
+      "sourceType": "github"
     },
     "nango": {
-      "source": "membranedev/application-skills",
-      "sourceType": "github",
+      "computedHash": "03126ec91a3b476f5066093a67c1a53fe97d0b777c9930220f4c9845a0783234",
       "skillPath": "skills/nango/SKILL.md",
-      "computedHash": "b5b0691d3f339ecc6bc9882d0da277d9801918a0b9f9db3d8625d6b4f3da4690"
-    },
-    "new-user": {
-      "source": "medusajs/medusa-agent-skills",
-      "sourceType": "github",
-      "skillPath": "plugins/medusa-dev/skills/new-user/SKILL.md",
-      "computedHash": "8474aef2e05fc8cf48e793d3ca1eca74095bfe23e8be8242b7c4613d401f52ac"
+      "source": "membranedev/application-skills",
+      "sourceType": "github"
     },
     "nextjs-performance": {
+      "computedHash": "",
       "source": "giuseppe-trisciuoglio/developer-kit",
-      "sourceType": "github",
-      "computedHash": "e7aacb7a0f57077fd7494a5c3b633cbc6a351463142acb1101a7f85570e20ace"
+      "sourceType": "github"
     },
     "owasp-security": {
+      "computedHash": "",
       "source": "hoodini/ai-agents-skills",
-      "sourceType": "github",
-      "computedHash": "880d7aa73b001e7e28b9562639defeff11c073d958fe5a253eeea572539439a2"
+      "sourceType": "github"
     },
-    "paypal-integration": {
-      "source": "wshobson/agents",
-      "sourceType": "github",
-      "computedHash": "31587378379f3a6ae5e3040f3602a9b9063b855173f2cc0bff0e6a175012f478"
+    "owasp-top-10-testing": {
+      "commit": "6fd105fb8ed968a7c9f1a9e850c720f64f6e8053",
+      "computedHash": "dc3518dd62ce6b048dad7a969adfe88ea8e4d8bb8fd9c8a1627b443c8a508996",
+      "installMode": "copy",
+      "skillPath": "skills/owasp-top-10-testing/SKILL.md",
+      "source": "usestrix/strix",
+      "sourceType": "github"
+    },
+    "penetration-testing-with-strix": {
+      "commit": "6fd105fb8ed968a7c9f1a9e850c720f64f6e8053",
+      "computedHash": "54ba2e5fabb69e319421fdf6c8bdbd43650b66d0ed592b920f57e60e25d9e809",
+      "installMode": "copy",
+      "skillPath": "skills/penetration-testing-with-strix/SKILL.md",
+      "source": "usestrix/strix",
+      "sourceType": "github"
     },
     "production-grade": {
-      "source": "a-tokyo/agent-skills",
-      "sourceType": "github",
+      "computedHash": "3c3b3f191f56fe7f8967ec113d2373db368a6fcd0343d5b7b8f0110c28241604",
       "skillPath": "skills/production-grade/SKILL.md",
-      "computedHash": "13f7178ab27dc7f30bbc7b5c807a22dd2035edcc4075da21780f8acd89695a6d"
+      "source": "a-tokyo/agent-skills",
+      "sourceType": "github"
     },
     "programmatic-seo": {
+      "computedHash": "",
       "source": "coreyhaines31/marketingskills",
-      "sourceType": "github",
-      "computedHash": "c6384f24bb0203f8aa98b23b55d35b9e6721b94532a0e7965215c340ae96f1e0"
+      "sourceType": "github"
     },
     "resend": {
+      "computedHash": "",
       "source": "resend/resend-skills",
-      "sourceType": "github",
-      "computedHash": "0b7ca6d79f000d8883c2039c7c72ec1293ce7f21961aa071bbd561a3da175931"
+      "sourceType": "github"
     },
     "responsive-design": {
+      "computedHash": "",
       "source": "supercent-io/skills-template",
-      "sourceType": "github",
-      "computedHash": "1c2c94867cc1eeca74977d57b0d9818616934a62a58e100d9350ff11cd7244fd"
+      "sourceType": "github"
     },
     "security-best-practices": {
+      "computedHash": "",
       "source": "supercent-io/skills-template",
-      "sourceType": "github",
-      "computedHash": "c5ddd50338549d28b2edd45cec131d6a231349b0671a093b3b7e3b51d4780ab8"
+      "sourceType": "github"
     },
     "seo-audit": {
+      "computedHash": "",
       "source": "coreyhaines31/marketingskills",
-      "sourceType": "github",
-      "computedHash": "941f6f4db0f79248f6480256cf1838ed19bc1a0d70f499bb756f491142625cb4"
-    },
-    "storefront-best-practices": {
-      "source": "medusajs/medusa-agent-skills",
-      "sourceType": "github",
-      "skillPath": "plugins/ecommerce-storefront/skills/storefront-best-practices/SKILL.md",
-      "computedHash": "77d72eeab90e60c65129718531b0efaa80b50dd37c5d6163980abc986349ea06"
-    },
-    "stripe-integration": {
-      "source": "wshobson/agents",
-      "sourceType": "github",
-      "computedHash": "bc5d0d76d6640f534371039426425284176955816a026fa1e0142c9bd160de50"
+      "sourceType": "github"
     },
     "systematic-debugging": {
+      "computedHash": "",
       "source": "obra/superpowers",
-      "sourceType": "github",
-      "computedHash": "72e9ab72627e4fd8ed26a582e82309a98ecdc4f6e1c99418430ac05682c9e91d"
+      "sourceType": "github"
     },
     "ui-ux-pro-max": {
-      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
-      "sourceType": "github",
+      "computedHash": "695578b0e3f333e228f747cc6be98ea2b5f4cd6abe358e7a22c1fb8a57559f2d",
       "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
-      "computedHash": "ae6989c5c68a8a0cebbc2504e44f933dddd50d17974f295dc2fa5a80cb3d63ed"
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
     },
-    "using-medusa-cloud": {
-      "source": "medusajs/medusa-agent-skills",
-      "sourceType": "github",
-      "skillPath": "plugins/medusa-cloud/skills/using-medusa-cloud/SKILL.md",
-      "computedHash": "976a778d9cab6dbf77f998e88e9e0330deaed72590f325378c5a6074fa065931"
+    "web-app-penetration-testing": {
+      "commit": "6fd105fb8ed968a7c9f1a9e850c720f64f6e8053",
+      "computedHash": "12d42989bda70f680c0c7b60aa8882f635d59aa7bc24e76eb78cbdf63085cba7",
+      "installMode": "copy",
+      "skillPath": "skills/web-app-penetration-testing/SKILL.md",
+      "source": "usestrix/strix",
+      "sourceType": "github"
     },
     "web-design-guidelines": {
-      "source": "vercel-labs/agent-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/web-design-guidelines/SKILL.md",
-      "computedHash": "f3bc47f890f42a44db1007ab390709ec368e4b8c089baee6b0007182236ac474"
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
     },
     "webmcp-agents": {
-      "source": "justinedevs/collection",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "webmcp-agents/SKILL.md",
-      "computedHash": "91e4aa3d09e7aae34b28ba3873df26166bf81668cf4d82cc2da7602a7a8f1ee4"
+      "source": "justinedevs/collection",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

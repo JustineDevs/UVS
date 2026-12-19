@@ -1,4 +1,4 @@
-import { cartMergePostBodySchema, medusaCartIdSchema } from "../../../packages/validation/src/http-schemas.ts";
+import { cartMergePostBodySchema, commerceCartIdSchema } from "../../../packages/validation/src/http-schemas.ts";
 import { verifyWorkerBearerToken } from "./auth.ts";
 import type { WorkerDatabaseClient, WorkerDatabaseEnv } from "./database.ts";
 import { withWorkerDatabase, withWorkerTransaction } from "./database.ts";
@@ -8,7 +8,7 @@ import { normalizeCatalogMediaUrl } from "./catalog-media.ts";
 type CartMergeEnv = WorkerDatabaseEnv & {
   JWT_SECRET?: string;
   SUPABASE_URL?: string;
-  databaseFactory?: (_role: "app" | "medusa") => WorkerDatabaseClient;
+  databaseFactory?: (_role: "app") => WorkerDatabaseClient;
 };
 type Row = Record<string, unknown>;
 type MergeOutcome = "not_found" | "owner_mismatch" | "quantity_limit" | "line_limit" | "insufficient_stock" | "variant_unavailable" | "merged" | "already_merged";
@@ -28,7 +28,7 @@ function json(body: Record<string, unknown>, status = 200): Response {
 
 async function withDb<T>(
   env: CartMergeEnv,
-  role: "app" | "medusa",
+  role: "app",
   operation: (_database: WorkerDatabaseClient) => Promise<T>,
 ): Promise<T> {
   if (!env.databaseFactory) return withWorkerDatabase(env, operation, role);
@@ -51,7 +51,7 @@ function parseMergeInput(value: unknown): { cartId: string; mergeKey: string; gu
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const input = value as Record<string, unknown>;
   const parsed = cartMergePostBodySchema.safeParse({ mergeKey: input.mergeKey, guestLines: input.guestLines });
-  const cart = medusaCartIdSchema.safeParse(input.cartId);
+  const cart = commerceCartIdSchema.safeParse(input.cartId);
   if (!parsed.success || !cart.success || !parsed.data.guestLines?.length) return null;
   return { cartId: cart.data, mergeKey: parsed.data.mergeKey, guestLines: parsed.data.guestLines };
 }
@@ -231,7 +231,7 @@ export async function handleCartMergeRequest(request: Request, env: CartMergeEnv
       );
       const claim = claimResult.rows[0];
       if (claim?.replayed && claim.response && typeof claim.response === "object") {
-        const cartResult = await withDb(env, "medusa", (commerce) => commerce.query<Row>(
+        const cartResult = await withDb(env, "app", (commerce) => commerce.query<Row>(
           `SELECT id, email FROM public.cart
             WHERE id = $1 AND deleted_at IS NULL AND completed_at IS NULL LIMIT 1`,
           [input.cartId],
@@ -249,7 +249,7 @@ export async function handleCartMergeRequest(request: Request, env: CartMergeEnv
         await app.query(`SELECT public.release_cart_merge($1, $2, $3)`, [input.cartId, input.mergeKey, owner]);
       };
       try {
-        const state = await withDb(env, "medusa", (commerce) =>
+        const state = await withDb(env, "app", (commerce) =>
           mergeInCommerceDatabase(commerce, input.cartId, email, input.mergeKey, input.guestLines));
         if (state === "not_found") { await release(); return json({ error: "cart_not_found" }, 404); }
         if (state === "owner_mismatch") { await release(); return json({ error: "cart_owner_mismatch" }, 403); }
@@ -257,7 +257,7 @@ export async function handleCartMergeRequest(request: Request, env: CartMergeEnv
         if (state === "line_limit") { await release(); return json({ error: "cart_line_limit" }, 409); }
         if (state === "insufficient_stock") { await release(); return json({ error: "insufficient_stock" }, 409); }
         if (state === "variant_unavailable") { await release(); return json({ error: "variant_unavailable" }, 409); }
-        const lines = await withDb(env, "medusa", (commerce) => currentCartLines(commerce, input.cartId));
+        const lines = await withDb(env, "app", (commerce) => currentCartLines(commerce, input.cartId));
         if (lines.length > 100) { await release(); return json({ error: "cart_line_limit" }, 409); }
         const response = { ok: true as const, cartId: input.cartId, lines };
         const completed = await app.query<{ complete_cart_merge: boolean }>(

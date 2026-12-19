@@ -1,0 +1,24 @@
+name: branch-policy
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  main-source:
+    name: main changes must come from dev
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the dev promotion branch
+        env:
+          HEAD_BRANCH: ${{ github.head_ref }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [[ "$HEAD_BRANCH" != "dev" || "$HEAD_REPOSITORY" != "$BASE_REPOSITORY" ]]; then
+            echo "Pull requests to main must come from the repository's dev branch." >&2
+            exit 1
+          fi

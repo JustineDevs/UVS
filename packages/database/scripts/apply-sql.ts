@@ -8,7 +8,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(__dirname, "../../../");
 config({ path: join(repoRoot, ".env.local"), override: true });
 
-/** Application/platform Postgres only — never Medusa’s MEDUSA_DB_URL. */
+/** Application/platform Postgres connection. */
 const databaseUrl = process.env.APP_DB_URL;
 if (!databaseUrl) {
   console.error(

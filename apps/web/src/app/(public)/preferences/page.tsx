@@ -6,6 +6,7 @@ import {
   StorefrontPageHeader,
   StorefrontPolicySection,
 } from "@/components/storefront/StorefrontPagePrimitives";
+import { CmsEditableStorefrontPage } from "@/components/storefront/CmsEditableStorefrontPage";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Local storefront preferences",
@@ -18,7 +19,8 @@ export const metadata: Metadata = buildPageMetadata({
 
 export default function PreferencesPage() {
   return (
-    <StorefrontPageFrame width="narrow">
+    <CmsEditableStorefrontPage slug="preferences" mode="prepend">
+      <StorefrontPageFrame width="narrow">
       <StorefrontPageHeader
         title="Local storefront preferences"
         description="Manage device-local language, measurement, layout, and motion preferences."
@@ -40,6 +42,7 @@ export default function PreferencesPage() {
           </p>
         </StorefrontPolicySection>
       </div>
-    </StorefrontPageFrame>
+      </StorefrontPageFrame>
+    </CmsEditableStorefrontPage>
   );
 }

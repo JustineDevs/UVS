@@ -1,0 +1,20 @@
+meta {
+  name: Post Admin Cms Redirects Import
+  type: http
+  seq: 62
+}
+
+post {
+  url: {{webBaseUrl}}/api/admin/cms/redirects/import
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/cms/redirects/import/route.ts
+}

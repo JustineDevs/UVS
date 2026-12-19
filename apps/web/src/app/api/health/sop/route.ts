@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { listMissingPostHogEnv } from "@universal-music-store/sdk";
 import { healthSopResponseSchema } from "@/lib/admin-api-contracts";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +10,6 @@ export async function GET() {
   const timestamp = new Date().toISOString();
 
   const workerBaseUrl = process.env.API_URL?.trim().replace(/\/$/, "") ?? "";
-  const missingObservabilityEnv = listMissingPostHogEnv();
   let workerReady = false;
   if (workerBaseUrl) {
     try {
@@ -25,7 +23,7 @@ export async function GET() {
     }
   }
 
-  const degraded = !workerBaseUrl || missingObservabilityEnv.length > 0 || !workerReady;
+  const degraded = !workerBaseUrl || !workerReady;
 
   return NextResponse.json(
     healthSopResponseSchema.parse({
@@ -38,7 +36,6 @@ export async function GET() {
       deployment: {
         commitSha: process.env.VERCEL_GIT_COMMIT_SHA?.trim() || process.env.GIT_COMMIT_SHA?.trim() || "unknown",
       },
-      missingObservabilityEnv,
       timestamp,
     }),
     { status: degraded ? 503 : 200 },

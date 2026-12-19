@@ -7,11 +7,31 @@ import type {
 import { StorefrontFooterClient } from "./StorefrontFooterClient";
 
 const defaultColumns = [
-  { title: "SHOP", links: [{ label: "All products", href: "/shop" }, { label: "Search", href: "/search" }, { label: "Saved items", href: "/wishlist" }] },
-  { title: "SUPPORT", links: [{ label: "Help center", href: "/help" }, { label: "FAQ", href: "/faq" }, { label: "Contact", href: "/contact" }, { label: "Track order", href: "/track" }] },
-  { title: "ACCOUNT", links: [{ label: "Sign in", href: "/login" }, { label: "Register", href: "/register" }, { label: "My account", href: "/account/profile" }] },
-  { title: "POLICIES", links: [{ label: "Shipping", href: "/shipping" }, { label: "Returns", href: "/returns" }, { label: "Terms", href: "/terms" }, { label: "Privacy", href: "/privacy" }, { label: "Cookies", href: "/cookies" }, { label: "Accessibility", href: "/accessibility" }, { label: "Local preferences", href: "/preferences" }, { label: "Site map", href: "/site-map" }] },
+  {
+    title: "POLICIES",
+    links: [
+      { label: "Shipping", href: "/shipping" },
+      { label: "Returns", href: "/returns" },
+      { label: "Terms", href: "/terms" },
+      { label: "Privacy", href: "/privacy" },
+      { label: "Cookies", href: "/cookies" },
+      { label: "Accessibility", href: "/accessibility" },
+    ],
+  },
+  {
+    title: "SUPPORT",
+    links: [{ label: "Help center", href: "/help" }],
+  },
 ];
+
+// These links were removed from the public footer experience. CMS navigation
+// can outlive a page/design change, so keep old saved navigation from bringing
+// them back into the rendered footer.
+const retiredFooterHrefs = new Set(["/preferences", "/site-map"]);
+
+function filterFooterLinks(links: Array<{ label: string; href: string }>) {
+  return links.filter((link) => !retiredFooterHrefs.has(link.href));
+}
 
 export function StorefrontFooter({
   cmsFooterColumns,
@@ -25,20 +45,23 @@ export function StorefrontFooter({
   publicSocialLinks?: StorefrontSocialLink[];
 }) {
   const columns = cmsFooterColumns?.length
-    ? cmsFooterColumns.map((column) => ({
-        title: column.title,
-        links: column.links.reduce<Array<{ label: string; href: string }>>(
-          (links, link) => {
-            if (link.href !== "/collections") links.push({ label: link.label, href: link.href });
-            return links;
-          },
-          [],
-        ),
-      }))
+    ? cmsFooterColumns
+        .map((column) => ({
+          title: column.title,
+          links: filterFooterLinks(
+            column.links
+              .filter((link) => link.href !== "/collections")
+              .map((link) => ({ label: link.label, href: link.href })),
+          ),
+        }))
+        .filter((column) => column.links.length > 0)
     : defaultColumns;
   const socialLinks: Array<{ label: string; href: string }> = [];
   const socialHrefs = new Set<string>();
-  for (const link of [...(cmsSocialLinks ?? []), ...(publicSocialLinks ?? [])]) {
+  for (const link of [
+    ...(cmsSocialLinks ?? []),
+    ...(publicSocialLinks ?? []),
+  ]) {
     if (socialHrefs.has(link.href)) continue;
     socialHrefs.add(link.href);
     socialLinks.push({ label: link.label, href: link.href });
@@ -48,8 +71,13 @@ export function StorefrontFooter({
     <StorefrontFooterClient
       columns={columns}
       socialLinks={socialLinks}
-      bottomLinks={(cmsFooterBottomLinks ?? []).map((link) => ({ label: link.label, href: link.href }))}
-      copyright={`© ${new Date().getFullYear()} Universal Music Store. All rights reserved.`}
+      bottomLinks={filterFooterLinks(
+        (cmsFooterBottomLinks ?? []).map((link) => ({
+          label: link.label,
+          href: link.href,
+        })),
+      )}
+      copyright="© 2020 Universal Music Store. All rights reserved."
     />
   );
 }

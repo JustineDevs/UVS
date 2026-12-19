@@ -1,4 +1,4 @@
-import { minorUnitDivisor } from "@/lib/medusa-money";
+import { minorUnitDivisor } from "@/lib/catalog-money";
 import { readResponseJson } from "@/lib/read-response-json";
 import { catalogDefaultVariantResponseSchema } from "@/lib/admin-api-contracts";
 
@@ -27,11 +27,11 @@ function resolveVariantErrorStatus(message: string): number {
 
 /**
  * Returns the default (first active) variant id for a product.
- * Used by the wishlist "Add to bag" button to resolve the variant without
+ * Used by storefront "Add to bag" controls to resolve the variant without
  * navigating to the product detail page.
  *
  * Query params (at least one required):
- *   ?productId=<medusa product id>
+ *   ?productId=<Pancake product id>
  *   ?slug=<product handle/slug>
  */
 export async function GET(req: Request) {
@@ -47,8 +47,8 @@ export async function GET(req: Request) {
     const baseUrl = process.env.API_URL?.trim().replace(/\/$/, "");
     if (!baseUrl) throw new Error("worker_api_not_configured");
     const endpoint = productId
-      ? `${baseUrl}/store/products?id=${encodeURIComponent(productId)}&limit=1`
-      : `${baseUrl}/store/products/${encodeURIComponent(slug ?? "")}`;
+      ? `${baseUrl}/store/pancake/catalog?id=${encodeURIComponent(productId)}&limit=1`
+      : `${baseUrl}/store/pancake/products/${encodeURIComponent(slug ?? "")}`;
     const response = await fetch(endpoint, {
       headers: { Accept: "application/json" },
       cache: "no-store",
@@ -65,7 +65,7 @@ export async function GET(req: Request) {
       .filter((variant): variant is {
         id: string;
         sku?: string | null;
-        manage_inventory?: boolean;
+        prices?: Array<{ amount?: number | string | null; currency_code?: string | null; price_minor_unit_scale?: number | null }>;
         calculated_price?: { calculated_amount?: number | null; currency_code?: string | null } | null;
       } => Boolean(variant && typeof variant === "object" && typeof (variant as { id?: unknown }).id === "string"));
 
@@ -73,20 +73,25 @@ export async function GET(req: Request) {
       return Response.json({ error: "Product not found or has no variants" }, { status: 404 });
     }
 
-    // Store API availability is scoped through the publishable key.
-    // When quantity is unavailable in this scope, fall back to the first variant.
+    // The worker projection already excludes unmapped or unavailable variations.
     const chosen = variants[0];
-    const amount = chosen.calculated_price?.calculated_amount;
+    const price = chosen.prices?.[0];
+    const amount = price?.amount ?? chosen.calculated_price?.calculated_amount;
+    const currency = price?.currency_code ?? chosen.calculated_price?.currency_code ?? "PHP";
+    const scale = Number.isInteger(price?.price_minor_unit_scale)
+      ? Number(price?.price_minor_unit_scale)
+      : null;
     const product = payload.product ?? payload.products?.[0];
     return Response.json(catalogDefaultVariantResponseSchema.parse({
       variantId: chosen.id,
       sku: chosen.sku ?? "",
       price:
         typeof amount === "number" && Number.isFinite(amount)
-          ? amount /
-            minorUnitDivisor(chosen.calculated_price?.currency_code ?? "PHP")
-          : null,
-      currency: chosen.calculated_price?.currency_code ?? "PHP",
+          ? amount / (scale === 0 ? 1 : minorUnitDivisor(currency))
+          : typeof amount === "string" && /^\d+(?:\.\d+)?$/.test(amount)
+            ? Number(amount)
+            : null,
+      currency,
       productName: product?.title?.trim() || undefined,
       imageUrl: product?.thumbnail?.trim() || null,
     }));

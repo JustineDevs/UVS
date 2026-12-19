@@ -13,9 +13,6 @@ const OUT_DIR = path.join(process.cwd(), "stress-test", "dogfood-output", "scree
 const ADMIN_ROUTES: { path: string; file: string }[] = [
   { path: "/api/auth/signin", file: "admin-sign-in" },
   { path: "/admin", file: "admin-home" },
-  { path: "/admin/orders", file: "admin-orders" },
-  { path: "/admin/inventory", file: "admin-inventory" },
-  { path: "/admin/pos", file: "admin-pos" },
 ];
 
 test.use({ baseURL: "http://127.0.0.1:3000" });

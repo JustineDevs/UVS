@@ -12,8 +12,7 @@ test("fallback storefront navigation keeps the mobile menu actionable", () => {
     "/",
     "/shop",
     "/search",
-    "/wishlist",
-    "/checkout",
+    "/cart",
     "/account/profile",
   ]);
 });

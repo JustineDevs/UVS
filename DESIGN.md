@@ -2,6 +2,13 @@
 
 **Project ID:** UVS repository synthesis (no Stitch project was available in this session)
 
+This is the active visual and interaction contract for the storefront and
+admin/CMS surfaces. It describes reusable behavior, not a page-specific
+exception. Implementation must preserve shared responsive rules across Home,
+Shop, CMS pages, checkout, and account flows. See [ARCHITECTURE.md](ARCHITECTURE.md)
+for route and ownership boundaries and [AGENTS.md](AGENTS.md) for mandatory
+security and deployment rules.
+
 ## 1. Visual Theme & Atmosphere
 
 UVS is a monochrome commerce interface with an instrument-focused editorial tone. The storefront is high-contrast and search-led: a black primary header anchors the shopping journey, while white surfaces and restrained borders keep catalog and checkout content calm. The admin console is denser and more utilitarian, using compact controls, uppercase utility labels, and shallow card elevation.
@@ -31,11 +38,11 @@ Headings should use balanced wrapping where supported. Loading and asynchronous 
 
 ## 4. Component Stylings
 
-* **Buttons:** Subtly rounded corners with semantic primary, outline, secondary, ghost, link, and destructive variants. Controls use visible focus-visible rings, explicit transitions rather than broad transitions, and a restrained scale(0.96) press response. Icon-only buttons must have an accessible label and at least a comfortable touch target.
-* **Cards/Containers:** White or lowest-surface cards sit on the cool canvas with a 12px default admin card radius and whisper-soft elevation (0 1px 2px rgb(0 0 0 / 0.04)). Nested surfaces should follow concentric radii: the inner control radius is smaller than its containing card.
-* **Inputs/Forms:** Inputs are 40px-class controls with semantic borders, quiet light surfaces, explicit labels, meaningful names, and visible focus rings. Form groups use consistent vertical gaps rather than ad hoc spacing. Admin native inputs, selects, and textareas inherit a shared 36px field height and 8px radius.
-* **Navigation:** The storefront header is dark and search-first with a white secondary navigation band. CMS navigation is the source of truth for desktop, mobile, featured links, and badges. Admin navigation is permission-aware and grouped by business intent.
-* **Feedback:** Use alert, badge, skeleton, and empty-state components rather than one-off styled blocks. Async errors explain what happened and what the user can do next.
+- **Buttons:** Subtly rounded corners with semantic primary, outline, secondary, ghost, link, and destructive variants. Controls use visible focus-visible rings, explicit transitions rather than broad transitions, and a restrained scale(0.96) press response. Icon-only buttons must have an accessible label and at least a comfortable touch target.
+- **Cards/Containers:** White or lowest-surface cards sit on the cool canvas with a 12px default admin card radius and whisper-soft elevation (0 1px 2px rgb(0 0 0 / 0.04)). Nested surfaces should follow concentric radii: the inner control radius is smaller than its containing card.
+- **Inputs/Forms:** Inputs are 40px-class controls with semantic borders, quiet light surfaces, explicit labels, meaningful names, and visible focus rings. Form groups use consistent vertical gaps rather than ad hoc spacing. Admin native inputs, selects, and textareas inherit a shared 36px field height and 8px radius.
+- **Navigation:** The storefront header is dark and search-first with a white secondary navigation band. CMS navigation is the source of truth for desktop, mobile, featured links, and badges. Admin navigation is permission-aware and grouped by business intent.
+- **Feedback:** Use alert, badge, skeleton, and empty-state components rather than one-off styled blocks. Async errors explain what happened and what the user can do next.
 
 ## 5. Layout Principles
 
@@ -45,4 +52,9 @@ Responsive behavior must preserve discovery, not merely hide content. Primary ca
 
 ## 6. Verification Notes
 
-This document was synthesized from apps/web/src/admin-globals.css, the active storefront/admin components, and the OpenAPI generator. A Stitch project, screen metadata, and screenshot were not available, so visual claims are repository-grounded rather than screenshot-verified.
+This document was synthesized from `apps/web/src/admin-globals.css`, the active
+storefront/admin components, and the OpenAPI generator. A Stitch project,
+screen metadata, and screenshot were not available, so visual claims are
+repository-grounded rather than screenshot-verified. Validate responsive
+changes at supported device dimensions and verify reduced-motion behavior
+before release.

@@ -20,11 +20,11 @@ function normalizeEmail(email: string): string {
 
 async function main(): Promise<void> {
   const url = process.env.SUPABASE_URL?.trim();
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const key = process.env.SUPABASE_SECRET_KEY?.trim();
   const listRaw = process.env.ADMIN_ALLOWED_EMAILS?.trim();
   const firstFromList = listRaw?.split(",")[0]?.trim();
   if (!url || !key) {
-    console.error("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required.");
+    console.error("SUPABASE_URL and SUPABASE_SECRET_KEY are required.");
     process.exit(1);
   }
   if (!firstFromList) {

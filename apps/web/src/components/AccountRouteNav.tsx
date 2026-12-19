@@ -3,7 +3,6 @@
 import {
   Bell,
   ChevronRight,
-  CreditCard,
   MapPin,
   Package,
   Settings2,
@@ -26,7 +25,6 @@ const groups: Array<{ label: string; items: AccountRoute[] }> = [
     label: "My Account",
     items: [
       { href: "/account/profile", label: "Profile", icon: UserRound },
-      { href: "/account/banks-cards", label: "Payment Methods", icon: CreditCard },
       { href: "/account/addresses", label: "Addresses", icon: MapPin },
       { href: "/account/privacy", label: "Privacy Settings", icon: ShieldCheck },
       { href: "/account/notifications", label: "Notification Settings", icon: Bell },

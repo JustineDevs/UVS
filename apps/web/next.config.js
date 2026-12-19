@@ -16,6 +16,10 @@ loadMonorepoRootEnv(__dirname);
 const isNextDevCommand = process.argv.some(
   (argument) => argument === "dev" || argument.endsWith("/dev"),
 );
+const workspaceRoot = path.join(__dirname, "../..");
+const turbopackRoot = isNextDevCommand
+  ? path.resolve(__dirname)
+  : workspaceRoot;
 
 const allowedDevOrigins = [
   "localhost",
@@ -33,8 +37,12 @@ function resolvePnpmEntry(packagePrefix, relativePath) {
   }
 
   const candidates = readdirSync(storeDir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && entry.name.startsWith(packagePrefix))
-    .map((entry) => path.join(storeDir, entry.name, "node_modules", relativePath))
+    .filter(
+      (entry) => entry.isDirectory() && entry.name.startsWith(packagePrefix),
+    )
+    .map((entry) =>
+      path.join(storeDir, entry.name, "node_modules", relativePath),
+    )
     .filter((candidate) => existsSync(candidate));
 
   return candidates[0] ?? null;
@@ -45,47 +53,29 @@ const cmdkEntry =
   resolvePnpmEntry("cmdk@", path.join("cmdk", "dist", "index.js"));
 
 const botIdClientEntry =
-  resolvePnpmEntry("botid@", path.join("botid", "dist", "client", "index.mjs")) ??
+  resolvePnpmEntry(
+    "botid@",
+    path.join("botid", "dist", "client", "index.mjs"),
+  ) ??
   resolvePnpmEntry("botid@", path.join("botid", "dist", "client", "index.js"));
 const botIdClientCoreEntry =
-  resolvePnpmEntry("botid@", path.join("botid", "dist", "client", "core", "index.mjs")) ??
-  resolvePnpmEntry("botid@", path.join("botid", "dist", "client", "core", "index.js"));
+  resolvePnpmEntry(
+    "botid@",
+    path.join("botid", "dist", "client", "core", "index.mjs"),
+  ) ??
+  resolvePnpmEntry(
+    "botid@",
+    path.join("botid", "dist", "client", "core", "index.js"),
+  );
 const opentelemetryApiEntry =
-  resolvePnpmEntry("@opentelemetry+api@", path.join("@opentelemetry", "api", "build", "esnext", "index.js")) ??
-  resolvePnpmEntry("@opentelemetry+api@", path.join("@opentelemetry", "api", "build", "esnext", "index.mjs"));
-
-function resolveStorefrontDependency(name) {
-  try {
-    return require.resolve(name, { paths: [__dirname] });
-  } catch {
-    return null;
-  }
-}
-
-const xenditRuntimeDependencies = [
-  "classnames",
-  "preact",
-  "libphonenumber-js",
-  "jsbarcode",
-  "qrcode",
-  "dijkstrajs",
-  "pngjs",
-  "yargs",
-  "html-to-text",
-  "@selderee/plugin-htmlparser2",
-  "selderee",
-  "domhandler",
-  "domutils",
-  "domelementtype",
-  "dom-serializer",
-  "entities",
-  "htmlparser2",
-  "deepmerge",
-].reduce((aliases, name) => {
-  const resolved = resolveStorefrontDependency(name);
-  if (resolved) aliases[`${name}$`] = resolved;
-  return aliases;
-}, {});
+  resolvePnpmEntry(
+    "@opentelemetry+api@",
+    path.join("@opentelemetry", "api", "build", "esnext", "index.js"),
+  ) ??
+  resolvePnpmEntry(
+    "@opentelemetry+api@",
+    path.join("@opentelemetry", "api", "build", "esnext", "index.mjs"),
+  );
 
 const entitiesDecodeEntry = resolvePnpmEntry(
   "entities@",
@@ -110,17 +100,12 @@ function imageRemotePatterns() {
     }));
   return [
     ...fromEnv,
-    { protocol: "https", hostname: "images.stripeassets.com", pathname: "/**" },
     { protocol: "https", hostname: "images.unsplash.com", pathname: "/**" },
-    { protocol: "https", hostname: "www.paypalobjects.com", pathname: "/**" },
+    { protocol: "https", hostname: "content.pancake.vn", pathname: "/**" },
+    { protocol: "https", hostname: "cdn.brandfetch.io", pathname: "/**" },
     {
       protocol: "https",
       hostname: "lh3.googleusercontent.com",
-      pathname: "/**",
-    },
-    {
-      protocol: "https",
-      hostname: "medusa-public-images.s3.eu-west-1.amazonaws.com",
       pathname: "/**",
     },
     { protocol: "https", hostname: "**.fbcdn.net", pathname: "/**" },
@@ -137,13 +122,12 @@ function buildCsp() {
   const none = "'none'";
 
   const extraScriptSrc = [
-    "https://js.stripe.com",
-    "https://www.paypal.com",
-    "https://www.sandbox.paypal.com",
     "https://connect.facebook.net",
     "https://www.googletagmanager.com",
     "https://www.google-analytics.com",
     "https://www.google.com",
+    "https://maps.googleapis.com",
+    "https://maps.gstatic.com",
     "https://www.recaptcha.net",
     "https://www.gstatic.com",
     "https://va.vercel-scripts.com",
@@ -152,10 +136,6 @@ function buildCsp() {
 
   const extraFrameSrc = [
     ...storefrontFrameSources(),
-    "https://js.stripe.com",
-    "https://hooks.stripe.com",
-    "https://www.paypal.com",
-    "https://www.sandbox.paypal.com",
     "https://www.google.com",
     "https://www.recaptcha.net",
   ];
@@ -171,10 +151,9 @@ function buildCsp() {
 
   const extraConnectSrc = [
     ...publicWorkerConnectSources(),
-    "https://api.stripe.com",
-    "https://www.paypal.com",
-    "https://www.sandbox.paypal.com",
     "https://www.google.com",
+    "https://maps.googleapis.com",
+    "https://maps.gstatic.com",
     "https://www.google-analytics.com",
     "https://region1.google-analytics.com",
     "https://connect.facebook.net",
@@ -224,7 +203,9 @@ function storefrontFrameSources() {
 }
 
 function publicWorkerConnectSources() {
-  const configured = (process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL)?.trim();
+  const configured = (
+    process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL
+  )?.trim();
   if (!configured) return [];
   try {
     const origin = new URL(configured).origin;
@@ -240,14 +221,18 @@ const securityHeaders = [
   // controlled cross-origin frame in local and deployed environments.
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   ...(process.env.NODE_ENV === "production"
-    ? [{
-        key: "Strict-Transport-Security",
-        value: "max-age=63072000; includeSubDomains; preload",
-      }]
+    ? [
+        {
+          key: "Strict-Transport-Security",
+          value: "max-age=63072000; includeSubDomains; preload",
+        },
+      ]
     : []),
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=()",
+    // Location is opt-in from the checkout button only. Camera and microphone
+    // remain disabled; the app never stores raw coordinates.
+    value: "camera=(), microphone=(), geolocation=(self)",
   },
   { key: "X-DNS-Prefetch-Control", value: "off" },
   { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
@@ -257,6 +242,7 @@ const securityHeaders = [
 
 function previewFrameAncestors() {
   const configured = (
+    process.env.CMS_PREVIEW_ORIGINS ??
     process.env.ADMIN_PREVIEW_ORIGINS ??
     process.env.NEXT_PUBLIC_ADMIN_URL ??
     ""
@@ -265,17 +251,18 @@ function previewFrameAncestors() {
     .map((value) => value.trim().replace(/\/$/, ""))
     .filter((value) => /^https?:\/\//.test(value));
   if (process.env.NODE_ENV === "production") return configured;
-  return [...new Set([
-    ...configured,
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-  ])];
+  return [
+    ...new Set([
+      ...configured,
+      "http://localhost:3000",
+      "http://127.0.0.1:3000",
+    ]),
+  ];
 }
 
-const siteOrigin = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(
-  /\/$/,
-  "",
-);
+const siteOrigin = (
+  process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
+).replace(/\/$/, "");
 
 const discoveryHeaders = [
   {
@@ -293,9 +280,6 @@ const nextConfig = {
   poweredByHeader: false,
   // The root release gate runs ESLint once before the production build.
   // Avoid repeating the full repository lint pass inside Next's compiler.
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
   // Keep supervised dev servers from mutating a production build. Some local
   // E2E runs intentionally use NODE_ENV=production to match deployed behavior;
   // the command/phase markers distinguish that dev server from `next start`.
@@ -305,14 +289,13 @@ const nextConfig = {
       : process.env.NODE_ENV === "production"
         ? ".next-production"
         : isNextDevCommand ||
-          process.env.NEXT_PHASE === "phase-development-server" ||
-          process.env.UVS_E2E_LOCAL === "1"
-        ? ".next-dev"
-        : ".next",
-  outputFileTracingRoot: path.join(__dirname, "../.."),
+            process.env.NEXT_PHASE === "phase-development-server" ||
+            process.env.UVS_E2E_LOCAL === "1"
+          ? ".next-dev"
+          : ".next",
+  outputFileTracingRoot: turbopackRoot,
   transpilePackages: [
     "@universal-music-store/types",
-    "@universal-music-store/sdk",
     "@universal-music-store/ui",
     "@universal-music-store/validation",
     "@universal-music-store/user-preferences",
@@ -321,16 +304,24 @@ const nextConfig = {
     "botid",
   ],
   experimental: {
+    agentUpgrade: false,
     // Keep the single unified app usable on development machines with limited RAM.
     cpus: 2,
     // One static-generation worker avoids a second large V8 heap during builds;
     // raise UVS_BUILD_STATIC_CONCURRENCY explicitly on larger CI runners.
-    staticGenerationMaxConcurrency: Number(process.env.UVS_BUILD_STATIC_CONCURRENCY || 1),
+    staticGenerationMaxConcurrency: Number(
+      process.env.UVS_BUILD_STATIC_CONCURRENCY || 1,
+    ),
     staticGenerationMinPagesPerWorker: 80,
     webpackBuildWorker: true,
     parallelServerCompiles: false,
     parallelServerBuildTraces: false,
     webpackMemoryOptimizations: true,
+    // Keep loader/PostCSS evaluation in worker threads instead of spawning a
+    // separate Node process for every transform during local Turbopack work.
+    turbopackPluginRuntimeStrategy: "workerThreads",
+    turbopackMemoryEviction: "auto",
+    turbopackGc: true,
     optimizePackageImports: [
       "@radix-ui/react-dialog",
       "@radix-ui/react-dropdown-menu",
@@ -340,7 +331,11 @@ const nextConfig = {
       "@radix-ui/react-separator",
     ],
   },
+  agentRules: false,
   turbopack: {
+    // Keep the development graph scoped to the web app. Workspace packages
+    // remain available through transpilePackages and their symlinked entries.
+    root: turbopackRoot,
     // The `@/*` alias is already declared in tsconfig; declaring the section
     // here keeps Next from warning that webpack-only configuration is active
     // on the Turbopack dev path. Package-specific webpack aliases remain
@@ -350,6 +345,14 @@ const nextConfig = {
       "@": path.resolve(__dirname, "src"),
     },
   },
+  ...(isNextDevCommand
+    ? {
+        logging:
+          process.env.UVS_NEXT_FETCH_LOGGING === "1"
+            ? { fetches: { fullUrl: true, hmrRefreshes: true } }
+            : { incomingRequests: false },
+      }
+    : {}),
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: imageRemotePatterns(),
@@ -363,31 +366,16 @@ const nextConfig = {
       { source: "/(.*)", headers: securityHeaders },
       {
         source: "/api/:path*",
-        headers: [
-          { key: "Cache-Control", value: "no-store, max-age=0" },
-        ],
+        headers: [{ key: "Cache-Control", value: "no-store, max-age=0" }],
       },
       {
         // This public query-keyed endpoint is the sole API cache exception.
         source: "/api/shop/search-suggest",
         headers: [
-          { key: "Cache-Control", value: "public, max-age=5, s-maxage=60, stale-while-revalidate=300" },
-        ],
-      },
-      {
-        source: "/track/:path*",
-        headers: [
-          { key: "Cache-Control", value: "no-store, no-cache, must-revalidate" },
-          { key: "Pragma", value: "no-cache" },
-          { key: "Referrer-Policy", value: "no-referrer" },
-        ],
-      },
-      {
-        source: "/order-confirmation/:path*",
-        headers: [
-          { key: "Cache-Control", value: "no-store, no-cache, must-revalidate" },
-          { key: "Pragma", value: "no-cache" },
-          { key: "Referrer-Policy", value: "no-referrer" },
+          {
+            key: "Cache-Control",
+            value: "public, max-age=5, s-maxage=60, stale-while-revalidate=300",
+          },
         ],
       },
       {
@@ -416,10 +404,15 @@ const nextConfig = {
       "@": path.resolve(__dirname, "src"),
       ...(cmdkEntry ? { cmdk: cmdkEntry } : {}),
       ...(botIdClientEntry ? { "botid/client": botIdClientEntry } : {}),
-      ...(botIdClientCoreEntry ? { "botid/client/core": botIdClientCoreEntry } : {}),
-      ...(opentelemetryApiEntry ? { "@opentelemetry/api": opentelemetryApiEntry } : {}),
-      ...xenditRuntimeDependencies,
-      ...(entitiesDecodeEntry ? { "entities/lib/decode.js": entitiesDecodeEntry } : {}),
+      ...(botIdClientCoreEntry
+        ? { "botid/client/core": botIdClientCoreEntry }
+        : {}),
+      ...(opentelemetryApiEntry
+        ? { "@opentelemetry/api": opentelemetryApiEntry }
+        : {}),
+      ...(entitiesDecodeEntry
+        ? { "entities/lib/decode.js": entitiesDecodeEntry }
+        : {}),
       ...(icebergEntry ? { "iceberg-js$": icebergEntry } : {}),
     };
     return config;

@@ -8,7 +8,7 @@ function collectTests(directory) {
     const path = join(directory, entry.name);
     if (entry.isDirectory()) return collectTests(path);
     if (!/\.test\.(?:c|m)?tsx?$/.test(entry.name)) return [];
-    // Integration tests require Medusa/Supabase and belong to the E2E/integration lane.
+    // Integration tests require external services and belong to the E2E/integration lane.
     if (entry.name.includes(".integration.test.") || path.includes(`${sep}__tests__${sep}`)) return [];
     return [path];
   });

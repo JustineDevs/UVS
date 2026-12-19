@@ -25,7 +25,7 @@ node scripts/stress-test/tools/check-audit-triage.js
 
 ## `kill-project-ports.js`
 
-**Purpose:** Frees ports **3000** (storefront), **3000** (admin), **4000** (API), **9000** (Medusa). Helps when a previous `pnpm dev` left orphan Node processes (common on Windows).
+**Purpose:** Frees ports **3000** (storefront), **3000** (admin), and **4000** (API). Helps when a previous `pnpm dev` left orphan Node processes (common on Windows).
 
 **When to use:** `EADDRINUSE`, “port already in use”, or stale servers after closing the terminal.
 
@@ -65,7 +65,7 @@ node scripts/stress-test/tools/release-gate.js --include-e2e
 
 **Purpose:** Fast-fails test commands when the shell is using the wrong Node major or native bindings from the wrong OS install (for example Windows-installed `esbuild` or `@swc/core` inside WSL/Linux).
 
-**When to use:** Automatically from app `pretest` scripts and the Medusa Jest wrapper. Run manually when stress or release commands fail before the tests even start.
+**When to use:** Automatically from app `pretest` scripts and the Worker test wrapper. Run manually when stress or release commands fail before the tests even start.
 
 ```bash
 node scripts/stress-test/tools/check-test-runtime.cjs esbuild
@@ -93,7 +93,7 @@ node scripts/stress-test/tools/run-e2e.js path/to/spec.ts
 node scripts/stress-test/tools/run-e2e.js dogfood --project=chromium
 ```
 
-If your suite expects public/admin/API/Medusa, start `pnpm dev` (or the stack your tests document) before running E2E; public and admin routes share the unified web runtime.
+If your suite expects public/admin/API, start `pnpm dev` (or the stack your tests document) before running E2E; public and admin routes share the unified web runtime.
 
 ---
 
@@ -114,7 +114,7 @@ pnpm stress-test
 | `--no-lint` | ESLint |
 | `--no-security` | Sensitive-files check |
 | `--no-audit` | Audit triage (`check-audit-triage.js`) |
-| `--no-test` | Unit / integration / Medusa tests |
+| `--no-test` | Unit / integration tests |
 | `--no-e2e` | Playwright |
 | `--no-dogfood` | Dogfood screenshots |
 

@@ -37,41 +37,47 @@ test.describe("Cloudflare Worker HTTP matrix", () => {
     const base = apiBaseUrl();
     const res = await request.get(`${base}/healthz`);
     expect(res.ok(), `status ${res.status()}`).toBeTruthy();
-    expect(await res.json()).toMatchObject({ status: "ok", runtime: "cloudflare_worker" });
+    expect(await res.json()).toMatchObject({
+      status: "ok",
+      runtime: "cloudflare_worker",
+    });
   });
 
-  test("GET /readyz returns a structured readiness result", async ({ request }) => {
+  test("GET /readyz returns a structured readiness result", async ({
+    request,
+  }) => {
     await skipUnlessApiHealthy(request);
     const base = apiBaseUrl();
-    const res = await request.get(`${base}/readyz`, { failOnStatusCode: false });
+    const res = await request.get(`${base}/readyz`, {
+      failOnStatusCode: false,
+    });
     expect([200, 503]).toContain(res.status());
-    const body = (await res.json()) as { status?: string; runtime?: string; databaseRoles?: unknown };
+    const body = (await res.json()) as {
+      status?: string;
+      runtime?: string;
+      databaseRoles?: unknown;
+    };
     expect(body.runtime).toBe("cloudflare_worker");
     expect(["ok", "not_ready"]).toContain(body.status);
     expect(body).toHaveProperty("databaseRoles");
   });
 
-  test("GET /store/regions returns the Worker contract", async ({ request }) => {
+  test("GET /compliance/export rejects missing internal credentials", async ({
+    request,
+  }) => {
     await skipUnlessApiHealthy(request);
-    const res = await request.get(`${apiBaseUrl()}/store/regions`, { failOnStatusCode: false });
-    expect([200, 503]).toContain(res.status());
-    if (res.ok()) {
-      const body = (await res.json()) as { regions?: unknown[]; data?: unknown[] };
-      expect(Array.isArray(body.regions ?? body.data)).toBe(true);
-    }
-  });
-
-  test("GET /compliance/export rejects missing internal credentials", async ({ request }) => {
-    await skipUnlessApiHealthy(request);
-    const res = await request.get(`${apiBaseUrl()}/compliance/export?email=test@example.invalid`, {
-      failOnStatusCode: false,
-    });
+    const res = await request.get(
+      `${apiBaseUrl()}/compliance/export?email=test@example.invalid`,
+      {
+        failOnStatusCode: false,
+      },
+    );
     expect(res.status()).toBe(401);
   });
 });
 
 // ---------------------------------------------------------------------------
-// Removed standalone Medusa HTTP service: commerce contracts live on the Worker.
+// Commerce contracts are served by the Worker; there is no standalone commerce service.
 // ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
@@ -99,19 +105,26 @@ test.describe.serial("Storefront HTTP matrix", () => {
     await skipUnlessStorefrontReachable(request);
     const res = await request.get(`${base()}/api/health/sop`);
     expect([200, 503]).toContain(res.status());
-    const json = (await res.json()) as { commerceSource?: string; status?: string };
+    const json = (await res.json()) as {
+      commerceSource?: string;
+      status?: string;
+    };
     expect(json.commerceSource).toBe("cloudflare_worker");
     expect(["ok", "degraded"]).toContain(json.status);
   });
 
-  test("GET /api/shop/product without slug returns 400", async ({ request }) => {
+  test("GET /api/shop/product without slug returns 400", async ({
+    request,
+  }) => {
     await skipUnlessStorefrontReachable(request);
     const res = await request.get(`${base()}/api/shop/product`, {
       failOnStatusCode: false,
     });
     expect(res.status()).toBe(400);
     expect(res.headers()["cache-control"]).toContain("no-store");
-    expect(res.headers()["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+    expect(res.headers()["referrer-policy"]).toBe(
+      "strict-origin-when-cross-origin",
+    );
     expect(await res.json()).toEqual({ error: "Invalid or missing slug" });
   });
 
@@ -126,7 +139,9 @@ test.describe.serial("Storefront HTTP matrix", () => {
     expect([200, 404, 503]).toContain(res.status());
     if (res.status() === 404 || res.status() === 503) {
       expect(res.headers()["cache-control"]).toContain("no-store");
-      expect(res.headers()["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+      expect(res.headers()["referrer-policy"]).toBe(
+        "strict-origin-when-cross-origin",
+      );
     }
   });
 
@@ -165,7 +180,9 @@ test.describe.serial("Storefront HTTP matrix", () => {
     expect(res.status()).toBe(401);
   });
 
-  test("GET /api/cart/resume returns JSON lines envelope", async ({ request }) => {
+  test("GET /api/cart/resume returns JSON lines envelope", async ({
+    request,
+  }) => {
     await skipUnlessStorefrontReachable(request);
     const res = await request.get(`${base()}/api/cart/resume`);
     expect(res.ok()).toBeTruthy();
@@ -173,9 +190,7 @@ test.describe.serial("Storefront HTTP matrix", () => {
     expect(Array.isArray(body.lines)).toBe(true);
   });
 
-  test("POST /api/cart/bind invalid JSON returns 400", async ({
-    request,
-  }) => {
+  test("POST /api/cart/bind invalid JSON returns 400", async ({ request }) => {
     await skipUnlessStorefrontReachable(request);
     const res = await request.post(`${base()}/api/cart/bind`, {
       headers: { ...ownedCartHeaders(), "Content-Type": "application/json" },
@@ -197,9 +212,7 @@ test.describe.serial("Storefront HTTP matrix", () => {
     expect(res.status()).toBe(400);
   });
 
-  test("POST /api/cart/bind rejects unowned cart id", async ({
-    request,
-  }) => {
+  test("POST /api/cart/bind rejects unowned cart id", async ({ request }) => {
     await skipUnlessStorefrontReachable(request);
     const res = await request.post(`${base()}/api/cart/bind`, {
       headers: sameOriginHeaders(),
@@ -244,30 +257,6 @@ test.describe.serial("Storefront HTTP matrix", () => {
       expect([200, 500]).toContain(res.status());
       expect(body).toHaveProperty("ok");
     }
-  });
-
-  test("POST /api/tracking-link invalid JSON returns 400", async ({
-    request,
-  }) => {
-    await skipUnlessStorefrontReachable(request);
-    const res = await request.post(`${base()}/api/tracking-link`, {
-      headers: { ...sameOriginHeaders(), "Content-Type": "application/json" },
-      data: "not-json",
-      failOnStatusCode: false,
-    });
-    expect(res.status()).toBe(400);
-  });
-
-  test("POST /api/tracking-link missing cartId returns 400", async ({
-    request,
-  }) => {
-    await skipUnlessStorefrontReachable(request);
-    const res = await request.post(`${base()}/api/tracking-link`, {
-      headers: sameOriginHeaders(),
-      data: {},
-      failOnStatusCode: false,
-    });
-    expect(res.status()).toBe(400);
   });
 
   test("GET /api/cms/preview missing params returns 400", async ({

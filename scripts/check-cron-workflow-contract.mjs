@@ -17,7 +17,7 @@ export function validateCronWorkflowContract(workflow, worker) {
   const missingFromWorker = workflowTasks.filter((task) => !workerTasks.includes(task));
   const errors = [];
 
-  if (!workflow.includes("BACKEND_WORKER_URL: ${{ vars.BACKEND_WORKER_URL || 'https://ums-backend-production.pcg0255.workers.dev' }}")) {
+  if (!workflow.includes("BACKEND_WORKER_URL: ${{ vars.BACKEND_WORKER_URL || 'https://uvs-backend-production.pcg0255.workers.dev' }}")) {
     errors.push("workflow must keep the canonical production Worker fallback URL");
   }
   if (!workflow.includes("CRON_SECRET: ${{ secrets.STOREFRONT_CRON_SECRET }}")) {

@@ -186,7 +186,7 @@ export async function findCmsMediaCatalogProductByPublicUrl(
 /**
  * Ensures each HTTP(S) media URL used on a catalog product has a matching `cms_media` row
  * tagged `catalog-product`. Skips URLs already present; skips non-absolute URLs (e.g. site-relative paths).
- * Uploads to Supabase Storage already inserted a row with the same `public_url` — those are skipped.
+ * Uploads to Supabase Storage already inserted a row with the same `public_url`; those are skipped.
  */
 export async function ensureExternalCatalogProductMediaRows(
   supabase: SupabaseClient,

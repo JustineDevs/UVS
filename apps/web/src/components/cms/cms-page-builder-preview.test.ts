@@ -7,7 +7,7 @@ import {
   cmsPreviewMutationNodeId,
   sanitizeVisualPropertyValue,
 } from "./CmsPageBuilder";
-import type { VisualBuilderProperty } from "@/lib/visual-builder/component-definitions";
+import type { VisualBuilderProperty } from "@/lib/visual-editor/component-definitions";
 
 const definition: CmsComponentDefinition = {
   id: "promo-banner",

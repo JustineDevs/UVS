@@ -1,12 +1,8 @@
 "use client";
 
-import Script from "next/script";
-import { useEffect } from "react";
-import {
-  isLocalBrowserHost,
-  recaptchaProvider,
-} from "@/lib/recaptcha-client";
-import { isLocalRecaptchaBypassEnabled } from "@/lib/recaptcha-enterprise";
+import { useEffect, useState } from "react";
+import { isLocalBrowserHost } from "@/lib/recaptcha-client";
+import { isLocalRecaptchaBypassEnabled } from "@/lib/recaptcha";
 import { useHydrated } from "@/lib/use-hydrated";
 
 /* eslint-disable no-unused-vars */
@@ -15,10 +11,6 @@ declare global {
     grecaptcha?: {
       ready?(callback: () => void): void;
       execute?(siteKey: string, options: { action: string }): Promise<string>;
-      enterprise?: {
-        ready(callback: () => void): void;
-        execute(siteKey: string, options: { action: string }): Promise<string>;
-      };
     };
   }
 }
@@ -28,9 +20,13 @@ declare global {
 export function RecaptchaScript() {
   const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY?.trim();
   const hydrated = useHydrated();
+  const [localHost, setLocalHost] = useState(false);
+  useEffect(() => {
+    setLocalHost(isLocalBrowserHost());
+  }, []);
   // Keep the server and hydration output identical; load the script only after
   // the browser hostname has been checked.
-  const localBypass = isLocalRecaptchaBypassEnabled() || !hydrated || isLocalBrowserHost();
+  const localBypass = isLocalRecaptchaBypassEnabled() || !hydrated || localHost;
   useEffect(() => {
     if (!siteKey || localBypass) return;
     const markBadge = () => {
@@ -45,14 +41,22 @@ export function RecaptchaScript() {
       if (markBadge()) observer.disconnect();
     });
     observer.observe(document.body, { childList: true, subtree: true });
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      // reCAPTCHA v3 appends its floating badge outside this component's
+      // subtree. Remove that page-owned artifact when the protected surface
+      // unmounts so it cannot leak into unrelated routes such as the cart.
+      document.querySelectorAll<HTMLElement>(".grecaptcha-badge").forEach((badge) => badge.remove());
+      document.querySelectorAll<HTMLScriptElement>("script[data-uvs-recaptcha]").forEach((script) => script.remove());
+    };
   }, [localBypass, siteKey]);
   if (!siteKey || localBypass) return null;
-  const scriptName = recaptchaProvider() === "standard" ? "api.js" : "enterprise.js";
   return (
-    <Script
-      src={`https://www.google.com/recaptcha/${scriptName}?render=${encodeURIComponent(siteKey)}`}
-      strategy="afterInteractive"
+    <script
+      data-uvs-recaptcha="true"
+      src={`https://www.google.com/recaptcha/api.js?render=${encodeURIComponent(siteKey)}`}
+      async
+      defer
     />
   );
 }

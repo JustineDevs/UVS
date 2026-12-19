@@ -21,7 +21,8 @@ export function isStorefrontProfileComplete(
     !addr.line1?.trim() ||
     (requiresBarangay(addr.country) && !(addr.barangay?.trim() ?? "")) ||
     !addr.city?.trim() ||
-    !addr.province?.trim()
+    !addr.province?.trim() ||
+    !addr.postalCode?.trim()
   ) {
     return false;
   }
@@ -48,7 +49,8 @@ export function listMissingProfileParts(
       !addr.line1?.trim() ||
       (requiresBarangay(addr.country) && !(addr.barangay?.trim() ?? "")) ||
       !addr.city?.trim() ||
-      !addr.province?.trim()
+      !addr.province?.trim() ||
+      !addr.postalCode?.trim()
     ) {
       m.push("Complete delivery address");
     }

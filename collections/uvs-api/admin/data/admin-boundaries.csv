@@ -1,0 +1,6 @@
+admin_path
+/api/admin/integration-health
+/api/admin/runtime-settings
+/api/admin/integrations/pancake
+/api/admin/cms/pages
+/api/admin/workflow/entities

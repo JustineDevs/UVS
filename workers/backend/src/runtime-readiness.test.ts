@@ -1,0 +1,47 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { missingRuntimeSecrets } from "./runtime-readiness.ts";
+
+test("local simulated mode does not require production integrations", () => {
+  assert.deepEqual(missingRuntimeSecrets({ PANCAKE_ORDER_CREATION_ENABLED: "false" }), []);
+});
+
+test("production readiness requires commerce, auth, email, storage, and online payment secrets", () => {
+  const missing = missingRuntimeSecrets({ PANCAKE_ORDER_CREATION_ENABLED: "true" });
+  assert.deepEqual(missing, [
+    "AUTH_SECRET",
+    "CMS_ADMIN_JWT_SECRET",
+    "CRON_SECRET",
+    "INTERNAL_API_KEY",
+    "JWT_SECRET",
+    "PANCAKE_POS_API_KEY",
+    "PANCAKE_SHOP_ID",
+    "PANCAKE_POS_API_URL",
+    "RESEND_API_KEY",
+    "RESEND_FROM_EMAIL",
+    "SUPABASE_SECRET_KEY",
+    "SUPABASE_URL",
+    "HITPAY_API_KEY",
+    "HITPAY_SALT",
+  ]);
+});
+
+test("disabled online payment methods do not require HitPay", () => {
+  const missing = missingRuntimeSecrets({
+    PANCAKE_ORDER_CREATION_ENABLED: "true",
+    PAYMENT_QRPH_ENABLED: "false",
+    PAYMENT_CARD_ENABLED: "false",
+  });
+  assert.equal(missing.includes("HITPAY_API_KEY"), false);
+  assert.equal(missing.includes("HITPAY_SALT"), false);
+});
+
+test("channel webhook secret is required only when a channel tenant is enabled", () => {
+  const base = {
+    PANCAKE_ORDER_CREATION_ENABLED: "true",
+    PAYMENT_QRPH_ENABLED: "false",
+    PAYMENT_CARD_ENABLED: "false",
+  };
+  assert.equal(missingRuntimeSecrets({ ...base, CHANNEL_TENANT_KEY: "tenant" }).includes("CHANNEL_WEBHOOK_SECRET"), true);
+  assert.equal(missingRuntimeSecrets(base).includes("CHANNEL_WEBHOOK_SECRET"), false);
+});

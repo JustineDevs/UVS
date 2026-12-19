@@ -8,17 +8,17 @@
  *  1. Lint
  *  2. Security check (sensitive files)
  *  3. Audit triage (check-audit-triage.js; aligns with release-gate)
- *  4. Unit/integration + Medusa stress
+ *  4. Unit/integration + Worker commerce stress
  *  5. E2E (Playwright smoke, flows, authenticated admin operations pass)
  *  6. Dogfood (visual screenshots)
  *
- * DB prep (optional, before E2E): pnpm e2e:prep — Medusa seed is skipped when the store API already has products; staff ensure refreshes `staff_permission_grants` (`*`) for the first ADMIN_ALLOWED_EMAILS user when role is staff.
+ * DB prep (optional, before E2E): pnpm e2e:prep — catalog data is read from the configured Webcake projection.
  *
  * Usage: node scripts/stress-test/tools/stress-test.js [options]
  *   --no-lint       Skip lint
  *   --no-security   Skip security check
  *   --no-audit      Skip audit triage (check-audit-triage.js)
- *   --no-test       Skip unit/integration/medusa tests
+ *   --no-test       Skip unit/integration/Worker tests
  *   --no-e2e        Skip E2E (requires dev servers)
  *   --no-dogfood    Skip dogfood screenshots
  */
@@ -28,7 +28,7 @@ const path = require("path");
 const { attach } = require("./lib/runtime-log-tee.cjs");
 attach(__filename);
 
-const root = path.resolve(__dirname, "..", "..");
+const root = path.resolve(__dirname, "..", "..", "..");
 
 const phases = [
   {
@@ -51,7 +51,7 @@ const phases = [
   },
   {
     id: "test",
-    name: "Unit / integration / Medusa stress",
+    name: "Unit / integration / Worker commerce stress",
     cmd: ["pnpm", "test"],
     skipFlag: "--no-test",
   },

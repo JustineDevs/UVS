@@ -22,6 +22,14 @@ test("APP migration registry includes every SQL file in deterministic numeric or
   assert.ok(registered.includes("126_cms_media_storage_cleanup_saga.sql"));
   assert.ok(registered.includes("128_schema_cleanup.sql"));
   assert.ok(registered.includes("129_delivery_event_projection_monotonicity.sql"));
+  assert.ok(registered.includes("133_drop_retired_commerce_operations.sql"));
+  assert.ok(registered.includes("136_drop_retired_wishlist_storage.sql"));
+  assert.ok(registered.includes("137_remove_retired_payment_artifacts.sql"));
+  assert.ok(registered.includes("138_pancake_order_read_projection.sql"));
+  assert.ok(registered.includes("139_pancake_order_saga_events.sql"));
+  assert.ok(registered.includes("140_pancake_order_saga_events_immutable.sql"));
+  assert.ok(registered.includes("141_pancake_order_saga_event_consumption.sql"));
+  assert.ok(registered.includes("142_remove_retired_provider_identity.sql"));
   assert.equal(new Set(registered).size, registered.length);
 });
 
@@ -59,13 +67,30 @@ test("migration runner uses the canonical ledger and migrates the retired ledger
 test("schema cleanup removes only indexes with canonical replacements", () => {
   const cleanup = readFileSync(join(migrationsDirectory, "128_schema_cleanup.sql"), "utf8");
   for (const indexName of [
-    "idx_digital_receipts_medusa_order",
+    "idx_digital_receipts_webcake_order",
     "idx_payment_attempts_organization_updated",
     "idx_cms_ab_experiments_org_key",
     "cms_payment_links_org_id",
     "idx_cms_category_content_canonical",
   ]) {
     assert.match(cleanup, new RegExp(`DROP INDEX IF EXISTS public\\.${indexName}`));
+  }
+});
+
+test("COD-only cleanup removes empty provider-era storage", () => {
+  const cleanup = readFileSync(join(migrationsDirectory, "137_remove_retired_payment_artifacts.sql"), "utf8");
+  for (const table of [
+    "cms_payment_links",
+    "payment_nango_connections",
+    "payment_provider_artifacts",
+    "payment_receipts",
+    "payment_webhook_security_events",
+    "payment_refund_audit",
+    "payment_settlement_records",
+    "admin_invoice_lifecycle_events",
+    "admin_invoices",
+  ]) {
+    assert.match(cleanup, new RegExp(`DROP TABLE IF EXISTS public\\.${table} CASCADE`));
   }
 });
 

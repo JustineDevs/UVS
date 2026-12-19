@@ -4,13 +4,12 @@ interface HyperdriveBinding {
   connectionString: string;
 }
 
-export type WorkerDatabaseRole = "app" | "medusa";
+export type WorkerDatabaseRole = "app" | "app-read";
 
 export interface WorkerDatabaseEnv {
   APP_HYPERDRIVE?: HyperdriveBinding;
-  MEDUSA_HYPERDRIVE?: HyperdriveBinding;
+  APP_READ_REPLICA_HYPERDRIVE?: HyperdriveBinding;
   APP_DB_URL?: string;
-  MEDUSA_DB_URL?: string;
 }
 
 export interface WorkerDatabaseClient {
@@ -20,6 +19,7 @@ export interface WorkerDatabaseClient {
   ): Promise<{ rows: T[]; rowCount: number | null }>;
   end(): Promise<void>;
 }
+type WorkerQueryClient = Pick<WorkerDatabaseClient, "query">;
 
 interface PgClient {
   connect(): Promise<unknown>;
@@ -51,12 +51,11 @@ function connectionString(
   env: WorkerDatabaseEnv,
   role: WorkerDatabaseRole,
 ): string {
-  const value =
-    role === "app"
-      ? env.APP_HYPERDRIVE?.connectionString ??
-        env.APP_DB_URL
-      : env.MEDUSA_HYPERDRIVE?.connectionString ??
-        env.MEDUSA_DB_URL;
+  const value = role === "app-read"
+    ? env.APP_READ_REPLICA_HYPERDRIVE?.connectionString ??
+      env.APP_HYPERDRIVE?.connectionString ??
+      env.APP_DB_URL
+    : env.APP_HYPERDRIVE?.connectionString ?? env.APP_DB_URL;
   if (!value) {
     throw new Error(`${role}_database_not_configured`);
   }
@@ -66,11 +65,11 @@ function connectionString(
 /** Creates one request-scoped client; Hyperdrive owns pooling at the edge. */
 export function createWorkerDatabaseClient(
   env: WorkerDatabaseEnv,
-  roleOrFactory: WorkerDatabaseRole | PgClientFactory = "medusa",
+  roleOrFactory: WorkerDatabaseRole | PgClientFactory = "app",
   maybeFactory: PgClientFactory = (options) => new Client(options),
 ): WorkerDatabaseClient {
   const role: WorkerDatabaseRole =
-    typeof roleOrFactory === "function" ? "medusa" : roleOrFactory;
+    typeof roleOrFactory === "function" ? "app" : roleOrFactory;
   const createClient =
     typeof roleOrFactory === "function" ? roleOrFactory : maybeFactory;
   const client = createClient({
@@ -108,13 +107,21 @@ export function createWorkerDatabaseClient(
   };
 }
 
-export async function withWorkerTransaction<T>(
+export function withWorkerTransaction<T>(
   client: WorkerDatabaseClient,
   operation: (client: WorkerDatabaseClient) => Promise<T>,
+): Promise<T>;
+export function withWorkerTransaction<T>(
+  client: WorkerQueryClient,
+  operation: (client: WorkerQueryClient) => Promise<T>,
+): Promise<T>;
+export async function withWorkerTransaction<T>(
+  client: WorkerDatabaseClient | WorkerQueryClient,
+  operation: ((client: WorkerDatabaseClient) => Promise<T>) | ((client: WorkerQueryClient) => Promise<T>),
 ): Promise<T> {
   await client.query("BEGIN");
   try {
-    const result = await operation(client);
+    const result = await operation(client as WorkerDatabaseClient);
     await client.query("COMMIT");
     return result;
   } catch (error) {
@@ -130,7 +137,7 @@ export async function withWorkerTransaction<T>(
 export async function withWorkerDatabase<T>(
   env: WorkerDatabaseEnv,
   operation: (client: WorkerDatabaseClient) => Promise<T>,
-  role: WorkerDatabaseRole = "medusa",
+  role: WorkerDatabaseRole = "app",
 ): Promise<T> {
   const client = createWorkerDatabaseClient(env, role);
   try {

@@ -11,10 +11,6 @@ const requiredPackages = [
     name: "@universal-music-store/platform-data",
     output: join(root, "packages", "platform-data", "dist", "index.js"),
   },
-  {
-    name: "@universal-music-store/sdk",
-    output: join(root, "packages", "sdk", "dist", "index.js"),
-  },
 ];
 
 for (const required of requiredPackages) {

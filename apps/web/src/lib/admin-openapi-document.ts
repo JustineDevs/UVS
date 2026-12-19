@@ -12,17 +12,22 @@ export type OpenApiOperation = {
 };
 
 function documentCandidates() {
-  return [
-    path.resolve(process.cwd(), ".internal/internal/reference/admin-open-api.yaml"),
-    path.resolve(process.cwd(), "../../.internal/internal/reference/admin-open-api.yaml"),
-  ];
+  const cwd = process.cwd();
+  const bundledRoot = path.resolve(__dirname, "../../../../");
+  return [...new Set([
+    path.join(cwd, ".internal/internal/reference/admin-open-api.yaml"),
+    path.join(cwd, "../.internal/internal/reference/admin-open-api.yaml"),
+    path.join(cwd, "../../.internal/internal/reference/admin-open-api.yaml"),
+    path.join(bundledRoot, ".internal/internal/reference/admin-open-api.yaml"),
+    path.join(bundledRoot, "apps/web/.internal/internal/reference/admin-open-api.yaml"),
+  ])];
 }
 
 export async function readAdminOpenApiDocument() {
   let lastError: unknown;
   for (const candidate of documentCandidates()) {
     try {
-      const yaml = await readFile(candidate, "utf8");
+      const yaml = await readFile(/* turbopackIgnore: true */ candidate, "utf8");
       return { yaml, sourcePath: candidate };
     } catch (error) {
       lastError = error;

@@ -100,26 +100,3 @@ export async function requireStaffApiSessionAny(
     ),
   };
 }
-
-export async function requireStaffSession(): Promise<
-  | { ok: true }
-  | { ok: false; response: NextResponse }
-> {
-  const result = await authorizeStaffSession();
-  return result.ok ? { ok: true } : result;
-}
-
-/**
- * Staff session plus a specific RBAC key (e.g. inventory:read for inventory APIs).
- * Prefer {@link requireStaffApiSession} when the handler needs `session` for audit or actor fields.
- */
-export async function requireStaffSessionWithPermission(
-  permission: string,
-): Promise<
-  | { ok: true }
-  | { ok: false; response: NextResponse }
-> {
-  const r = await requireStaffApiSession(permission);
-  if (!r.ok) return r;
-  return { ok: true };
-}

@@ -7,9 +7,7 @@
 import { createHash } from "node:crypto";
 import { unstable_cache } from "next/cache";
 import type { Product } from "@universal-music-store/types";
-import {
-  catalogProductFromMedusaRaw,
-} from "./medusa-catalog-mapper";
+import { catalogProductFromSourceRaw } from "./catalog-source-mapper";
 import { readResponseJson } from "./read-response-json";
 
 export type CatalogQuery = {
@@ -19,6 +17,7 @@ export type CatalogQuery = {
   type?: string;
   finish?: string;
   brand?: string;
+  tag?: string;
   pickupConfig?: string;
   bodyWood?: string;
   condition?: string;
@@ -63,6 +62,7 @@ export type VariantFacetsResult =
         types: string[];
         finishes: string[];
         brands: string[];
+        tags: string[];
         pickupConfigs: string[];
         bodyWoods: string[];
         conditions: string[];
@@ -89,14 +89,92 @@ type WorkerCatalogProduct = {
   subtitle?: string | null;
   description?: string | null;
   thumbnail?: string | null;
+  images?: Array<
+    { url?: string; alt?: string; alt_text?: string } | string
+  > | null;
   status?: string;
   created_at?: string | null;
   metadata?: Record<string, unknown> | null;
+  categories?: Array<{ id?: string; name?: string; handle?: string } | null> | null;
   variants?: Array<Record<string, unknown>> | null;
 };
 
 function misconfigured(detail: string): CommerceFetchFailure {
   return { kind: "misconfigured", detail };
+}
+
+const ACCESSORY_TERMS = [
+  "capo",
+  "cable",
+  "pick",
+  "string",
+  "wrench",
+  "allen",
+  "bag",
+  "strap",
+  "stand",
+  "tuner",
+];
+
+function sourceCategory(raw: WorkerCatalogProduct): string {
+  const metadata = raw.metadata;
+  const product = metadata?.product;
+  const nestedCategories =
+    product && typeof product === "object" && !Array.isArray(product)
+      ? (product as { categories?: unknown }).categories
+      : undefined;
+  const categoryValues = [
+    metadata?.category,
+    metadata?.category_name,
+    metadata?.categoryName,
+    ...(Array.isArray(nestedCategories)
+      ? nestedCategories.flatMap((value) => {
+          if (typeof value === "string") return [value];
+          if (value && typeof value === "object" && !Array.isArray(value)) {
+            const row = value as { name?: unknown; handle?: unknown };
+            return [row.name, row.handle].filter(
+              (item): item is string => typeof item === "string",
+            );
+          }
+          return [];
+        })
+      : []),
+  ];
+  return (
+    categoryValues
+      .find(
+        (value): value is string =>
+          typeof value === "string" && Boolean(value.trim()),
+      )
+      ?.trim() ?? ""
+  );
+}
+
+function matchesCatalogCategory(
+  product: Product,
+  raw: WorkerCatalogProduct | null,
+  category: string,
+): boolean {
+  const wanted = category.trim().toLowerCase();
+  const explicit = (
+    product.category || (raw ? sourceCategory(raw) : "")
+  ).toLowerCase();
+  if (explicit)
+    return (
+      explicit === wanted ||
+      explicit.includes(wanted) ||
+      wanted.includes(explicit)
+    );
+
+  // The current POS feed has no category metadata. Keep the storefront usable
+  // until that metadata is backfilled by using the source's stable naming
+  // convention for instruments and known accessory terms.
+  const name = product.name.trim().toLowerCase();
+  if (wanted === "guitars" || wanted === "guitar")
+    return name.includes("guitar") || /^v(?:-|\s)/i.test(product.name.trim());
+  if (wanted === "accessories" || wanted === "accessory")
+    return ACCESSORY_TERMS.some((term) => name.includes(term));
+  return false;
 }
 
 function workerBaseUrl(): string | null {
@@ -107,6 +185,22 @@ function workerBaseUrl(): string | null {
 function workerUrl(path: string): string | null {
   const base = workerBaseUrl();
   return base ? `${base}${path}` : null;
+}
+
+const CATALOG_REQUEST_TIMEOUT_MS = 8_000;
+
+type CatalogRequestInit = RequestInit & {
+  next?: { revalidate?: number; tags?: string[] };
+};
+
+function fetchCatalog(
+  input: string,
+  init?: CatalogRequestInit,
+): Promise<Response> {
+  return fetch(input, {
+    ...init,
+    signal: init?.signal ?? AbortSignal.timeout(CATALOG_REQUEST_TIMEOUT_MS),
+  });
 }
 
 function catalogServiceError(error: unknown): CommerceFetchFailure {
@@ -124,11 +218,16 @@ function cacheFingerprint(): string {
     .slice(0, 12);
 }
 
+export function sortImageAvailableFirst(left: Product, right: Product): number {
+  return Number(right.images.length > 0) - Number(left.images.length > 0);
+}
+
 function cacheTags(options: CatalogQuery): string[] {
   const tags = ["catalog:list"];
   if (options.category?.trim())
     tags.push(`collection:${options.category.trim().toLowerCase()}`);
   if (options.q?.trim()) tags.push("catalog:search");
+  if (options.tag?.trim()) tags.push(`catalog:tag:${options.tag.trim().toLowerCase()}`);
   return tags;
 }
 
@@ -137,15 +236,23 @@ async function cacheSuccessfulRead<T extends { kind: string }>(
   keyParts: string[],
   options: { revalidate: number; tags: string[] },
 ): Promise<T> {
-  const cached = unstable_cache(
-    async () => {
-      const result = await loader();
-      return result.kind === "ok" ? result : null;
-    },
-    keyParts,
-    options,
-  );
-  return (await cached()) ?? loader();
+  if (options.revalidate <= 0) return loader();
+  try {
+    const cached = unstable_cache(
+      async () => {
+        const result = await loader();
+        return result.kind === "ok" ? result : null;
+      },
+      keyParts,
+      options,
+    );
+    return (await cached()) ?? loader();
+  } catch {
+    // Route-handler unit tests and non-Next runtimes do not provide the
+    // incremental cache. The Worker remains the source of truth in that
+    // case; bypass only the optional framework cache adapter.
+    return loader();
+  }
 }
 
 export function mapWorkerCatalogProduct(
@@ -157,7 +264,32 @@ export function mapWorkerCatalogProduct(
     product_id: raw.id,
     options: Array.isArray(variant.options) ? variant.options : [],
   }));
-  return catalogProductFromMedusaRaw({
+  const metadataProduct = raw.metadata?.product;
+  const metadataProductImages =
+    metadataProduct &&
+    typeof metadataProduct === "object" &&
+    !Array.isArray(metadataProduct)
+      ? ((
+          metadataProduct as {
+            images?: WorkerCatalogProduct["images"];
+            image?: WorkerCatalogProduct["images"];
+          }
+        ).images ??
+        (metadataProduct as { image?: WorkerCatalogProduct["images"] }).image)
+      : undefined;
+  const sourceImages = raw.images?.length
+    ? raw.images
+    : Array.isArray(raw.metadata?.images)
+      ? (raw.metadata.images as WorkerCatalogProduct["images"])
+      : metadataProductImages;
+  const images = (sourceImages ?? []).flatMap((image) => {
+    if (typeof image === "string")
+      return image.trim() ? [{ url: image.trim() }] : [];
+    return image?.url?.trim()
+      ? [{ url: image.url.trim(), alt: image.alt ?? image.alt_text }]
+      : [];
+  });
+  return catalogProductFromSourceRaw({
     id: raw.id,
     title: raw.title,
     handle: raw.handle,
@@ -167,8 +299,12 @@ export function mapWorkerCatalogProduct(
     status: raw.status ?? "published",
     created_at: raw.created_at ?? null,
     metadata: raw.metadata ?? null,
-    images: raw.thumbnail ? [{ url: raw.thumbnail }] : [],
-    categories: [],
+    images: images.length
+      ? images
+      : raw.thumbnail
+        ? [{ url: raw.thumbnail }]
+        : [],
+    categories: raw.categories ?? [],
     variants,
   } as never);
 }
@@ -177,7 +313,7 @@ export async function fetchWorkerProducts(
   limit: number,
   options: CatalogQuery,
 ): Promise<ProductsPageResult> {
-  const base = workerUrl("/store/products");
+  const base = workerUrl("/store/pancake/catalog");
   if (!base)
     return misconfigured("Set API_URL to the deployed Worker address.");
   const requestedLimit = Math.min(Math.max(Math.trunc(limit), 1), 100);
@@ -186,7 +322,14 @@ export async function fetchWorkerProducts(
     offset: String(options.offset ?? 0),
   });
   if (options.q?.trim()) params.set("q", options.q.trim());
-  if (options.category?.trim()) params.set("category", options.category.trim());
+  const category = options.category?.trim().toLowerCase();
+  const localCategoryFilter =
+    category === "guitars" ||
+    category === "guitar" ||
+    category === "accessories" ||
+    category === "accessory";
+  if (options.category?.trim() && !localCategoryFilter)
+    params.set("category", options.category.trim());
   if (
     options.sort === "name_asc" ||
     options.sort === "newest" ||
@@ -195,22 +338,45 @@ export async function fetchWorkerProducts(
   )
     params.set("sort", options.sort);
   if (options.brand?.trim()) params.set("brand", options.brand.trim());
+  if (options.tag?.trim()) params.set("tag", options.tag.trim());
   if (options.minPrice != null && Number.isFinite(options.minPrice))
     params.set("minPrice", String(options.minPrice));
   if (options.maxPrice != null && Number.isFinite(options.maxPrice))
     params.set("maxPrice", String(options.maxPrice));
   if (options.type?.trim()) params.set("type", options.type.trim());
   if (options.finish?.trim()) params.set("finish", options.finish.trim());
-  if (options.pickupConfig?.trim()) params.set("pickupConfig", options.pickupConfig.trim());
+  if (options.pickupConfig?.trim())
+    params.set("pickupConfig", options.pickupConfig.trim());
   if (options.bodyWood?.trim()) params.set("bodyWood", options.bodyWood.trim());
-  if (options.condition?.trim()) params.set("condition", options.condition.trim());
-  if (options.skillLevel?.trim()) params.set("skillLevel", options.skillLevel.trim());
-  if (options.shippingSpeed?.trim()) params.set("shippingSpeed", options.shippingSpeed.trim());
-  try {
-    const response = await fetch(`${base}?${params}`, {
+  if (options.condition?.trim())
+    params.set("condition", options.condition.trim());
+  if (options.skillLevel?.trim())
+    params.set("skillLevel", options.skillLevel.trim());
+  if (options.shippingSpeed?.trim())
+    params.set("shippingSpeed", options.shippingSpeed.trim());
+  if (options.revalidate === 0) params.set("fresh", "1");
+  const request = async (requestParams: URLSearchParams) =>
+    fetchCatalog(`${base}?${requestParams}`, {
       headers: { Accept: "application/json" },
       cache: "no-store",
     });
+  try {
+    let usedCategoryFallback = localCategoryFilter;
+    let responseParams = new URLSearchParams(params);
+    if (localCategoryFilter) {
+      responseParams.set("limit", "100");
+      responseParams.set("offset", "0");
+    }
+    let response = await request(responseParams);
+    if (!response.ok && options.category?.trim()) {
+      await response.body?.cancel();
+      usedCategoryFallback = true;
+      responseParams = new URLSearchParams(params);
+      responseParams.delete("category");
+      responseParams.set("limit", "100");
+      responseParams.set("offset", "0");
+      response = await request(responseParams);
+    }
     if (!response.ok)
       return {
         kind: "service_error",
@@ -223,15 +389,32 @@ export async function fetchWorkerProducts(
         count?: number;
       },
     );
-    const products = (payload.products ?? []).reduce<Product[]>((matches, rawProduct) => {
-      const product = mapWorkerCatalogProduct(rawProduct);
-      if (product) matches.push(product);
-      return matches;
-    }, []);
+    const products = (payload.products ?? []).reduce<Product[]>(
+      (matches, rawProduct) => {
+        const product = mapWorkerCatalogProduct(rawProduct);
+        if (
+          product &&
+          (!usedCategoryFallback ||
+            matchesCatalogCategory(product, rawProduct, options.category ?? ""))
+        )
+          matches.push(product);
+        return matches;
+      },
+      [],
+    );
+    const orderedProducts = [...products].sort(sortImageAvailableFirst);
+    const visibleProducts = usedCategoryFallback
+      ? orderedProducts.slice(
+          options.offset ?? 0,
+          (options.offset ?? 0) + requestedLimit,
+        )
+      : orderedProducts.slice(0, requestedLimit);
     return {
       kind: "ok",
-      products: products.slice(0, requestedLimit),
-      total: Number(payload.count ?? products.length),
+      products: visibleProducts,
+      total: usedCategoryFallback
+        ? products.length
+        : Number(payload.count ?? products.length),
     };
   } catch (error) {
     return catalogServiceError(error);
@@ -263,7 +446,10 @@ export async function fetchProductsPage(
       String(limit),
       JSON.stringify(normalized),
     ],
-    { revalidate: normalized.revalidate ?? 60, tags: cacheTags(normalized) },
+    // POS is the sellability source of truth. Do not let an ISR snapshot hide
+    // a stock, price, mapping, or image change from the storefront. Callers
+    // may opt into a bounded cache only for explicitly non-critical reads.
+    { revalidate: normalized.revalidate ?? 0, tags: cacheTags(normalized) },
   ).finally(() => productPageInFlight.delete(key));
   productPageInFlight.set(key, request);
   return request;
@@ -271,11 +457,27 @@ export async function fetchProductsPage(
 
 export async function fetchFeaturedProducts(
   limit = 4,
+  options: Pick<CatalogQuery, "revalidate"> = {},
 ): Promise<FeaturedProductsResult> {
-  const result = await fetchProductsPage(limit, { sort: "newest" });
-  return result.kind === "ok"
-    ? { kind: "ok", products: result.products }
-    : result;
+  const result = await fetchProductsPage(Math.max(limit * 6, 24), {
+    sort: "newest",
+    revalidate: options.revalidate,
+  });
+  if (result.kind !== "ok") return result;
+  const selected = result.products
+    .filter((product) => matchesCatalogCategory(product, null, "guitars"))
+    .sort((left, right) => Number(right.images.length > 0) - Number(left.images.length > 0))
+    .slice(0, limit);
+  const products = options.revalidate === 0
+    ? await Promise.all(selected.map(async (product) => {
+        const fresh = await fetchProductBySlug(product.slug);
+        return fresh.kind === "ok" ? fresh.product : product;
+      }))
+    : selected;
+  return {
+    kind: "ok",
+    products,
+  };
 }
 
 export async function fetchRelatedProducts(
@@ -315,13 +517,32 @@ export async function fetchProductBySlug(
   slug: string,
 ): Promise<ProductBySlugResult> {
   const requestedSlug = slug.trim().toLowerCase();
-  const url = workerUrl(`/store/products/${encodeURIComponent(slug)}`);
-  if (!url) return misconfigured("Set API_URL to the deployed Worker address.");
-  try {
-    const response = await fetch(url, {
+  const base = workerUrl("/store/pancake/products");
+  if (!base)
+    return misconfigured("Set API_URL to the deployed Worker address.");
+
+  async function requestProduct(identifier: string) {
+    return fetchCatalog(`${base}/${encodeURIComponent(identifier)}?fresh=1`, {
       headers: { Accept: "application/json" },
       cache: "no-store",
     });
+  }
+
+  try {
+    let response = await requestProduct(slug);
+    if (response.status === 404) {
+      // Some Worker catalog snapshots expose a short public handle in the
+      // listing but require the source product id for the detail endpoint.
+      // Resolve that mismatch through the already-published catalog index.
+      await response.body?.cancel();
+      const index = await fetchProductsPage(100);
+      if (index.kind !== "ok") return index;
+      const indexedProduct = index.products.find(
+        (product) => product.slug.trim().toLowerCase() === requestedSlug,
+      );
+      if (!indexedProduct) return { kind: "not_found" };
+      response = await requestProduct(indexedProduct.id);
+    }
     if (response.status === 404) return { kind: "not_found" };
     if (!response.ok)
       return {
@@ -352,6 +573,7 @@ const emptyFacets = {
   types: [],
   finishes: [],
   brands: [],
+  tags: [],
   pickupConfigs: [],
   bodyWoods: [],
   conditions: [],
@@ -360,36 +582,42 @@ const emptyFacets = {
 };
 
 export async function fetchCategorySummaries(): Promise<CategorySummariesResult> {
-  const base = workerUrl("/store/catalog/categories");
-  if (!base) return misconfigured("Set API_URL to the deployed Worker address.");
+  const base = workerUrl("/store/pancake/catalog/categories");
+  if (!base)
+    return misconfigured("Set API_URL to the deployed Worker address.");
   try {
-    const response = await fetch(base, {
+    const response = await fetchCatalog(base, {
       headers: { Accept: "application/json" },
-      next: { revalidate: 60, tags: ["storefront:catalog-categories"] },
+      cache: "no-store",
     });
     if (!response.ok)
       return {
         kind: "service_error",
         message: `Worker catalog categories returned ${response.status}`,
       };
-    const payload = await readResponseJson(response, {} as {
-      categories?: Array<{
-        id?: string;
-        handle?: string;
-        category?: string;
-        count?: number;
-        parentId?: string | null;
-      }>;
-    });
+    const payload = await readResponseJson(
+      response,
+      {} as {
+        categories?: Array<{
+          id?: string;
+          handle?: string;
+          category?: string;
+          count?: number;
+          parentId?: string | null;
+        }>;
+      },
+    );
     const summaries = (payload.categories ?? []).flatMap((category) => {
       if (!category.id || !category.handle || !category.category) return [];
-      return [{
-        id: category.id,
-        handle: category.handle,
-        category: category.category,
-        count: Number(category.count ?? 0),
-        parentId: category.parentId ?? null,
-      }];
+      return [
+        {
+          id: category.id,
+          handle: category.handle,
+          category: category.category,
+          count: Number(category.count ?? 0),
+          parentId: category.parentId ?? null,
+        },
+      ];
     });
     return { kind: "ok", summaries, fetchedAt: new Date().toISOString() };
   } catch (error) {
@@ -400,15 +628,15 @@ export async function fetchCategorySummaries(): Promise<CategorySummariesResult>
 export async function fetchVariantFacets(
   category?: string,
 ): Promise<VariantFacetsResult> {
-  const base = workerUrl("/store/catalog/facets");
+  const base = workerUrl("/store/pancake/catalog/facets");
   if (!base)
     return misconfigured("Set API_URL to the deployed Worker address.");
   const params = new URLSearchParams();
   if (category?.trim()) params.set("category", category.trim());
   try {
-    const response = await fetch(`${base}?${params}`, {
+    const response = await fetchCatalog(`${base}?${params}`, {
       headers: { Accept: "application/json" },
-      next: { revalidate: 60, tags: ["storefront:catalog-facets"] },
+      cache: "no-store",
     });
     if (!response.ok)
       return {

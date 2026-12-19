@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-export function tagResponse(
+function tagResponse(
   res: NextResponse,
   correlationId: string,
 ): NextResponse {
@@ -32,7 +32,7 @@ export type AdminApiErrorCode =
   | "SERVICE_UNAVAILABLE"
   | "INTERNAL_ERROR"
   | "SUPABASE_NOT_CONFIGURED"
-  | "MEDUSA_UNAVAILABLE"
+  | "WEBCAKE_UNAVAILABLE"
   | "VALIDATION_ERROR"
   | "RESOURCE_LIMIT"
   | "INSUFFICIENT_STOCK"
@@ -51,7 +51,7 @@ export function correlatedError(
   code: AdminApiErrorCode,
 ): NextResponse {
   const safeMessage =
-    code === "INTERNAL_ERROR" || code === "SERVICE_UNAVAILABLE" || code === "MEDUSA_UNAVAILABLE"
+    code === "INTERNAL_ERROR" || code === "SERVICE_UNAVAILABLE" || code === "WEBCAKE_UNAVAILABLE"
       ? "The request could not be completed."
       : message;
   const response = correlatedJson(

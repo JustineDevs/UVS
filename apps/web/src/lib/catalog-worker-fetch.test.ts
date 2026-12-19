@@ -5,6 +5,7 @@ import {
   fetchWorkerProducts,
   fetchProductsPage,
   mapWorkerCatalogProduct,
+  sortImageAvailableFirst,
 } from "./catalog-worker-fetch";
 
 test("maps a valid Worker product into the storefront product contract", () => {
@@ -27,7 +28,32 @@ test("maps a valid Worker product into the storefront product contract", () => {
   assert.equal(product?.variants[0]?.id, "variant_1");
 });
 
-test("does not fall back to the retired Medusa runtime when Worker URL is absent", async () => {
+test("uses POS metadata images when the Worker omits top-level image rows", () => {
+  const product = mapWorkerCatalogProduct({
+    id: "prod_with_metadata_image",
+    title: "Metadata Guitar",
+    handle: "metadata-guitar",
+    metadata: {
+      images: ["https://cdn.test/metadata-guitar.jpg"],
+    },
+    variants: [{ id: "variant_1" }],
+  });
+
+  assert.equal(
+    product?.images[0]?.imageUrl,
+    "https://cdn.test/metadata-guitar.jpg",
+  );
+});
+
+test("puts products without photos after products with photos", () => {
+  const noPhoto = mapWorkerCatalogProduct({ id: "no-photo", title: "V-No Photo EA", handle: "no-photo", variants: [{ id: "v1" }] });
+  const withPhoto = mapWorkerCatalogProduct({ id: "with-photo", title: "V-With Photo EA", handle: "with-photo", images: ["https://cdn.test/with-photo.jpg"], variants: [{ id: "v2" }] });
+  assert.ok(noPhoto);
+  assert.ok(withPhoto);
+  assert.deepEqual([noPhoto, withPhoto].sort(sortImageAvailableFirst).map((product) => product?.slug), ["with-photo", "no-photo"]);
+});
+
+test("does not fall back to a retired commerce runtime when Worker URL is absent", async () => {
   const previousApiUrl = process.env.API_URL;
   delete process.env.API_URL;
 
@@ -56,7 +82,12 @@ test("rejects a Worker product whose handle does not match the requested PDP slu
           id: "prod_wrong",
           title: "Wrong product",
           handle: "different-product",
-          variants: [{ id: "variant_wrong", calculated_price: { calculated_amount: 129900 } }],
+          variants: [
+            {
+              id: "variant_wrong",
+              calculated_price: { calculated_amount: 129900 },
+            },
+          ],
         },
       }),
       { status: 200, headers: { "Content-Type": "application/json" } },
@@ -65,6 +96,74 @@ test("rejects a Worker product whose handle does not match the requested PDP slu
   try {
     const result = await fetchProductBySlug("requested-product");
     assert.equal(result.kind, "not_found");
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousApiUrl === undefined) delete process.env.API_URL;
+    else process.env.API_URL = previousApiUrl;
+  }
+});
+
+test("resolves a public handle through the catalog index when the detail endpoint requires the product id", async () => {
+  const previousApiUrl = process.env.API_URL;
+  const previousFetch = globalThis.fetch;
+  process.env.API_URL = "https://worker.test";
+  const requests: string[] = [];
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    requests.push(url);
+    if (new URL(url).pathname.endsWith("/products/public-guitar")) {
+      return new Response(JSON.stringify({ error: "product_not_found" }), {
+        status: 404,
+      });
+    }
+    if (url.includes("/catalog?")) {
+      return new Response(
+        JSON.stringify({
+          products: [
+            {
+              id: "prod_1",
+              title: "Public Guitar",
+              handle: "public-guitar",
+              variants: [
+                {
+                  id: "variant_1",
+                  calculated_price: { calculated_amount: 129900 },
+                },
+              ],
+            },
+          ],
+          count: 1,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }
+    return new Response(
+      JSON.stringify({
+        product: {
+          id: "prod_1",
+          title: "Public Guitar",
+          handle: "public-guitar",
+          variants: [
+            {
+              id: "variant_1",
+              calculated_price: { calculated_amount: 129900 },
+            },
+          ],
+        },
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    );
+  };
+
+  try {
+    const result = await fetchProductBySlug("public-guitar");
+    assert.equal(result.kind, "ok");
+    if (result.kind === "ok") assert.equal(result.product.id, "prod_1");
+    assert.deepEqual(requests, [
+      "https://worker.test/store/pancake/products/public-guitar?fresh=1",
+      "https://worker.test/store/pancake/catalog?limit=100&offset=0",
+      "https://worker.test/store/pancake/products/prod_1?fresh=1",
+    ]);
   } finally {
     globalThis.fetch = previousFetch;
     if (previousApiUrl === undefined) delete process.env.API_URL;
@@ -87,7 +186,7 @@ test("forwards every server-side catalog filter to the Worker", async () => {
 
   try {
     const result = await fetchWorkerProducts(20, {
-      category: "guitars",
+      category: "studio",
       type: "Electric",
       finish: "Natural",
       brand: "Yamaha",
@@ -104,7 +203,7 @@ test("forwards every server-side catalog filter to the Worker", async () => {
 
     assert.equal(result.kind, "ok");
     const params = new URL(requestUrl).searchParams;
-    assert.equal(params.get("category"), "guitars");
+    assert.equal(params.get("category"), "studio");
     assert.equal(params.get("limit"), "20");
     assert.equal(params.get("type"), "Electric");
     assert.equal(params.get("finish"), "Natural");
@@ -122,19 +221,110 @@ test("forwards every server-side catalog filter to the Worker", async () => {
   }
 });
 
+test("recovers guitar listings when the POS category filter is unavailable", async () => {
+  const previousApiUrl = process.env.API_URL;
+  const previousFetch = globalThis.fetch;
+  process.env.API_URL = "https://worker.test";
+  const requests: string[] = [];
+  globalThis.fetch = async (input) => {
+    requests.push(String(input));
+    if (requests.length === 1)
+      return new Response(
+        JSON.stringify({ error: "pancake_catalog_unavailable" }),
+        { status: 503 },
+      );
+    return new Response(
+      JSON.stringify({
+        products: [
+          {
+            id: "capo",
+            title: "CAPO SKULL SILICON",
+            handle: "capo",
+            variants: [{ id: "capo-v" }],
+          },
+          {
+            id: "guitar",
+            title: "V-Black EA",
+            handle: "guitar",
+            metadata: { category: "studio" },
+            variants: [{ id: "guitar-v" }],
+          },
+        ],
+        count: 2,
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    );
+  };
+
+  try {
+    const result = await fetchWorkerProducts(10, {
+      category: "studio",
+      sort: "newest",
+    });
+    assert.equal(result.kind, "ok");
+    assert.deepEqual(
+      result.products.map((product) => product.name),
+      ["V-Black EA"],
+    );
+    assert.equal(result.total, 1);
+    assert.match(requests[0], /category=studio/);
+    assert.doesNotMatch(requests[1], /category=/);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousApiUrl === undefined) delete process.env.API_URL;
+    else process.env.API_URL = previousApiUrl;
+  }
+});
+
 test("maps variant metadata over product metadata for instrument filters", () => {
   const product = mapWorkerCatalogProduct({
     id: "prod_2",
     title: "Metadata Guitar",
     handle: "metadata-guitar",
     metadata: { brand: "Yamaha", condition: "Used" },
-    variants: [{
-      id: "variant_2",
-      metadata: { condition: "New", pickup_config: "HSS" },
-      calculated_price: { calculated_amount: 129900, currency_code: "php" },
-    }],
+    variants: [
+      {
+        id: "variant_2",
+        metadata: { condition: "New", pickup_config: "HSS" },
+        calculated_price: { calculated_amount: 129900, currency_code: "php" },
+      },
+    ],
   });
 
   assert.equal(product?.variants[0]?.condition, "New");
   assert.equal(product?.variants[0]?.pickupConfig, "HSS");
+});
+
+test("maps POS merchandising attributes and best-seller metadata into the storefront contract", () => {
+  const product = mapWorkerCatalogProduct({
+    id: "pos-1",
+    title: "Venus Electric Acoustic Guitar",
+    handle: "venus-electric-acoustic-guitar-pos-1",
+    categories: [{ id: "guitars", name: "Guitars", handle: "guitars" }],
+    metadata: {
+      tags: ["Best seller", "Electric acoustic"],
+      product: {
+        product_attributes: [
+          { name: "Action", value: "Low action" },
+          { key: "Truss rod", val: "With truss rod" },
+        ],
+      },
+      best_seller: true,
+    },
+    variants: [
+      {
+        id: "pos-variant-1",
+        inventory_quantity: 4,
+        calculated_price: { calculated_amount: 2991, currency_code: "PHP" },
+      },
+    ],
+  });
+
+  assert.deepEqual(product?.attributes, [
+    { name: "Action", value: "Low action" },
+    { name: "Truss rod", value: "With truss rod" },
+  ]);
+  assert.equal(product?.isBestSeller, true);
+  assert.deepEqual(product?.tags, ["Best seller", "Electric acoustic"]);
+  assert.equal(product?.category, "Guitars");
 });

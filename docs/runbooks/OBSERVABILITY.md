@@ -9,7 +9,7 @@ corresponding dashboards or alerts have already been provisioned.
 | Signal | Endpoint | Meaning | Alert condition |
 |---|---|---|---|
 | Worker liveness | `/healthz` | Worker process is responding | 2 consecutive failures in 5 minutes |
-| Worker readiness | `/readyz` | APP and Medusa database roles are reachable | Any 503 for 2 consecutive checks |
+| Worker readiness | `/readyz` | The APP database binding is reachable | Any 503 for 2 consecutive checks |
 | Storefront liveness | `/api/health` | Next.js process is responding | 2 consecutive failures in 5 minutes |
 | Storefront readiness | `/api/health/sop` | Storefront can reach the dependency-aware Worker probe | Any 503 for 2 consecutive checks |
 
@@ -47,8 +47,8 @@ from the browser.
 ## Evidence required before production onboarding
 
 The scheduled `deployed-health-contract` workflow runs every 15 minutes against
-the public Worker and storefront origins. It fails when either Worker is not
-ready, when either database role is unavailable, or when the storefront exposes
+the public Worker and storefront origins. It fails when the Worker is not
+ready, when the APP database binding is unavailable, or when the storefront exposes
 the retired health contract. A failed run is deployment/runtime evidence and
 must be investigated before onboarding paid traffic.
 

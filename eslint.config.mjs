@@ -15,7 +15,6 @@ export default [{
     "**/dist/**",
     "**/.next/**",
     "**/build/**",
-    "**/.medusa/**",
   ],
 }, {
   files: ["**/*.ts", "**/*.tsx"],
@@ -57,7 +56,7 @@ export default [{
     },
   },
 }, {
-  files: ["apps/web/src/lib/visual-builder/**/*.ts"],
+  files: ["apps/web/src/lib/visual-editor/**/*.ts"],
   rules: {
     // Adapter methods intentionally keep the source builder's callback
     // signatures even when a concrete port does not need every argument.

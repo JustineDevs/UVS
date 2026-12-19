@@ -29,7 +29,7 @@ type Props = {
 };
 
 const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
-const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
 
 function videoExtOk(name: string): boolean {
   return /\.(mp4|webm|mov|ogg)$/i.test(name);
@@ -44,9 +44,9 @@ export function CatalogMediaPickerDialog({
   context = "product",
 }: Props) {
   const { data: session, status: sessionStatus } = useSession();
-  const writePermission = "catalog:write";
-  const mediaApiPath = "/api/admin/catalog/media";
-  const mediaPagePath = "/admin/catalog/media";
+  const writePermission = "content:write";
+  const mediaApiPath = "/api/admin/cms/media";
+  const mediaPagePath = "/admin/build";
   const isBuilderContext = context === "builder";
   const canWrite = staffHasPermission(
     session?.user?.permissions ?? [],

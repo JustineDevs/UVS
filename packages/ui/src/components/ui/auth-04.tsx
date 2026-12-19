@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "./button";
 import { FcGoogle } from "react-icons/fc";
+
+const GoogleMark = FcGoogle as unknown as (props: { className?: string }) => ReactNode;
 
 interface LoginFormProps {
   brandName?: string;
@@ -75,7 +77,7 @@ export default function LoginPage({
               className="w-full gap-2 border border-neutral-300 bg-neutral-50 font-medium dark:border-neutral-700 dark:bg-neutral-900"
               onClick={() => onGoogleLogin?.(remember)}
             >
-              <FcGoogle className="text-base" />
+              <GoogleMark className="text-base" />
               {googleLabel}
             </Button>
 

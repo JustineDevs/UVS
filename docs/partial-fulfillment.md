@@ -1,16 +1,22 @@
 # Partial fulfillments
 
-Medusa represents fulfillment per order. An order can move to `partially_fulfilled` or `partially_shipped` when only some line items are packed or shipped.
+Pancake POS represents operational fulfillment. The Worker projects the order-level
+state for the authenticated account page; the storefront does not create or edit
+shipment records.
 
-## In Medusa Admin
+## In Pancake POS
 
 Use the order detail workflow to create fulfillments that include a subset of line items and quantities. Subsequent fulfillments can cover remaining quantities until the order is fully fulfilled or canceled.
 
 ## In this monorepo
 
-- **Staff admin** (`apps/web`): order and fulfillment UIs call Medusa admin APIs. Use the standard Medusa flow for multiple fulfillments per order.
-- **Storefront**: customers see high-level status on the account and tracking pages. Detailed per-shipment line breakdowns are optional and depend on what you expose from Medusa in emails or tracking metadata.
+- **Owner operations**: owners confirm, pack, arrange shipment, collect COD, and hand off to J&T in Pancake POS.
+- **Worker**: verified Pancake events update `pancake_order_read_projection` monotonically.
+- **Storefront**: customers see high-level status on authenticated account order pages. Public tracking routes and customer shipment mutations are retired.
+- **Returns**: the storefront links customers to the returns policy; no `/account/orders/[orderId]/return` mutation route exists until a separate return contract is implemented.
 
 ## Returns
 
-Returns apply to fulfilled quantities. The storefront exposes `POST /api/orders/return` and `/account/orders/[orderId]/return` for authenticated customers; staff still process refunds and logistics in admin per your policy.
+The storefront links customers to the returns policy. A customer return
+mutation endpoint is not part of the current contract; owners process approved
+returns and any refund in Pancake POS or the approved operational workflow.

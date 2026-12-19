@@ -1,5 +1,5 @@
 -- Full-task(2): make operational ownership and reconciliation explicit.
--- Medusa remains the commerce authority; these tables are append-only/transition ledgers.
+-- Webcake remains the commerce authority; these tables are append-only/transition ledgers.
 
 ALTER TABLE public.inventory_reservations
   ADD COLUMN IF NOT EXISTS expires_at timestamptz,
@@ -97,7 +97,7 @@ $$;
 CREATE TABLE IF NOT EXISTS public.canonical_order_state_ledger (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   organization_id text NOT NULL,
-  medusa_order_id text NOT NULL,
+  webcake_order_id text NOT NULL,
   status text NOT NULL CHECK (status IN (
     'pending', 'paid', 'processing', 'packed', 'shipped', 'delivered',
     'cancelled', 'returned', 'refunded', 'failed'
@@ -109,10 +109,10 @@ CREATE TABLE IF NOT EXISTS public.canonical_order_state_ledger (
   metadata jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(metadata) = 'object'),
   occurred_at timestamptz NOT NULL DEFAULT now(),
   created_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (organization_id, medusa_order_id, idempotency_key)
+  UNIQUE (organization_id, webcake_order_id, idempotency_key)
 );
 CREATE INDEX IF NOT EXISTS canonical_order_state_ledger_order_idx
-  ON public.canonical_order_state_ledger (organization_id, medusa_order_id, occurred_at DESC);
+  ON public.canonical_order_state_ledger (organization_id, webcake_order_id, occurred_at DESC);
 ALTER TABLE public.canonical_order_state_ledger ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS canonical_order_state_ledger_service_all ON public.canonical_order_state_ledger;
 CREATE POLICY canonical_order_state_ledger_service_all ON public.canonical_order_state_ledger
@@ -120,7 +120,7 @@ CREATE POLICY canonical_order_state_ledger_service_all ON public.canonical_order
 
 CREATE OR REPLACE FUNCTION public.append_canonical_order_state(
   p_organization_id text,
-  p_medusa_order_id text,
+  p_webcake_order_id text,
   p_status text,
   p_event_type text,
   p_source text,
@@ -139,11 +139,11 @@ DECLARE inserted public.canonical_order_state_ledger%ROWTYPE;
 BEGIN
   SELECT * INTO existing FROM public.canonical_order_state_ledger
   WHERE organization_id = trim(p_organization_id)
-    AND medusa_order_id = trim(p_medusa_order_id)
+    AND webcake_order_id = trim(p_webcake_order_id)
     AND idempotency_key = trim(p_idempotency_key);
   IF FOUND THEN RETURN existing; END IF;
   SELECT * INTO previous FROM public.canonical_order_state_ledger
-  WHERE organization_id = trim(p_organization_id) AND medusa_order_id = trim(p_medusa_order_id)
+  WHERE organization_id = trim(p_organization_id) AND webcake_order_id = trim(p_webcake_order_id)
   ORDER BY occurred_at DESC, created_at DESC LIMIT 1 FOR UPDATE;
   IF FOUND AND previous.status <> p_status AND NOT (
     (previous.status = 'pending' AND p_status IN ('paid','cancelled','failed')) OR
@@ -156,10 +156,10 @@ BEGIN
     (previous.status = 'failed' AND p_status IN ('pending','cancelled'))
   ) THEN RAISE EXCEPTION 'invalid canonical order transition: % -> %', previous.status, p_status; END IF;
   INSERT INTO public.canonical_order_state_ledger (
-    organization_id, medusa_order_id, status, previous_status, event_type, source,
+    organization_id, webcake_order_id, status, previous_status, event_type, source,
     idempotency_key, metadata, occurred_at
   ) VALUES (
-    trim(p_organization_id), trim(p_medusa_order_id), p_status,
+    trim(p_organization_id), trim(p_webcake_order_id), p_status,
     CASE WHEN FOUND THEN previous.status ELSE NULL END,
     trim(p_event_type), trim(p_source), trim(p_idempotency_key), coalesce(p_metadata, '{}'::jsonb), p_occurred_at
   ) RETURNING * INTO inserted;
@@ -175,7 +175,7 @@ WHERE organization_id IS NULL OR organization_id = '';
 ALTER TABLE public.delivery_logistics_shipments
   ALTER COLUMN organization_id SET NOT NULL;
 ALTER TABLE public.delivery_logistics_shipments
-  ADD COLUMN IF NOT EXISTS medusa_fulfillment_id text,
+  ADD COLUMN IF NOT EXISTS webcake_fulfillment_id text,
   ADD COLUMN IF NOT EXISTS provider_shipment_id text,
   ADD COLUMN IF NOT EXISTS eta_at timestamptz,
   ADD COLUMN IF NOT EXISTS idempotency_key text;
@@ -208,7 +208,7 @@ CREATE TABLE IF NOT EXISTS public.payment_settlement_records (
   external_id text NOT NULL,
   artifact_type text NOT NULL CHECK (artifact_type IN ('balance_transaction', 'payout', 'settlement', 'refund', 'dispute')),
   payment_external_id text,
-  medusa_order_id text,
+  webcake_order_id text,
   amount_minor bigint,
   fee_minor bigint NOT NULL DEFAULT 0,
   net_minor bigint,
@@ -224,7 +224,7 @@ CREATE TABLE IF NOT EXISTS public.payment_settlement_records (
   UNIQUE (organization_id, provider, idempotency_key)
 );
 CREATE INDEX IF NOT EXISTS payment_settlement_records_match_idx
-  ON public.payment_settlement_records (organization_id, provider, medusa_order_id, status, updated_at DESC);
+  ON public.payment_settlement_records (organization_id, provider, webcake_order_id, status, updated_at DESC);
 ALTER TABLE public.payment_settlement_records ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS payment_settlement_records_service_all ON public.payment_settlement_records;
 CREATE POLICY payment_settlement_records_service_all ON public.payment_settlement_records
@@ -234,7 +234,7 @@ ALTER TABLE public.admin_invoices
   ADD COLUMN IF NOT EXISTS document_kind text NOT NULL DEFAULT 'admin_artifact',
   ADD COLUMN IF NOT EXISTS fiscal_status text NOT NULL DEFAULT 'non_fiscal',
   ADD COLUMN IF NOT EXISTS fiscal_number text,
-  ADD COLUMN IF NOT EXISTS medusa_order_id text,
+  ADD COLUMN IF NOT EXISTS webcake_order_id text,
   ADD COLUMN IF NOT EXISTS refund_id text;
 ALTER TABLE public.admin_invoices
   DROP CONSTRAINT IF EXISTS admin_invoices_document_kind_check,
@@ -251,7 +251,7 @@ ALTER TABLE public.admin_invoices
       OR (document_kind = 'fiscal_invoice' AND fiscal_status IN ('draft', 'issued', 'voided') AND fiscal_number IS NOT NULL)
     );
 CREATE INDEX IF NOT EXISTS admin_invoices_order_idx
-  ON public.admin_invoices (organization_id, medusa_order_id, created_at DESC);
+  ON public.admin_invoices (organization_id, webcake_order_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS admin_invoices_refund_idx
   ON public.admin_invoices (organization_id, refund_id, created_at DESC);
 

@@ -16,7 +16,7 @@ function firstAdminAllowedEmail(): string | undefined {
 export type E2eAdminLoginResult = "ok" | "skip_no_ui" | "skip_no_env";
 
 /**
- * The storefront intentionally gates account, wishlist, and checkout routes
+ * The storefront intentionally gates account and checkout routes
  * until a delivery profile exists. Keep authenticated browser proofs focused
  * on their target behavior by completing that one-time local fixture setup.
  */

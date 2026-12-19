@@ -1,0 +1,20 @@
+meta {
+  name: Post Admin Integrations Pancake Bindings
+  type: http
+  seq: 74
+}
+
+post {
+  url: {{webBaseUrl}}/api/admin/integrations/pancake/bindings
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/integrations/pancake/bindings/route.ts
+}

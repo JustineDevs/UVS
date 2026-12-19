@@ -3,7 +3,7 @@ import test from "node:test";
 
 import robots from "./robots";
 
-test("robots excludes token-bearing tracking and confirmation routes", () => {
+test("robots keeps private checkout and account routes out of indexing", () => {
   const result = robots();
   const rules = Array.isArray(result.rules) ? result.rules : [result.rules];
   const disallowed = rules.flatMap((rule) => {
@@ -11,6 +11,9 @@ test("robots excludes token-bearing tracking and confirmation routes", () => {
     return Array.isArray(value) ? value : value ? [value] : [];
   });
 
-  assert.ok(disallowed.includes("/track"));
-  assert.ok(disallowed.includes("/order-confirmation"));
+  assert.ok(disallowed.includes("/checkout"));
+  assert.ok(disallowed.includes("/account"));
+  assert.ok(disallowed.includes("/maintenance"));
+  assert.ok(disallowed.includes("/search"));
+  assert.ok(disallowed.includes("/preferences"));
 });

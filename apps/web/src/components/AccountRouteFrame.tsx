@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { AccountRouteNav } from "./AccountRouteNav";
 import { AccountSignOutButton } from "./AccountSignOutButton";
+import { CmsEditableStorefrontPage } from "@/components/storefront/CmsEditableStorefrontPage";
 
-export function AccountRouteFrame({
+export async function AccountRouteFrame({
   eyebrow = "My Account",
   title,
   description,
@@ -14,7 +15,8 @@ export function AccountRouteFrame({
   children: React.ReactNode;
 }) {
   return (
-    <main className="storefront-page-shell storefront-content-wide max-w-[1320px]">
+    <CmsEditableStorefrontPage slug="account" mode="prepend">
+      <main className="storefront-page-shell storefront-content-wide max-w-[1320px]">
       <div className="grid min-w-0 gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
         <aside className="min-w-0 self-start lg:sticky lg:top-28">
           <Link href="/account/profile" className="mb-6 flex items-center gap-3 rounded-xl p-2 hover:bg-surface-container-low">
@@ -43,7 +45,8 @@ export function AccountRouteFrame({
           {children}
         </div>
       </div>
-    </main>
+      </main>
+    </CmsEditableStorefrontPage>
   );
 }
 

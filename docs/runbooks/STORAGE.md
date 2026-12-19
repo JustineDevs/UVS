@@ -19,7 +19,7 @@ that is safe to recreate.
 pnpm storage:prune
 ```
 
-This removes local Next.js, Medusa, Turbo, test, coverage, and development
+This removes local Next.js, Worker, Turbo, test, coverage, and development
 runtime output. It does not remove `node_modules`, database volumes, or source.
 
 ## Package Caches

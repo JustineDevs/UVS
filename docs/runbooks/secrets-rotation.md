@@ -1,56 +1,48 @@
-# Secrets rotation (payments and integrations)
+# Secrets rotation (integrations)
 
-Payment provider credentials live in the **Cloudflare Worker environment**. Do not place production PSP secrets in the storefront, Vercel client bundle, or committed `.env` files.
+Cash on delivery itself requires no payment-provider credentials. Online card and
+QR Ph/Instapay checkout uses HitPay when the environment flags and credentials are
+enabled. Keep HitPay sandbox credentials and endpoints in development/preview only;
+production must use the live HitPay endpoint and a separate production API key and
+webhook salt. Never treat a browser return URL as payment confirmation.
 
-## Stripe
+## HitPay online payments
 
-1. Create a new restricted API key or roll the existing secret key in the Stripe Dashboard.
-2. Update the Worker secret `STRIPE_WEBHOOK_SECRET` if the endpoint secret changed.
-3. Deploy the Worker after the secret rotation.
-4. Verify webhooks still reach `${API_URL}/webhooks/stripe` and the Worker records the event.
+Rotate `HITPAY_API_KEY` and `HITPAY_SALT` together. `HITPAY_API_KEY` authenticates
+server-side payment-request creation and status lookup. `HITPAY_SALT` verifies the
+raw-body signature on `/webhooks/hitpay`.
 
-## PayPal
-
-1. Rotate client secret in the PayPal Developer portal when required.
-2. Update `PAYPAL_CLIENT_SECRET` (and `PAYPAL_CLIENT_ID` / `PAYPAL_WEBHOOK_ID` if those changed).
-3. Deploy the Worker after the secret rotation.
-
-## Xendit
-
-1. Rotate keys in the provider dashboard.
-2. Update `XENDIT_SECRET_KEY` and `XENDIT_WEBHOOK_TOKEN`.
-3. Deploy the Worker and re-register `${API_URL}/webhooks/xendit` if the URL or token changed.
-
+1. Create or rotate the credential in the correct HitPay environment.
+2. Update the matching protected GitHub Actions environment secret; do not commit
+   the value or place it in Wrangler `vars`.
+3. Run the deployment workflow so the Worker secret is synchronized by name.
+4. Confirm `/readyz` reports `configuration: ready` and `missingConfigurationCount: 0`.
+5. Run a sandbox payment and verify the webhook changes only the matching order,
+   amount, currency, and payment reference. Verify duplicate delivery is harmless.
+6. For production, repeat with the live endpoint only after the production
+   credentials, webhook URL, and merchant method configuration are approved.
 ## Shipment tracking provider
 
 Update the tracking webhook signing secret in env; restart services that consume it.
 
-## Supabase service role
+## Supabase secret key
 
-`SUPABASE_SERVICE_ROLE_KEY` is used by admin and storefront server code for platform data writes (not for Worker commerce requests). This key has full table access and must be rotated on a regular schedule (recommended: quarterly or after any suspected leak).
+`SUPABASE_SECRET_KEY` is used by admin and storefront server code for platform data writes (not for Worker commerce requests). This key has full table access and must be rotated on a regular schedule (recommended: quarterly or after any suspected leak).
 
 ### Rotation steps
 
 1. Sign in to [Supabase Dashboard](https://supabase.com/dashboard) and navigate to **Project Settings > API**.
-2. Under **Service role key**, click **Regenerate** (confirm the prompt).
+2. Under **Secret key**, click **Regenerate** (confirm the prompt).
 3. Copy the new key value.
 4. Update every environment that uses this key:
-   - Vercel: `vercel env rm SUPABASE_SERVICE_ROLE_KEY production && vercel env add SUPABASE_SERVICE_ROLE_KEY production`
-   - Cloudflare Workers: rotate with `wrangler secret put <NAME> --env dev` from the approved `dev` checkout, then deploy the Worker.
+   - Vercel: `vercel env rm SUPABASE_SECRET_KEY production && vercel env add SUPABASE_SECRET_KEY production`
+   - Cloudflare Workers: rotate the target Worker explicitly, for example:
+     `printf '%s' "$NEW_VALUE" | pnpm exec wrangler secret put NAME --name uvs-backend-preview`
+     or use `--name uvs-backend-production` for production. Deploy only the
+     environment whose secret changed.
    - Local `.env.local`: replace the value; do not commit to git.
 5. Deploy or restart the affected services (admin, storefront server functions).
 6. Verify the old key returns 401 on any test request.
-7. Update `SUPABASE_SERVICE_ROLE_KEY_ROTATED_AT` to today's ISO 8601 date in each environment's secret store.
-
-### Key age guard
-
-Run locally or in CI:
-
-```bash
-node scripts/check-key-age.mjs
-```
-
-Set `SUPABASE_SERVICE_ROLE_KEY_ROTATED_AT=<ISO8601>` (e.g. `2026-04-18T00:00:00Z`) in your environment. The script exits 1 if the key is older than 90 days (`KEY_ROTATION_THRESHOLD_DAYS` to override).
 
 ### Incident response (key leaked)
 

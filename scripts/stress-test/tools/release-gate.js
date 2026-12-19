@@ -143,7 +143,7 @@ function main() {
       cmd: ["node", "scripts/stress-test/tools/check-admin-openapi.mjs"],
     },
     {
-      name: "Unit / integration / Medusa / database",
+      name: "Unit / integration / Worker commerce / database",
       cmd: ["pnpm", "test"],
     },
   ];

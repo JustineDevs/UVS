@@ -7,7 +7,13 @@ function environmentBlock(config, name, nextName) {
   return config.slice(start, end < 0 ? config.length : end);
 }
 
-export function validateWorkerConfig(config) {
+function hasHyperdriveBinding(block, binding) {
+  return block
+    .split("\n")
+    .some((line) => !line.trim().startsWith("//") && new RegExp(`\"binding\"\\s*:\\s*\"${binding}\"`).test(line));
+}
+
+export function validateWorkerConfig(config, options = {}) {
   const forbiddenBindings = [
     /["']containers["']\s*:/,
     /[A-Z0-9_]*_CONTAINER\b/,
@@ -33,13 +39,13 @@ export function validateWorkerConfig(config) {
     ["production", environmentBlock(config, "production")],
   ];
   const missing = environments
-    .filter(([, block]) => !/"binding"\s*:\s*"APP_HYPERDRIVE"/.test(block))
+    .filter(([, block]) => !hasHyperdriveBinding(block, "APP_HYPERDRIVE"))
     .map(([name]) => name);
 
   if (missing.length > 0) {
     return {
       ok: false,
-      message: `Missing APP_HYPERDRIVE binding in: ${missing.join(", ")}. Provision a separate application-database Hyperdrive config before deployment; the existing MEDUSA_HYPERDRIVE cannot be reused for APP queries.`,
+      message: `Missing APP_HYPERDRIVE binding in: ${missing.join(", ")}. Provision the UVS application database Hyperdrive before deployment.`,
     };
   }
 
@@ -49,6 +55,10 @@ export function validateWorkerConfig(config) {
     "PUBLIC_WORKER_URL",
     "CMS_ORGANIZATION_ID",
     "DEFAULT_ORGANIZATION_ID",
+    "APP_ENV",
+    "PANCAKE_SHOP_ID",
+    "PANCAKE_ORDER_CREATION_ENABLED",
+    "HITPAY_API_BASE_URL",
   ];
   const missingVars = environments.flatMap(([name, block]) =>
     requiredVars
@@ -64,24 +74,51 @@ export function validateWorkerConfig(config) {
 
   const dev = environments[0][1];
   const production = environments[1][1];
-  const devSite = /"PUBLIC_SITE_URL"\s*:\s*"https:\/\/universalmusic-preview\.vercel\.app"/.test(dev);
-  const productionSite = /"PUBLIC_SITE_URL"\s*:\s*"https:\/\/universalmusic\.vercel\.app"/.test(production);
-  const devOrigins = /"ALLOWED_ORIGINS"\s*:\s*"[^"]*universalmusic-preview\.vercel\.app/.test(dev);
-  const productionOrigins = /"ALLOWED_ORIGINS"\s*:\s*"[^"]*universalmusic\.vercel\.app/.test(production);
-  const devWorker = /"PUBLIC_WORKER_URL"\s*:\s*"https:\/\/ums-backend-preview\.[^"]+\.workers\.dev"/.test(dev);
-  const productionWorker = /"PUBLIC_WORKER_URL"\s*:\s*"https:\/\/ums-backend-production\.[^"]+\.workers\.dev"/.test(production);
-  if (!devSite || !productionSite || !devOrigins || !productionOrigins || !devWorker || !productionWorker) {
+  const devSite = /"PUBLIC_SITE_URL"\s*:\s*"https:\/\/preview\.uvmusicstore\.shop"/.test(dev);
+  const productionSite = /"PUBLIC_SITE_URL"\s*:\s*"https:\/\/uvmusicstore\.shop"/.test(production);
+  const devOrigins = /"ALLOWED_ORIGINS"\s*:\s*"[^"]*preview\.uvmusicstore\.shop/.test(dev);
+  const productionOrigins = /"ALLOWED_ORIGINS"\s*:\s*"[^"]*uvmusicstore\.shop/.test(production);
+  const productionAllowsPreview = /"ALLOWED_ORIGINS"\s*:\s*"[^"]*preview\.uvmusicstore\.shop/.test(production);
+  const devWorker = /"PUBLIC_WORKER_URL"\s*:\s*"https:\/\/uvs-backend-preview\.[^"]+\.workers\.dev"/.test(dev);
+  const productionWorker = /"PUBLIC_WORKER_URL"\s*:\s*"https:\/\/uvs-backend-production\.[^"]+\.workers\.dev"/.test(production);
+  if (!devSite || !productionSite || !devOrigins || !productionOrigins || productionAllowsPreview || !devWorker || !productionWorker) {
     return {
       ok: false,
       message: "Worker environment origins are misaligned: dev must use the preview site and preview Worker; production must use the stable site and production Worker.",
     };
   }
 
-  return { ok: true, message: "Worker database bindings and environment-specific vars are explicit for dev and production." };
+  const devUsesSandboxHitPay = /"HITPAY_API_BASE_URL"\s*:\s*"https:\/\/api\.sandbox\.hit-pay\.com"/.test(dev);
+  const productionUsesLiveHitPay = /"HITPAY_API_BASE_URL"\s*:\s*"https:\/\/api\.hit-pay\.com"/.test(production)
+    && !/sandbox\.hit-pay\.com/.test(production);
+  const devOrderCreationDisabled = /"PANCAKE_ORDER_CREATION_ENABLED"\s*:\s*"false"/.test(dev);
+  const productionOrderCreationEnabled = /"PANCAKE_ORDER_CREATION_ENABLED"\s*:\s*"true"/.test(production);
+  const previewShop = /"PANCAKE_SHOP_ID"\s*:\s*"1943092442"/.test(dev);
+  const productionShop = /"PANCAKE_SHOP_ID"\s*:\s*"430189493"/.test(production);
+  const environmentNames = /"APP_ENV"\s*:\s*"dev"/.test(dev) && /"APP_ENV"\s*:\s*"production"/.test(production);
+  if (!devUsesSandboxHitPay || !productionUsesLiveHitPay || !devOrderCreationDisabled || !productionOrderCreationEnabled || !previewShop || !productionShop || !environmentNames) {
+    return {
+      ok: false,
+      message: "Worker payment environments are misaligned: dev must use HitPay sandbox and shop 1943092442; production must use live HitPay and shop 430189493.",
+    };
+  }
+
+  if (options.target !== "dev") {
+    const productionOrganization = options.productionOrganization?.trim() || (production.match(/"DEFAULT_ORGANIZATION_ID"\s*:\s*"([^"]*)"/)?.[1]?.trim() ?? "");
+    const productionCmsOrganization = options.productionOrganization?.trim() || (production.match(/"CMS_ORGANIZATION_ID"\s*:\s*"([^"]*)"/)?.[1]?.trim() ?? "");
+    if ([productionOrganization, productionCmsOrganization].some((value) => !value || /^(e2e|test|local|dev)([-_]|$)/i.test(value) || /^__.*__$/.test(value))) {
+      return {
+        ok: false,
+        message: "Production Worker organization vars must be a real production tenant; test, local, development, and placeholder values are forbidden.",
+      };
+    }
+  }
+
+  return { ok: true, message: "Worker database bindings, tenant routing, Pancake shops, and environment-specific vars are explicit for dev and production." };
 }
 
-export function runWorkerConfigPreflight(path = "wrangler.jsonc") {
-  const outcome = validateWorkerConfig(readFileSync(path, "utf8"));
+export function runWorkerConfigPreflight(path = "wrangler.jsonc", options = {}) {
+  const outcome = validateWorkerConfig(readFileSync(path, "utf8"), options);
   if (!outcome.ok) {
     console.error(`[cloudflare-worker-config-preflight] ${outcome.message}`);
     return false;
@@ -91,5 +128,7 @@ export function runWorkerConfigPreflight(path = "wrangler.jsonc") {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  process.exitCode = runWorkerConfigPreflight() ? 0 : 1;
+  const organizationFlag = process.argv.indexOf("--production-org");
+  const productionOrganization = organizationFlag >= 0 ? process.argv[organizationFlag + 1] : undefined;
+  process.exitCode = runWorkerConfigPreflight("wrangler.jsonc", { target: process.argv.includes("--dev") ? "dev" : "production", productionOrganization }) ? 0 : 1;
 }

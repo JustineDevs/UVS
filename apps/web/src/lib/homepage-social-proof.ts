@@ -1,44 +1,10 @@
 import { createStorefrontServiceSupabase } from "@/lib/storefront-supabase";
-import { readResponseJson } from "@/lib/read-response-json";
 import { unstable_cache } from "next/cache";
 
 export type HomepageSocialProof = {
   average: number;
   count: number;
 };
-
-async function fetchHomepageCustomerCountUncached(): Promise<number> {
-  try {
-    const base = process.env.API_URL?.trim().replace(/\/$/, "");
-    if (!base) return 0;
-    const res = await fetch(`${base}/store/social-proof`, { cache: "no-store" });
-    if (!res.ok) {
-      return 0;
-    }
-    const json = await readResponseJson<{
-      customerCount?: number;
-      count?: number;
-      total?: number;
-      customers?: unknown[];
-    }>(res, {});
-    if (typeof json.customerCount === "number") return json.customerCount;
-    if (typeof json.count === "number") {
-      return json.count;
-    }
-    if (typeof json.total === "number") {
-      return json.total;
-    }
-    return Array.isArray(json.customers) ? json.customers.length : 0;
-  } catch {
-    return 0;
-  }
-}
-
-export const fetchHomepageCustomerCount = unstable_cache(
-  fetchHomepageCustomerCountUncached,
-  ["storefront-home-customer-count"],
-  { revalidate: 60, tags: ["storefront:home", "storefront:customer-count"] },
-);
 
 async function fetchHomepageSocialProofUncached(): Promise<HomepageSocialProof> {
   const supabase = createStorefrontServiceSupabase();

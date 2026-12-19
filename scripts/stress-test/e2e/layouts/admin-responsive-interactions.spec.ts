@@ -51,24 +51,6 @@ test.describe("admin responsive interactions", () => {
     await expect(page.locator("html")).toHaveJSProperty("scrollWidth", 980);
   });
 
-  test("loyalty enrollment dialog is usable at phone width", async ({ page }) => {
-    const auth = await signInAsAdmin(page);
-    test.skip(auth !== "ok", `Admin authentication unavailable: ${auth}`);
-
-    await page.setViewportSize({ width: 320, height: 568 });
-    await gotoWithRetry(page, "/admin/loyalty");
-    await page.getByRole("button", { name: "Enroll Customer" }).click();
-
-    await expect(page.getByRole("heading", { name: "Enroll Customer" })).toBeVisible();
-    await expect(page.getByRole("textbox", { name: "Search customers to enroll" })).toBeVisible();
-    await expect(page.getByRole("combobox", { name: "Sort customers to enroll" })).toBeVisible();
-    await expect(page.getByRole("radiogroup", { name: "Customers available for enrollment" })).toBeVisible();
-    await expect(page.locator("html")).toHaveJSProperty("scrollWidth", 320);
-
-    await page.getByRole("button", { name: "Cancel" }).click();
-    await expect(page.getByRole("heading", { name: "Enroll Customer" })).toBeHidden();
-  });
-
   test("product preview expands and closes without phone overflow", async ({ page }) => {
     const auth = await signInAsAdmin(page);
     test.skip(auth !== "ok", `Admin authentication unavailable: ${auth}`);

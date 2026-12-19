@@ -46,4 +46,12 @@ const result = spawnSync(
 );
 
 if (result.error) throw result.error;
-process.exit(result.status ?? 1);
+if ((result.status ?? 1) !== 0) process.exit(result.status ?? 1);
+
+const boundary = spawnSync(
+  pnpm,
+  ["run", "check:cms-build-boundary"],
+  { cwd: process.cwd(), env, stdio: "inherit" },
+);
+if (boundary.error) throw boundary.error;
+process.exit(boundary.status ?? 1);

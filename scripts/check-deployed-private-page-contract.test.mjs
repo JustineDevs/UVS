@@ -18,22 +18,6 @@ test('private-page contract requires no-store and no-referrer', () => {
   assert.deepEqual(failures, []);
 });
 
-test('public token pages require noindex metadata', () => {
-  const failures = validatePrivatePageResponse({
-    status: 200,
-    headers: new Headers({
-      'cache-control': 'private, no-cache, no-store',
-      'referrer-policy': 'no-referrer',
-      'x-content-type-options': 'nosniff',
-      'strict-transport-security': 'max-age=63072000',
-      'content-security-policy': "default-src 'self'; frame-ancestors 'self'",
-      'permissions-policy': 'camera=()',
-    }),
-    body: '<meta name="robots" content="noindex,nofollow">',
-  }, PRIVATE_PAGE_CONTRACT.find((route) => route.path === '/track'), 'https://store/track');
-  assert.deepEqual(failures, []);
-});
-
 test('live check reports missing privacy headers for every route', async () => {
   const failures = await runChecks({
     baseUrl: 'https://store',
@@ -43,5 +27,5 @@ test('live check reports missing privacy headers for every route', async () => {
       text: async () => '',
     }),
   });
-  assert.equal(failures.length, PRIVATE_PAGE_CONTRACT.length * 6 + 3);
+  assert.equal(failures.length, PRIVATE_PAGE_CONTRACT.length * 6);
 });

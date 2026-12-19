@@ -7,6 +7,7 @@ import {
   StorefrontPageFrame,
   StorefrontPageHeader,
 } from "@/components/storefront/StorefrontPagePrimitives";
+import { CmsEditableStorefrontPage } from "@/components/storefront/CmsEditableStorefrontPage";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Site map",
@@ -21,14 +22,9 @@ const links: { href: string; label: string }[] = [
   { href: "/shop", label: "Shop" },
   { href: "/search", label: "Search" },
   { href: "/checkout", label: "Checkout / bag" },
-  { href: "/wishlist", label: "Saved items" },
-  { href: "/track", label: "Track order" },
   { href: "/account/profile", label: "My account" },
   { href: "/login", label: "Login" },
-  { href: "/register", label: "Register" },
   { href: "/help", label: "Help center" },
-  { href: "/faq", label: "FAQ" },
-  { href: "/contact", label: "Contact" },
   { href: "/shipping", label: "Shipping" },
   { href: "/returns", label: "Returns & exchanges" },
   { href: "/warranty", label: "Warranty" },
@@ -38,7 +34,6 @@ const links: { href: string; label: string }[] = [
   { href: "/accessibility", label: "Accessibility" },
   { href: "/preferences", label: "Local preferences" },
   { href: "/blog", label: "Blog" },
-  { href: "/variant-guide", label: "Variant guide" },
 ];
 
 export default async function SitemapPage() {
@@ -48,7 +43,8 @@ export default async function SitemapPage() {
     label: slug,
   }));
   return (
-    <StorefrontPageFrame width="standard">
+    <CmsEditableStorefrontPage slug="site-map">
+      <StorefrontPageFrame width="standard">
       <StorefrontPageHeader
         title="Site map"
         description="Browse the storefront by purpose, then open the product catalog when you know what you want."
@@ -92,6 +88,7 @@ export default async function SitemapPage() {
           </ul>
         </StorefrontCard>
       </div>
-    </StorefrontPageFrame>
+      </StorefrontPageFrame>
+    </CmsEditableStorefrontPage>
   );
 }

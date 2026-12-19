@@ -199,6 +199,8 @@ test("CMS admin update is tenant scoped and records revision mutations", async (
   assert.ok(!pageQuery?.text.includes("SELECT *"));
   assert.ok(queries.some((query) => query.text.includes("cms_page_versions")));
   assert.ok(queries.some((query) => query.text.includes("cms_page_mutations")));
+  const updateQuery = queries.find((query) => query.text.startsWith("UPDATE public.cms_pages"));
+  assert.match(String(updateQuery?.values[11]), /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
 });
 
 test("CMS admin requires a valid schedule when publishing status is scheduled", async () => {

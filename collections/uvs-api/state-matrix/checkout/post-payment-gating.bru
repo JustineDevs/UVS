@@ -1,0 +1,65 @@
+meta {
+  name: COD and HitPay payment method gating
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{workerBaseUrl}}/store/pancake/orders
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Idempotency-Key: state-matrix-{{scenario}}-{{event_id}}
+}
+
+body:json {
+  {
+    "paymentMethod": "{{payment_method}}",
+    "gatewayMethod": "{{gateway_method}}",
+    "fullName": "State Matrix Test",
+    "phone": "+639171234567",
+    "email": "state-matrix@example.test",
+    "shippingAddress": {
+      "address": "123 Test Street",
+      "fullName": "State Matrix Test",
+      "phoneNumber": "+639171234567",
+      "province": "Cavite",
+      "district": "General Trias",
+      "commune": "Navarro",
+      "postCode": "4107",
+      "countryCode": "PH"
+    },
+    "shippingMethodId": "nationwide",
+    "lines": []
+  }
+}
+
+script:pre-request {
+  const scenario = bru.runner.iterationData.get("scenario");
+  if (scenario !== "cod_payment_gate" && scenario !== "hitpay_payment_gate") bru.runner.skipRequest();
+  req.setBody({
+    paymentMethod: scenario === "cod_payment_gate" ? "cod" : "gateway",
+    gatewayMethod: scenario === "hitpay_payment_gate" ? "card" : undefined,
+    fullName: "State Matrix Test",
+    phone: "+639171234567",
+    email: "state-matrix@example.test",
+    shippingAddress: { address: "123 Test Street", fullName: "State Matrix Test", phoneNumber: "+639171234567", province: "Cavite", district: "General Trias", commune: "Navarro", postCode: "4107", countryCode: "PH" },
+    shippingMethodId: "nationwide",
+    lines: []
+  });
+}
+
+tests {
+  test("invalid empty checkout is rejected before provider or POS mutation", function () {
+    expect([400, 401, 403, 503]).to.include(res.getStatus());
+    expect(res.getBody()).to.have.property("error");
+  });
+}
+
+docs {
+  Sends one COD and one HitPay-shaped checkout with no lines. The request must fail at validation and must not create a Pancake order or HitPay payment request. Payment feature flags are enforced in workers/backend/src/pancake-order.ts after request validation.
+}

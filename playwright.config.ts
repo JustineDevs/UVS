@@ -2,6 +2,9 @@ import { defineConfig, devices } from "@playwright/test";
 import { config as loadEnv } from "dotenv";
 import { existsSync } from "fs";
 import { resolve } from "path";
+const { assertStressProfile } = require("./scripts/stress-test/tools/stress-profile.cjs") as {
+  assertStressProfile: (env?: NodeJS.ProcessEnv) => unknown;
+};
 
 /**
  * http-flow scripts often set `PLAYWRIGHT_SKIP_WEBSERVER=1` in `.env.local`. That must not disable
@@ -17,6 +20,7 @@ if (existsSync(rootEnvLocal)) {
   // Shell-provided CI/E2E values must win over local defaults, especially callback origins.
   loadEnv({ path: rootEnvLocal, override: false });
 }
+assertStressProfile(process.env);
 
 /** Shared with storefront webServer so invalidation integration tests match the running app. */
 if (!process.env.STOREFRONT_INTERNAL_INVALIDATION_SECRET?.trim()) {
@@ -75,6 +79,7 @@ function storefrontServerEnv(): Record<string, string | undefined> {
     // identity. This marker is never set by Vercel and is not a production
     // authentication control.
     UVS_E2E_LOCAL: process.env.UVS_E2E_LOCAL,
+    UVS_STRESS_PROFILE: process.env.UVS_STRESS_PROFILE,
     // Explicitly forward local staff-E2E credentials to the spawned Next
     // process. The config loads `.env.local` in the Playwright process, but
     // relying on an inherited dotenv merge makes the production artifact
@@ -97,7 +102,9 @@ function storefrontServerEnv(): Record<string, string | undefined> {
         }
       : {}),
     AUTH_SECRET: process.env.AUTH_SECRET,
-    AUTH_DISABLED: process.env.AUTH_DISABLED,
+    AUTH_DISABLED:
+      process.env.AUTH_DISABLED ??
+      (process.env.UVS_STRESS_PROFILE === "local-simulated" ? "true" : undefined),
     AUTH_DISABLE: process.env.AUTH_DISABLE,
     STOREFRONT_INTERNAL_INVALIDATION_SECRET: inv,
     // Survives if dotenv clears the primary key; route reads this in invalidate-commerce-state
@@ -144,9 +151,19 @@ if (localE2eOrganizationId && !/^[A-Za-z0-9._@-]+$/.test(localE2eOrganizationId)
     "UVS_E2E_LOCAL_ORGANIZATION_ID contains unsupported characters; use a simple local organization id",
   );
 }
-const localE2eWorkerVars = localE2eOrganizationId
-  ? ` --var DEFAULT_ORGANIZATION_ID:${localE2eOrganizationId} --var CMS_ORGANIZATION_ID:${localE2eOrganizationId}`
-  : "";
+const localE2eWorkerVars = [
+  localE2eOrganizationId
+    ? `--var DEFAULT_ORGANIZATION_ID:${localE2eOrganizationId} --var CMS_ORGANIZATION_ID:${localE2eOrganizationId}`
+    : "",
+  process.env.UVS_STRESS_PROFILE
+    ? `--var UVS_STRESS_PROFILE:${process.env.UVS_STRESS_PROFILE}`
+    : "",
+  process.env.UVS_E2E_LOCAL === "1" ? "--var UVS_E2E_LOCAL:1" : "",
+  `--var STOREFRONT_PUBLIC_URL:${baseURL}`,
+]
+  .filter(Boolean)
+  .map((value) => ` ${value}`)
+  .join("");
 
 // A Playwright run owns its own isolated stack. Reusing a manually started
 // dev server makes the test and dev lifecycles indistinguishable and can leave
@@ -229,8 +246,6 @@ export default defineConfig({
                   CMS_ORGANIZATION_ID: localE2eOrganizationId,
                 }
               : {}),
-            CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_MEDUSA_HYPERDRIVE:
-              process.env.MEDUSA_DB_URL ?? "",
             CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_APP_HYPERDRIVE:
               process.env.APP_DB_URL ?? "",
           },

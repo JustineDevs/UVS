@@ -3,7 +3,6 @@
 import {
   createContext,
   useCallback,
-  useContext,
   useMemo,
   useState,
   type ReactNode,
@@ -14,14 +13,6 @@ type Toast = { id: string; message: string; tone: "success" | "error" | "info" }
 const Ctx = createContext<{
   push: (_message: string, _tone?: Toast["tone"]) => void;
 } | null>(null);
-
-export function useAdminToast() {
-  const v = useContext(Ctx);
-  if (!v) {
-    return { push: () => {} };
-  }
-  return v;
-}
 
 export function AdminToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);

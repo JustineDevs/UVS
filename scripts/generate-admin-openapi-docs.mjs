@@ -56,7 +56,7 @@ function operationId(method, apiPath) {
 function authenticationMetadata(method, apiPath, source) {
   if (apiPath === "/auth/e2e") return { class: "local-e2e-credentials", schemes: [], status: "explicit" };
   if (apiPath === "/auth/callback") return { class: "oauth-callback", schemes: [], status: "source-inferred" };
-  if (apiPath === "/auth/session" || apiPath === "/catalog/product-default-variant" || apiPath === "/feature-mappings" || apiPath === "/shop/product" || apiPath === "/shop/search-suggest" || apiPath === "/reviews/csrf" || apiPath === "/cart/bind-token" || apiPath === "/checkout/available-payment-methods") {
+  if (apiPath === "/auth/session" || apiPath === "/catalog/product-default-variant" || apiPath === "/shop/product" || apiPath === "/shop/search-suggest" || apiPath === "/reviews/csrf" || apiPath === "/cart/bind-token" || apiPath === "/checkout/available-payment-methods") {
     return { class: "public", schemes: [], status: "source-inferred" };
   }
   if (["/cart/abandonment", "/checkout/commerce-telemetry", "/checkout/verify-stock"].includes(apiPath)) {
@@ -67,7 +67,6 @@ function authenticationMetadata(method, apiPath, source) {
   if (apiPath.startsWith("/internal/")) return { class: "internal-secret", schemes: ["InternalSecret"], status: "source-inferred" };
   if (apiPath === "/cart/resume") return { class: "cart-recovery-capability", schemes: ["CartCapability", "CartRecoveryToken"], status: "source-inferred" };
   if (/^\/payments\/checkout-intents\//.test(apiPath)) return { class: "payment-attempt-capability", schemes: ["CartCapability", "CheckoutAttemptCapability"], status: "source-inferred" };
-  if (apiPath === "/checkout/cod-place-order") return { class: "customer-and-cart-capability", schemes: ["CustomerSession", "CartCapability"], status: "source-inferred" };
   if (apiPath === "/checkout/loyalty-balance") return { class: "customer-session", schemes: ["CustomerSession"], status: "source-inferred" };
   if (/\/webhooks?\//i.test(apiPath) || /\/integrations\/channels\/webhook$/.test(apiPath)) {
     return { class: "provider-signature", schemes: [], status: "source-inferred" };

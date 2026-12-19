@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type {
   ButtonHTMLAttributes,
   ComponentPropsWithoutRef,
@@ -158,31 +157,6 @@ const actionClasses = {
     "border border-outline-variant/30 text-on-surface-variant hover:border-error hover:text-error",
 };
 
-export function StorefrontLinkButton({
-  href,
-  children,
-  variant = "secondary",
-  className,
-}: {
-  href: string;
-  children: ReactNode;
-  variant?: keyof typeof actionClasses;
-  className?: string;
-}) {
-  return (
-    <Link
-      href={href}
-      className={cn(
-        "inline-flex min-h-10 items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors",
-        actionClasses[variant],
-        className,
-      )}
-    >
-      {children}
-    </Link>
-  );
-}
-
 export function StorefrontActionButton({
   children,
   variant = "secondary",
@@ -204,26 +178,5 @@ export function StorefrontActionButton({
     >
       {children}
     </button>
-  );
-}
-
-export function StorefrontStatus({
-  children,
-  variant = "neutral",
-}: {
-  children: ReactNode;
-  variant?: "neutral" | "success" | "warning";
-}) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold",
-        variant === "success" && "bg-emerald-50 text-emerald-800",
-        variant === "warning" && "bg-amber-50 text-amber-900",
-        variant === "neutral" && "bg-surface-container-low text-primary",
-      )}
-    >
-      {children}
-    </span>
   );
 }

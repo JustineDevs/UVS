@@ -2,14 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runChecks, validateStorefrontSop, validateWorkerReadiness } from './check-deployed-health-contract.mjs';
 
-test('worker readiness requires both database roles', () => {
+test('worker readiness requires the app database role', () => {
   assert.deepEqual(
-    validateWorkerReadiness({ status: 'ok', databaseRoles: { app: true, medusa: true } }, 200, 'https://worker/readyz'),
+    validateWorkerReadiness({ status: 'ok', databaseRoles: { app: true }, configuration: 'ready', missingConfigurationCount: 0 }, 200, 'https://worker/readyz'),
     [],
   );
   assert.match(
-    validateWorkerReadiness({ status: 'ok', databaseRoles: { app: true, medusa: false } }, 200, 'https://worker/readyz').join('\n'),
-    /Medusa database is not ready/,
+    validateWorkerReadiness({ status: 'ok', databaseRoles: { app: false } }, 200, 'https://worker/readyz').join('\n'),
+    /app database is not ready/,
+  );
+});
+
+test('worker readiness requires complete runtime configuration', () => {
+  assert.match(
+    validateWorkerReadiness({ status: 'ok', databaseRoles: { app: true }, configuration: 'incomplete', missingConfigurationCount: 2 }, 200, 'https://worker/readyz').join('\n'),
+    /runtime configuration is incomplete/,
   );
 });
 
@@ -20,10 +27,17 @@ test('storefront readiness rejects the retired healthReachable contract', () => 
   );
 });
 
+test('storefront readiness identifies a legacy HTML host instead of a JSON contract', () => {
+  assert.match(
+    validateStorefrontSop(undefined, 200, 'https://storefront/api/health/sop', 'text/html').join('\n'),
+    /instead of the JSON storefront health contract/,
+  );
+});
+
 test('live check reports endpoint contract failures without requiring real network access', async () => {
   const responses = new Map([
-    ['https://preview/readyz', { status: 200, body: { status: 'ok', databaseRoles: { app: true, medusa: true } } }],
-    ['https://production/readyz', { status: 200, body: { status: 'ok', databaseRoles: { app: true, medusa: true } } }],
+    ['https://preview/readyz', { status: 200, body: { status: 'ok', databaseRoles: { app: true }, configuration: 'ready', missingConfigurationCount: 0 } }],
+    ['https://production/readyz', { status: 200, body: { status: 'ok', databaseRoles: { app: true }, configuration: 'ready', missingConfigurationCount: 0 } }],
     ['https://storefront/api/health/sop', { status: 200, body: { status: 'ok', worker: { healthReachable: true } } }],
   ]);
   const failures = await runChecks({

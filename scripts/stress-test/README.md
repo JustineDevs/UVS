@@ -27,14 +27,14 @@ From project root:
 
 ### Full stress-test (all phases)
 
-- `pnpm stress-test` — Lint → Security → Audit → Unit/Medusa → E2E → Dogfood
+- `pnpm stress-test` — Lint → Security → Audit → Unit → E2E → Dogfood
 
 ### Individual phases
 
 - `pnpm test:e2e` — Run all E2E tests (headless)
 - `pnpm test:e2e:smoke` — Grep `@smoke` only
 - `pnpm test:e2e:workflow` — Grep `@workflow`
-- `pnpm test:e2e:checkout` — Checkout harness + commerce journey + medusa checkout smoke
+- `pnpm test:e2e:checkout` — Checkout harness + commerce journey smoke
 - `pnpm test:e2e:stress` — Multi-PSP orchestrated journey (see `e2e/README.md`)
 - `pnpm test:e2e:admin` — Admin operations flow (`@admin`)
 - `pnpm test:e2e:matrix` — `e2e/components` + `e2e/layouts`
@@ -50,7 +50,7 @@ Focused runs: `node scripts/stress-test/tools/run-e2e.js --grep @layout` or pass
 
 For `flows/admin-operations-flow.spec.ts` and `flows/admin-e2e-credentials.spec.ts`:
 
-1. Root `.env.local`: `ADMIN_ALLOWED_EMAILS` (first email is the actor), `AUTH_SECRET` (password on `/sign-in/e2e`), `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and the usual admin/Medusa vars used by `pnpm run dev`.
+1. Root `.env.local`: `ADMIN_ALLOWED_EMAILS` (first email is the actor), `AUTH_SECRET` (password on `/sign-in/e2e`), `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, and the Worker/Pancake variables used by `pnpm run dev`.
 2. Run `pnpm e2e:ensure-staff` once per environment. If the first email is **staff** in Supabase, the script sets `staff_permission_grants` to `*`. If that user is already **admin**, the script makes no changes (admin sessions already resolve to wildcard permissions).
 3. Set `E2E_ADMIN_AUTH=1` only for the authenticated admin pass. Ordinary smoke/API-health runs leave it unset so they do not contact or mutate a remote Supabase project.
 4. Playwright must target the admin origin: `PLAYWRIGHT_WEB_URL=http://127.0.0.1:3000` (already defaulted in `playwright.config.ts` for the unified web server).

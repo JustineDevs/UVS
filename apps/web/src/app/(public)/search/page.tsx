@@ -7,6 +7,7 @@ import {
   StorefrontPageFrame,
   StorefrontPageHeader,
 } from "@/components/storefront/StorefrontPagePrimitives";
+import { CmsEditableStorefrontPage } from "@/components/storefront/CmsEditableStorefrontPage";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Search",
@@ -18,7 +19,8 @@ export const metadata: Metadata = buildPageMetadata({
 
 export default function SearchPage() {
   return (
-    <StorefrontPageFrame width="narrow">
+    <CmsEditableStorefrontPage slug="search" mode="prepend">
+      <StorefrontPageFrame width="narrow">
       <StorefrontPageHeader
         title="Search the shop"
         description="Find products by name or keywords."
@@ -48,6 +50,7 @@ export default function SearchPage() {
           All products
         </Link>
       </p>
-    </StorefrontPageFrame>
+      </StorefrontPageFrame>
+    </CmsEditableStorefrontPage>
   );
 }

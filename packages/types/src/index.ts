@@ -1,4 +1,4 @@
-// Shared domain types (catalog / storefront Product shape from Medusa mapping)
+// Shared domain types for the Webcake-backed storefront catalog.
 
 export interface ProductImage {
   id: string;
@@ -9,7 +9,7 @@ export interface ProductImage {
   altText?: string;
 }
 
-/** Ordered hero media for PDP carousel (images from Medusa + videos from metadata). */
+/** Ordered hero media for PDP carousel (images plus videos from metadata). */
 export type ProductGallerySlide =
   | { kind: "image"; url: string; altText?: string }
   | { kind: "video"; url: string };
@@ -19,17 +19,32 @@ export type GuitarProductSpecs = {
   bodyShape?: string;
   bodyTop?: string;
   bodyBackAndSides?: string;
+  bodyLengthMm?: number;
+  bodyWidthMm?: number;
+  bodyDepthMm?: number;
+  cutaway?: string;
+  bracing?: string;
   neckMaterial?: string;
   neckProfile?: string;
+  trussRod?: string;
   scaleLengthMm?: number;
   nutWidthMm?: number;
+  nutMaterial?: string;
+  saddleMaterial?: string;
   fretCount?: number;
   fingerboardMaterial?: string;
+  fingerboardRadius?: string;
   bridge?: string;
   tuners?: string;
   electronics?: string;
+  pickupType?: string;
+  preamp?: string;
+  tuner?: string;
+  battery?: string;
   controls?: string;
   strings?: string;
+  stringCount?: number;
+  countryOfOrigin?: string;
   caseIncluded?: boolean;
   setupIncluded?: boolean;
   warranty?: string;
@@ -70,7 +85,7 @@ export interface ProductVariant {
   currencyCode?: string;
   compareAtPrice: number | null;
   cost: number | null;
-  /** Medusa `manage_inventory !== false` (undefined treated as tracked). */
+  /** Commerce API `manage_inventory !== false` (undefined treated as tracked). */
   manageInventory: boolean;
   /** From Store API `+variants.inventory_quantity`; null when omitted. */
   inventoryQuantity: number | null;
@@ -100,7 +115,7 @@ export interface Product {
   /** Combined image + video slides for the product page gallery. */
   gallerySlides: ProductGallerySlide[];
   variants: ProductVariant[];
-  /** From Medusa product metadata (single source of truth in commerce DB). */
+  /** From the commerce API product metadata. */
   videoUrl: string | null;
   weightKg: number | null;
   dimensionsLabel: string | null;
@@ -115,6 +130,16 @@ export interface Product {
   guitarSpecs: GuitarProductSpecs | null;
   audioDemos: ProductAudioDemo[];
   trustContent: ProductTrustContent | null;
+  /** Optional merchandising attributes authored in the commerce source. */
+  attributes: Array<{ name: string; value: string }>;
+  /** POS tags and keywords used by search, filtering, and merchandising badges. */
+  tags: string[];
+  /** Commerce-source flag used to select the homepage hero product. */
+  isBestSeller: boolean;
 }
 
-export { inferReviewProofMedia, type ReviewProofMedia, type ReviewProofMediaKind } from "./review-proof-media";
+export {
+  inferReviewProofMedia,
+  type ReviewProofMedia,
+  type ReviewProofMediaKind,
+} from "./review-proof-media";

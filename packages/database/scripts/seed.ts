@@ -6,9 +6,10 @@ import pg from "pg";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const repoRoot = join(__dirname, "../../../");
-config({ path: join(repoRoot, ".env.local"), override: true });
+const envFile = process.env.UVS_ENV_FILE?.trim() || ".env.local";
+config({ path: join(repoRoot, envFile), override: true });
 
-/** Application/platform Postgres only — never Medusa’s MEDUSA_DB_URL. */
+/** Application/platform Postgres connection. */
 const databaseUrl = process.env.APP_DB_URL;
 if (!databaseUrl) {
   console.error(

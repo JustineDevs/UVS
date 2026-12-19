@@ -17,26 +17,21 @@ test.describe("Admin access control", () => {
     });
   });
 
-  test("POS API returns 401 when no session", async ({ request }) => {
-    const res = await request.post(`${adminBase}/api/pos/commerce/lookup`, {
-      data: { barcode: "test" },
+  test("admin employee API returns 401 when no session", async ({ request }) => {
+    const res = await request.get(`${adminBase}/api/admin/employees`, {
       failOnStatusCode: false,
     });
     expect(res.status()).toBe(401);
     const body = await res.json().catch(() => ({}));
-    expect(body).toMatchObject({ code: "NO_SESSION" });
+    expect(body).toMatchObject({ error: "unauthorized" });
   });
 
-  test("Worker-backed order status API returns 401 when no session", async ({ request }) => {
-    const res = await request.patch(
-      `${adminBase}/api/admin/orders/order_test123/status`,
-      {
-        data: { status: "pending" },
-        failOnStatusCode: false,
-      },
-    );
+  test("admin integration health API returns 401 when no session", async ({ request }) => {
+    const res = await request.get(`${adminBase}/api/admin/integration-health`, {
+      failOnStatusCode: false,
+    });
     expect(res.status()).toBe(401);
     const body = await res.json().catch(() => ({}));
-    expect(body).toMatchObject({ code: "NO_SESSION" });
+    expect(body).toMatchObject({ error: "unauthorized" });
   });
 });

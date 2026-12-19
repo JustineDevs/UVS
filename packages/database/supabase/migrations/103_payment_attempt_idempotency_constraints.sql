@@ -1,8 +1,8 @@
 -- Database-level replay protection for payment finalization. NULL values remain
 -- allowed while an attempt is still waiting for a provider artifact.
 create unique index if not exists payment_attempts_order_once
-  on public.payment_attempts (medusa_order_id)
-  where medusa_order_id is not null;
+  on public.payment_attempts (webcake_order_id)
+  where webcake_order_id is not null;
 
 create unique index if not exists payment_attempts_provider_session_once
   on public.payment_attempts (provider, provider_session_id)

@@ -1,0 +1,437 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  createPancakeOrder,
+  checkoutPaymentMethods,
+  handlePancakeCheckoutPreviewRequest,
+  handlePancakeOrderCreateRequest,
+} from "./pancake-order.ts";
+
+const input = {
+  shopId: "1943092442",
+  billFullName: "Jane Doe",
+  billPhoneNumber: "0912345678",
+  billEmail: "jane@example.com",
+  items: [
+    {
+      productId: "product-1",
+      variationId: "variation-1",
+      quantity: 2,
+      retailPrice: 12999,
+      discountEachProduct: 0,
+      isDiscountPercent: false,
+      isBonusProduct: false,
+      isWholesale: false,
+      oneTimeProduct: false,
+    },
+  ],
+  shippingAddress: {
+    address: "1 Main Street",
+    fullName: "Jane Doe",
+    phoneNumber: "0912345678",
+    province: "Metro Manila",
+    district: "Manila",
+    commune: "Ermita",
+    postCode: "1000",
+    countryCode: "PH",
+  },
+  shippingFee: 0,
+  totalDiscount: 0,
+  isFreeShipping: true,
+  status: 0,
+  cash: 0,
+  note: "",
+  customId: "UVS-ORDER-1",
+} as const;
+
+test("creates a Webcake order with the documented order shape", async () => {
+  let request: Request | undefined;
+  const result = await createPancakeOrder(
+    {
+      PANCAKE_POS_API_KEY: "secret",
+      PANCAKE_SHOP_ID: input.shopId,
+      fetch: async (input, init) => {
+        request = new Request(input, init);
+        return new Response(
+          JSON.stringify({
+            id: 123,
+            status: 0,
+            status_name: "new",
+            inserted_at: "2026-12-05T00:00:00Z",
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      },
+    },
+    input,
+  );
+  assert.equal(result.id, "123");
+  assert.equal(result.statusName, "new");
+  assert.equal(new URL(request!.url).searchParams.get("api_key"), "secret");
+  const body = JSON.parse(await request!.text()) as Record<string, any>;
+  assert.equal(body.shop_id, "1943092442");
+  assert.equal(body.items[0].variation_id, "variation-1");
+  assert.equal(body.items[0].quantity, 2);
+  assert.equal(body.shipping_address.country_code, "PH");
+});
+
+test("fails closed when the order has no items", async () => {
+  await assert.rejects(
+    () =>
+      createPancakeOrder(
+        { PANCAKE_POS_API_KEY: "secret", PANCAKE_SHOP_ID: input.shopId },
+        { ...input, items: [] },
+      ),
+    /pancake_order_items_missing/,
+  );
+});
+
+test("does not expose the API key in request headers or body", async () => {
+  let request: Request | undefined;
+  await createPancakeOrder(
+    {
+      PANCAKE_POS_API_KEY: "secret",
+      PANCAKE_SHOP_ID: input.shopId,
+      fetch: async (input, init) => {
+        request = new Request(input, init);
+        return new Response(JSON.stringify({ id: "order-1" }), { status: 200 });
+      },
+    },
+    input,
+  );
+  assert.equal(request!.headers.get("authorization"), null);
+  assert.equal((await request!.clone().text()).includes("secret"), false);
+});
+
+test("checkout preview validates Webcake variation stock and returns the canonical quote shape", async () => {
+  const database = {
+    async query<T extends Record<string, unknown>>() {
+      return {
+        rows: [
+          {
+            pancake_product_id: "p1",
+            pancake_variation_id: "v1",
+            price_major: "12999",
+            currency_code: "PHP",
+            remain_quantity: 4,
+            availability: "available",
+          },
+        ] as unknown as T[],
+        rowCount: 1,
+};
+
+test("checkout payment switches default on and honor explicit false values", () => {
+  assert.deepEqual(checkoutPaymentMethods({}), { cod: true, qrph: true, card: true });
+  assert.deepEqual(checkoutPaymentMethods({ PAYMENT_COD_ENABLED: "false", PAYMENT_CARD_ENABLED: "FALSE" }), { cod: false, qrph: true, card: false });
+});
+    },
+  };
+  const response = await handlePancakeCheckoutPreviewRequest(
+    new Request("https://worker.test/store/checkout/preview", {
+      method: "POST",
+      body: JSON.stringify({ lines: [{ variantId: "v1", quantity: 2 }] }),
+    }),
+    database,
+    { DEFAULT_ORGANIZATION_ID: "org-a" },
+  );
+  assert.equal(response.status, 200);
+  const payload = (await response.json()) as Record<string, unknown>;
+  assert.equal(payload.total, 25998);
+  assert.deepEqual(payload.variantIds, ["v1"]);
+  assert.deepEqual(payload.productIds, ["p1"]);
+  assert.match(String(payload.quoteFingerprint), /^[a-f0-9]{64}$/);
+});
+
+test("checkout order creates one Webcake order from the tenant projection", async () => {
+  const queries: string[] = [];
+  let sagaCreated = false;
+  let sagaRequestHash = "";
+  const database = {
+    async query<T extends Record<string, unknown>>(
+      sql: string,
+      values: readonly unknown[] = [],
+    ) {
+      queries.push(sql);
+      if (sql.includes("INSERT INTO public.worker_idempotency_records"))
+        return { rows: [], rowCount: 1 } as unknown as {
+          rows: T[];
+          rowCount: number;
+        };
+      if (sql.includes("UPDATE public.worker_idempotency_records"))
+        return { rows: [], rowCount: 1 } as unknown as {
+          rows: T[];
+          rowCount: number;
+        };
+      if (sql.includes("pancake_catalog_variation_projection"))
+        return {
+          rows: [
+            {
+              shop_id: "shop-1",
+              pancake_product_id: "p1",
+              pancake_variation_id: "v1",
+              price_major: "12999",
+              remain_quantity: 4,
+              availability: "available",
+            },
+          ] as unknown as T[],
+          rowCount: 1,
+        };
+      if (sql.includes("FROM public.pancake_order_sagas"))
+        return {
+          rows: sagaCreated
+            ? ([
+                {
+                  id: "00000000-0000-4000-8000-000000000001",
+                  state: "accepted",
+                  external_order_id: null,
+                  external_status: null,
+                  external_status_name: null,
+                  request_hash: sagaRequestHash,
+                },
+              ] as unknown as T[])
+            : [],
+          rowCount: sagaCreated ? 1 : 0,
+        };
+      if (sql.includes("INSERT INTO public.pancake_order_sagas"))
+        {
+          sagaCreated = true;
+          sagaRequestHash = String(values[2] ?? "");
+        }
+      return { rows: [], rowCount: 0 } as unknown as {
+        rows: T[];
+        rowCount: number;
+      };
+    },
+  };
+  let upstreamBody: Record<string, any> | undefined;
+  const response = await handlePancakeOrderCreateRequest(
+    new Request("https://worker.test/store/pancake/orders", {
+      method: "POST",
+      headers: {
+        "Idempotency-Key": "attempt-1",
+        "X-Internal-API-Key": "internal-secret",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        lines: [{ variantId: "v1", quantity: 1 }],
+        fullName: "Jane Doe",
+        phone: "0912345678",
+        email: "jane@example.com",
+        shippingAddress: {
+          address: "1 Main Street",
+          fullName: "Jane Doe",
+          phoneNumber: "0912345678",
+          province: "Metro Manila",
+          district: "Manila",
+          commune: "Ermita",
+          postCode: "1000",
+          countryCode: "PH",
+        },
+      }),
+    }),
+    database,
+    {
+      DEFAULT_ORGANIZATION_ID: "org-a",
+      INTERNAL_API_KEY: "internal-secret",
+      PANCAKE_POS_API_KEY: "secret",
+      PANCAKE_SHOP_ID: "shop-1",
+      PANCAKE_ORDER_CREATION_ENABLED: "true",
+      STOREFRONT_PUBLIC_URL: "https://store.example",
+      fetch: async (input, init) => {
+        upstreamBody = JSON.parse(String(init?.body));
+        return new Response(
+          JSON.stringify({
+            id: "webcake-order-1",
+            status: 0,
+            status_name: "new",
+          }),
+          { status: 200 },
+        );
+      },
+    },
+  );
+  assert.equal(response.status, 201);
+  assert.equal((await response.json()).orderId, "webcake-order-1");
+  assert.equal(upstreamBody?.items[0].product_id, "p1");
+  assert.equal(upstreamBody?.items[0].variation_id, "v1");
+  assert.equal(upstreamBody?.shipping_address.province, "Metro Manila");
+  assert.ok(queries.some((sql) => sql.includes("worker_idempotency_records")));
+});
+
+test("checkout validates gateway orders before attempting payment", async () => {
+  const database = {
+    async query<T extends Record<string, unknown>>(sql: string) {
+      if (sql.includes("INSERT INTO public.worker_idempotency_records")) {
+        return {
+          rows: [{ state: "pending", request_hash: "ignored" }],
+          rowCount: 1,
+        } as unknown as { rows: T[]; rowCount: number };
+      }
+      if (sql.includes("UPDATE public.worker_idempotency_records")) {
+        return { rows: [], rowCount: 1 } as unknown as {
+          rows: T[];
+          rowCount: number;
+        };
+      }
+      return { rows: [], rowCount: 0 } as unknown as {
+        rows: T[];
+        rowCount: number;
+      };
+    },
+  };
+  const response = await handlePancakeOrderCreateRequest(
+    new Request("https://worker.test/store/pancake/orders", {
+      method: "POST",
+      headers: {
+        "Idempotency-Key": "attempt-gateway",
+        "X-Internal-API-Key": "internal-secret",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ paymentMethod: "gateway" }),
+    }),
+    database,
+    {
+      DEFAULT_ORGANIZATION_ID: "org-a",
+      INTERNAL_API_KEY: "internal-secret",
+      PANCAKE_ORDER_CREATION_ENABLED: "true",
+    },
+  );
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), {
+    error: "required_order_fields_missing",
+  });
+});
+
+test("checkout blocks order creation when the worker is not explicitly enabled", async () => {
+  const response = await handlePancakeOrderCreateRequest(
+    new Request("https://worker.test/store/pancake/orders", {
+      method: "POST",
+      headers: {
+        "Idempotency-Key": "attempt-disabled",
+        "X-Internal-API-Key": "internal-secret",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ paymentMethod: "cod" }),
+    }),
+    {
+      async query<T extends Record<string, unknown>>() {
+        return { rows: [], rowCount: 0 } as unknown as {
+          rows: T[];
+          rowCount: number;
+        };
+      },
+    },
+    {
+      DEFAULT_ORGANIZATION_ID: "org-a",
+      INTERNAL_API_KEY: "internal-secret",
+      PANCAKE_POS_API_KEY: "secret",
+      PANCAKE_ORDER_CREATION_ENABLED: "false",
+    },
+  );
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "pancake_order_creation_disabled",
+  });
+});
+
+test("production order creation rejects requests without the internal proxy key before database access", async () => {
+  let queried = false;
+  const response = await handlePancakeOrderCreateRequest(
+    new Request("https://worker.test/store/pancake/orders", {
+      method: "POST",
+      headers: { "Idempotency-Key": "unauthorized-order" },
+      body: JSON.stringify({}),
+    }),
+    {
+      async query<T extends Record<string, unknown>>() {
+        queried = true;
+        return { rows: [], rowCount: 0 } as unknown as { rows: T[]; rowCount: number };
+      },
+    },
+    {
+      DEFAULT_ORGANIZATION_ID: "org-a",
+      INTERNAL_API_KEY: "internal-secret",
+      PANCAKE_ORDER_CREATION_ENABLED: "true",
+    },
+  );
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: "unauthorized" });
+  assert.equal(queried, false);
+});
+
+test("local simulated checkout never calls Pancake", async () => {
+  const database = {
+    async query<T extends Record<string, unknown>>(sql: string) {
+      if (sql.includes("INSERT INTO public.worker_idempotency_records"))
+        return { rows: [], rowCount: 1 } as unknown as {
+          rows: T[];
+          rowCount: number;
+        };
+      if (sql.includes("UPDATE public.worker_idempotency_records"))
+        return { rows: [], rowCount: 1 } as unknown as {
+          rows: T[];
+          rowCount: number;
+        };
+      if (sql.includes("pancake_catalog_variation_projection"))
+        return {
+          rows: [
+            {
+              shop_id: "shop-1",
+              pancake_product_id: "p1",
+              pancake_variation_id: "v1",
+              price_major: "12999",
+              remain_quantity: 4,
+              availability: "available",
+            },
+          ] as unknown as T[],
+          rowCount: 1,
+        };
+      return { rows: [], rowCount: 0 } as unknown as {
+        rows: T[];
+        rowCount: number;
+      };
+    },
+  };
+  let providerCalled = false;
+  const response = await handlePancakeOrderCreateRequest(
+    new Request("http://127.0.0.1:8787/store/pancake/orders", {
+      method: "POST",
+      headers: {
+        "Idempotency-Key": "local-simulated-1",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        lines: [{ variantId: "v1", quantity: 1 }],
+        fullName: "Jane Doe",
+        phone: "0912345678",
+        email: "jane@example.com",
+        shippingAddress: {
+          address: "1 Main Street",
+          fullName: "Jane Doe",
+          phoneNumber: "0912345678",
+          province: "Metro Manila",
+          district: "Manila",
+          commune: "Ermita",
+          postCode: "1000",
+          countryCode: "PH",
+        },
+      }),
+    }),
+    database,
+    {
+      DEFAULT_ORGANIZATION_ID: "org-a",
+      PANCAKE_ORDER_CREATION_ENABLED: "false",
+      UVS_E2E_LOCAL: "1",
+      UVS_STRESS_PROFILE: "local-simulated",
+      STOREFRONT_PUBLIC_URL: "http://127.0.0.1:3000",
+      fetch: async () => {
+        providerCalled = true;
+        throw new Error("provider_must_not_be_called");
+      },
+    },
+  );
+  const payload = (await response.json()) as { orderId?: string };
+  assert.equal(response.status, 201);
+  assert.match(payload.orderId ?? "", /^stress_/);
+  assert.equal(providerCalled, false);
+});

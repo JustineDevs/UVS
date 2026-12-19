@@ -1,0 +1,18 @@
+meta {
+  name: Get Catalog Product Default Variant
+  type: http
+  seq: 104
+}
+
+get {
+  url: {{webBaseUrl}}/api/catalog/product-default-variant
+  body: none
+}
+
+headers {
+  Accept: application/json
+}
+
+docs {
+  Source: apps/web/src/app/api/catalog/product-default-variant/route.ts
+}

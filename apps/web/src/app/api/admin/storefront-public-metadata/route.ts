@@ -1,5 +1,6 @@
 import { getCorrelationId } from "@/lib/request-correlation";
 import { fetchWorkerStorefrontMetadataForAdmin, saveWorkerStorefrontMetadataForAdmin } from "@/lib/worker-admin-bridge";
+import { revalidateCmsStorefront } from "@/lib/cms-local-revalidation";
 
 export const dynamic = "force-dynamic";
 
@@ -17,5 +18,6 @@ export async function PUT(request: Request) {
   let body: Record<string, unknown>;
   try { body = await request.json() as Record<string, unknown>; } catch { return new Response(JSON.stringify({ error: "Invalid JSON body", requestId: correlationId }), { status: 400, headers: { "Content-Type": "application/json", "x-request-id": correlationId } }); }
   const response = await saveWorkerStorefrontMetadataForAdmin(body, idempotencyKey);
+  if (response?.ok) revalidateCmsStorefront();
   return response ?? new Response(JSON.stringify({ error: "Worker backend is unavailable", requestId: correlationId }), { status: 503, headers: { "Content-Type": "application/json", "x-request-id": correlationId } });
 }

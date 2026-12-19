@@ -677,7 +677,7 @@ test("cart replaces stale display pricing with the authoritative reconciliation"
   );
   await expect(page.getByTestId("authoritative-cart-total")).toHaveAttribute(
     "data-total-source",
-    "medusa-reconciled",
+    "webcake-reconciled",
   );
   await expect(page.getByTestId("authoritative-cart-total")).toContainText(
     "250",

@@ -1,4 +1,4 @@
-import { medusaMinorToMajor } from "./medusa-money";
+import { catalogMinorToMajor } from "./catalog-money";
 import { createSupabaseServerClient } from "./supabase/server";
 import { readResponseJson } from "./read-response-json";
 
@@ -11,6 +11,22 @@ export type AccountOrder = {
   createdAt: string;
   itemCount: number;
 };
+
+export function formatCustomerOrderReference(
+  orderId: string,
+  displayId?: string | number,
+): string {
+  const candidate = displayId == null ? "" : String(displayId).trim();
+  if (
+    candidate &&
+    !candidate.startsWith("stress_checkout-") &&
+    !candidate.startsWith("order_")
+  ) {
+    return candidate;
+  }
+  const suffix = orderId.replace(/^order_/, "").slice(-8).toUpperCase();
+  return `UMS-${suffix}`;
+}
 
 /** Shopper-facing KPIs from the complete customer-scoped order scan. */
 export function computeAccountOrderStats(orders: AccountOrder[]): {
@@ -67,6 +83,7 @@ export type AccountOrderDetail = {
   created_at?: string;
   updated_at?: string;
   payment_status?: string | null;
+  payment_collection_state?: string | null;
   fulfillment_status?: string | null;
   metadata?: Record<string, unknown> | null;
   shipping_address?: Record<string, string | null> | null;
@@ -98,14 +115,20 @@ async function fetchWorkerCustomerOrders(): Promise<{
   try {
     const supabase = await createSupabaseServerClient();
     const { data } = await supabase.auth.getSession();
-    const accessToken = data.session?.access_token?.trim();
-    if (!accessToken)
+    const localSimulation =
+      process.env.UVS_E2E_LOCAL === "1" &&
+      process.env.UVS_STRESS_PROFILE === "local-simulated" &&
+      process.env.VERCEL !== "1";
+    const accessToken = localSimulation
+      ? undefined
+      : data.session?.access_token?.trim();
+    if (!accessToken && !localSimulation)
       return { orders: [], error: "Sign in to view your order history." };
     const response = await fetch(
       `${base}/store/customers/me/orders?limit=100`,
       {
         headers: {
-          Authorization: `Bearer ${accessToken}`,
+          Authorization: `Bearer ${accessToken ?? "local-e2e"}`,
           Accept: "application/json",
         },
         cache: "no-store",
@@ -125,10 +148,10 @@ async function fetchWorkerCustomerOrders(): Promise<{
         return [
           {
             id,
-            displayId: row.display_id == null ? id : String(row.display_id),
+            displayId: formatCustomerOrderReference(id, row.display_id as string | number | undefined),
             status: String(row.status ?? "unknown"),
             total: Number.isFinite(totalMinor)
-              ? medusaMinorToMajor(totalMinor, currency)
+              ? catalogMinorToMajor(totalMinor, currency)
               : 0,
             currency,
             createdAt: typeof row.created_at === "string" ? row.created_at : "",
@@ -155,14 +178,20 @@ export async function fetchWorkerCustomerOrderDetail(
   try {
     const supabase = await createSupabaseServerClient();
     const { data } = await supabase.auth.getSession();
-    const accessToken = data.session?.access_token?.trim();
-    if (!accessToken)
+    const localSimulation =
+      process.env.UVS_E2E_LOCAL === "1" &&
+      process.env.UVS_STRESS_PROFILE === "local-simulated" &&
+      process.env.VERCEL !== "1";
+    const accessToken = localSimulation
+      ? undefined
+      : data.session?.access_token?.trim();
+    if (!accessToken && !localSimulation)
       return { order: null, error: "Sign in to view this order." };
     const response = await fetch(
       `${base}/store/customers/me/orders/${encodeURIComponent(orderId)}`,
       {
         headers: {
-          Authorization: `Bearer ${accessToken}`,
+          Authorization: `Bearer ${accessToken ?? "local-e2e"}`,
           Accept: "application/json",
         },
         cache: "no-store",
@@ -182,7 +211,7 @@ export async function fetchWorkerCustomerOrderDetail(
     const minor = (value: unknown): number | undefined => {
       const parsed = Number(value);
       return Number.isFinite(parsed)
-        ? medusaMinorToMajor(parsed, currency)
+        ? catalogMinorToMajor(parsed, currency)
         : undefined;
     };
     const address = raw.shipping_address;
@@ -241,6 +270,10 @@ export async function fetchWorkerCustomerOrderDetail(
           typeof raw.updated_at === "string" ? raw.updated_at : undefined,
         payment_status:
           typeof raw.payment_status === "string" ? raw.payment_status : null,
+        payment_collection_state:
+          typeof raw.payment_collection_state === "string"
+            ? raw.payment_collection_state
+            : null,
         fulfillment_status:
           typeof raw.fulfillment_status === "string"
             ? raw.fulfillment_status

@@ -1,8 +1,9 @@
 /**
  * Rate limits for public Route Handlers.
  * When UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are set, limits use
- * Upstash Redis REST (shared across instances). Otherwise a fixed window
- * in-process map is used.
+ * Upstash Redis REST (shared across instances). Local development may use the
+ * bounded in-process map; production fails closed when the shared limiter is
+ * missing or unavailable so a provider outage cannot bypass the limit.
  */
 
 type Bucket = { count: number; resetAt: number };
@@ -109,6 +110,14 @@ function upstashEnvConfigured(): boolean {
   );
 }
 
+function isLocalRuntime(): boolean {
+  return process.env.NODE_ENV !== "production" || process.env.UVS_E2E_LOCAL === "1";
+}
+
+function rateLimitUnavailable(windowMs: number): { ok: false; retryAfterSec: number } {
+  return { ok: false, retryAfterSec: Math.max(1, Math.ceil(windowMs / 1000)) };
+}
+
 /**
  * Fixed-window limit. Uses Upstash when configured; otherwise in-process.
  * If Upstash is configured but a call returns null (HTTP/parse failure), subsequent calls use in-process only.
@@ -118,6 +127,10 @@ export async function rateLimitFixedWindow(
   max: number,
   windowMs: number,
 ): Promise<{ ok: true } | { ok: false; retryAfterSec: number }> {
+  const localRuntime = isLocalRuntime();
+  if (!upstashEnvConfigured()) {
+    return localRuntime ? rateLimitInProcess(key, max, windowMs) : rateLimitUnavailable(windowMs);
+  }
   if (useUpstashForRateLimit === null) {
     useUpstashForRateLimit = upstashEnvConfigured();
   }
@@ -128,11 +141,12 @@ export async function rateLimitFixedWindow(
         return remote;
       }
     } catch {
-      // A remote limiter outage must not strand public checkout routes.
+      // Production must not downgrade a shared security control to a
+      // per-instance map when the remote limiter is unavailable.
     }
     useUpstashForRateLimit = false;
   }
-  return rateLimitInProcess(key, max, windowMs);
+  return localRuntime ? rateLimitInProcess(key, max, windowMs) : rateLimitUnavailable(windowMs);
 }
 
 export function getRequestIp(req: Request): string {

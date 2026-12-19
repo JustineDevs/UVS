@@ -66,10 +66,10 @@ export type StorefrontHomePayload = {
 
 export const DEFAULT_STOREFRONT_HOME_PAYLOAD: StorefrontHomePayload = {
   hero: {
-    line1: "The guitar you’ll keep reaching for.",
+    line1: "YOUR MUSIC JOURNEY START HERE",
     line2: "",
     lead:
-      "Electric, acoustic, and bass guitars, plus amps, pedals, strings, and the essentials to build your sound.",
+      "Venus Electric Accoustic Guitar - Play more, dream bigger.",
     showPrivacyLink: false,
     ctaLabel: "Explore guitars",
     ctaHref: "/shop",
@@ -133,7 +133,7 @@ function pickString(r: Record<string, unknown>, key: string, fallback: string): 
 
 function isHostOrSubdomain(hostname: string, domain: string): boolean {
   const normalized = hostname.toLowerCase().replace(/\.$/, "");
-  return normalized === domain || normalized.split(".").slice(-2).join(".") === domain;
+  return normalized === domain || normalized.endsWith(`.${domain}`);
 }
 
 function sanitizeHomeImageUrl(value: string): string {
@@ -142,7 +142,6 @@ function sanitizeHomeImageUrl(value: string): string {
   try {
     const url = new URL(trimmed.startsWith("//") ? `https:${trimmed}` : trimmed);
     const hostname = url.hostname.toLowerCase();
-    if (hostname === "medusa-public-images.s3.eu-west-1.amazonaws.com") return "";
     if (isHostOrSubdomain(hostname, "fbcdn.net")) return "";
     return trimmed;
   } catch {
@@ -397,7 +396,7 @@ export async function upsertStorefrontHomeContent(
 }
 
 /**
- * Loads home CMS for the public storefront using the anon key (RLS allows SELECT).
+ * Loads home CMS for the public storefront using the publishable key (RLS allows SELECT).
  * Returns built-in defaults when Supabase is not configured or the query fails.
  */
 export async function loadStorefrontHomeContentForPublic(): Promise<StorefrontHomePayload> {
@@ -422,13 +421,13 @@ export async function loadStorefrontHomeContentForPublic(): Promise<StorefrontHo
     }
   }
   const url = process.env.SUPABASE_URL?.trim();
-  const anonKey = process.env.SUPABASE_ANON_KEY?.trim();
-  if (!url || !anonKey) {
+  const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
+  if (!url || !publishableKey) {
     return mergeStorefrontHomePayload(null);
   }
   try {
-    const sb = createClient(url, anonKey);
-    const organizationId = process.env.DEFAULT_ORGANIZATION_ID?.trim() || undefined;
+    const sb = createClient(url, publishableKey);
+    const organizationId = process.env.CMS_ORGANIZATION_ID?.trim() || process.env.DEFAULT_ORGANIZATION_ID?.trim() || undefined;
     const canonical = await getCmsPageBySlugLocalePublic(sb, "home", "en", organizationId);
     if (canonical?.tree.length) return mergeCanonicalHomeTree(canonical.tree);
     return await getStorefrontHomeContent(sb);

@@ -1,0 +1,118 @@
+name: worker-deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Worker environment to deploy
+        required: true
+        default: preview
+        type: choice
+        options:
+          - preview
+          - production
+
+permissions: {}
+
+concurrency:
+  group: worker-deploy-${{ inputs.target }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ inputs.target == 'production' && 'production' || 'preview' }}
+    permissions:
+      contents: read
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      APP_DB_URL: ${{ secrets.APP_DB_URL }}
+      UVS_PRODUCTION_ORGANIZATION_ID: ${{ secrets.UVS_PRODUCTION_ORGANIZATION_ID }}
+      UVS_REQUIRE_CATALOG_PRODUCTS: "1"
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
+      UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
+      UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820026 # v4
+        with:
+          node-version: "20"
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Install
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Verify deployment credentials
+        env:
+          AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
+          CMS_ADMIN_JWT_SECRET: ${{ secrets.CMS_ADMIN_JWT_SECRET }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          HITPAY_API_KEY: ${{ secrets.HITPAY_API_KEY }}
+          HITPAY_SALT: ${{ secrets.HITPAY_SALT }}
+          INTERNAL_API_KEY: ${{ secrets.INTERNAL_API_KEY }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          PANCAKE_POS_API_KEY: ${{ secrets.PANCAKE_POS_API_KEY }}
+          PANCAKE_POS_API_URL: ${{ secrets.PANCAKE_POS_API_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+        run: pnpm exec node scripts/check-deployment-env.mjs "${{ inputs.target }}"
+      - name: Verify Worker code
+        run: |
+          pnpm typecheck:backend:worker
+          pnpm test:backend:worker:all
+      - name: Validate Worker topology
+        run: |
+          if [ "${{ inputs.target }}" = "preview" ]; then
+            pnpm exec node scripts/cloudflare-worker-config-preflight.mjs --dev
+          else
+            test -n "$UVS_PRODUCTION_ORGANIZATION_ID"
+            pnpm exec node scripts/cloudflare-worker-config-preflight.mjs --production-org "$UVS_PRODUCTION_ORGANIZATION_ID"
+          fi
+      - name: Synchronize Worker runtime secrets
+        env:
+          AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
+          CMS_ADMIN_JWT_SECRET: ${{ secrets.CMS_ADMIN_JWT_SECRET }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          HITPAY_API_KEY: ${{ secrets.HITPAY_API_KEY }}
+          HITPAY_SALT: ${{ secrets.HITPAY_SALT }}
+          INTERNAL_API_KEY: ${{ secrets.INTERNAL_API_KEY }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          PANCAKE_POS_API_KEY: ${{ secrets.PANCAKE_POS_API_KEY }}
+          PANCAKE_POS_API_URL: ${{ secrets.PANCAKE_POS_API_URL }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+        run: |
+          worker_name="${{ inputs.target == 'preview' && 'uvs-backend-preview' || 'uvs-backend-production' }}"
+          for secret_name in AUTH_SECRET CMS_ADMIN_JWT_SECRET CRON_SECRET HITPAY_API_KEY HITPAY_SALT INTERNAL_API_KEY JWT_SECRET PANCAKE_POS_API_KEY PANCAKE_POS_API_URL RESEND_API_KEY RESEND_FROM_EMAIL SUPABASE_SECRET_KEY SUPABASE_URL; do
+            printf '%s' "${!secret_name}" | pnpm exec wrangler secret put "$secret_name" --name "$worker_name" >/dev/null
+          done
+      - name: Verify Worker secret inventory
+        run: |
+          pnpm exec wrangler secret list --name "${{ inputs.target == 'preview' && 'uvs-backend-preview' || 'uvs-backend-production' }}" > /tmp/uvs-worker-secrets.json
+          pnpm exec node scripts/check-worker-secrets.mjs /tmp/uvs-worker-secrets.json "${{ inputs.target }} Worker"
+      - name: Apply and verify Worker database schema
+        run: pnpm db:migrate:worker
+      - name: Verify production external integrations
+        if: inputs.target == 'production'
+        run: pnpm check:external-integrations
+      - name: Deploy preview Worker
+        if: inputs.target == 'preview'
+        run: pnpm exec wrangler deploy --env dev
+      - name: Deploy production Worker
+        if: inputs.target == 'production'
+        run: >-
+          pnpm exec wrangler deploy --env production
+          --var CMS_ORGANIZATION_ID:$UVS_PRODUCTION_ORGANIZATION_ID
+          --var DEFAULT_ORGANIZATION_ID:$UVS_PRODUCTION_ORGANIZATION_ID
+      - name: Verify public production topology
+        if: inputs.target == 'production'
+        run: pnpm exec node scripts/check-deployed-health-contract.mjs
+      - name: Verify deployed Worker
+        env:
+          UVS_WORKER_SMOKE_URLS: ${{ inputs.target == 'preview' && 'https://uvs-backend-preview.pcg0255.workers.dev' || 'https://uvs-backend-production.pcg0255.workers.dev' }}
+        run: pnpm exec node scripts/cloudflare-worker-smoke.mjs --json

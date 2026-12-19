@@ -1,6 +1,6 @@
 -- Append-only staff catalog stock adjustment audit (platform ledger).
--- Medusa remains SoR for inventory; Medusa may own public.inventory_movements (inventory_reason enum).
--- This table name MUST NOT collide with Medusa core.
+-- Webcake remains SoR for inventory; Webcake may own public.inventory_movements (inventory_reason enum).
+-- This table name MUST NOT collide with Webcake core.
 
 CREATE TABLE IF NOT EXISTS public.staff_catalog_inventory_audit (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

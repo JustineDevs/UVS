@@ -2,9 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-import { OrderCancelButton } from "@/components/OrderCancelButton";
 import { getStorefrontSession } from "@/lib/auth";
-import { fetchWorkerCustomerOrderDetail } from "@/lib/account-orders";
+import {
+  fetchWorkerCustomerOrderDetail,
+  formatCustomerOrderReference,
+} from "@/lib/account-orders";
+import { fetchProductsPage } from "@/lib/catalog-worker-fetch";
+import { OrderStatusTimeline } from "@/components/OrderStatusTimeline";
+import { CmsEditableStorefrontPage } from "@/components/storefront/CmsEditableStorefrontPage";
 
 export const metadata: Metadata = {
   title: "Order details",
@@ -54,6 +59,7 @@ type OrderRow = {
   created_at?: string;
   updated_at?: string;
   payment_status?: string | null;
+  payment_collection_state?: string | null;
   fulfillment_status?: string | null;
   metadata?: Record<string, unknown> | null;
   shipping_address?: {
@@ -84,28 +90,53 @@ function formatMoney(
   })}`;
 }
 
-function formatOrderReference(orderId: string, displayId?: string | number) {
-  if (displayId != null && String(displayId).trim()) return String(displayId);
-  const suffix = orderId.replace(/^order_/, "").slice(-6).toUpperCase();
-  return `UMS-${suffix}`;
+function formatStatus(value: string | null | undefined) {
+  const normalized = String(value ?? "")
+    .trim()
+    .toLowerCase();
+  const labels: Record<string, string> = {
+    pending: "Pending",
+    pending_payment: "Payment pending",
+    "pending payment": "Payment pending",
+    paid: "Paid",
+    ready_to_ship: "Ready to ship",
+    "ready to ship": "Ready to ship",
+    shipped: "Shipped",
+    delivered: "Delivered",
+    completed: "Completed",
+    cancelled: "Cancelled",
+    failed: "Unavailable",
+    unknown: "Not available",
+  };
+  return labels[normalized] ?? "Not available";
 }
 
-function isReturnEligible(
-  status?: string,
-  fulfillmentStatus?: string | null,
-  fulfillmentCount = 0,
-) {
-  if (fulfillmentCount === 0) return false;
-  return (
-    ["delivered", "completed"].includes(String(status ?? "").toLowerCase()) ||
-    ["delivered", "completed"].includes(
-      String(fulfillmentStatus ?? "").toLowerCase(),
-    )
+function isCashOnDelivery(metadata?: Record<string, unknown> | null) {
+  const method = String(
+    metadata?.payment_provider ??
+      metadata?.payment_method ??
+      metadata?.paymentMethod ??
+      "",
+  )
+    .trim()
+    .toLowerCase();
+  return ["cod", "cash", "cash_on_delivery", "cash-on-delivery"].includes(
+    method,
   );
 }
 
-function formatStatus(value: string | null | undefined) {
-  return (value ?? "unknown").replace(/_/g, " ");
+function formatCodPaymentState(state: string | null | undefined) {
+  switch (String(state ?? "").trim().toLowerCase()) {
+    case "collected":
+      return "Collected by courier";
+    case "settled":
+      return "Remitted to seller";
+    case "cancelled":
+    case "failed":
+      return "Cancelled";
+    default:
+      return "Due on delivery";
+  }
 }
 
 function orderStatusSteps(status: string | undefined) {
@@ -125,7 +156,10 @@ export default async function AccountOrderPage({
 }: {
   params: Promise<{ orderId: string }>;
 }) {
-  const [{ orderId }, session] = await Promise.all([params, getStorefrontSession()]);
+  const [{ orderId }, session] = await Promise.all([
+    params,
+    getStorefrontSession(),
+  ]);
   const userEmail = session?.user?.email?.trim().toLowerCase();
   if (!session || !userEmail) {
     redirect(
@@ -133,7 +167,11 @@ export default async function AccountOrderPage({
     );
   }
 
-  if (!orderId?.startsWith("order_")) {
+  const isSupportedOrderId =
+    orderId?.startsWith("order_") ||
+    /^stress_checkout-[A-Za-z0-9_-]+_\d+$/.test(orderId ?? "") ||
+    /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(orderId ?? "");
+  if (!isSupportedOrderId) {
     notFound();
   }
 
@@ -145,122 +183,135 @@ export default async function AccountOrderPage({
   if (!order?.id) notFound();
 
   const currency = String(order.currency_code ?? "PHP").toUpperCase();
-  const displayId = formatOrderReference(order.id, order.display_id);
+  const displayId = formatCustomerOrderReference(order.id, order.display_id);
   const { steps, currentIndex } = orderStatusSteps(order.status);
-  const fulfillmentCount = order.fulfillments?.length ?? 0;
+  const cashOnDelivery = isCashOnDelivery(order.metadata);
+  const rawItems = order.items ?? [];
+  const missingImageTitles = [
+    ...new Set(
+      rawItems
+        .filter((item) => !item.thumbnail && item.title)
+        .map((item) => item.title!.trim()),
+    ),
+  ];
+  const catalogMatches = await Promise.all(
+    missingImageTitles.map(async (title) => {
+      const result = await fetchProductsPage(8, { q: title, revalidate: 0 });
+      if (result.kind !== "ok") return [title, null] as const;
+      const exact = result.products.find(
+        (product) => product.name.trim().toLowerCase() === title.toLowerCase(),
+      );
+      const product = exact ?? result.products[0];
+      return [title, product?.images[0]?.imageUrl ?? null] as const;
+    }),
+  );
+  const imageByTitle = new Map(catalogMatches);
+  const items = rawItems.map((item) => ({
+    ...item,
+    thumbnail:
+      item.thumbnail ??
+      (item.title ? (imageByTitle.get(item.title.trim()) ?? null) : null),
+  }));
 
   return (
-    <main className="storefront-page-shell storefront-content-wide max-w-6xl">
+    <CmsEditableStorefrontPage slug="account" mode="prepend">
+      <main className="storefront-page-shell storefront-content-wide max-w-6xl">
       <nav
         aria-label="Breadcrumb"
-        className="mb-6 flex items-center gap-1 text-xs text-on-surface-variant"
+        className="mb-6 flex items-center justify-between gap-4 text-xs text-on-surface-variant"
       >
-        <Link href="/account/profile" className="hover:text-primary">
-          Account
+        <div className="flex min-w-0 items-center gap-1">
+          <Link href="/account/profile" className="hover:text-primary">
+            Account
+          </Link>
+          <span aria-hidden="true" className="select-none">
+            /
+          </span>
+          <span className="truncate text-primary font-medium" aria-current="page">
+            Order {displayId}
+          </span>
+        </div>
+        <Link
+          href="/account/orders"
+          aria-label="Back to orders"
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-outline-variant/30 bg-surface-container-lowest text-lg text-primary transition-colors hover:border-primary/40 hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+        >
+          <span aria-hidden="true">←</span>
         </Link>
-        <span aria-hidden="true" className="select-none">
-          /
-        </span>
-        <span className="text-primary font-medium" aria-current="page">
-          Order {displayId}
-        </span>
       </nav>
 
-      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="font-headline text-4xl font-extrabold tracking-tighter text-primary">
-            Order #{displayId}
-          </h1>
-          <p className="mt-2 text-sm text-on-surface-variant">
-            {order.created_at ? (
-              <>
-                Placed{" "}
-                <time dateTime={order.created_at}>
-                  {new Date(order.created_at).toLocaleDateString("en-PH", {
-                    year: "numeric",
-                    month: "short",
-                    day: "numeric",
-                  })}
-                </time>
-                {" · "}
-              </>
-            ) : null}
-            Review your items, payment, and delivery details.
-          </p>
+      <section className="mb-8 overflow-hidden rounded-2xl border border-outline-variant/20 bg-surface-container-lowest/70">
+        <div className="grid gap-6 p-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.7fr)] lg:items-center">
+          <div>
+            <h1 className="font-headline text-4xl font-extrabold tracking-tighter text-primary">
+              Order #{displayId}
+            </h1>
+            <p className="mt-2 text-sm text-on-surface-variant">
+              {order.created_at ? (
+                <>
+                  Placed{" "}
+                  <time dateTime={order.created_at}>
+                    {new Date(order.created_at).toLocaleDateString("en-PH", {
+                      year: "numeric",
+                      month: "short",
+                      day: "numeric",
+                    })}
+                  </time>
+                  {" · "}
+                </>
+              ) : null}
+              Review your items, payment, and delivery details.
+            </p>
+          </div>
           <dl
-            className="mt-3 grid gap-x-5 gap-y-2 text-sm text-on-surface-variant sm:grid-cols-3"
+            className="grid grid-cols-3 gap-3 border-t border-outline-variant/20 pt-5 text-sm text-on-surface-variant lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0"
             aria-label="Order state summary"
           >
             <div>
-              <dt className="text-xs uppercase tracking-wide">Order status</dt>
-              <dd className="font-medium text-primary">
+              <dt className="text-[10px] uppercase tracking-wide">
+                Order status
+              </dt>
+              <dd className="mt-1 font-medium text-primary">
                 {formatStatus(order.status)}
               </dd>
             </div>
             <div>
-              <dt className="text-xs uppercase tracking-wide">Payment</dt>
-              <dd className="font-medium text-primary">
-                {formatStatus(order.payment_status)}
+              <dt className="text-[10px] uppercase tracking-wide">Payment</dt>
+              <dd className="mt-1 font-medium text-primary">
+                {cashOnDelivery
+                  ? formatCodPaymentState(order.payment_collection_state)
+                  : formatStatus(order.payment_status)}
               </dd>
             </div>
             <div>
-              <dt className="text-xs uppercase tracking-wide">Fulfillment</dt>
-              <dd className="font-medium text-primary">
+              <dt className="text-[10px] uppercase tracking-wide">
+                Fulfillment
+              </dt>
+              <dd className="mt-1 font-medium text-primary">
                 {formatStatus(order.fulfillment_status)}
               </dd>
             </div>
           </dl>
         </div>
-        {(order.status === "pending" ||
-          order.status === "pending_payment" ||
-          order.status === "requires_action") && (
-          <OrderCancelButton orderId={order.id} orderDisplayId={displayId} />
-        )}
-      </div>
 
-      <section className="mb-8 rounded-2xl border border-outline-variant/20 bg-surface-container-lowest/70 p-6">
-        <h2 className="font-headline text-sm font-bold uppercase tracking-widest text-primary">
-          Status timeline
-        </h2>
-        <ol
-          className="mt-5 grid gap-4 sm:grid-cols-5"
-          aria-label={`Order status timeline; current step ${formatStatus(steps[currentIndex])}`}
-        >
-          {steps.map((step, index) => {
-            const isComplete = index <= currentIndex;
-            const isCurrent = index === currentIndex;
-            return (
-              <li
-                key={step}
-                className="rounded-xl border border-outline-variant/20 p-4"
-                aria-current={isCurrent ? "step" : undefined}
-              >
-                <div
-                  className={`mb-3 h-3 w-3 rounded-full ${isComplete ? "bg-primary" : "bg-outline-variant/30"}`}
-                />
-                <p
-                  className={`text-sm font-medium ${isComplete ? "text-primary" : "text-on-surface-variant"}`}
-                >
-                  {formatStatus(step)}
-                </p>
-                {isCurrent ? (
-                  <p className="mt-1 text-xs text-on-surface-variant">
-                    Current step
-                  </p>
-                ) : null}
-              </li>
-            );
-          })}
-        </ol>
-      </section>
+        <section className="border-t border-outline-variant/20 p-6">
+          <h2 className="font-headline text-sm font-bold uppercase tracking-widest text-primary">
+            Status timeline
+          </h2>
+          <OrderStatusTimeline
+            steps={steps}
+            currentIndex={currentIndex}
+            paymentMethod={cashOnDelivery ? "cod" : "wallet"}
+            paymentCollectionState={order.payment_collection_state}
+          />
+        </section>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <section className="rounded-2xl border border-outline-variant/20 bg-surface-container-lowest/70 p-6">
+        <section className="border-t border-outline-variant/20 p-6">
           <h2 className="font-headline text-sm font-bold uppercase tracking-widest text-primary">
             Items
           </h2>
           <ul className="mt-5 divide-y divide-outline-variant/10">
-            {(order.items ?? []).map((item) => (
+            {items.map((item) => (
               <li
                 key={item.id ?? JSON.stringify(item)}
                 className="py-4 first:pt-0 last:pb-0"
@@ -302,13 +353,15 @@ export default async function AccountOrderPage({
                     </div>
                   </div>
                   <div className="text-right text-sm text-on-surface-variant">
-                    <p>
-                      {formatMoney(item.total, currency, "Price pending")}
-                    </p>
+                    <p>{formatMoney(item.total, currency, "Price pending")}</p>
                     {item.unit_price != null ? (
                       <p className="mt-1 text-xs">
                         Unit{" "}
-                        {formatMoney(item.unit_price, currency, "Price pending")}
+                        {formatMoney(
+                          item.unit_price,
+                          currency,
+                          "Price pending",
+                        )}
                       </p>
                     ) : null}
                   </div>
@@ -316,192 +369,191 @@ export default async function AccountOrderPage({
               </li>
             ))}
           </ul>
-        </section>
+          <div className="mt-6 border-t border-outline-variant/20 pt-6">
+            <div className="grid gap-8 lg:grid-cols-4">
+              <div>
+                <h2 className="font-headline text-sm font-bold uppercase tracking-widest text-primary">
+                  Summary
+                </h2>
+                <dl className="mt-5 space-y-3 text-sm">
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="text-on-surface-variant">Subtotal</dt>
+                    <dd className="font-medium text-on-surface">
+                      {formatMoney(order.subtotal, currency)}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="text-on-surface-variant">Shipping</dt>
+                    <dd className="font-medium text-on-surface">
+                      {order.shipping_total === 0
+                        ? "Free"
+                        : formatMoney(order.shipping_total, currency)}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="text-on-surface-variant">Discount</dt>
+                    <dd className="font-medium text-on-surface">
+                      {order.discount_total === 0
+                        ? "None"
+                        : formatMoney(order.discount_total, currency)}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="text-on-surface-variant">Tax</dt>
+                    <dd className="font-medium text-on-surface">
+                      {formatMoney(order.tax_total, currency)}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 border-t border-outline-variant/20 pt-3">
+                    <dt className="font-medium text-primary">Total</dt>
+                    <dd className="font-headline text-lg font-bold text-primary">
+                      {formatMoney(order.total, currency)}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
 
-        <aside className="space-y-6">
-          <section className="rounded-2xl border border-outline-variant/20 bg-surface-container-lowest/70 p-6">
-            <h2 className="font-headline text-sm font-bold uppercase tracking-widest text-primary">
-              Summary
-            </h2>
-            <dl className="mt-5 space-y-3 text-sm">
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-on-surface-variant">Subtotal</dt>
-                <dd className="font-medium text-on-surface">
-                  {formatMoney(order.subtotal, currency)}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-on-surface-variant">Shipping</dt>
-                <dd className="font-medium text-on-surface">
-                  {order.shipping_total === 0
-                    ? "Free"
-                    : formatMoney(order.shipping_total, currency)}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-on-surface-variant">Discount</dt>
-                <dd className="font-medium text-on-surface">
-                  {order.discount_total === 0
-                    ? "None"
-                    : formatMoney(order.discount_total, currency)}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-on-surface-variant">Tax</dt>
-                <dd className="font-medium text-on-surface">
-                  {formatMoney(order.tax_total, currency)}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-3 border-t border-outline-variant/20 pt-3">
-                <dt className="font-medium text-primary">Total</dt>
-                <dd className="font-headline text-lg font-bold text-primary">
-                  {formatMoney(order.total, currency)}
-                </dd>
-              </div>
-            </dl>
-          </section>
-
-          <section className="rounded-2xl border border-outline-variant/20 bg-surface-container-lowest/70 p-6">
-            <h2 className="font-headline text-sm font-bold uppercase tracking-widest text-primary">
-              Shipping
-            </h2>
-            {order.shipping_address ? (
-              <address className="mt-4 not-italic text-sm leading-relaxed text-on-surface-variant">
-                <p className="font-medium text-on-surface">
-                  {[
-                    order.shipping_address.first_name,
-                    order.shipping_address.last_name,
-                  ]
-                    .filter(Boolean)
-                    .join(" ") || "Shipping address"}
-                </p>
-                <p>{order.shipping_address.address_1}</p>
-                {order.shipping_address.address_2 ? (
-                  <p>{order.shipping_address.address_2}</p>
-                ) : null}
-                <p>
-                  {[
-                    order.shipping_address.city,
-                    order.shipping_address.province,
-                    order.shipping_address.postal_code,
-                  ]
-                    .filter(Boolean)
-                    .join(", ")}
-                </p>
-                <p>{order.shipping_address.country_code}</p>
-              </address>
-            ) : (
-              <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-                <p className="font-medium">
-                  Shipping details are unavailable.
-                </p>
-                <p className="mt-1 leading-6">
-                  Contact support if you need to confirm the delivery destination
-                  for this order.
-                </p>
-                <Link
-                  href="/help"
-                  className="mt-3 inline-flex font-semibold underline underline-offset-2"
-                >
-                  Contact support
-                </Link>
-              </div>
-            )}
-          </section>
-
-          <section className="rounded-2xl border border-outline-variant/20 bg-surface-container-lowest/70 p-6">
-            <h2 className="font-headline text-sm font-bold uppercase tracking-widest text-primary">
-              Tracking
-            </h2>
-            <div className="mt-4 space-y-4 text-sm text-on-surface-variant">
-              {(order.fulfillments ?? []).length > 0 ? (
-                (order.fulfillments ?? []).map((fulfillment) => {
-                  const trackingNumbers = [
-                    ...(fulfillment.tracking_numbers ?? []),
-                    ...(fulfillment.labels ?? [])
-                      .map((label) => label?.tracking_number)
-                      .filter((value): value is string => Boolean(value)),
-                  ].filter(Boolean);
-                  return (
-                    <div
-                      key={fulfillment.id ?? JSON.stringify(fulfillment)}
-                      className="rounded-xl border border-outline-variant/15 p-4"
+              <div className="border-t border-outline-variant/20 pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+                <h2 className="font-headline text-sm font-bold uppercase tracking-widest text-primary">
+                  Shipping
+                </h2>
+                {order.shipping_address ? (
+                  <address className="mt-4 not-italic text-sm leading-relaxed text-on-surface-variant">
+                    <p className="font-medium text-on-surface">
+                      {[
+                        order.shipping_address.first_name,
+                        order.shipping_address.last_name,
+                      ]
+                        .filter(Boolean)
+                        .join(" ") || "Shipping address"}
+                    </p>
+                    <p>{order.shipping_address.address_1}</p>
+                    {order.shipping_address.address_2 ? (
+                      <p>{order.shipping_address.address_2}</p>
+                    ) : null}
+                    <p>
+                      {[
+                        order.shipping_address.city,
+                        order.shipping_address.province,
+                        order.shipping_address.postal_code,
+                      ]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </p>
+                    <p>{order.shipping_address.country_code}</p>
+                  </address>
+                ) : (
+                  <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+                    <p className="font-medium">
+                      Shipping details are unavailable.
+                    </p>
+                    <p className="mt-1 leading-6">
+                      Contact support if you need to confirm the delivery
+                      destination for this order.
+                    </p>
+                    <Link
+                      href="/help"
+                      className="mt-3 inline-flex font-semibold underline underline-offset-2"
                     >
+                      Contact support
+                    </Link>
+                  </div>
+                )}
+              </div>
+
+              <div className="border-t border-outline-variant/20 pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+                <h2 className="font-headline text-sm font-bold uppercase tracking-widest text-primary">
+                  Tracking
+                </h2>
+                <div className="mt-4 space-y-4 text-sm text-on-surface-variant">
+                  {(order.fulfillments ?? []).length > 0 ? (
+                    (order.fulfillments ?? []).map((fulfillment) => {
+                      const trackingNumbers = [
+                        ...(fulfillment.tracking_numbers ?? []),
+                        ...(fulfillment.labels ?? [])
+                          .map((label) => label?.tracking_number)
+                          .filter((value): value is string => Boolean(value)),
+                      ].filter(Boolean);
+                      return (
+                        <div
+                          key={fulfillment.id ?? JSON.stringify(fulfillment)}
+                          className="rounded-xl border border-outline-variant/15 p-4"
+                        >
+                          <p className="font-medium text-on-surface">
+                            {fulfillment.provider_id
+                              ? "Carrier"
+                              : "Carrier pending"}
+                            {" · "}
+                            {formatStatus(fulfillment.status)}
+                          </p>
+                          {trackingNumbers.length > 0 ? (
+                            <p className="mt-1">
+                              Tracking: {trackingNumbers.join(" · ")}
+                            </p>
+                          ) : (
+                            <p className="mt-1">Awaiting tracking number.</p>
+                          )}
+                          {fulfillment.shipped_at ? (
+                            <p className="mt-1 text-xs">
+                              Shipped{" "}
+                              <time dateTime={fulfillment.shipped_at}>
+                                {new Date(
+                                  fulfillment.shipped_at,
+                                ).toLocaleDateString("en-PH", {
+                                  year: "numeric",
+                                  month: "short",
+                                  day: "numeric",
+                                })}
+                              </time>
+                            </p>
+                          ) : null}
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <div className="rounded-xl border border-outline-variant/15 bg-surface-container-low/50 p-4">
                       <p className="font-medium text-on-surface">
-                        {formatStatus(fulfillment.provider_id)} ·{" "}
-                        {formatStatus(fulfillment.status)}
+                        Tracking starts after payment confirmation.
                       </p>
-                      {trackingNumbers.length > 0 ? (
-                        <p className="mt-1">
-                          Tracking: {trackingNumbers.join(" · ")}
-                        </p>
-                      ) : (
-                        <p className="mt-1">Awaiting tracking number.</p>
-                      )}
-                      {fulfillment.shipped_at ? (
-                        <p className="mt-1 text-xs">
-                          Shipped{" "}
-                          <time dateTime={fulfillment.shipped_at}>
-                            {new Date(
-                              fulfillment.shipped_at,
-                            ).toLocaleDateString("en-PH", {
-                              year: "numeric",
-                              month: "short",
-                              day: "numeric",
-                            })}
-                          </time>
-                        </p>
-                      ) : null}
+                      <p className="mt-1 leading-6">
+                        We’ll add carrier details here when the order is ready
+                        to ship.
+                      </p>
+                      <Link
+                        href={`/account/orders/${order.id}`}
+                        className="mt-3 inline-flex font-semibold text-primary underline underline-offset-2"
+                      >
+                        View live order status
+                      </Link>
                     </div>
-                  );
-                })
-              ) : (
-                <div className="rounded-xl border border-outline-variant/15 bg-surface-container-low/50 p-4">
-                  <p className="font-medium text-on-surface">
-                    Tracking starts after payment confirmation.
-                  </p>
-                  <p className="mt-1 leading-6">
-                    We’ll add carrier details here when the order is ready to
-                    ship.
-                  </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="border-t border-outline-variant/20 pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+                <h2 className="font-headline text-sm font-bold uppercase tracking-widest text-primary">
+                  Actions
+                </h2>
+                <div className="mt-4 flex flex-col gap-3">
                   <Link
-                    href={`/track/${order.id}`}
-                    className="mt-3 inline-flex font-semibold text-primary underline underline-offset-2"
+                    href="/returns"
+                    className="rounded-full border border-outline-variant/30 px-4 py-2 text-sm font-medium text-primary hover:bg-primary hover:text-on-primary"
                   >
-                    View live order status
+                    View returns policy
+                  </Link>
+                  <Link
+                    href="/help"
+                    className="rounded-full border border-outline-variant/30 px-4 py-2 text-sm font-medium text-on-surface-variant hover:text-primary"
+                  >
+                    Contact support
                   </Link>
                 </div>
-              )}
+              </div>
             </div>
-          </section>
-
-          <section className="rounded-2xl border border-outline-variant/20 bg-surface-container-lowest/70 p-6">
-            <h2 className="font-headline text-sm font-bold uppercase tracking-widest text-primary">
-              Actions
-            </h2>
-            <div className="mt-4 flex flex-col gap-3">
-              {isReturnEligible(
-                order.status,
-                order.fulfillment_status,
-                fulfillmentCount,
-              ) ? (
-                <Link
-                  href={`/account/orders/${order.id}/return`}
-                  className="rounded-full border border-outline-variant/30 px-4 py-2 text-sm font-medium text-primary hover:bg-primary hover:text-on-primary"
-                >
-                  Request return
-                </Link>
-              ) : null}
-              <Link
-                href="/help"
-                className="rounded-full border border-outline-variant/30 px-4 py-2 text-sm font-medium text-on-surface-variant hover:text-primary"
-              >
-                Contact support
-              </Link>
-            </div>
-          </section>
-        </aside>
-      </div>
-    </main>
+          </div>
+        </section>
+      </section>
+      </main>
+    </CmsEditableStorefrontPage>
   );
 }

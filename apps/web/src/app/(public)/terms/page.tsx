@@ -6,6 +6,7 @@ import {
   StorefrontPageFrame,
   StorefrontPageHeader,
 } from "@/components/storefront/StorefrontPagePrimitives";
+import { CmsEditableStorefrontPage } from "@/components/storefront/CmsEditableStorefrontPage";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Terms",
@@ -15,9 +16,10 @@ export const metadata: Metadata = buildPageMetadata({
   keywords: [...SEO_KEYWORDS.policies],
 });
 
-export default function TermsPage() {
+export default async function TermsPage() {
   return (
-    <StorefrontPageFrame
+    <CmsEditableStorefrontPage slug="terms">
+      <StorefrontPageFrame
       width="narrow"
       className="font-body leading-relaxed text-on-surface-variant"
     >
@@ -34,13 +36,10 @@ export default function TermsPage() {
           illustrative; minor variance may occur between batches.
         </p>
         <ul className="list-disc space-y-2 pl-6">
+          <li>Checkout supports cash on delivery only.</li>
           <li>
-            Payment methods supported include those shown at checkout (e.g.
-            card, e-wallet, COD where offered).
-          </li>
-          <li>
-            Orders are accepted when payment or valid payment intent is
-            confirmed, subject to stock availability.
+            Orders are accepted subject to stock availability. Payment is
+            collected by the courier on delivery.
           </li>
           <li>
             Risk of loss passes to the carrier upon handoff unless otherwise
@@ -72,6 +71,7 @@ export default function TermsPage() {
           </Link>
         </p>
       </div>
-    </StorefrontPageFrame>
+      </StorefrontPageFrame>
+    </CmsEditableStorefrontPage>
   );
 }

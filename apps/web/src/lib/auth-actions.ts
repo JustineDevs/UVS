@@ -1,9 +1,10 @@
 import { createSupabaseBrowserClient } from "./supabase/client";
+import { isSafeInternalPath } from "./safe-internal-path";
 
 export async function signIn(provider: "google", options?: { callbackUrl?: string }, oauthOptions?: { prompt?: string }) {
   const callback = new URL("/api/auth/callback", window.location.origin);
   callback.searchParams.set("origin", window.location.origin);
-  if (options?.callbackUrl?.startsWith("/")) callback.searchParams.set("next", options.callbackUrl);
+  if (isSafeInternalPath(options?.callbackUrl)) callback.searchParams.set("next", options.callbackUrl);
   const { error } = await createSupabaseBrowserClient().auth.signInWithOAuth({
     provider,
     options: {

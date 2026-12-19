@@ -5,17 +5,6 @@ import {
   type WorkerDatabaseClient,
 } from "./database.ts";
 import {
-  handleCatalogProductRequest,
-  handleCatalogProductsRequest,
-  handleCatalogSearchSuggestionsRequest,
-  handleSocialProofRequest,
-  handleCollectionsRequest,
-  handleCatalogCategoriesRequest,
-  handleCatalogFacetsRequest,
-  handleCollectionRequest,
-  handleRegionsRequest,
-} from "./catalog.ts";
-import {
   handleAddCartLineRequest,
   handleCartLineQuantityRequest,
   handleCreateCartRequest,
@@ -25,11 +14,6 @@ import {
 import { handleCartReconcileRequest } from "./cart-reconcile.ts";
 import { handleCartMergeRequest } from "./cart-merge.ts";
 import { handleInventoryAvailabilityRequest } from "./inventory.ts";
-import {
-  handleCheckoutPreviewRequest,
-  handleCheckoutSessionRequest,
-  type CheckoutEnv,
-} from "./checkout.ts";
 import {
   enqueueWorkerWebhookRequest,
   type WorkerWebhookEnv,
@@ -43,13 +27,6 @@ import { handleCustomerReceiptRequest } from "./orders.ts";
 import { handleCustomerProfileRequest } from "./profile.ts";
 import { handleCustomerMarketingPreferencesRequest } from "./marketing-preferences.ts";
 import { handleCustomerOrderPreferencesRequest } from "./order-preferences.ts";
-import { handleCustomerLoyaltyRequest } from "./loyalty.ts";
-import {
-  handlePaymentAttemptRegistrationRequest,
-  handlePaymentAttemptRequest,
-  handlePaymentAttemptRecoveryRequest,
-  type PaymentAttemptEnv,
-} from "./payment-attempts.ts";
 import { handleCmsPageRequest } from "./cms.ts";
 import {
   handleStorefrontHomeRequest,
@@ -83,141 +60,41 @@ import {
 import { handleAdminBlockPresetsRequest } from "./block-presets-admin.ts";
 import { handleAdminCmsFormSettingsRequest } from "./form-settings-admin.ts";
 import { handleAdminCmsExperimentsRequest } from "./cms-experiments-admin.ts";
+import { handleCmsExperimentsPublicRequest } from "./cms-experiments-public.ts";
 import { handleAdminCmsComponentsRequest } from "./cms-components-admin.ts";
 import { handleAdminCmsRedirectsRequest } from "./cms-redirects-admin.ts";
-import { handleAdminDeliveryOperationsRequest } from "./delivery-operations-admin.ts";
-import { handleAdminPosEnterpriseRequest } from "./pos-enterprise-admin.ts";
 import { handleAdminStorefrontHomeRequest } from "./storefront-home-admin.ts";
-import { handleAdminPosShiftsRequest } from "./pos-shifts-admin.ts";
-import { handleAdminPaymentMarkReviewRequest } from "./payment-mark-review-admin.ts";
-import { handleAdminPaymentRetryRequest } from "./payment-retry-admin.ts";
 import { handleAdminWorkflowEntitiesRequest } from "./workflow-admin.ts";
 import { handleAdminWorkflowTransitionRequest } from "./workflow-transition-admin.ts";
-import { handleAdminVoidsRequest } from "./voids-admin.ts";
-import { handleAdminReconciliationRequest } from "./reconciliation-admin.ts";
-import { handleAdminPinApprovalRequest } from "./pin-approval-admin.ts";
-import { handleAdminTrackingCapabilityRevokeRequest } from "./tracking-capability-revoke-admin.ts";
-import { handleCourierTelemetryRequest } from "./courier-telemetry.ts";
-import { handleAdminTerminalOpenDrawerRequest } from "./terminal-open-drawer-admin.ts";
 import {
   handleCmsAdminMediaDetailRequest,
   handleCmsAdminMediaDeleteRequest,
   handleCmsAdminMediaListRequest,
   handleCmsAdminMediaUploadRequest,
 } from "./media-admin.ts";
-import { handleNativeOrderFinalizationRequest } from "./order-finalization.ts";
 import { handleComplianceRequest } from "./compliance.ts";
-import { handleWishlistRequest } from "./wishlist.ts";
-import {
-  handleOrderCancellationRequest,
-  handleOrderReturnRequest,
-} from "./order-mutations.ts";
-import { handleAdminRefundRequest } from "./admin-refund.ts";
-import { handleAdminOrderStatusRequest } from "./admin-order-status.ts";
-import { handlePaymentHealthRequest } from "./payment-health.ts";
-import { handlePaymentAttemptsExportRequest } from "./payment-export-admin.ts";
-import { handleAuditLogsRequest } from "./audit-admin.ts";
-import { handlePaymentRecoveryMetricsRequest } from "./payment-recovery-admin.ts";
-import { handleInventoryLedgerRequest } from "./inventory-ledger-admin.ts";
 import { handleAdminReviewsRequest } from "./reviews-admin.ts";
 import { handleAdminOperatorNotesRequest } from "./operator-notes-admin.ts";
-import { handleAdminCrmNotesRequest } from "./crm-notes-admin.ts";
-import { handleAdminCrmOperationsRequest } from "./crm-operations-admin.ts";
-import { handleAdminCrmBridgeRequest } from "./crm-bridge-admin.ts";
 import { handleAdminRolesRequest } from "./roles-admin.ts";
-import { handleAdminTasksTodayRequest } from "./tasks-admin.ts";
 import { handleAdminIntegrationHealthRequest } from "./integration-health-admin.ts";
+import { missingRuntimeSecrets } from "./runtime-readiness.ts";
 import { handleAdminPancakeIntegrationRequest } from "./pancake-admin.ts";
-import {
-  handleAdminLoyaltyLookupRequest,
-  handleAdminLoyaltyRequest,
-  handleAdminLoyaltyPointsRequest,
-  handleAdminLoyaltyRewardsRequest,
-} from "./loyalty-admin.ts";
-import { handleAdminPaymentsRequest } from "./payments-admin.ts";
-import { handleAdminPaymentCapabilitiesRequest } from "./payment-capabilities-admin.ts";
+import { sanitizeGatewayHeaders } from "./api-gateway.ts";
 import { handleAdminProfileRequest } from "./profile-admin.ts";
 import { handleAdminStorefrontMetadataRequest } from "./storefront-metadata-admin.ts";
 import { handleAdminRuntimeSettingsRequest } from "./runtime-settings-admin.ts";
-import { handleAdminOfflineQueueRequest } from "./offline-queue-admin.ts";
-import { handleAdminDevicesRequest } from "./devices-admin.ts";
-import {
-  handleAdminSegmentsRequest,
-  handleAdminSegmentMembersRequest,
-} from "./segments-admin.ts";
 import {
   handleAdminEmployeesRequest,
   handleAdminEmployeePinRequest,
 } from "./employees-admin.ts";
 import { handleAdminCampaignsRequest } from "./campaigns-admin.ts";
-import { handlePaymentMethodsRequest } from "./payment-methods.ts";
-import { handleDeliveryShipmentsRequest } from "./delivery-admin.ts";
-import {
-  handleInvoiceCreateRequest,
-  handleInvoiceLifecycleRequest,
-  handleInvoiceListRequest,
-} from "./invoice-admin.ts";
-import { handleAdminReceiptRequest } from "./receipt-admin.ts";
-import {
-  handleChatOrderIntake,
-  handleChatOrderList,
-  handleChatOrderStatus,
-} from "./chat-orders-admin.ts";
-import { handlePayPalConfirmationRequest } from "./paypal-confirm.ts";
-import {
-  handleAdminCatalogCategoriesRequest,
-  handleAdminCatalogProductsRequest,
-  handleAdminCatalogProductRequest,
-  handleAdminCatalogProductDeleteRequest,
-  handleAdminCustomersRequest,
-  handleAdminInventoryRequest,
-  handleAdminOrdersRequest,
-  handleAdminOrderDetailRequest,
-} from "./admin-commerce.ts";
-import { handleAdminCatalogProductMutationRequest } from "./catalog-admin.ts";
-import { handleAdminAnalyticsRequest } from "./analytics-admin.ts";
-import { handleCatalogProviderSyncRequest } from "./catalog-provider-sync.ts";
-import { deleteCatalogProductWithProviderArchive } from "./catalog-delete-saga.ts";
-import { handleNangoAdminRequest } from "./nango-admin.ts";
-import { handleNangoWebhook } from "./nango-webhook.ts";
-import {
-  handleChannelEventListRequest,
-  handleChannelEventProcessRequest,
-  handleChannelWebhookRequest,
-} from "./channel-events-admin.ts";
-import { handleInventoryAdjustmentRequest } from "./inventory-admin.ts";
-import {
-  handleInventoryReservationCollectionRequest,
-  handleInventoryReservationMutationRequest,
-} from "./inventory-reservations-admin.ts";
-import {
-  handleInventoryCycleCountCollectionRequest,
-  handleInventoryCycleCountDetailRequest,
-  handleInventoryCycleCountMutationRequest,
-} from "./inventory-cycle-counts-admin.ts";
-import {
-  handleInventoryPurchaseOrderCollectionRequest,
-  handleInventoryPurchaseOrderDetailRequest,
-  handleInventoryPurchaseOrderMutationRequest,
-} from "./inventory-purchase-orders-admin.ts";
-import {
-  handleInventoryTransferCollectionRequest,
-  handleInventoryTransferDetailRequest,
-  handleInventoryTransferMutationRequest,
-} from "./inventory-transfers-admin.ts";
-import { handleBulkFulfillmentRequest } from "./fulfillment-admin.ts";
-import { handlePosDraftRequest, handlePosSaleRequest } from "./pos-admin.ts";
-import { handleTrackingRequest } from "./tracking.ts";
-import {
-  handleAdminPromotionCodesRequest,
-  handlePromotionRequest,
-} from "./promotions.ts";
+import { handleAdminSegmentsRequest } from "./segments-admin.ts";
+import { handlePromotionRequest } from "./promotions.ts";
 import {
   handleReviewCreateRequest,
   handleReviewListRequest,
 } from "./reviews.ts";
 import { handleReviewMutationRequest } from "./review-mutations.ts";
-import { handleReceiptUploadRequest } from "./receipt-upload.ts";
 import { handleCartAbandonmentRequest } from "./cart-abandonment.ts";
 import {
   handleBackInStockRequest,
@@ -227,52 +104,71 @@ import {
 } from "./public-marketing.ts";
 import type { WorkerQueue } from "./queue.ts";
 import { handleWorkerCronRequest } from "./cron.ts";
+import {
+  handlePancakeCatalogWebhook,
+  handlePancakePreviewRequest,
+  handlePancakeStorefrontCatalogRequest,
+  handlePancakeStorefrontProductRequest,
+  handlePancakeStorefrontCategoriesRequest,
+  handlePancakeStorefrontFacetsRequest,
+  handlePancakeAdminReconcile,
+  handlePancakeBindingAdmin,
+} from "./pancake-catalog.ts";
+import {
+  handlePancakeCheckoutPreviewRequest,
+  handlePancakeOrderCreateRequest,
+} from "./pancake-order.ts";
+import { handleHitPayWebhookRequest } from "./hitpay.ts";
+import {
+  handleSimulatedCustomerOrderDetailRequest,
+  handleSimulatedCustomerOrdersRequest,
+  handleSimulatedOrderCancelRequest,
+  isLocalSimulatedCommerce,
+} from "./stress-commerce.ts";
+import {
+  cacheAsideResponse,
+  edgeCacheRequest,
+  getWorkerEdgeCache,
+  writeThroughResponse,
+} from "./edge-cache.ts";
 
-export interface BackendEnv
-  extends CheckoutEnv, WorkerWebhookEnv, OrderReadEnv, PaymentAttemptEnv {
+export interface BackendEnv extends WorkerWebhookEnv, OrderReadEnv {
   ALLOWED_ORIGINS?: string;
   CMS_ORGANIZATION_ID?: string;
   DEFAULT_ORGANIZATION_ID?: string;
+  UVS_E2E_LOCAL?: string;
   PUBLIC_SITE_URL?: string;
   JWT_SECRET?: string;
   CMS_ADMIN_JWT_SECRET?: string;
   AUTH_SECRET?: string;
+  INTERNAL_API_KEY?: string;
   SUPABASE_URL?: string;
-  NANGO_API_KEY?: string;
   PANCAKE_POS_API_KEY?: string;
-  PANCAKE_POS_API_URL?: string;
-  NANGO_WEBHOOK_SIGNING_KEY?: string;
-  NANGO_PAYMENT_INTEGRATIONS?: string;
-  NANGO_CRM_INTEGRATIONS?: string;
+  PANCAKE_SHOP_ID?: string;
+  APP_ENV?: string;
+  HITPAY_API_KEY?: string;
+  HITPAY_SALT?: string;
+  HITPAY_API_BASE_URL?: string;
+  PANCAKE_ORDER_CREATION_ENABLED?: string;
+  PAYMENT_QRPH_ENABLED?: string;
+  PAYMENT_CARD_ENABLED?: string;
+  RESEND_API_KEY?: string;
+  RESEND_FROM_EMAIL?: string;
+  SUPABASE_SECRET_KEY?: string;
   CHANNEL_WEBHOOK_SECRET?: string;
   CHANNEL_TENANT_KEY?: string;
   CHANNEL_ALLOWED_IDS?: string;
   UVS_MERCHANT_COUNTRY?: string;
   APP_HYPERDRIVE?: { connectionString: string };
-  MEDUSA_HYPERDRIVE?: { connectionString: string };
+  APP_READ_REPLICA_HYPERDRIVE?: { connectionString: string };
   APP_DB_URL?: string;
   COURIER_TELEMETRY_SECRET?: string;
   CRON_SECRET?: string;
-  TERMINAL_AGENT_URL?: string;
-  TERMINAL_AGENT_SECRET?: string;
   ADMIN_STEP_UP_REQUIRED?: string;
   ADMIN_STEP_UP_SECRET?: string;
-  TERMINAL_DEVICE_BINDING_REQUIRED?: string;
-  MEDUSA_DB_URL?: string;
   COMMERCE_QUEUE?: WorkerQueue;
   [key: string]: unknown;
 }
-
-const HOP_BY_HOP_HEADERS = new Set([
-  "connection",
-  "keep-alive",
-  "proxy-authenticate",
-  "proxy-authorization",
-  "te",
-  "trailer",
-  "transfer-encoding",
-  "upgrade",
-]);
 
 // Public CMS reads are requested by several page loaders at the same time.
 // Coalesce only the in-flight request so a route sweep cannot stampede the
@@ -286,7 +182,9 @@ type PublicReadSnapshot = {
 
 const publicReadInFlight = new Map<string, Promise<PublicReadSnapshot>>();
 
-function responseFromPublicReadSnapshot(snapshot: PublicReadSnapshot): Response {
+function responseFromPublicReadSnapshot(
+  snapshot: PublicReadSnapshot,
+): Response {
   // Build a new response for every caller. A Response body may be tied to the
   // request that produced it in the Worker runtime and must not be shared
   // across requests, even when the body has already been read.
@@ -304,12 +202,16 @@ export async function coalescePublicRead(
   const pending = publicReadInFlight.get(key);
   if (pending) return responseFromPublicReadSnapshot(await pending);
 
-  const promise = operation().then(async (response) => ({
-    body: await response.arrayBuffer(),
-    headers: new Headers(response.headers),
-    status: response.status,
-    statusText: response.statusText,
-  }));
+  const promise = cacheAsideResponse(
+    getWorkerEdgeCache(),
+    edgeCacheRequest(`public-read:${key}`),
+    operation,
+  ).then(async (response) => ({
+      body: await response.arrayBuffer(),
+      headers: new Headers(response.headers),
+      status: response.status,
+      statusText: response.statusText,
+    }));
   publicReadInFlight.set(key, promise);
   try {
     return responseFromPublicReadSnapshot(await promise);
@@ -318,16 +220,15 @@ export async function coalescePublicRead(
   }
 }
 
-function publicReadKey(
-  request: Request,
-  env: BackendEnv,
-): string | null {
+function publicReadKey(request: Request, env: BackendEnv): string | null {
   const url = new URL(request.url);
   if (
     url.pathname !== "/store/navigation" &&
     url.pathname !== "/store/announcements" &&
+    url.pathname !== "/storefront/home" &&
     url.pathname !== "/storefront/public-metadata"
-  ) return null;
+  )
+    return null;
   return `${env.CMS_ORGANIZATION_ID ?? env.DEFAULT_ORGANIZATION_ID ?? ""}:${url.pathname}${url.search}`;
 }
 
@@ -380,7 +281,10 @@ function nativeRouteFailureDetails(error: unknown): {
   };
 }
 
-export function nativeRouteFailureResponse(error: unknown, id: string): Response {
+export function nativeRouteFailureResponse(
+  error: unknown,
+  id: string,
+): Response {
   // PostgreSQL's undefined-table error means the deployed Worker schema is
   // behind the database it is connected to. Reporting that as a catalog outage
   // sends operators toward the wrong recovery path and hides the real defect.
@@ -396,10 +300,7 @@ function logNativeRouteFailure(
   matches: Record<string, unknown>,
 ): void {
   const candidate = nativeRouteFailureCode(error);
-  const errorCode =
-    /^[0-9A-Z]{5}$/.test(candidate)
-      ? candidate
-      : "UNKNOWN";
+  const errorCode = /^[0-9A-Z]{5}$/.test(candidate) ? candidate : "UNKNOWN";
   const route =
     Object.entries(matches).find(([, match]) => Boolean(match))?.[0] ??
     "unknown";
@@ -417,37 +318,28 @@ function logNativeRouteFailure(
 }
 
 function responseHeaders(source: Headers, origin: string | null): Headers {
-  const headers = new Headers();
-  source.forEach((value, key) => {
-    if (!HOP_BY_HOP_HEADERS.has(key.toLowerCase())) headers.set(key, value);
-  });
+  const headers = sanitizeGatewayHeaders(source, origin);
   headers.set("Cache-Control", "no-store");
   headers.set("Referrer-Policy", "no-referrer");
-  if (origin) {
-    headers.set("Access-Control-Allow-Origin", origin);
-    headers.set("Access-Control-Allow-Credentials", "true");
-    headers.append("Vary", "Origin");
-  }
   return headers;
 }
 
 function hasConfiguredDatabase(env: BackendEnv): boolean {
-  return Boolean(
-    env.APP_HYPERDRIVE?.connectionString ||
-    env.MEDUSA_HYPERDRIVE?.connectionString ||
-    env.APP_DB_URL ||
-    env.MEDUSA_DB_URL,
-  );
+  return Boolean(env.APP_HYPERDRIVE?.connectionString || env.APP_DB_URL);
 }
 
 function hasConfiguredDatabaseForRole(
   env: BackendEnv,
   role: WorkerDatabaseRole,
 ): boolean {
-  if (role === "app") {
-    return Boolean(env.APP_HYPERDRIVE?.connectionString || env.APP_DB_URL);
+  if (role === "app-read") {
+    return Boolean(
+      env.APP_READ_REPLICA_HYPERDRIVE?.connectionString ||
+        env.APP_HYPERDRIVE?.connectionString ||
+        env.APP_DB_URL,
+    );
   }
-  return Boolean(env.MEDUSA_HYPERDRIVE?.connectionString || env.MEDUSA_DB_URL);
+  return Boolean(env.APP_HYPERDRIVE?.connectionString || env.APP_DB_URL);
 }
 
 export async function probeWorkerDatabaseRoles(
@@ -470,13 +362,33 @@ export async function probeWorkerDatabaseRoles(
     }
   },
 ): Promise<Record<WorkerDatabaseRole, boolean>> {
-  const [app, medusa] = await Promise.all([probe("app"), probe("medusa")]);
-  return { app, medusa };
+  const app = await probe("app");
+  const appRead = await probe("app-read");
+  return { app, "app-read": appRead };
 }
 
 export function nativeDatabaseRole(
   matches: Record<string, unknown>,
 ): WorkerDatabaseRole {
+  const readRouteKeys = [
+    "cmsPageMatch",
+    "navigationMatch",
+    "experimentsMatch",
+    "storefrontHomeMatch",
+    "storefrontMetadataMatch",
+    "announcementMatch",
+    "blogListMatch",
+    "blogPostMatch",
+    "categoriesMatch",
+    "categoryMatch",
+    "sitemapMatch",
+    "sitemapXmlMatch",
+    "pancakeStorefrontCatalogMatch",
+    "pancakeStorefrontProductMatch",
+    "pancakeStorefrontCategoriesMatch",
+    "pancakeStorefrontFacetsMatch",
+  ];
+  if (readRouteKeys.some((key) => Boolean(matches[key]))) return "app-read";
   const appRouteKeys = [
     "cmsPageMatch",
     "navigationMatch",
@@ -520,41 +432,14 @@ export function nativeDatabaseRole(
     "cmsAdminRedirectExportMatch",
     "cmsAdminRedirectImportMatch",
     "cmsAdminRedirectResolveMatch",
-    "adminDeliveryOperationsMatch",
-    "adminPosEnterpriseMatch",
     "adminStorefrontHomeMatch",
-    "adminPosShiftsMatch",
-    "adminPosShiftCloseMatch",
-    "adminPosShiftReconciliationMatch",
-    "adminPaymentMarkReviewMatch",
-    "adminPaymentRetryMatch",
     "adminWorkflowEntitiesMatch",
     "adminWorkflowTransitionMatch",
-    "adminVoidsMatch",
-    "adminReconciliationMatch",
-    "adminPinApprovalMatch",
-    "adminCrmNotesMatch",
-    "adminCrmNoteDetailMatch",
-    "adminCrmOperationsMatch",
-    "adminCrmBridgeMatch",
-    "adminLoyaltyMatch",
-    "adminLoyaltyPointsMatch",
-    "adminLoyaltyRewardsMatch",
     "cmsAdminMediaListMatch",
     "cmsAdminMediaDetailMatch",
     "customerProfileMatch",
     "customerMarketingPreferencesMatch",
     "customerOrderPreferencesMatch",
-    "customerLoyaltyMatch",
-    "paymentHealthMatch",
-    "paymentAttemptMatch",
-    "paymentAttemptRegistrationMatch",
-    "paymentAttemptRecoveryMatch",
-    "nangoAdminMatch",
-    "nangoWebhookMatch",
-    "channelWebhookMatch",
-    "channelEventListMatch",
-    "channelEventProcessMatch",
     "webhookMatch",
     "newsletterMatch",
     "newsletterConfirmMatch",
@@ -562,20 +447,6 @@ export function nativeDatabaseRole(
     "reviewListMatch",
     "reviewCreateMatch",
     "reviewMutationMatch",
-    "adminReceiptsMatch",
-    "adminInventoryReservationMatch",
-    "adminInventoryReservationCollectionMatch",
-    "adminInventoryCycleCountCollectionMatch",
-    "adminInventoryCycleCountDetailMatch",
-    "adminInventoryCycleCountMutationMatch",
-    "adminInventoryPurchaseOrderCollectionMatch",
-    "adminInventoryPurchaseOrderDetailMatch",
-    "adminInventoryPurchaseOrderMutationMatch",
-    "adminInventoryTransferCollectionMatch",
-    "adminInventoryTransferDetailMatch",
-    "adminInventoryTransferMutationMatch",
-    "adminSegmentsMatch",
-    "adminSegmentMembersMatch",
     "adminEmployeesMatch",
     "adminEmployeeDetailMatch",
     "adminEmployeePinMatch",
@@ -583,19 +454,15 @@ export function nativeDatabaseRole(
     "adminCampaignDetailMatch",
     "adminCampaignExecuteMatch",
     "adminPancakeIntegrationMatch",
-    "bulkFulfillmentMatch",
   ];
-  return appRouteKeys.some((key) => Boolean(matches[key])) ? "app" : "medusa";
+  return "app";
 }
 
 export async function handleBackendRequest(
   request: Request,
   configuredEnv: BackendEnv,
 ): Promise<Response> {
-  const canonicalAdminSecret = configuredEnv.JWT_SECRET?.trim();
-  const env: BackendEnv = canonicalAdminSecret
-    ? { ...configuredEnv, CMS_ADMIN_JWT_SECRET: canonicalAdminSecret }
-    : configuredEnv;
+  const env = normalizeLocalWorkerTenant(configuredEnv);
   const id = requestId(request);
   const origin = allowedOrigin(request, env);
 
@@ -614,15 +481,18 @@ export async function handleBackendRequest(
     // database roles and is suitable for dependency-aware readiness checks.
     const databaseRoles =
       path === "/readyz" ? await probeWorkerDatabaseRoles(env) : null;
+    const missingSecrets = path === "/readyz" ? missingRuntimeSecrets(env) : [];
     const ready =
-      path === "/health" ||
-      path === "/healthz" ||
-      Boolean(databaseRoles?.app && databaseRoles.medusa);
+      path === "/health" || path === "/healthz" || (Boolean(databaseRoles?.app) && missingSecrets.length === 0);
     const body = JSON.stringify({
       status: ready ? "ok" : "not_ready",
       runtime: "cloudflare_worker",
       database: hasConfiguredDatabase(env),
       ...(databaseRoles ? { databaseRoles } : {}),
+      ...(path === "/readyz" ? {
+        configuration: missingSecrets.length === 0 ? "ready" : "incomplete",
+        missingConfigurationCount: missingSecrets.length,
+      } : {}),
       requestId: id,
     });
     const headers = new Headers({
@@ -638,25 +508,6 @@ export async function handleBackendRequest(
     return new Response(body, { status: ready ? 200 : 503, headers });
   }
 
-  const productMatch =
-    request.method === "GET"
-      ? path.match(/^\/store\/products\/([^/]+)$/)
-      : null;
-  const regionsMatch = request.method === "GET" && path === "/store/regions";
-  const collectionsMatch =
-    request.method === "GET" && path === "/store/collections";
-  const catalogCategoriesMatch =
-    request.method === "GET" && path === "/store/catalog/categories";
-  const catalogFacetsMatch =
-    request.method === "GET" && path === "/store/catalog/facets";
-  const searchSuggestionsMatch =
-    request.method === "GET" && path === "/store/search/suggestions";
-  const socialProofMatch =
-    request.method === "GET" && path === "/store/social-proof";
-  const collectionMatch =
-    request.method === "GET"
-      ? path.match(/^\/store\/collections\/([^/]+)$/)
-      : null;
   const cartMatch =
     request.method === "GET" ? path.match(/^\/store\/carts\/([^/]+)$/) : null;
   const cartCreateMatch = request.method === "POST" && path === "/store/carts";
@@ -673,15 +524,12 @@ export async function handleBackendRequest(
       : null;
   const cartReconcileMatch =
     request.method === "POST" && path === "/store/cart/reconcile";
-  const cartMergeMatch = request.method === "POST" && path === "/store/cart/merge";
-  const checkoutMatch =
-    request.method === "POST" && path === "/store/checkout/session";
-  const checkoutPreviewMatch =
+  const cartMergeMatch =
+    request.method === "POST" && path === "/store/cart/merge";
+  const pancakeCheckoutPreviewMatch =
     request.method === "POST" && path === "/store/checkout/preview";
-  const paymentAttemptRegistrationMatch =
-    request.method === "POST" && path === "/store/checkout-intents";
-  const paymentAttemptRecoveryMatch =
-    request.method === "GET" && path === "/store/checkout-intents/recover";
+  const pancakeOrderCreateMatch =
+    request.method === "POST" && path === "/store/pancake/orders";
   const promotionMatch =
     ["POST", "DELETE"].includes(request.method) &&
     path === "/store/carts/promotion";
@@ -706,24 +554,36 @@ export async function handleBackendRequest(
     path === "/store/checkout/upload-payment-receipt";
   const cartAbandonmentMatch =
     request.method === "POST" && path === "/store/cart/abandonment";
-  const paypalConfirmMatch =
-    request.method === "POST" && path === "/store/checkout/paypal/confirm";
   const webhookMatch =
+    request.method === "POST" ? path.match(/^\/webhooks\/(pancake)$/) : null;
+  const hitPayWebhookMatch =
+    request.method === "POST" && path === "/webhooks/hitpay";
+  const pancakeCatalogWebhookMatch =
     request.method === "POST"
-      ? path.match(/^\/webhooks\/(stripe|paypal|xendit|pancake)$/)
+      ? path.match(/^\/webhooks\/pancake-catalog\/([^/]+)$/)
       : null;
-  const nangoWebhookMatch =
-    request.method === "POST" && path === "/api/webhooks/nango";
-  const channelWebhookMatch =
-    request.method === "POST" && path === "/api/integrations/channels/webhook";
-  const courierTelemetryMatch =
-    request.method === "POST" &&
-    path === "/api/integrations/couriers/telemetry";
-  const channelEventListMatch =
-    request.method === "GET" && path === "/api/admin/channels/events";
-  const channelEventProcessMatch =
+  const pancakePreviewMatch =
+    request.method === "GET" && path === "/api/storefront/pancake-preview";
+  const pancakeStorefrontCatalogMatch =
+    request.method === "GET" && path === "/store/pancake/catalog";
+  const pancakeStorefrontProductMatch =
+    request.method === "GET"
+      ? path.match(/^\/store\/pancake\/products\/([^/]+)$/)
+      : null;
+  const pancakeStorefrontCategoriesMatch =
+    request.method === "GET" && path === "/store/pancake/catalog/categories";
+  const pancakeStorefrontFacetsMatch =
+    request.method === "GET" && path === "/store/pancake/catalog/facets";
+  const pancakeReconcileMatch =
     request.method === "POST"
-      ? path.match(/^\/api\/admin\/channels\/events\/([^/]+)\/process$/)
+      ? path.match(/^\/api\/admin\/integrations\/pancake\/([^/]+)\/reconcile$/)
+      : null;
+  const pancakeBindingCollectionMatch =
+    ["POST"].includes(request.method) &&
+    path === "/api/admin/integrations/pancake/bindings";
+  const pancakeBindingDetailMatch =
+    request.method === "DELETE"
+      ? path.match(/^\/api\/admin\/integrations\/pancake\/([^/]+)\/binding$/)
       : null;
   const customerOrdersMatch =
     request.method === "GET" && path === "/store/customers/me/orders";
@@ -731,132 +591,10 @@ export async function handleBackendRequest(
     request.method === "GET"
       ? path.match(/^\/store\/customers\/me\/orders\/([^/]+)$/)
       : null;
-  const trackingMatch =
-    request.method === "GET" ? path.match(/^\/store\/tracking\/(.+)$/) : null;
-  const customerOrderCancelMatch =
+  const stressOrderCancelMatch =
     request.method === "POST"
-      ? path.match(/^\/store\/customers\/me\/orders\/([^/]+)\/cancel$/)
+      ? path.match(/^\/store\/stress\/orders\/([^/]+)\/cancel$/)
       : null;
-  const orderReturnMatch =
-    request.method === "POST" && path === "/store/orders/return";
-  const adminRefundMatch =
-    request.method === "POST"
-      ? path.match(/^\/(?:api\/)?admin\/orders\/([^/]+)\/refund$/)
-      : null;
-  const adminOrdersMatch =
-    request.method === "GET" &&
-    (path === "/api/admin/orders" || path === "/admin/orders");
-  const adminAnalyticsMatch =
-    request.method === "GET"
-      ? path.match(
-          /^\/(?:api\/)?admin\/analytics\/(?:clv|retention|sales-trends)$/,
-        )
-      : null;
-  const adminOrderDetailMatch =
-    request.method === "GET"
-      ? path.match(/^\/(?:api\/)?admin\/orders\/([^/]+)$/)
-      : null;
-  const adminOrderStatusMatch =
-    request.method === "PATCH"
-      ? path.match(/^\/api\/admin\/orders\/([^/]+)\/status$/)
-      : null;
-  const adminInventoryMatch =
-    (request.method === "GET" || request.method === "POST") &&
-    (path === "/api/admin/inventory" || path === "/admin/inventory");
-  const adminInventoryReservationMatch =
-    request.method === "POST"
-      ? path.match(/^\/api\/admin\/inventory\/reservations\/([^/]+)$/)
-      : null;
-  const adminInventoryReservationCollectionMatch =
-    ["GET", "POST"].includes(request.method) &&
-    path === "/api/admin/inventory/reservations";
-  const adminInventoryCycleCountCollectionMatch =
-    ["GET", "POST"].includes(request.method) &&
-    (path === "/api/admin/inventory/cycle-counts" ||
-      path === "/admin/inventory/cycle-counts");
-  const adminInventoryCycleCountDetailMatch =
-    request.method === "GET"
-      ? path.match(/^\/(?:api\/)?admin\/inventory\/cycle-counts\/([^/]+)$/)
-      : null;
-  const adminInventoryCycleCountMutationMatch =
-    request.method === "POST"
-      ? path.match(/^\/(?:api\/)?admin\/inventory\/cycle-counts\/([^/]+)$/)
-      : null;
-  const adminInventoryPurchaseOrderCollectionMatch =
-    ["GET", "POST"].includes(request.method) &&
-    (path === "/api/admin/inventory/purchase-orders" ||
-      path === "/admin/inventory/purchase-orders");
-  const adminInventoryPurchaseOrderDetailMatch =
-    request.method === "GET"
-      ? path.match(/^\/(?:api\/)?admin\/inventory\/purchase-orders\/([^/]+)$/)
-      : null;
-  const adminInventoryPurchaseOrderMutationMatch =
-    request.method === "POST"
-      ? path.match(/^\/(?:api\/)?admin\/inventory\/purchase-orders\/([^/]+)$/)
-      : null;
-  const adminInventoryTransferCollectionMatch =
-    ["GET", "POST"].includes(request.method) &&
-    (path === "/api/admin/inventory/transfers" ||
-      path === "/admin/inventory/transfers");
-  const adminInventoryTransferDetailMatch =
-    request.method === "GET"
-      ? path.match(/^\/(?:api\/)?admin\/inventory\/transfers\/([^/]+)$/)
-      : null;
-  const adminInventoryTransferMutationMatch =
-    request.method === "POST"
-      ? path.match(/^\/(?:api\/)?admin\/inventory\/transfers\/([^/]+)$/)
-      : null;
-  const adminCatalogProductsMatch =
-    ["GET", "POST"].includes(request.method) &&
-    (path === "/api/admin/catalog/products" ||
-      path === "/admin/catalog/products");
-  const adminCatalogCategoriesMatch =
-    ["GET", "POST"].includes(request.method) &&
-    (path === "/api/admin/catalog/categories" ||
-      path === "/admin/catalog/categories");
-  const adminCatalogProductMatch = ["GET", "PATCH", "DELETE"].includes(
-    request.method,
-  )
-    ? path.match(/^\/(?:api\/)?admin\/catalog\/products\/([^/]+)$/)
-    : null;
-  const catalogProviderSyncMatch =
-    ["POST", "DELETE"].includes(request.method) &&
-    path === "/api/admin/catalog/provider-sync";
-  const nangoAdminMatch = [
-    "/api/admin/payments/connections",
-    "/api/admin/payments/connections/reconnect",
-    "/api/admin/payments/connect-session",
-    "/api/admin/crm/nango",
-    "/api/admin/crm/nango/connect-session",
-  ].includes(path);
-  const posDraftMatch =
-    request.method === "POST" && path === "/api/admin/pos/draft-order";
-  const posSaleMatch =
-    request.method === "POST" && path === "/api/admin/pos/sales";
-  const bulkFulfillmentMatch =
-    request.method === "POST" && path === "/api/admin/orders/bulk-fulfill";
-  const adminCustomersMatch =
-    request.method === "GET"
-      ? path.match(/^\/(?:api\/)?admin\/customers(?:\/([^/]+))?$/)
-      : null;
-  const paymentHealthMatch =
-    request.method === "GET" &&
-    (path === "/api/admin/payment-health" || path === "/admin/payment-health");
-  const paymentAttemptsExportMatch =
-    request.method === "GET" &&
-    (path === "/api/admin/payment-attempts/export" ||
-      path === "/admin/payment-attempts/export");
-  const auditLogsMatch =
-    request.method === "GET" &&
-    (path === "/api/admin/audit-logs" || path === "/admin/audit-logs");
-  const paymentRecoveryMetricsMatch =
-    request.method === "GET" &&
-    (path === "/api/admin/commerce-recovery-metrics" ||
-      path === "/admin/commerce-recovery-metrics");
-  const inventoryLedgerMatch =
-    request.method === "GET" &&
-    (path === "/api/admin/inventory/ledger" ||
-      path === "/admin/inventory/ledger");
   const adminReviewsMatch =
     (request.method === "GET" &&
       (path === "/api/admin/reviews" || path === "/admin/reviews")) ||
@@ -865,51 +603,15 @@ export async function handleBackendRequest(
   const adminOperatorNotesMatch =
     ["GET", "POST"].includes(request.method) &&
     (path === "/api/admin/operator-notes" || path === "/admin/operator-notes");
-  const adminCrmNotesMatch =
-    ["GET", "POST"].includes(request.method) &&
-    (path === "/api/admin/crm/notes" || path === "/admin/crm/notes");
-  const adminCrmNoteDetailMatch =
-    request.method === "DELETE"
-      ? path.match(/^\/(?:api\/)?admin\/crm\/notes\/([^/]+)$/)
-      : null;
-  const adminCrmOperationsMatch =
-    ["GET", "POST", "PATCH", "DELETE"].includes(request.method) &&
-    (path === "/api/admin/crm/operations" || path === "/admin/crm/operations");
-  const adminCrmBridgeMatch =
-    ["GET", "POST"].includes(request.method) &&
-    (path === "/api/admin/crm/bridge" || path === "/admin/crm/bridge");
   const adminRolesMatch =
     request.method === "GET" &&
     (path === "/api/admin/roles" || path === "/admin/roles");
-  const adminTasksTodayMatch =
-    request.method === "GET" &&
-    (path === "/api/admin/tasks/today" || path === "/admin/tasks/today");
   const adminIntegrationHealthMatch =
     request.method === "GET" &&
     (path === "/api/admin/integration-health" ||
       path === "/admin/integration-health");
   const adminPancakeIntegrationMatch =
     request.method === "GET" && path === "/api/admin/integrations/pancake";
-  const adminLoyaltyLookupMatch =
-    request.method === "GET" &&
-    (path === "/api/admin/loyalty/lookup" || path === "/admin/loyalty/lookup");
-  const adminLoyaltyMatch =
-    ["GET", "POST"].includes(request.method) &&
-    (path === "/api/admin/loyalty" || path === "/admin/loyalty");
-  const adminLoyaltyPointsMatch =
-    request.method === "POST" &&
-    (path === "/api/admin/loyalty/points" || path === "/admin/loyalty/points");
-  const adminLoyaltyRewardsMatch =
-    ["GET", "POST"].includes(request.method) &&
-    (path === "/api/admin/loyalty/rewards" ||
-      path === "/admin/loyalty/rewards");
-  const adminPaymentsMatch =
-    request.method === "GET" &&
-    (path === "/api/admin/payments" || path === "/admin/payments");
-  const adminPaymentCapabilitiesMatch =
-    request.method === "GET" &&
-    (path === "/api/admin/payments/capabilities" ||
-      path === "/admin/payments/capabilities");
   const adminProfileMatch =
     request.method === "PATCH" &&
     (path === "/api/admin/profile" || path === "/admin/profile");
@@ -921,24 +623,6 @@ export async function handleBackendRequest(
     ["GET", "PUT"].includes(request.method) &&
     (path === "/api/admin/runtime-settings" ||
       path === "/admin/runtime-settings");
-  const adminOfflineQueueMatch =
-    ["GET", "POST", "PATCH"].includes(request.method) &&
-    (path === "/api/admin/offline-queue" || path === "/admin/offline-queue");
-  const adminDevicesMatch =
-    (request.method === "GET" || request.method === "POST") &&
-    (path === "/api/admin/devices" || path === "/admin/devices");
-  const adminDeviceDetailMatch =
-    request.method === "PATCH"
-      ? path.match(/^\/api\/admin\/devices\/([^/]+)$/)
-      : null;
-  const adminSegmentsMatch =
-    (request.method === "GET" &&
-      (path === "/api/admin/segments" || path === "/admin/segments")) ||
-    (request.method === "POST" &&
-      (path === "/api/admin/segments" || path === "/admin/segments"));
-  const adminSegmentMembersMatch = ["GET", "POST"].includes(request.method)
-    ? path.match(/^\/(?:api\/)?admin\/segments\/([^/]+)\/members$/)
-    : null;
   const adminEmployeesMatch =
     ["GET", "POST"].includes(request.method) &&
     (path === "/api/admin/employees" || path === "/admin/employees");
@@ -953,40 +637,13 @@ export async function handleBackendRequest(
   const adminCampaignsMatch =
     ["GET", "POST"].includes(request.method) &&
     (path === "/api/admin/campaigns" || path === "/admin/campaigns");
+  const adminSegmentsMatch = request.method === "GET" && path === "/api/admin/segments";
   const adminCampaignDetailMatch = ["GET", "PATCH"].includes(request.method)
     ? path.match(/^\/(?:api\/)?admin\/campaigns\/([^/]+)$/)
     : null;
   const adminCampaignExecuteMatch =
     request.method === "POST"
       ? path.match(/^\/(?:api\/)?admin\/campaigns\/([^/]+)\/execute$/)
-      : null;
-  const paymentMethodsMatch =
-    request.method === "GET" && path === "/store/payment-methods";
-  const deliveryShipmentsMatch =
-    (request.method === "GET" || request.method === "POST") &&
-    (path === "/api/admin/delivery-logistics/shipments" ||
-      path === "/admin/delivery-logistics/shipments");
-  const invoiceListMatch =
-    request.method === "GET" &&
-    (path === "/api/admin/invoices" || path === "/admin/invoices");
-  const invoiceCreateMatch =
-    request.method === "POST" &&
-    (path === "/api/admin/invoices" || path === "/admin/invoices");
-  const invoiceLifecycleMatch =
-    request.method === "POST"
-      ? path.match(/^\/(?:api\/)?admin\/invoices\/([^/]+)\/lifecycle$/)
-      : null;
-  const adminReceiptsMatch =
-    (request.method === "GET" || request.method === "POST") &&
-    path === "/api/admin/receipts";
-  const chatOrderListMatch =
-    request.method === "GET" && path === "/api/admin/chat-orders";
-  const chatOrderIntakeMatch =
-    request.method === "POST" &&
-    path === "/api/integrations/chat-orders/intake";
-  const chatOrderStatusMatch =
-    request.method === "POST"
-      ? path.match(/^\/api\/admin\/chat-orders\/([^/]+)\/status$/)
       : null;
   const customerReceiptMatch =
     request.method === "GET"
@@ -1001,16 +658,6 @@ export async function handleBackendRequest(
   const customerOrderPreferencesMatch =
     (request.method === "GET" || request.method === "PATCH") &&
     path === "/store/customers/me/order-preferences";
-  const customerLoyaltyMatch =
-    request.method === "GET" && path === "/store/customers/me/loyalty";
-  const paymentAttemptMatch =
-    request.method === "GET"
-      ? path.match(/^\/store\/checkout-intents\/(?!recover$)([^/]+)$/)
-      : null;
-  const paymentFinalizationMatch =
-    request.method === "POST"
-      ? path.match(/^\/store\/checkout-intents\/([^/]+)\/finalize$/)
-      : null;
   const inventoryMatch =
     request.method === "GET"
       ? path.match(/^\/store\/inventory\/([^/]+)$/)
@@ -1138,36 +785,10 @@ export async function handleBackendRequest(
     request.method === "GET" &&
     (path === "/admin/cms/redirects/resolve" ||
       path === "/api/admin/cms/redirects/resolve");
-  const adminDeliveryOperationsMatch =
-    ["GET", "POST"].includes(request.method) &&
-    (path === "/admin/delivery-logistics/operations" ||
-      path === "/api/admin/delivery-logistics/operations");
-  const adminPosEnterpriseMatch =
-    ["GET", "POST"].includes(request.method) &&
-    (path === "/admin/pos/enterprise" || path === "/api/admin/pos/enterprise");
   const adminStorefrontHomeMatch =
     ["GET", "PUT"].includes(request.method) &&
     (path === "/admin/storefront-home" ||
       path === "/api/admin/storefront-home");
-  const adminPosShiftsMatch =
-    ["GET", "POST"].includes(request.method) &&
-    (path === "/admin/shifts" || path === "/api/admin/shifts");
-  const adminPosShiftCloseMatch =
-    request.method === "POST"
-      ? path.match(/^\/(?:api\/)?admin\/shifts\/([^/]+)\/close$/)
-      : null;
-  const adminPosShiftReconciliationMatch =
-    request.method === "GET"
-      ? path.match(/^\/(?:api\/)?admin\/shifts\/([^/]+)\/reconciliation$/)
-      : null;
-  const adminPaymentMarkReviewMatch =
-    request.method === "POST"
-      ? path.match(/^\/(?:api\/)?admin\/payments\/([^/]+)\/mark-review$/)
-      : null;
-  const adminPaymentRetryMatch =
-    request.method === "POST"
-      ? path.match(/^\/(?:api\/)?admin\/payments\/([^/]+)\/retry$/)
-      : null;
   const adminWorkflowEntitiesMatch =
     request.method === "GET" &&
     /^\/(?:api\/)?admin\/workflow\/entities$/.test(path)
@@ -1178,48 +799,21 @@ export async function handleBackendRequest(
     /^\/(?:api\/)?admin\/workflow\/transition$/.test(path)
       ? true
       : null;
-  const adminVoidsMatch =
-    (request.method === "GET" || request.method === "POST") &&
-    /^\/(?:api\/)?admin\/voids$/.test(path)
-      ? true
-      : null;
-  const adminReconciliationMatch =
-    request.method === "GET" && /^\/(?:api\/)?admin\/reconciliation$/.test(path)
-      ? true
-      : null;
-  const adminPinApprovalMatch =
-    request.method === "POST" && /^\/(?:api\/)?admin\/pin-approval$/.test(path)
-      ? true
-      : null;
-  const adminTrackingCapabilityRevokeMatch =
-    request.method === "POST" &&
-    /^\/(?:api\/)?admin\/tracking-capabilities\/revoke$/.test(path)
-      ? true
-      : null;
-  const adminTerminalOpenDrawerMatch =
-    request.method === "POST" &&
-    /^\/(?:api\/)?admin\/terminal-open-drawer$/.test(path)
-      ? true
-      : null;
   const cmsAdminMediaListMatch =
     request.method === "GET" &&
-    (path === "/admin/cms/media" ||
-      path === "/api/admin/cms/media" ||
-      path === "/admin/catalog/media" ||
-      path === "/api/admin/catalog/media");
+    (path === "/admin/cms/media" || path === "/api/admin/cms/media");
   const cmsAdminMediaUploadMatch =
     request.method === "POST" &&
-    (path === "/admin/catalog/media" ||
-      path === "/api/admin/catalog/media" ||
-      path === "/admin/cms/media" ||
-      path === "/api/admin/cms/media");
+    (path === "/admin/cms/media" || path === "/api/admin/cms/media");
   const cmsAdminMediaDetailMatch = ["GET", "PATCH", "DELETE"].includes(
     request.method,
   )
-    ? path.match(/^\/(?:api\/)?admin\/(?:cms|catalog)\/media\/([^/]+)$/)
+    ? path.match(/^\/(?:api\/)?admin\/cms\/media\/([^/]+)$/)
     : null;
   const navigationMatch =
     request.method === "GET" && path === "/store/navigation";
+  const experimentsMatch =
+    request.method === "GET" && path === "/store/experiments";
   const storefrontHomeMatch =
     request.method === "GET" && path === "/storefront/home";
   const storefrontMetadataMatch =
@@ -1244,14 +838,10 @@ export async function handleBackendRequest(
   const complianceRetentionMatch =
     request.method === "POST" &&
     path === "/compliance/retention/anonymize-addresses";
-  const wishlistMatch =
-    path === "/store/wishlist" &&
-    ["GET", "POST", "DELETE"].includes(request.method);
-  const wishlistSyncMatch =
-    request.method === "POST" && path === "/store/wishlist/sync";
   const nativeRouteMatches = {
     cmsPageMatch,
     navigationMatch,
+    experimentsMatch,
     storefrontHomeMatch,
     storefrontMetadataMatch,
     announcementMatch,
@@ -1259,9 +849,6 @@ export async function handleBackendRequest(
     blogPostMatch,
     categoriesMatch,
     categoryMatch,
-    catalogCategoriesMatch,
-    searchSuggestionsMatch,
-    socialProofMatch,
     sitemapMatch,
     sitemapXmlMatch,
     cmsAdminCreateMatch,
@@ -1295,93 +882,26 @@ export async function handleBackendRequest(
     cmsAdminRedirectExportMatch,
     cmsAdminRedirectImportMatch,
     cmsAdminRedirectResolveMatch,
-    adminDeliveryOperationsMatch,
-    adminPosEnterpriseMatch,
     adminStorefrontHomeMatch,
-    adminPosShiftsMatch,
-    adminPosShiftCloseMatch,
-    adminPosShiftReconciliationMatch,
-    adminPaymentMarkReviewMatch,
-    adminPaymentRetryMatch,
     adminWorkflowEntitiesMatch,
     adminWorkflowTransitionMatch,
-    adminVoidsMatch,
-    adminReconciliationMatch,
-    adminPinApprovalMatch,
-    adminCrmNotesMatch,
-    adminCrmNoteDetailMatch: Boolean(adminCrmNoteDetailMatch),
-    adminCrmOperationsMatch,
-    adminCrmBridgeMatch,
-    adminLoyaltyMatch,
-    adminLoyaltyPointsMatch,
-    adminLoyaltyRewardsMatch,
     cmsAdminMediaListMatch,
     cmsAdminMediaDetailMatch,
     cmsAdminMediaUploadMatch,
-    paymentHealthMatch,
-    paymentAttemptsExportMatch,
-    auditLogsMatch,
-    paymentRecoveryMetricsMatch,
-    inventoryLedgerMatch,
     adminReviewsMatch,
     adminRolesMatch,
-    adminTasksTodayMatch,
     adminIntegrationHealthMatch,
     adminPancakeIntegrationMatch,
-    adminLoyaltyLookupMatch,
-    adminPaymentsMatch,
-    adminPaymentCapabilitiesMatch,
     adminProfileMatch,
     adminStorefrontMetadataMatch,
     adminRuntimeSettingsMatch,
-    adminOfflineQueueMatch,
-    adminDevicesMatch,
-    adminDeviceDetailMatch: Boolean(adminDeviceDetailMatch),
-    adminSegmentsMatch,
-    adminSegmentMembersMatch,
     adminEmployeesMatch,
     adminEmployeeDetailMatch,
     adminEmployeePinMatch,
     adminCampaignsMatch,
+    adminSegmentsMatch,
     adminCampaignDetailMatch,
     adminCampaignExecuteMatch,
-    nangoAdminMatch,
-    nangoWebhookMatch,
-    channelWebhookMatch,
-    courierTelemetryMatch,
-    channelEventListMatch,
-    channelEventProcessMatch,
-    adminOrdersMatch,
-    adminOrderDetailMatch,
-    adminInventoryMatch,
-    bulkFulfillmentMatch,
-    adminInventoryReservationMatch,
-    adminInventoryReservationCollectionMatch,
-    adminInventoryCycleCountCollectionMatch,
-    adminInventoryCycleCountDetailMatch: Boolean(
-      adminInventoryCycleCountDetailMatch,
-    ),
-    adminInventoryCycleCountMutationMatch: Boolean(
-      adminInventoryCycleCountMutationMatch,
-    ),
-    adminInventoryPurchaseOrderCollectionMatch,
-    adminInventoryPurchaseOrderDetailMatch: Boolean(
-      adminInventoryPurchaseOrderDetailMatch,
-    ),
-    adminInventoryPurchaseOrderMutationMatch: Boolean(
-      adminInventoryPurchaseOrderMutationMatch,
-    ),
-    adminInventoryTransferCollectionMatch,
-    adminInventoryTransferDetailMatch: Boolean(
-      adminInventoryTransferDetailMatch,
-    ),
-    adminInventoryTransferMutationMatch: Boolean(
-      adminInventoryTransferMutationMatch,
-    ),
-    adminCatalogProductsMatch,
-    adminCatalogProductMatch,
-    adminCustomersMatch,
-    paymentMethodsMatch,
     newsletterMatch,
     newsletterConfirmMatch,
     newsletterUnsubscribeMatch,
@@ -1391,64 +911,216 @@ export async function handleBackendRequest(
     reviewMutationMatch: Boolean(reviewMutationMatch),
     receiptUploadMatch,
     cartAbandonmentMatch,
-    invoiceListMatch,
-    invoiceCreateMatch,
-    invoiceLifecycleMatch,
-    adminReceiptsMatch,
     customerProfileMatch,
     customerMarketingPreferencesMatch,
     customerOrderPreferencesMatch,
-    customerLoyaltyMatch,
-    paymentAttemptRegistrationMatch,
-    paymentAttemptRecoveryMatch,
     webhookMatch,
-    paypalConfirmMatch,
-    trackingMatch,
+    hitPayWebhookMatch,
+    pancakeCatalogWebhookMatch,
+    pancakePreviewMatch,
+    pancakeStorefrontCatalogMatch,
+    pancakeStorefrontProductMatch,
+    pancakeStorefrontCategoriesMatch,
+    pancakeStorefrontFacetsMatch,
+    pancakeReconcileMatch,
+    pancakeBindingCollectionMatch,
+    pancakeBindingDetailMatch,
     promotionMatch,
   };
   const complianceNativeMatch =
     complianceExportMatch || complianceErasureMatch || complianceRetentionMatch;
   const appOnlyNativeMatch =
     Object.values(nativeRouteMatches).some(Boolean) ||
-    Boolean(
-      cmsAdminMediaUploadMatch ||
-      cmsAdminMediaDetailMatch ||
-      paymentAttemptMatch ||
-      paymentAttemptRegistrationMatch ||
-      paymentAttemptRecoveryMatch ||
-      adminTrackingCapabilityRevokeMatch ||
-      adminTerminalOpenDrawerMatch,
+    Boolean(cmsAdminMediaUploadMatch || cmsAdminMediaDetailMatch || false);
+  if (pancakeCatalogWebhookMatch && hasConfiguredDatabaseForRole(env, "app")) {
+    const requestedShopId = decodeURIComponent(pancakeCatalogWebhookMatch[1]);
+    if (!env.PANCAKE_SHOP_ID?.trim()) return jsonError("pancake_shop_not_configured", id, 503);
+    if (requestedShopId !== env.PANCAKE_SHOP_ID.trim()) return jsonError("pancake_shop_not_allowed", id, 403);
+    try {
+      const response = await withWorkerDatabase(
+        env as BackendEnv & WorkerDatabaseEnv,
+        (database) =>
+          handlePancakeCatalogWebhook(
+            request,
+            database,
+            requestedShopId,
+            env.COMMERCE_QUEUE,
+          ),
+        "app",
+      );
+      const headers = responseHeaders(response.headers, origin);
+      headers.set("X-Request-ID", id);
+      return new Response(response.body, { status: response.status, headers });
+    } catch {
+      return jsonError("pancake_catalog_webhook_unavailable", id, 503);
+    }
+  }
+  if (pancakePreviewMatch && hasConfiguredDatabaseForRole(env, "app")) {
+    try {
+      const response = await withWorkerDatabase(
+        env as BackendEnv & WorkerDatabaseEnv,
+        (database) => handlePancakePreviewRequest(request, database, env),
+        "app",
+      );
+      const headers = responseHeaders(response.headers, origin);
+      headers.set("X-Request-ID", id);
+      return new Response(response.body, { status: response.status, headers });
+    } catch {
+      return jsonError("pancake_catalog_preview_unavailable", id, 503);
+    }
+  }
+  if (
+    pancakeStorefrontCatalogMatch &&
+    hasConfiguredDatabaseForRole(env, "app")
+  ) {
+    try {
+      const response = await withWorkerDatabase(
+        env as BackendEnv & WorkerDatabaseEnv,
+        (database) =>
+          handlePancakeStorefrontCatalogRequest(request, database, env),
+        "app",
+      );
+      const headers = responseHeaders(response.headers, origin);
+      headers.set("X-Request-ID", id);
+      return new Response(response.body, { status: response.status, headers });
+    } catch {
+      return jsonError("pancake_catalog_unavailable", id, 503);
+    }
+  }
+  if (
+    pancakeStorefrontProductMatch &&
+    hasConfiguredDatabaseForRole(env, "app")
+  ) {
+    try {
+      const response = await withWorkerDatabase(
+        env as BackendEnv & WorkerDatabaseEnv,
+        (database) =>
+          handlePancakeStorefrontProductRequest(
+            request,
+            database,
+            env,
+            pancakeStorefrontProductMatch[1],
+          ),
+        "app",
+      );
+      const headers = responseHeaders(response.headers, origin);
+      headers.set("X-Request-ID", id);
+      return new Response(response.body, { status: response.status, headers });
+    } catch {
+      return jsonError("pancake_product_unavailable", id, 503);
+    }
+  }
+  if (
+    (pancakeStorefrontCategoriesMatch || pancakeStorefrontFacetsMatch) &&
+    hasConfiguredDatabaseForRole(env, "app")
+  ) {
+    try {
+      const response = await withWorkerDatabase(
+        env as BackendEnv & WorkerDatabaseEnv,
+        (database) =>
+          pancakeStorefrontCategoriesMatch
+            ? handlePancakeStorefrontCategoriesRequest(request, database, env)
+            : handlePancakeStorefrontFacetsRequest(request, database, env),
+        "app",
+      );
+      const headers = responseHeaders(response.headers, origin);
+      headers.set("X-Request-ID", id);
+      return new Response(response.body, { status: response.status, headers });
+    } catch {
+      return jsonError("pancake_catalog_metadata_unavailable", id, 503);
+    }
+  }
+  if (pancakeCheckoutPreviewMatch && hasConfiguredDatabaseForRole(env, "app")) {
+    try {
+      const response = await withWorkerDatabase(
+        env as BackendEnv & WorkerDatabaseEnv,
+        (database) =>
+          handlePancakeCheckoutPreviewRequest(request, database, env),
+        "app",
+      );
+      const headers = responseHeaders(response.headers, origin);
+      headers.set("X-Request-ID", id);
+      return new Response(response.body, { status: response.status, headers });
+    } catch {
+      return jsonError("pancake_checkout_preview_unavailable", id, 503);
+    }
+  }
+  if (pancakeOrderCreateMatch && hasConfiguredDatabaseForRole(env, "app")) {
+    try {
+      const response = await withWorkerDatabase(
+        env as BackendEnv & WorkerDatabaseEnv,
+        (database) => handlePancakeOrderCreateRequest(request, database, env),
+        "app",
+      );
+      const headers = responseHeaders(response.headers, origin);
+      headers.set("X-Request-ID", id);
+      return new Response(response.body, { status: response.status, headers });
+    } catch {
+      return jsonError("pancake_order_unavailable", id, 503);
+    }
+  }
+  if (stressOrderCancelMatch) {
+    const response = handleSimulatedOrderCancelRequest(
+      request,
+      stressOrderCancelMatch[1],
+      env,
     );
+    const headers = responseHeaders(response.headers, origin);
+    headers.set("X-Request-ID", id);
+    return new Response(response.body, { status: response.status, headers });
+  }
+  if (pancakeReconcileMatch && hasConfiguredDatabaseForRole(env, "app")) {
+    try {
+      const response = await withWorkerDatabase(
+        env as BackendEnv & WorkerDatabaseEnv,
+        (database) =>
+          handlePancakeAdminReconcile(
+            request,
+            database,
+            env,
+            decodeURIComponent(pancakeReconcileMatch[1]),
+          ),
+        "app",
+      );
+      const headers = responseHeaders(response.headers, origin);
+      headers.set("X-Request-ID", id);
+      return new Response(response.body, { status: response.status, headers });
+    } catch {
+      return jsonError("pancake_reconciliation_unavailable", id, 503);
+    }
+  }
+  if (
+    (pancakeBindingCollectionMatch || pancakeBindingDetailMatch) &&
+    hasConfiguredDatabaseForRole(env, "app")
+  ) {
+    try {
+      const response = await withWorkerDatabase(
+        env as BackendEnv & WorkerDatabaseEnv,
+        (database) =>
+          handlePancakeBindingAdmin(
+            request,
+            database,
+            env,
+            pancakeBindingDetailMatch
+              ? decodeURIComponent(pancakeBindingDetailMatch[1])
+              : undefined,
+          ),
+        "app",
+      );
+      const headers = responseHeaders(response.headers, origin);
+      headers.set("X-Request-ID", id);
+      return new Response(response.body, { status: response.status, headers });
+    } catch {
+      return jsonError("pancake_binding_unavailable", id, 503);
+    }
+  }
   const crossDatabaseNativeMatch = Boolean(
     complianceNativeMatch ||
-    bulkFulfillmentMatch ||
-    customerOrderCancelMatch ||
-    orderReturnMatch ||
-    adminRefundMatch ||
-    adminOrderStatusMatch ||
     cmsAdminCategorySyncMatch ||
     cmsAdminCategoryGapsMatch ||
-    (adminInventoryReservationCollectionMatch && request.method === "POST") ||
-    (adminInventoryCycleCountCollectionMatch && request.method === "POST") ||
-    adminInventoryCycleCountMutationMatch ||
-    (adminInventoryPurchaseOrderCollectionMatch && request.method === "POST") ||
-    adminInventoryPurchaseOrderMutationMatch ||
-    (adminInventoryTransferCollectionMatch && request.method === "POST") ||
-    adminInventoryTransferMutationMatch ||
-    adminOrderDetailMatch ||
-    (deliveryShipmentsMatch && request.method === "POST") ||
-    invoiceCreateMatch ||
-    adminReceiptsMatch ||
-    checkoutMatch ||
-    paymentAttemptRegistrationMatch ||
-    paypalConfirmMatch ||
-    paymentFinalizationMatch ||
-    wishlistMatch ||
-    wishlistSyncMatch ||
     (cmsAdminMediaDetailMatch &&
       (request.method === "DELETE" ||
         new URL(request.url).searchParams.get("refs") === "1")) ||
-    backInStockMatch ||
     reviewMutationMatch ||
     receiptUploadMatch ||
     cartAbandonmentMatch ||
@@ -1459,15 +1131,35 @@ export async function handleBackendRequest(
     ((appOnlyNativeMatch && !hasConfiguredDatabaseForRole(env, "app")) ||
       (crossDatabaseNativeMatch &&
         (!hasConfiguredDatabaseForRole(env, "app") ||
-          !hasConfiguredDatabaseForRole(env, "medusa"))));
+          !hasConfiguredDatabaseForRole(env, "app"))));
   if (splitDatabaseMisconfiguration) {
     return jsonError("database_not_configured", id, 503);
+  }
+  if (hitPayWebhookMatch && hasConfiguredDatabaseForRole(env, "app")) {
+    try {
+      const response = await withWorkerDatabase(
+        env as BackendEnv & WorkerDatabaseEnv,
+        (database) => handleHitPayWebhookRequest(
+          request,
+          database,
+          env.DEFAULT_ORGANIZATION_ID ?? "",
+          env,
+        ),
+        "app",
+      );
+      const headers = responseHeaders(response.headers, origin);
+      headers.set("X-Request-ID", id);
+      return new Response(response.body, { status: response.status, headers });
+    } catch (error) {
+      logNativeRouteFailure(error, id, nativeRouteMatches);
+      return jsonError("hitpay_webhook_unavailable", id, 503);
+    }
   }
   if (webhookMatch) {
     try {
       const queuedResponse = await enqueueWorkerWebhookRequest(
         request,
-        webhookMatch[1] as "stripe" | "paypal" | "xendit" | "pancake",
+        webhookMatch[1] as "pancake",
         env,
       );
       const headers = responseHeaders(queuedResponse.headers, origin);
@@ -1482,42 +1174,9 @@ export async function handleBackendRequest(
     }
   }
   if (
-    adminPaymentRetryMatch &&
-    hasConfiguredDatabaseForRole(env, "app") &&
-    hasConfiguredDatabaseForRole(env, "medusa")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          withWorkerDatabase(
-            env as BackendEnv & WorkerDatabaseEnv,
-            (commerceDatabase) =>
-              handleAdminPaymentRetryRequest(
-                request,
-                appDatabase,
-                commerceDatabase,
-                env,
-                id,
-              ),
-            "medusa",
-          ),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("payment_retry_unavailable", id, 503);
-    }
-  }
-  if (
     adminWorkflowTransitionMatch &&
     hasConfiguredDatabaseForRole(env, "app") &&
-    hasConfiguredDatabaseForRole(env, "medusa")
+    hasConfiguredDatabaseForRole(env, "app")
   ) {
     try {
       const nativeResponse = await withWorkerDatabase(
@@ -1533,7 +1192,7 @@ export async function handleBackendRequest(
                 env,
                 id,
               ),
-            "medusa",
+            "app",
           ),
         "app",
       );
@@ -1548,89 +1207,13 @@ export async function handleBackendRequest(
     }
   }
   if (
-    adminTrackingCapabilityRevokeMatch &&
-    hasConfiguredDatabaseForRole(env, "app")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) =>
-          handleAdminTrackingCapabilityRevokeRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("tracking_capability_unavailable", id, 503);
-    }
-  }
-  if (
-    trackingMatch &&
-    hasConfiguredDatabaseForRole(env, "app") &&
-    hasConfiguredDatabaseForRole(env, "medusa")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          withWorkerDatabase(
-            env as BackendEnv & WorkerDatabaseEnv,
-            (commerceDatabase) =>
-              handleTrackingRequest(
-                request,
-                appDatabase,
-                env,
-                decodeURIComponent(trackingMatch[1]),
-                commerceDatabase,
-              ),
-            "medusa",
-          ),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch (error) {
-      logNativeRouteFailure(error, id, nativeRouteMatches);
-      return jsonError("tracking_unavailable", id, 503);
-    }
-  }
-  if (
-    adminTerminalOpenDrawerMatch &&
-    hasConfiguredDatabaseForRole(env, "app")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) =>
-          handleAdminTerminalOpenDrawerRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("terminal_agent_unavailable", id, 503);
-    }
-  }
-  if (
     complianceNativeMatch &&
     hasConfiguredDatabaseForRole(env, "app") &&
-    hasConfiguredDatabaseForRole(env, "medusa")
+    hasConfiguredDatabaseForRole(env, "app")
   ) {
     try {
       const nativeResponse = await handleComplianceRequest(request, env);
-      const headers = new Headers(nativeResponse.headers);
+      const headers = responseHeaders(nativeResponse.headers, origin);
       headers.set("X-Request-ID", id);
       headers.set("Referrer-Policy", "no-referrer");
       if (origin) {
@@ -1647,98 +1230,9 @@ export async function handleBackendRequest(
     }
   }
   if (
-    (customerOrderCancelMatch || orderReturnMatch) &&
-    hasConfiguredDatabaseForRole(env, "app") &&
-    hasConfiguredDatabaseForRole(env, "medusa")
-  ) {
-    try {
-      const nativeResponse = customerOrderCancelMatch
-        ? await handleOrderCancellationRequest(
-            request,
-            env,
-            decodeURIComponent(customerOrderCancelMatch[1]),
-          )
-        : await handleOrderReturnRequest(request, env);
-      const headers = new Headers(nativeResponse.headers);
-      headers.set("X-Request-ID", id);
-      headers.set("Referrer-Policy", "no-referrer");
-      if (origin) {
-        headers.set("Access-Control-Allow-Origin", origin);
-        headers.set("Access-Control-Allow-Credentials", "true");
-        headers.append("Vary", "Origin");
-      }
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("order_mutation_unavailable", id, 503);
-    }
-  }
-  if (
-    adminRefundMatch &&
-    hasConfiguredDatabaseForRole(env, "app") &&
-    hasConfiguredDatabaseForRole(env, "medusa")
-  ) {
-    try {
-      const nativeResponse = await handleAdminRefundRequest(
-        request,
-        env,
-        decodeURIComponent(adminRefundMatch[1]),
-      );
-      const headers = new Headers(nativeResponse.headers);
-      headers.set("X-Request-ID", id);
-      headers.set("Referrer-Policy", "no-referrer");
-      if (origin) {
-        headers.set("Access-Control-Allow-Origin", origin);
-        headers.set("Access-Control-Allow-Credentials", "true");
-        headers.append("Vary", "Origin");
-      }
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("refund_unavailable", id, 503);
-    }
-  }
-  if (
-    adminOrderStatusMatch &&
-    hasConfiguredDatabaseForRole(env, "app") &&
-    hasConfiguredDatabaseForRole(env, "medusa")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          withWorkerDatabase(
-            env as BackendEnv & WorkerDatabaseEnv,
-            (commerceDatabase) =>
-              handleAdminOrderStatusRequest(
-                request,
-                commerceDatabase,
-                appDatabase,
-                env,
-                decodeURIComponent(adminOrderStatusMatch[1]),
-              ),
-            "medusa",
-          ),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("order_status_unavailable", id, 503);
-    }
-  }
-  if (
     cmsAdminCategorySyncMatch &&
     hasConfiguredDatabaseForRole(env, "app") &&
-    hasConfiguredDatabaseForRole(env, "medusa")
+    hasConfiguredDatabaseForRole(env, "app")
   ) {
     try {
       const nativeResponse = await withWorkerDatabase(
@@ -1753,7 +1247,7 @@ export async function handleBackendRequest(
                 commerceDatabase,
                 env,
               ),
-            "medusa",
+            "app",
           ),
         "app",
       );
@@ -1770,7 +1264,7 @@ export async function handleBackendRequest(
   if (
     cmsAdminCategoryGapsMatch &&
     hasConfiguredDatabaseForRole(env, "app") &&
-    hasConfiguredDatabaseForRole(env, "medusa")
+    hasConfiguredDatabaseForRole(env, "app")
   ) {
     try {
       const nativeResponse = await withWorkerDatabase(
@@ -1785,7 +1279,7 @@ export async function handleBackendRequest(
                 commerceDatabase,
                 env,
               ),
-            "medusa",
+            "app",
           ),
         "app",
       );
@@ -1797,478 +1291,6 @@ export async function handleBackendRequest(
       });
     } catch {
       return jsonError("cms_category_gaps_unavailable", id, 503);
-    }
-  }
-  if (
-    adminInventoryReservationCollectionMatch &&
-    hasConfiguredDatabaseForRole(env, "app")
-  ) {
-    try {
-      const nativeResponse =
-        request.method === "POST" && hasConfiguredDatabaseForRole(env, "medusa")
-          ? await withWorkerDatabase(
-              env as BackendEnv & WorkerDatabaseEnv,
-              (appDatabase) =>
-                withWorkerDatabase(
-                  env as BackendEnv & WorkerDatabaseEnv,
-                  (commerceDatabase) =>
-                    handleInventoryReservationCollectionRequest(
-                      request,
-                      appDatabase,
-                      commerceDatabase,
-                      env,
-                    ),
-                  "medusa",
-                ),
-              "app",
-            )
-          : await withWorkerDatabase(
-              env as BackendEnv & WorkerDatabaseEnv,
-              (appDatabase) =>
-                handleInventoryReservationCollectionRequest(
-                  request,
-                  appDatabase,
-                  undefined,
-                  env,
-                ),
-              "app",
-            );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("inventory_reservations_unavailable", id, 503);
-    }
-  }
-  if (
-    adminInventoryCycleCountCollectionMatch &&
-    hasConfiguredDatabaseForRole(env, "app")
-  ) {
-    try {
-      const nativeResponse =
-        request.method === "POST" && hasConfiguredDatabaseForRole(env, "medusa")
-          ? await withWorkerDatabase(
-              env as BackendEnv & WorkerDatabaseEnv,
-              (appDatabase) =>
-                withWorkerDatabase(
-                  env as BackendEnv & WorkerDatabaseEnv,
-                  (commerceDatabase) =>
-                    handleInventoryCycleCountCollectionRequest(
-                      request,
-                      appDatabase,
-                      commerceDatabase,
-                      env,
-                    ),
-                  "medusa",
-                ),
-              "app",
-            )
-          : await withWorkerDatabase(
-              env as BackendEnv & WorkerDatabaseEnv,
-              (appDatabase) =>
-                handleInventoryCycleCountCollectionRequest(
-                  request,
-                  appDatabase,
-                  undefined,
-                  env,
-                ),
-              "app",
-            );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("inventory_cycle_counts_unavailable", id, 503);
-    }
-  }
-  if (
-    adminInventoryCycleCountDetailMatch &&
-    hasConfiguredDatabaseForRole(env, "app")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          handleInventoryCycleCountDetailRequest(
-            request,
-            appDatabase,
-            env,
-            decodeURIComponent(adminInventoryCycleCountDetailMatch[1]),
-          ),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("inventory_cycle_count_unavailable", id, 503);
-    }
-  }
-  if (
-    adminInventoryCycleCountMutationMatch &&
-    hasConfiguredDatabaseForRole(env, "app") &&
-    hasConfiguredDatabaseForRole(env, "medusa")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          withWorkerDatabase(
-            env as BackendEnv & WorkerDatabaseEnv,
-            (commerceDatabase) =>
-              handleInventoryCycleCountMutationRequest(
-                request,
-                appDatabase,
-                commerceDatabase,
-                env,
-                decodeURIComponent(adminInventoryCycleCountMutationMatch[1]),
-              ),
-            "medusa",
-          ),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("inventory_cycle_count_unavailable", id, 503);
-    }
-  }
-  if (
-    adminInventoryPurchaseOrderCollectionMatch &&
-    hasConfiguredDatabaseForRole(env, "app")
-  ) {
-    try {
-      const nativeResponse =
-        request.method === "POST" && hasConfiguredDatabaseForRole(env, "medusa")
-          ? await withWorkerDatabase(
-              env as BackendEnv & WorkerDatabaseEnv,
-              (appDatabase) =>
-                withWorkerDatabase(
-                  env as BackendEnv & WorkerDatabaseEnv,
-                  (commerceDatabase) =>
-                    handleInventoryPurchaseOrderCollectionRequest(
-                      request,
-                      appDatabase,
-                      commerceDatabase,
-                      env,
-                    ),
-                  "medusa",
-                ),
-              "app",
-            )
-          : await withWorkerDatabase(
-              env as BackendEnv & WorkerDatabaseEnv,
-              (appDatabase) =>
-                handleInventoryPurchaseOrderCollectionRequest(
-                  request,
-                  appDatabase,
-                  undefined,
-                  env,
-                ),
-              "app",
-            );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("inventory_purchase_orders_unavailable", id, 503);
-    }
-  }
-  if (
-    adminInventoryPurchaseOrderDetailMatch &&
-    hasConfiguredDatabaseForRole(env, "app")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          handleInventoryPurchaseOrderDetailRequest(
-            request,
-            appDatabase,
-            env,
-            decodeURIComponent(adminInventoryPurchaseOrderDetailMatch[1]),
-          ),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("inventory_purchase_order_unavailable", id, 503);
-    }
-  }
-  if (
-    adminInventoryPurchaseOrderMutationMatch &&
-    hasConfiguredDatabaseForRole(env, "app") &&
-    hasConfiguredDatabaseForRole(env, "medusa")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          withWorkerDatabase(
-            env as BackendEnv & WorkerDatabaseEnv,
-            (commerceDatabase) =>
-              handleInventoryPurchaseOrderMutationRequest(
-                request,
-                appDatabase,
-                commerceDatabase,
-                env,
-                decodeURIComponent(adminInventoryPurchaseOrderMutationMatch[1]),
-              ),
-            "medusa",
-          ),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("inventory_purchase_order_unavailable", id, 503);
-    }
-  }
-  if (
-    adminInventoryTransferCollectionMatch &&
-    hasConfiguredDatabaseForRole(env, "app")
-  ) {
-    try {
-      const nativeResponse =
-        request.method === "POST" && hasConfiguredDatabaseForRole(env, "medusa")
-          ? await withWorkerDatabase(
-              env as BackendEnv & WorkerDatabaseEnv,
-              (appDatabase) =>
-                withWorkerDatabase(
-                  env as BackendEnv & WorkerDatabaseEnv,
-                  (commerceDatabase) =>
-                    handleInventoryTransferCollectionRequest(
-                      request,
-                      appDatabase,
-                      commerceDatabase,
-                      env,
-                    ),
-                  "medusa",
-                ),
-              "app",
-            )
-          : await withWorkerDatabase(
-              env as BackendEnv & WorkerDatabaseEnv,
-              (appDatabase) =>
-                handleInventoryTransferCollectionRequest(
-                  request,
-                  appDatabase,
-                  undefined,
-                  env,
-                ),
-              "app",
-            );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("inventory_transfers_unavailable", id, 503);
-    }
-  }
-  if (
-    adminInventoryTransferDetailMatch &&
-    hasConfiguredDatabaseForRole(env, "app")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          handleInventoryTransferDetailRequest(
-            request,
-            appDatabase,
-            env,
-            decodeURIComponent(adminInventoryTransferDetailMatch[1]),
-          ),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("inventory_transfer_unavailable", id, 503);
-    }
-  }
-  if (
-    adminInventoryTransferMutationMatch &&
-    hasConfiguredDatabaseForRole(env, "app") &&
-    hasConfiguredDatabaseForRole(env, "medusa")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          withWorkerDatabase(
-            env as BackendEnv & WorkerDatabaseEnv,
-            (commerceDatabase) =>
-              handleInventoryTransferMutationRequest(
-                request,
-                appDatabase,
-                commerceDatabase,
-                env,
-                decodeURIComponent(adminInventoryTransferMutationMatch[1]),
-              ),
-            "medusa",
-          ),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("inventory_transfer_unavailable", id, 503);
-    }
-  }
-  if (
-    adminInventoryReservationMatch &&
-    hasConfiguredDatabaseForRole(env, "app")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) =>
-          handleInventoryReservationMutationRequest(
-            request,
-            database,
-            env,
-            decodeURIComponent(adminInventoryReservationMatch[1]),
-          ),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("inventory_reservation_unavailable", id, 503);
-    }
-  }
-  if (paymentHealthMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handlePaymentHealthRequest(request, database, env),
-        "app",
-      );
-      const headers = new Headers(nativeResponse.headers);
-      headers.set("X-Request-ID", id);
-      headers.set("Referrer-Policy", "no-referrer");
-      if (origin) {
-        headers.set("Access-Control-Allow-Origin", origin);
-        headers.set("Access-Control-Allow-Credentials", "true");
-        headers.append("Vary", "Origin");
-      }
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("payment_health_unavailable", id, 503);
-    }
-  }
-  if (paymentAttemptsExportMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) =>
-          handlePaymentAttemptsExportRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("payment_attempts_export_unavailable", id, 503);
-    }
-  }
-  if (auditLogsMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handleAuditLogsRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("audit_logs_unavailable", id, 503);
-    }
-  }
-  if (paymentRecoveryMetricsMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) =>
-          handlePaymentRecoveryMetricsRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("payment_recovery_metrics_unavailable", id, 503);
-    }
-  }
-  if (inventoryLedgerMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handleInventoryLedgerRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("inventory_ledger_unavailable", id, 503);
     }
   }
   if (adminReviewsMatch && hasConfiguredDatabaseForRole(env, "app")) {
@@ -2310,64 +1332,6 @@ export async function handleBackendRequest(
       return jsonError("operator_notes_unavailable", id, 503);
     }
   }
-  if (
-    (adminCrmNotesMatch || adminCrmNoteDetailMatch) &&
-    hasConfiguredDatabaseForRole(env, "app")
-  ) {
-    try {
-      const noteId = adminCrmNoteDetailMatch
-        ? decodeURIComponent(adminCrmNoteDetailMatch[1])
-        : undefined;
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) =>
-          handleAdminCrmNotesRequest(request, database, env, noteId),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("crm_notes_unavailable", id, 503);
-    }
-  }
-  if (adminCrmOperationsMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handleAdminCrmOperationsRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("crm_operations_unavailable", id, 503);
-    }
-  }
-  if (adminCrmBridgeMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handleAdminCrmBridgeRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("crm_bridge_unavailable", id, 503);
-    }
-  }
   if (adminRolesMatch && hasConfiguredDatabaseForRole(env, "app")) {
     try {
       const nativeResponse = await withWorkerDatabase(
@@ -2383,23 +1347,6 @@ export async function handleBackendRequest(
       });
     } catch {
       return jsonError("roles_unavailable", id, 503);
-    }
-  }
-  if (adminTasksTodayMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handleAdminTasksTodayRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("tasks_today_unavailable", id, 503);
     }
   }
   if (adminIntegrationHealthMatch && hasConfiguredDatabaseForRole(env, "app")) {
@@ -2441,112 +1388,6 @@ export async function handleBackendRequest(
       return jsonError("pancake_integration_unavailable", id, 503);
     }
   }
-  if (adminLoyaltyLookupMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handleAdminLoyaltyLookupRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("loyalty_lookup_unavailable", id, 503);
-    }
-  }
-  if (adminLoyaltyMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handleAdminLoyaltyRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("loyalty_unavailable", id, 503);
-    }
-  }
-  if (adminLoyaltyPointsMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handleAdminLoyaltyPointsRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("loyalty_points_unavailable", id, 503);
-    }
-  }
-  if (adminLoyaltyRewardsMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handleAdminLoyaltyRewardsRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("loyalty_rewards_unavailable", id, 503);
-    }
-  }
-  if (adminPaymentsMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handleAdminPaymentsRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("payments_unavailable", id, 503);
-    }
-  }
-  if (
-    adminPaymentCapabilitiesMatch &&
-    hasConfiguredDatabaseForRole(env, "app")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) =>
-          handleAdminPaymentCapabilitiesRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("payment_capabilities_unavailable", id, 503);
-    }
-  }
   if (adminProfileMatch && hasConfiguredDatabaseForRole(env, "app")) {
     try {
       const nativeResponse = await withWorkerDatabase(
@@ -2575,6 +1416,15 @@ export async function handleBackendRequest(
           handleAdminStorefrontMetadataRequest(request, database, env),
         "app",
       );
+      if (request.method === "PUT" && nativeResponse.ok) {
+        await writeThroughResponse(
+          getWorkerEdgeCache(),
+          edgeCacheRequest(
+            `public-read:${env.CMS_ORGANIZATION_ID ?? env.DEFAULT_ORGANIZATION_ID ?? ""}:/storefront/public-metadata`,
+          ),
+          nativeResponse,
+        );
+      }
       const headers = responseHeaders(nativeResponse.headers, origin);
       headers.set("X-Request-ID", id);
       return new Response(nativeResponse.body, {
@@ -2600,77 +1450,6 @@ export async function handleBackendRequest(
       });
     } catch {
       return jsonError("runtime_settings_unavailable", id, 503);
-    }
-  }
-  if (adminOfflineQueueMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handleAdminOfflineQueueRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("offline_queue_unavailable", id, 503);
-    }
-  }
-  if (
-    (adminDevicesMatch || adminDeviceDetailMatch) &&
-    hasConfiguredDatabaseForRole(env, "app")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) =>
-          handleAdminDevicesRequest(
-            request,
-            database,
-            env,
-            adminDeviceDetailMatch?.[1],
-          ),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("devices_unavailable", id, 503);
-    }
-  }
-  if (
-    (adminSegmentsMatch || adminSegmentMembersMatch) &&
-    hasConfiguredDatabaseForRole(env, "app")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) =>
-          adminSegmentMembersMatch
-            ? handleAdminSegmentMembersRequest(
-                request,
-                database,
-                env,
-                decodeURIComponent(adminSegmentMembersMatch[1]),
-              )
-            : handleAdminSegmentsRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("segments_unavailable", id, 503);
     }
   }
   if (
@@ -2713,7 +1492,7 @@ export async function handleBackendRequest(
       adminCampaignDetailMatch ||
       adminCampaignExecuteMatch) &&
     hasConfiguredDatabaseForRole(env, "app") &&
-    (!adminCampaignExecuteMatch || hasConfiguredDatabaseForRole(env, "medusa"))
+    (!adminCampaignExecuteMatch || hasConfiguredDatabaseForRole(env, "app"))
   ) {
     try {
       const nativeResponse = await withWorkerDatabase(
@@ -2732,7 +1511,7 @@ export async function handleBackendRequest(
             ? withWorkerDatabase(
                 env as BackendEnv & WorkerDatabaseEnv,
                 run,
-                "medusa",
+                "app",
               )
             : run();
         },
@@ -2748,610 +1527,18 @@ export async function handleBackendRequest(
       return jsonError("campaigns_unavailable", id, 503);
     }
   }
-  if (nangoAdminMatch && hasConfiguredDatabaseForRole(env, "app")) {
+  if (adminSegmentsMatch && hasConfiguredDatabaseForRole(env, "app")) {
     try {
-      const kind = path.includes("/crm/") ? "crm" : "payment";
       const nativeResponse = await withWorkerDatabase(
         env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handleNangoAdminRequest(request, database, env, kind),
+        (database) => handleAdminSegmentsRequest(request, database, env),
         "app",
       );
       const headers = responseHeaders(nativeResponse.headers, origin);
       headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
+      return new Response(nativeResponse.body, { status: nativeResponse.status, headers });
     } catch {
-      return jsonError("provider_connections_unavailable", id, 503);
-    }
-  }
-  if (nangoWebhookMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handleNangoWebhook(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      headers.set("Referrer-Policy", "no-referrer");
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("nango_webhook_unavailable", id, 503);
-    }
-  }
-  if (
-    channelWebhookMatch ||
-    channelEventListMatch ||
-    channelEventProcessMatch
-  ) {
-    if (!hasConfiguredDatabaseForRole(env, "app"))
-      return jsonError("database_not_configured", id, 503);
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) =>
-          channelWebhookMatch
-            ? handleChannelWebhookRequest(request, database, env)
-            : channelEventListMatch
-              ? handleChannelEventListRequest(request, database, env)
-              : handleChannelEventProcessRequest(
-                  request,
-                  database,
-                  env,
-                  decodeURIComponent(channelEventProcessMatch![1]),
-                ),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("channel_events_unavailable", id, 503);
-    }
-  }
-  if (courierTelemetryMatch) {
-    if (!hasConfiguredDatabaseForRole(env, "app"))
-      return jsonError("database_not_configured", id, 503);
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handleCourierTelemetryRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("courier_telemetry_unavailable", id, 503);
-    }
-  }
-  if (posDraftMatch && hasConfiguredDatabaseForRole(env, "medusa")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (commerceDatabase) =>
-          handlePosDraftRequest(request, commerceDatabase, env),
-        "medusa",
-      );
-      return nativeResponse;
-    } catch {
-      return jsonError("pos_draft_unavailable", id, 503);
-    }
-  }
-  if (
-    bulkFulfillmentMatch &&
-    hasConfiguredDatabaseForRole(env, "app") &&
-    hasConfiguredDatabaseForRole(env, "medusa")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          withWorkerDatabase(
-            env as BackendEnv & WorkerDatabaseEnv,
-            (commerceDatabase) =>
-              handleBulkFulfillmentRequest(
-                request,
-                commerceDatabase,
-                appDatabase,
-                env,
-              ),
-            "medusa",
-          ),
-        "app",
-      );
-      return nativeResponse;
-    } catch {
-      return jsonError("bulk_fulfillment_unavailable", id, 503);
-    }
-  }
-  if (
-    bulkFulfillmentMatch &&
-    (!hasConfiguredDatabaseForRole(env, "app") ||
-      !hasConfiguredDatabaseForRole(env, "medusa"))
-  ) {
-    return jsonError("database_not_configured", id, 503);
-  }
-  if (
-    posSaleMatch &&
-    hasConfiguredDatabaseForRole(env, "app") &&
-    hasConfiguredDatabaseForRole(env, "medusa")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          withWorkerDatabase(
-            env as BackendEnv & WorkerDatabaseEnv,
-            (commerceDatabase) =>
-              handlePosSaleRequest(request, appDatabase, commerceDatabase, env),
-            "medusa",
-          ),
-        "app",
-      );
-      return nativeResponse;
-    } catch {
-      return jsonError("pos_sale_unavailable", id, 503);
-    }
-  }
-  if (
-    catalogProviderSyncMatch &&
-    hasConfiguredDatabaseForRole(env, "app") &&
-    hasConfiguredDatabaseForRole(env, "medusa")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          withWorkerDatabase(
-            env as BackendEnv & WorkerDatabaseEnv,
-            (commerceDatabase) =>
-              handleCatalogProviderSyncRequest(
-                request,
-                appDatabase,
-                env,
-                commerceDatabase,
-              ),
-            "medusa",
-          ),
-        "app",
-      );
-      return nativeResponse;
-    } catch {
-      return jsonError("provider_sync_unavailable", id, 503);
-    }
-  }
-  if (
-    ((adminCatalogProductsMatch && request.method === "POST") ||
-      (adminCatalogProductMatch && request.method === "PATCH")) &&
-    hasConfiguredDatabaseForRole(env, "app") &&
-    hasConfiguredDatabaseForRole(env, "medusa")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          withWorkerDatabase(
-            env as BackendEnv & WorkerDatabaseEnv,
-            (commerceDatabase) =>
-              handleAdminCatalogProductMutationRequest(
-                request,
-                commerceDatabase,
-                env,
-                adminCatalogProductMatch
-                  ? decodeURIComponent(adminCatalogProductMatch[1])
-                  : undefined,
-                appDatabase,
-              ),
-            "medusa",
-          ),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("catalog_product_mutation_unavailable", id, 503);
-    }
-  }
-  if (adminCatalogProductMatch && request.method === "DELETE") {
-    if (
-      !hasConfiguredDatabaseForRole(env, "app") ||
-      !hasConfiguredDatabaseForRole(env, "medusa")
-    ) {
-      return jsonError("catalog_product_delete_unavailable", id, 503);
-    }
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          withWorkerDatabase(
-            env as BackendEnv & WorkerDatabaseEnv,
-            (commerceDatabase) =>
-              deleteCatalogProductWithProviderArchive(
-                request,
-                decodeURIComponent(adminCatalogProductMatch[1]),
-                {
-                  archiveProvider: (archiveRequest) =>
-                    handleCatalogProviderSyncRequest(
-                      archiveRequest,
-                      appDatabase,
-                      env,
-                      commerceDatabase,
-                    ),
-                  deleteProduct: (deleteRequest, productId) =>
-                    handleAdminCatalogProductDeleteRequest(
-                      deleteRequest,
-                      commerceDatabase,
-                      appDatabase,
-                      env,
-                      productId,
-                    ),
-                },
-              ),
-            "medusa",
-          ),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("catalog_product_delete_unavailable", id, 503);
-    }
-  }
-  if (adminCatalogCategoriesMatch && request.method === "POST") {
-    if (
-      !hasConfiguredDatabaseForRole(env, "app") ||
-      !hasConfiguredDatabaseForRole(env, "medusa")
-    ) {
-      return jsonError("catalog_category_create_unavailable", id, 503);
-    }
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          withWorkerDatabase(
-            env as BackendEnv & WorkerDatabaseEnv,
-            (commerceDatabase) =>
-              handleAdminCatalogCategoriesRequest(
-                request,
-                commerceDatabase,
-                env,
-                appDatabase,
-              ),
-            "medusa",
-          ),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("catalog_category_create_unavailable", id, 503);
-    }
-  }
-  if (adminPromotionCodesMatch && hasConfiguredDatabaseForRole(env, "medusa")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handleAdminPromotionCodesRequest(request, database, env),
-        "medusa",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("promotion_codes_unavailable", id, 503);
-    }
-  }
-  if (
-    adminOrderDetailMatch &&
-    hasConfiguredDatabaseForRole(env, "app") &&
-    hasConfiguredDatabaseForRole(env, "medusa")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          withWorkerDatabase(
-            env as BackendEnv & WorkerDatabaseEnv,
-            (commerceDatabase) =>
-              handleAdminOrderDetailRequest(
-                request,
-                commerceDatabase,
-                env,
-                decodeURIComponent(adminOrderDetailMatch[1]),
-                appDatabase,
-              ),
-            "medusa",
-          ),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("admin_order_detail_unavailable", id, 503);
-    }
-  }
-  if (adminAnalyticsMatch && hasConfiguredDatabaseForRole(env, "medusa")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handleAdminAnalyticsRequest(request, database, env),
-        "medusa",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("admin_analytics_unavailable", id, 503);
-    }
-  }
-  if (
-    (adminOrdersMatch ||
-      adminInventoryMatch ||
-      adminCatalogProductsMatch ||
-      (adminCatalogProductMatch && request.method !== "DELETE") ||
-      (adminCatalogCategoriesMatch && request.method === "GET") ||
-      adminCustomersMatch) &&
-    hasConfiguredDatabaseForRole(env, "medusa")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) =>
-          adminCatalogCategoriesMatch
-            ? handleAdminCatalogCategoriesRequest(request, database, env)
-            : adminOrdersMatch
-              ? handleAdminOrdersRequest(request, database, env)
-              : adminInventoryMatch && request.method === "POST"
-                ? handleInventoryAdjustmentRequest(request, database, env)
-                : adminInventoryMatch
-                  ? handleAdminInventoryRequest(request, database, env)
-                  : adminCatalogProductsMatch && request.method === "POST"
-                    ? handleAdminCatalogProductMutationRequest(
-                        request,
-                        database,
-                        env,
-                      )
-                    : adminCatalogProductMatch && request.method === "PATCH"
-                      ? handleAdminCatalogProductMutationRequest(
-                          request,
-                          database,
-                          env,
-                          decodeURIComponent(adminCatalogProductMatch[1]),
-                        )
-                      : adminCatalogProductMatch
-                        ? handleAdminCatalogProductRequest(
-                            request,
-                            database,
-                            env,
-                            decodeURIComponent(adminCatalogProductMatch[1]),
-                          )
-                        : adminCatalogProductsMatch
-                          ? handleAdminCatalogProductsRequest(
-                              request,
-                              database,
-                              env,
-                            )
-                          : handleAdminCustomersRequest(
-                              request,
-                              database,
-                              env,
-                              adminCustomersMatch?.[1]
-                                ? decodeURIComponent(adminCustomersMatch[1])
-                                : undefined,
-                            ),
-        "medusa",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch (error) {
-      console.error("admin_commerce_unavailable", {
-        requestId: id,
-        error: error instanceof Error ? error.message : String(error),
-      });
-      return jsonError("admin_commerce_unavailable", id, 503);
-    }
-  }
-  if (paymentMethodsMatch) {
-    const nativeResponse = hasConfiguredDatabaseForRole(env, "app")
-      ? await withWorkerDatabase(
-          env as BackendEnv & WorkerDatabaseEnv,
-          (database) => handlePaymentMethodsRequest(request, env, database),
-          "app",
-        )
-      : await handlePaymentMethodsRequest(request, env);
-    const headers = responseHeaders(nativeResponse.headers, origin);
-    headers.set("X-Request-ID", id);
-    return new Response(nativeResponse.body, {
-      status: nativeResponse.status,
-      headers,
-    });
-  }
-  if (deliveryShipmentsMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse =
-        request.method === "POST"
-          ? await withWorkerDatabase(
-              env as BackendEnv & WorkerDatabaseEnv,
-              (database) =>
-                withWorkerDatabase(
-                  env as BackendEnv & WorkerDatabaseEnv,
-                  (commerce) =>
-                    handleDeliveryShipmentsRequest(
-                      request,
-                      database,
-                      env,
-                      commerce,
-                    ),
-                  "medusa",
-                ),
-              "app",
-            )
-          : await withWorkerDatabase(
-              env as BackendEnv & WorkerDatabaseEnv,
-              (database) =>
-                handleDeliveryShipmentsRequest(request, database, env),
-              "app",
-            );
-      const headers = new Headers(nativeResponse.headers);
-      headers.set("X-Request-ID", id);
-      headers.set("Referrer-Policy", "no-referrer");
-      if (origin) {
-        headers.set("Access-Control-Allow-Origin", origin);
-        headers.set("Access-Control-Allow-Credentials", "true");
-        headers.append("Vary", "Origin");
-      }
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("delivery_unavailable", id, 503);
-    }
-  }
-  if (
-    (invoiceListMatch || invoiceLifecycleMatch) &&
-    hasConfiguredDatabaseForRole(env, "app")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) =>
-          invoiceListMatch
-            ? handleInvoiceListRequest(request, database, env)
-            : handleInvoiceLifecycleRequest(
-                request,
-                database,
-                env,
-                decodeURIComponent(invoiceLifecycleMatch![1]),
-              ),
-        "app",
-      );
-      const headers = new Headers(nativeResponse.headers);
-      headers.set("X-Request-ID", id);
-      headers.set("Referrer-Policy", "no-referrer");
-      if (origin) {
-        headers.set("Access-Control-Allow-Origin", origin);
-        headers.set("Access-Control-Allow-Credentials", "true");
-        headers.append("Vary", "Origin");
-      }
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("invoice_unavailable", id, 503);
-    }
-  }
-  if (
-    adminReceiptsMatch &&
-    hasConfiguredDatabaseForRole(env, "app") &&
-    hasConfiguredDatabaseForRole(env, "medusa")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          withWorkerDatabase(
-            env as BackendEnv & WorkerDatabaseEnv,
-            (commerceDatabase) =>
-              handleAdminReceiptRequest(
-                request,
-                appDatabase,
-                commerceDatabase,
-                env,
-              ),
-            "medusa",
-          ),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("receipt_unavailable", id, 503);
-    }
-  }
-  if (
-    (chatOrderListMatch || chatOrderIntakeMatch || chatOrderStatusMatch) &&
-    hasConfiguredDatabaseForRole(env, "app") &&
-    hasConfiguredDatabaseForRole(env, "medusa")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          withWorkerDatabase(
-            env as BackendEnv & WorkerDatabaseEnv,
-            (commerceDatabase) =>
-              chatOrderListMatch
-                ? handleChatOrderList(request, appDatabase, env)
-                : chatOrderIntakeMatch
-                  ? handleChatOrderIntake(
-                      request,
-                      appDatabase,
-                      commerceDatabase,
-                      env,
-                    )
-                  : handleChatOrderStatus(
-                      request,
-                      appDatabase,
-                      commerceDatabase,
-                      env,
-                      decodeURIComponent(chatOrderStatusMatch![1]),
-                    ),
-            "medusa",
-          ),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("chat_orders_unavailable", id, 503);
+      return jsonError("segments_unavailable", id, 503);
     }
   }
   if (cmsAdminMediaUploadMatch && hasConfiguredDatabaseForRole(env, "app")) {
@@ -3361,7 +1548,7 @@ export async function handleBackendRequest(
         (database) => handleCmsAdminMediaUploadRequest(request, database, env),
         "app",
       );
-      const headers = new Headers(nativeResponse.headers);
+      const headers = responseHeaders(nativeResponse.headers, origin);
       headers.set("X-Request-ID", id);
       headers.set("Referrer-Policy", "no-referrer");
       if (origin) {
@@ -3381,39 +1568,23 @@ export async function handleBackendRequest(
     try {
       const nativeResponse = await withWorkerDatabase(
         env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          request.method !== "DELETE" &&
-          new URL(request.url).searchParams.get("refs") !== "1"
-            ? handleCmsAdminMediaDetailRequest(
+        (database) =>
+          request.method === "DELETE"
+            ? handleCmsAdminMediaDeleteRequest(
                 request,
-                appDatabase,
-                appDatabase,
+                database,
                 env,
                 decodeURIComponent(cmsAdminMediaDetailMatch![1]),
               )
-            : withWorkerDatabase(
-                env as BackendEnv & WorkerDatabaseEnv,
-                (medusaDatabase) =>
-                  request.method === "DELETE"
-                    ? handleCmsAdminMediaDeleteRequest(
-                        request,
-                        appDatabase,
-                        medusaDatabase,
-                        env,
-                        decodeURIComponent(cmsAdminMediaDetailMatch![1]),
-                      )
-                    : handleCmsAdminMediaDetailRequest(
-                        request,
-                        appDatabase,
-                        medusaDatabase,
-                        env,
-                        decodeURIComponent(cmsAdminMediaDetailMatch![1]),
-                      ),
-                "medusa",
+            : handleCmsAdminMediaDetailRequest(
+                request,
+                database,
+                env,
+                decodeURIComponent(cmsAdminMediaDetailMatch![1]),
               ),
         "app",
       );
-      const headers = new Headers(nativeResponse.headers);
+      const headers = responseHeaders(nativeResponse.headers, origin);
       headers.set("X-Request-ID", id);
       headers.set("Referrer-Policy", "no-referrer");
       if (origin) {
@@ -3429,137 +1600,12 @@ export async function handleBackendRequest(
       return jsonError("media_delete_unavailable", id, 503);
     }
   }
-  if (
-    invoiceCreateMatch &&
-    hasConfiguredDatabaseForRole(env, "app") &&
-    hasConfiguredDatabaseForRole(env, "medusa")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          withWorkerDatabase(
-            env as BackendEnv & WorkerDatabaseEnv,
-            (medusaDatabase) =>
-              handleInvoiceCreateRequest(
-                request,
-                appDatabase,
-                medusaDatabase,
-                env,
-              ),
-            "medusa",
-          ),
-        "app",
-      );
-      const headers = new Headers(nativeResponse.headers);
-      headers.set("X-Request-ID", id);
-      headers.set("Referrer-Policy", "no-referrer");
-      if (origin) {
-        headers.set("Access-Control-Allow-Origin", origin);
-        headers.set("Access-Control-Allow-Credentials", "true");
-        headers.append("Vary", "Origin");
-      }
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("invoice_create_unavailable", id, 503);
-    }
-  }
-  if (
-    checkoutMatch &&
-    hasConfiguredDatabaseForRole(env, "app") &&
-    hasConfiguredDatabaseForRole(env, "medusa")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          withWorkerDatabase(
-            env as BackendEnv & WorkerDatabaseEnv,
-            (commerceDatabase) =>
-              handleCheckoutSessionRequest(
-                request,
-                commerceDatabase,
-                env,
-                appDatabase,
-              ),
-            "medusa",
-          ),
-        "app",
-      );
-      const headers = new Headers(nativeResponse.headers);
-      headers.set("X-Request-ID", id);
-      headers.set("Referrer-Policy", "no-referrer");
-      if (origin) {
-        headers.set("Access-Control-Allow-Origin", origin);
-        headers.set("Access-Control-Allow-Credentials", "true");
-        headers.append("Vary", "Origin");
-      }
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("checkout_unavailable", id, 503);
-    }
-  }
-  if (
-    paymentAttemptRegistrationMatch &&
-    hasConfiguredDatabaseForRole(env, "app") &&
-    hasConfiguredDatabaseForRole(env, "medusa")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          withWorkerDatabase(
-            env as BackendEnv & WorkerDatabaseEnv,
-            (commerceDatabase) =>
-              handlePaymentAttemptRegistrationRequest(
-                request,
-                appDatabase,
-                commerceDatabase,
-                env,
-              ),
-            "medusa",
-          ),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("payment_attempt_registration_unavailable", id, 503);
-    }
-  }
-  if (checkoutPreviewMatch && hasConfiguredDatabaseForRole(env, "medusa")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handleCheckoutPreviewRequest(request, database),
-        "medusa",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("checkout_preview_unavailable", id, 503);
-    }
-  }
-  if (promotionMatch && hasConfiguredDatabaseForRole(env, "medusa")) {
+  if (promotionMatch && hasConfiguredDatabaseForRole(env, "app")) {
     try {
       const nativeResponse = await withWorkerDatabase(
         env as BackendEnv & WorkerDatabaseEnv,
         (database) => handlePromotionRequest(request, database),
-        "medusa",
+        "app",
       );
       const headers = responseHeaders(nativeResponse.headers, origin);
       headers.set("X-Request-ID", id);
@@ -3596,21 +1642,11 @@ export async function handleBackendRequest(
       return jsonError("newsletter_unavailable", id, 503);
     }
   }
-  if (
-    backInStockMatch &&
-    hasConfiguredDatabaseForRole(env, "app") &&
-    hasConfiguredDatabaseForRole(env, "medusa")
-  ) {
+  if (backInStockMatch && hasConfiguredDatabaseForRole(env, "app")) {
     try {
       const nativeResponse = await withWorkerDatabase(
         env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          withWorkerDatabase(
-            env as BackendEnv & WorkerDatabaseEnv,
-            (medusaDatabase) =>
-              handleBackInStockRequest(request, appDatabase, medusaDatabase),
-            "medusa",
-          ),
+        (appDatabase) => handleBackInStockRequest(request, appDatabase, env),
         "app",
       );
       const headers = responseHeaders(nativeResponse.headers, origin);
@@ -3668,38 +1704,6 @@ export async function handleBackendRequest(
       return jsonError("review_mutation_unavailable", id, 503);
     }
   }
-  if (
-    receiptUploadMatch &&
-    hasConfiguredDatabaseForRole(env, "app") &&
-    hasConfiguredDatabaseForRole(env, "medusa")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          withWorkerDatabase(
-            env as BackendEnv & WorkerDatabaseEnv,
-            (commerceDatabase) =>
-              handleReceiptUploadRequest(
-                request,
-                appDatabase,
-                commerceDatabase,
-                env,
-              ),
-            "medusa",
-          ),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("receipt_upload_unavailable", id, 503);
-    }
-  }
   if (cartAbandonmentMatch && hasConfiguredDatabaseForRole(env, "app")) {
     try {
       const nativeResponse = await withWorkerDatabase(
@@ -3720,7 +1724,7 @@ export async function handleBackendRequest(
   if (
     reviewCreateMatch &&
     hasConfiguredDatabaseForRole(env, "app") &&
-    hasConfiguredDatabaseForRole(env, "medusa")
+    hasConfiguredDatabaseForRole(env, "app")
   ) {
     try {
       const nativeResponse = await withWorkerDatabase(
@@ -3738,7 +1742,7 @@ export async function handleBackendRequest(
                   supabaseUrl: env.SUPABASE_URL,
                 },
               ),
-            "medusa",
+            "app",
           ),
         "app",
       );
@@ -3753,24 +1757,32 @@ export async function handleBackendRequest(
     }
   }
   if (cartMergeMatch) {
-    if (!hasConfiguredDatabaseForRole(env, "app") || !hasConfiguredDatabaseForRole(env, "medusa"))
+    if (!hasConfiguredDatabaseForRole(env, "app"))
       return jsonError("database_not_configured", id, 503);
     try {
       const nativeResponse = await handleCartMergeRequest(request, env);
       const headers = responseHeaders(nativeResponse.headers, origin);
       headers.set("X-Request-ID", id);
       headers.set("Referrer-Policy", "no-referrer");
-      return new Response(nativeResponse.body, { status: nativeResponse.status, headers });
+      return new Response(nativeResponse.body, {
+        status: nativeResponse.status,
+        headers,
+      });
     } catch {
       return jsonError("cart_merge_unavailable", id, 503);
     }
   }
-  if (cartReconcileMatch && hasConfiguredDatabaseForRole(env, "medusa")) {
+  if (cartReconcileMatch && hasConfiguredDatabaseForRole(env, "app")) {
     try {
       const nativeResponse = await withWorkerDatabase(
         env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handleCartReconcileRequest(request, database),
-        "medusa",
+        (database) =>
+          handleCartReconcileRequest(
+            request,
+            database,
+            env.DEFAULT_ORGANIZATION_ID,
+          ),
+        "app",
       );
       const headers = responseHeaders(nativeResponse.headers, origin);
       headers.set("X-Request-ID", id);
@@ -3782,162 +1794,9 @@ export async function handleBackendRequest(
       return jsonError("cart_reconciliation_unavailable", id, 503);
     }
   }
-  if (paypalConfirmMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handlePayPalConfirmationRequest(request, database, env),
-        "app",
-      );
-      const headers = new Headers(nativeResponse.headers);
-      headers.set("X-Request-ID", id);
-      headers.set("Referrer-Policy", "no-referrer");
-      if (origin) {
-        headers.set("Access-Control-Allow-Origin", origin);
-        headers.set("Access-Control-Allow-Credentials", "true");
-        headers.append("Vary", "Origin");
-      }
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("paypal_confirmation_unavailable", id, 503);
-    }
-  }
-  if (paymentAttemptRecoveryMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handlePaymentAttemptRecoveryRequest(request, database),
-        "app",
-      );
-      const headers = new Headers(nativeResponse.headers);
-      headers.set("X-Request-ID", id);
-      headers.set("Referrer-Policy", "no-referrer");
-      if (origin) {
-        headers.set("Access-Control-Allow-Origin", origin);
-        headers.set("Access-Control-Allow-Credentials", "true");
-        headers.append("Vary", "Origin");
-      }
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("payment_attempt_recovery_unavailable", id, 503);
-    }
-  }
-  if (paymentAttemptMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) =>
-          handlePaymentAttemptRequest(
-            request,
-            database,
-            decodeURIComponent(paymentAttemptMatch![1]),
-            env,
-          ),
-        "app",
-      );
-      const headers = new Headers(nativeResponse.headers);
-      headers.set("X-Request-ID", id);
-      headers.set("Referrer-Policy", "no-referrer");
-      if (origin) {
-        headers.set("Access-Control-Allow-Origin", origin);
-        headers.set("Access-Control-Allow-Credentials", "true");
-        headers.append("Vary", "Origin");
-      }
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("payment_attempt_unavailable", id, 503);
-    }
-  }
-  if (
-    paymentFinalizationMatch &&
-    hasConfiguredDatabaseForRole(env, "app") &&
-    hasConfiguredDatabaseForRole(env, "medusa")
-  ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          withWorkerDatabase(
-            env as BackendEnv & WorkerDatabaseEnv,
-            (commerceDatabase) =>
-              handleNativeOrderFinalizationRequest(
-                request,
-                commerceDatabase,
-                decodeURIComponent(paymentFinalizationMatch![1]),
-                appDatabase,
-                env.DEFAULT_ORGANIZATION_ID,
-                env,
-              ),
-            "medusa",
-          ),
-        "app",
-      );
-      const headers = new Headers(nativeResponse.headers);
-      headers.set("X-Request-ID", id);
-      headers.set("Referrer-Policy", "no-referrer");
-      if (origin) {
-        headers.set("Access-Control-Allow-Origin", origin);
-        headers.set("Access-Control-Allow-Credentials", "true");
-        headers.append("Vary", "Origin");
-      }
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("order_finalization_unavailable", id, 503);
-    }
-  }
-  if (
-    (wishlistMatch || wishlistSyncMatch) &&
-    hasConfiguredDatabaseForRole(env, "app") &&
-    hasConfiguredDatabaseForRole(env, "medusa")
-  ) {
-    try {
-      const nativeResponse = await handleWishlistRequest(
-        request,
-        env,
-        wishlistSyncMatch,
-      );
-      const headers = new Headers(nativeResponse.headers);
-      headers.set("X-Request-ID", id);
-      headers.set("Referrer-Policy", "no-referrer");
-      if (origin) {
-        headers.set("Access-Control-Allow-Origin", origin);
-        headers.set("Access-Control-Allow-Credentials", "true");
-        headers.append("Vary", "Origin");
-      }
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch (error) {
-      console.error("wishlist_unavailable", {
-        requestId: id,
-        error: error instanceof Error ? error.message : String(error),
-      });
-      return jsonError("wishlist_unavailable", id, 503);
-    }
-  }
   if (
     ((request.method === "GET" &&
-      (path === "/store/products" ||
-        regionsMatch ||
-        collectionsMatch ||
-        catalogCategoriesMatch ||
-        catalogFacetsMatch ||
-        searchSuggestionsMatch ||
-        collectionMatch ||
-        productMatch ||
+      (pancakeStorefrontProductMatch ||
         cmsPageMatch ||
         navigationMatch ||
         storefrontHomeMatch ||
@@ -3953,15 +1812,10 @@ export async function handleBackendRequest(
         inventoryMatch ||
         customerOrdersMatch ||
         customerOrderDetailMatch ||
-        trackingMatch ||
         customerReceiptMatch)) ||
       customerProfileMatch ||
       customerMarketingPreferencesMatch ||
       customerOrderPreferencesMatch ||
-      customerLoyaltyMatch ||
-      paymentAttemptMatch ||
-      paymentAttemptRecoveryMatch ||
-      paymentFinalizationMatch ||
       cartLineMatch ||
       cartAddMatch ||
       cartCreateMatch ||
@@ -3995,21 +1849,11 @@ export async function handleBackendRequest(
       cmsAdminRedirectExportMatch ||
       cmsAdminRedirectImportMatch ||
       cmsAdminRedirectResolveMatch ||
-      adminDeliveryOperationsMatch ||
-      adminPosEnterpriseMatch ||
       adminStorefrontHomeMatch ||
-      adminPosShiftsMatch ||
-      adminPosShiftCloseMatch ||
-      adminPosShiftReconciliationMatch ||
-      adminPaymentMarkReviewMatch ||
       adminWorkflowEntitiesMatch ||
-      adminVoidsMatch ||
-      adminReconciliationMatch ||
-      adminPinApprovalMatch ||
       cmsAdminMediaListMatch ||
-      socialProofMatch ||
-      checkoutMatch ||
-      webhookMatch) &&
+      webhookMatch ||
+      experimentsMatch) &&
     hasConfiguredDatabaseForRole(env, nativeDatabaseRole(nativeRouteMatches)) &&
     (!webhookMatch || hasConfiguredDatabaseForRole(env, "app"))
   ) {
@@ -4018,512 +1862,404 @@ export async function handleBackendRequest(
         withWorkerDatabase(
           env as BackendEnv & WorkerDatabaseEnv,
           async (database) =>
-          cmsAdminFormSubmissionsExportMatch
-            ? handleCmsAdminFormSubmissionsExportRequest(request, database, env)
-            : cmsAdminFormSubmissionsMatch
-              ? handleCmsAdminFormSubmissionsRequest(
+            cmsAdminFormSubmissionsExportMatch
+              ? handleCmsAdminFormSubmissionsExportRequest(
                   request,
                   database,
                   env,
-                  typeof cmsAdminFormSubmissionsMatch === "object"
-                    ? decodeURIComponent(cmsAdminFormSubmissionsMatch[1])
-                    : undefined,
                 )
-              : cmsAdminBlogExportMatch
-                ? handleCmsAdminBlogExportRequest(request, database, env)
-                : cmsAdminBlogBulkMatch
-                  ? handleCmsAdminBlogBulkRequest(request, database, env)
-                  : cmsAdminBlogMatch
-                    ? handleCmsAdminBlogRequest(request, database, env)
-                    : cmsAdminBlogDetailMatch
-                      ? handleCmsAdminBlogRequest(
-                          request,
-                          database,
-                          env,
-                          decodeURIComponent(cmsAdminBlogDetailMatch[1]),
-                        )
-                      : cmsAdminCategoryMatch
-                        ? handleCmsAdminCategoryRequest(request, database, env)
-                        : cmsAdminBlockPresetsMatch
-                          ? handleAdminBlockPresetsRequest(
+              : cmsAdminFormSubmissionsMatch
+                ? handleCmsAdminFormSubmissionsRequest(
+                    request,
+                    database,
+                    env,
+                    typeof cmsAdminFormSubmissionsMatch === "object"
+                      ? decodeURIComponent(cmsAdminFormSubmissionsMatch[1])
+                      : undefined,
+                  )
+                : cmsAdminBlogExportMatch
+                  ? handleCmsAdminBlogExportRequest(request, database, env)
+                  : cmsAdminBlogBulkMatch
+                    ? handleCmsAdminBlogBulkRequest(request, database, env)
+                    : cmsAdminBlogMatch
+                      ? handleCmsAdminBlogRequest(request, database, env)
+                      : cmsAdminBlogDetailMatch
+                        ? handleCmsAdminBlogRequest(
+                            request,
+                            database,
+                            env,
+                            decodeURIComponent(cmsAdminBlogDetailMatch[1]),
+                          )
+                        : cmsAdminCategoryMatch
+                          ? handleCmsAdminCategoryRequest(
                               request,
                               database,
                               env,
                             )
-                          : cmsAdminBlockPresetDetailMatch
+                          : cmsAdminBlockPresetsMatch
                             ? handleAdminBlockPresetsRequest(
                                 request,
                                 database,
                                 env,
-                                decodeURIComponent(
-                                  cmsAdminBlockPresetDetailMatch[1],
-                                ),
                               )
-                            : cmsAdminFormSettingsMatch
-                              ? handleAdminCmsFormSettingsRequest(
+                            : cmsAdminBlockPresetDetailMatch
+                              ? handleAdminBlockPresetsRequest(
                                   request,
                                   database,
                                   env,
+                                  decodeURIComponent(
+                                    cmsAdminBlockPresetDetailMatch[1],
+                                  ),
                                 )
-                              : cmsAdminExperimentsMatch ||
-                                  cmsAdminExperimentCreateMatch
-                                ? handleAdminCmsExperimentsRequest(
+                              : cmsAdminFormSettingsMatch
+                                ? handleAdminCmsFormSettingsRequest(
                                     request,
                                     database,
                                     env,
                                   )
-                                : cmsAdminExperimentDetailMatch
+                                : cmsAdminExperimentsMatch ||
+                                    cmsAdminExperimentCreateMatch
                                   ? handleAdminCmsExperimentsRequest(
                                       request,
                                       database,
                                       env,
-                                      decodeURIComponent(
-                                        cmsAdminExperimentDetailMatch[1],
-                                      ),
                                     )
-                                  : cmsAdminComponentsMatch
-                                    ? handleAdminCmsComponentsRequest(
+                                  : cmsAdminExperimentDetailMatch
+                                    ? handleAdminCmsExperimentsRequest(
                                         request,
                                         database,
                                         env,
+                                        decodeURIComponent(
+                                          cmsAdminExperimentDetailMatch[1],
+                                        ),
                                       )
-                                    : cmsAdminComponentDetailMatch
+                                    : cmsAdminComponentsMatch
                                       ? handleAdminCmsComponentsRequest(
                                           request,
                                           database,
                                           env,
-                                          decodeURIComponent(
-                                            cmsAdminComponentDetailMatch[1],
-                                          ),
                                         )
-                                      : cmsAdminRedirectsMatch ||
-                                          cmsAdminRedirectDetailMatch ||
-                                          cmsAdminRedirectBulkMatch ||
-                                          cmsAdminRedirectExportMatch ||
-                                          cmsAdminRedirectImportMatch ||
-                                          cmsAdminRedirectResolveMatch
-                                        ? handleAdminCmsRedirectsRequest(
+                                      : cmsAdminComponentDetailMatch
+                                        ? handleAdminCmsComponentsRequest(
                                             request,
                                             database,
                                             env,
+                                            decodeURIComponent(
+                                              cmsAdminComponentDetailMatch[1],
+                                            ),
                                           )
-                                        : adminDeliveryOperationsMatch
-                                          ? handleAdminDeliveryOperationsRequest(
+                                        : cmsAdminRedirectsMatch ||
+                                            cmsAdminRedirectDetailMatch ||
+                                            cmsAdminRedirectBulkMatch ||
+                                            cmsAdminRedirectExportMatch ||
+                                            cmsAdminRedirectImportMatch ||
+                                            cmsAdminRedirectResolveMatch
+                                          ? handleAdminCmsRedirectsRequest(
                                               request,
                                               database,
                                               env,
                                             )
-                                          : adminPosEnterpriseMatch
-                                            ? handleAdminPosEnterpriseRequest(
+                                          : adminStorefrontHomeMatch
+                                            ? handleAdminStorefrontHomeRequest(
                                                 request,
                                                 database,
                                                 env,
                                               )
-                                            : adminStorefrontHomeMatch
-                                              ? handleAdminStorefrontHomeRequest(
+                                            : adminWorkflowEntitiesMatch
+                                              ? handleAdminWorkflowEntitiesRequest(
                                                   request,
                                                   database,
                                                   env,
                                                 )
-                                              : adminPosShiftsMatch
-                                                ? handleAdminPosShiftsRequest(
+                                              : cmsAdminMediaListMatch
+                                                ? handleCmsAdminMediaListRequest(
                                                     request,
                                                     database,
                                                     env,
                                                   )
-                                                : adminPosShiftCloseMatch
-                                                  ? handleAdminPosShiftsRequest(
+                                                : cmsAdminAnnouncementMatch
+                                                  ? handleCmsAdminAnnouncementRequest(
                                                       request,
                                                       database,
                                                       env,
-                                                      decodeURIComponent(
-                                                        adminPosShiftCloseMatch[1],
-                                                      ),
-                                                      "close",
                                                     )
-                                                  : adminPosShiftReconciliationMatch
-                                                    ? handleAdminPosShiftsRequest(
+                                                  : cmsAdminNavigationMatch
+                                                    ? handleCmsAdminNavigationRequest(
                                                         request,
                                                         database,
                                                         env,
-                                                        decodeURIComponent(
-                                                          adminPosShiftReconciliationMatch[1],
-                                                        ),
-                                                        "reconciliation",
                                                       )
-                                                    : adminPaymentMarkReviewMatch
-                                                      ? handleAdminPaymentMarkReviewRequest(
+                                                    : cmsAdminNavigationPublishMatch
+                                                      ? handleCmsAdminNavigationRequest(
                                                           request,
                                                           database,
                                                           env,
-                                                          crypto.randomUUID(),
+                                                          true,
                                                         )
-                                                      : adminWorkflowEntitiesMatch
-                                                        ? handleAdminWorkflowEntitiesRequest(
+                                                      : cmsAdminPageMutationsMatch
+                                                        ? handleCmsAdminPageMutationsRequest(
                                                             request,
                                                             database,
                                                             env,
+                                                            decodeURIComponent(
+                                                              cmsAdminPageMutationsMatch[1],
+                                                            ),
                                                           )
-                                                        : adminVoidsMatch
-                                                          ? handleAdminVoidsRequest(
+                                                        : cmsAdminPageDetailMatch
+                                                          ? handleCmsAdminPageRequest(
                                                               request,
                                                               database,
                                                               env,
+                                                              decodeURIComponent(
+                                                                cmsAdminPageDetailMatch[1],
+                                                              ),
                                                             )
-                                                          : adminReconciliationMatch
-                                                            ? handleAdminReconciliationRequest(
+                                                          : cmsAdminPageListMatch
+                                                            ? handleCmsAdminPageRequest(
                                                                 request,
                                                                 database,
                                                                 env,
                                                               )
-                                                            : adminPinApprovalMatch
-                                                              ? handleAdminPinApprovalRequest(
+                                                            : cmsAdminCreateMatch
+                                                              ? handleCmsAdminPageRequest(
                                                                   request,
                                                                   database,
                                                                   env,
                                                                 )
-                                                              : cmsAdminMediaListMatch
-                                                                ? handleCmsAdminMediaListRequest(
+                                                              : cmsAdminUpdateMatch
+                                                                ? handleCmsAdminPageRequest(
                                                                     request,
                                                                     database,
                                                                     env,
+                                                                    decodeURIComponent(
+                                                                      cmsAdminUpdateMatch[1],
+                                                                    ),
                                                                   )
-                                                                : cmsAdminAnnouncementMatch
-                                                                  ? handleCmsAdminAnnouncementRequest(
+                                                                : pancakeStorefrontProductMatch
+                                                                  ? handlePancakeStorefrontProductRequest(
                                                                       request,
                                                                       database,
                                                                       env,
+                                                                      decodeURIComponent(
+                                                                        pancakeStorefrontProductMatch[1],
+                                                                      ),
                                                                     )
-                                                                  : cmsAdminNavigationMatch
-                                                                    ? handleCmsAdminNavigationRequest(
+                                                                  : cartMatch
+                                                                    ? handleCartRequest(
                                                                         request,
                                                                         database,
-                                                                        env,
+                                                                        decodeURIComponent(
+                                                                          cartMatch[1],
+                                                                        ),
                                                                       )
-                                                                    : cmsAdminNavigationPublishMatch
-                                                                      ? handleCmsAdminNavigationRequest(
+                                                                    : inventoryMatch
+                                                                      ? handleInventoryAvailabilityRequest(
                                                                           request,
                                                                           database,
-                                                                          env,
-                                                                          true,
+                                                                          decodeURIComponent(
+                                                                            inventoryMatch[1],
+                                                                          ),
+                                                                          {
+                                                                            organizationId:
+                                                                              env.DEFAULT_ORGANIZATION_ID ??
+                                                                              env.CMS_ORGANIZATION_ID,
+                                                                            shopId: env.PANCAKE_SHOP_ID,
+                                                                          },
                                                                         )
-                                                                      : cmsAdminPageMutationsMatch
-                                                                        ? handleCmsAdminPageMutationsRequest(
+                                                                      : cartLineMatch
+                                                                        ? handleCartLineQuantityRequest(
                                                                             request,
                                                                             database,
-                                                                            env,
                                                                             decodeURIComponent(
-                                                                              cmsAdminPageMutationsMatch[1],
+                                                                              cartLineMatch[1],
+                                                                            ),
+                                                                            decodeURIComponent(
+                                                                              cartLineMatch[2],
                                                                             ),
                                                                           )
-                                                                        : cmsAdminPageDetailMatch
-                                                                          ? handleCmsAdminPageRequest(
+                                                                        : cartAddMatch
+                                                                          ? handleAddCartLineRequest(
                                                                               request,
                                                                               database,
-                                                                              env,
                                                                               decodeURIComponent(
-                                                                                cmsAdminPageDetailMatch[1],
+                                                                                cartAddMatch[1],
                                                                               ),
                                                                             )
-                                                                          : cmsAdminPageListMatch
-                                                                            ? handleCmsAdminPageRequest(
+                                                                          : cartCreateMatch
+                                                                            ? handleCreateCartRequest(
                                                                                 request,
                                                                                 database,
-                                                                                env,
                                                                               )
-                                                                            : cmsAdminCreateMatch
-                                                                              ? handleCmsAdminPageRequest(
+                                                                            : cartUpdateMatch
+                                                                              ? handleCartUpdateRequest(
                                                                                   request,
                                                                                   database,
-                                                                                  env,
+                                                                                  decodeURIComponent(
+                                                                                    cartUpdateMatch[1],
+                                                                                  ),
                                                                                 )
-                                                                              : cmsAdminUpdateMatch
-                                                                                ? handleCmsAdminPageRequest(
-                                                                                    request,
-                                                                                    database,
+                                                                              : customerOrdersMatch
+                                                                                ? isLocalSimulatedCommerce(
                                                                                     env,
-                                                                                    decodeURIComponent(
-                                                                                      cmsAdminUpdateMatch[1],
-                                                                                    ),
                                                                                   )
-                                                                                : socialProofMatch
-                                                                                  ? handleSocialProofRequest(
+                                                                                  ? handleSimulatedCustomerOrdersRequest(
+                                                                                      request,
+                                                                                      env,
+                                                                                    )
+                                                                                  : handleCustomerOrdersRequest(
                                                                                       request,
                                                                                       database,
+                                                                                      env,
                                                                                     )
-                                                                                  : productMatch
-                                                                                    ? handleCatalogProductRequest(
-                                                                                        request,
-                                                                                        database,
-                                                                                        decodeURIComponent(
-                                                                                          productMatch[1],
-                                                                                        ),
+                                                                                : customerReceiptMatch
+                                                                                  ? handleCustomerReceiptRequest(
+                                                                                      request,
+                                                                                      database,
+                                                                                      env,
+                                                                                      decodeURIComponent(
+                                                                                        customerReceiptMatch[1],
+                                                                                      ),
+                                                                                    )
+                                                                                  : customerOrderDetailMatch
+                                                                                    ? isLocalSimulatedCommerce(
+                                                                                        env,
                                                                                       )
-                                                                                    : regionsMatch
-                                                                                      ? handleRegionsRequest(
+                                                                                      ? handleSimulatedCustomerOrderDetailRequest(
+                                                                                          request,
+                                                                                          env,
+                                                                                          customerOrderDetailMatch[1],
+                                                                                        )
+                                                                                      : handleCustomerOrderDetailRequest(
                                                                                           request,
                                                                                           database,
+                                                                                          env,
+                                                                                          decodeURIComponent(
+                                                                                            customerOrderDetailMatch[1],
+                                                                                          ),
                                                                                         )
-                                                                                      : searchSuggestionsMatch
-                                                                                        ? handleCatalogSearchSuggestionsRequest(
+                                                                                    : customerMarketingPreferencesMatch
+                                                                                      ? handleCustomerMarketingPreferencesRequest(
+                                                                                          request,
+                                                                                          database,
+                                                                                          env,
+                                                                                        )
+                                                                                      : customerOrderPreferencesMatch
+                                                                                        ? handleCustomerOrderPreferencesRequest(
                                                                                             request,
                                                                                             database,
+                                                                                            env,
                                                                                           )
-                                                                                        : collectionsMatch
-                                                                                          ? handleCollectionsRequest(
+                                                                                        : customerProfileMatch
+                                                                                          ? handleCustomerProfileRequest(
                                                                                               request,
                                                                                               database,
+                                                                                              env,
                                                                                             )
-                                                                                          : collectionMatch
-                                                                                            ? handleCollectionRequest(
+                                                                                          : sitemapXmlMatch
+                                                                                            ? handleSitemapXmlRequest(
                                                                                                 request,
                                                                                                 database,
-                                                                                                decodeURIComponent(
-                                                                                                  collectionMatch[1],
-                                                                                                ),
+                                                                                                env.CMS_ORGANIZATION_ID ??
+                                                                                                  env.DEFAULT_ORGANIZATION_ID,
+                                                                                                env.PUBLIC_SITE_URL,
                                                                                               )
-                                                                                            : cartMatch
-                                                                                              ? handleCartRequest(
+                                                                                            : sitemapMatch
+                                                                                              ? handleSitemapRequest(
                                                                                                   request,
                                                                                                   database,
-                                                                                                  decodeURIComponent(
-                                                                                                    cartMatch[1],
-                                                                                                  ),
+                                                                                                  env.CMS_ORGANIZATION_ID ??
+                                                                                                    env.DEFAULT_ORGANIZATION_ID,
                                                                                                 )
-                                                                                              : inventoryMatch
-                                                                                                ? handleInventoryAvailabilityRequest(
+                                                                                              : categoriesMatch
+                                                                                                ? handleCategoryRequest(
                                                                                                     request,
                                                                                                     database,
-                                                                                                    decodeURIComponent(
-                                                                                                      inventoryMatch[1],
-                                                                                                    ),
+                                                                                                    env.CMS_ORGANIZATION_ID ??
+                                                                                                      env.DEFAULT_ORGANIZATION_ID,
                                                                                                   )
-                                                                                                : cartLineMatch
-                                                                                                  ? handleCartLineQuantityRequest(
+                                                                                                : categoryMatch
+                                                                                                  ? handleCategoryRequest(
                                                                                                       request,
                                                                                                       database,
+                                                                                                      env.CMS_ORGANIZATION_ID ??
+                                                                                                        env.DEFAULT_ORGANIZATION_ID,
                                                                                                       decodeURIComponent(
-                                                                                                        cartLineMatch[1],
-                                                                                                      ),
-                                                                                                      decodeURIComponent(
-                                                                                                        cartLineMatch[2],
+                                                                                                        categoryMatch[1],
                                                                                                       ),
                                                                                                     )
-                                                                                                  : cartAddMatch
-                                                                                                    ? handleAddCartLineRequest(
+                                                                                                  : blogListMatch
+                                                                                                    ? handleBlogRequest(
                                                                                                         request,
                                                                                                         database,
-                                                                                                        decodeURIComponent(
-                                                                                                          cartAddMatch[1],
-                                                                                                        ),
+                                                                                                        env.CMS_ORGANIZATION_ID ??
+                                                                                                          env.DEFAULT_ORGANIZATION_ID,
                                                                                                       )
-                                                                                                    : cartCreateMatch
-                                                                                                      ? handleCreateCartRequest(
+                                                                                                    : blogPostMatch
+                                                                                                      ? handleBlogRequest(
                                                                                                           request,
                                                                                                           database,
+                                                                                                          env.CMS_ORGANIZATION_ID ??
+                                                                                                            env.DEFAULT_ORGANIZATION_ID,
+                                                                                                          decodeURIComponent(
+                                                                                                            blogPostMatch[1],
+                                                                                                          ),
                                                                                                         )
-                                                                                                      : cartUpdateMatch
-                                                                                                        ? handleCartUpdateRequest(
+                                                                                                      : storefrontMetadataMatch
+                                                                                                        ? handleStorefrontMetadataRequest(
                                                                                                             request,
                                                                                                             database,
-                                                                                                            decodeURIComponent(
-                                                                                                              cartUpdateMatch[1],
-                                                                                                            ),
                                                                                                           )
-                                                                                                        : checkoutMatch
-                                                                                                          ? handleCheckoutSessionRequest(
+                                                                                                        : storefrontHomeMatch
+                                                                                                          ? handleStorefrontHomeRequest(
                                                                                                               request,
                                                                                                               database,
-                                                                                                              env,
+                                                                                                              env.CMS_ORGANIZATION_ID ??
+                                                                                                                env.DEFAULT_ORGANIZATION_ID,
                                                                                                             )
-                                                                                                          : customerOrdersMatch
-                                                                                                              ? handleCustomerOrdersRequest(
+                                                                                                          : announcementMatch
+                                                                                                            ? handleAnnouncementRequest(
+                                                                                                                request,
+                                                                                                                database,
+                                                                                                                env.CMS_ORGANIZATION_ID ??
+                                                                                                                  env.DEFAULT_ORGANIZATION_ID,
+                                                                                                              )
+                                                                                                              : navigationMatch
+                                                                                                              ? handleNavigationRequest(
                                                                                                                   request,
                                                                                                                   database,
-                                                                                                                  env,
-                                                                                                                )
-                                                                                                              : customerReceiptMatch
-                                                                                                                ? handleCustomerReceiptRequest(
+                                                                                                                  env.CMS_ORGANIZATION_ID ??
+                                                                                                                    env.DEFAULT_ORGANIZATION_ID,
+                                                                                                                  )
+                                                                                                              : experimentsMatch
+                                                                                                                ? handleCmsExperimentsPublicRequest(
                                                                                                                     request,
                                                                                                                     database,
-                                                                                                                    env,
-                                                                                                                    decodeURIComponent(
-                                                                                                                      customerReceiptMatch[1],
-                                                                                                                    ),
+                                                                                                                    env.CMS_ORGANIZATION_ID ??
+                                                                                                                      env.DEFAULT_ORGANIZATION_ID,
                                                                                                                   )
-                                                                                                                : customerOrderDetailMatch
-                                                                                                                  ? handleCustomerOrderDetailRequest(
-                                                                                                                      request,
-                                                                                                                      database,
-                                                                                                                      env,
-                                                                                                                      decodeURIComponent(
-                                                                                                                        customerOrderDetailMatch[1],
-                                                                                                                      ),
-                                                                                                                    )
-                                                                                                                  : trackingMatch
-                                                                                                                    ? handleTrackingRequest(
-                                                                                                                        request,
-                                                                                                                        database,
-                                                                                                                        env,
-                                                                                                                        decodeURIComponent(
-                                                                                                                          trackingMatch[1],
-                                                                                                                        ),
-                                                                                                                      )
-                                                                                                                    : customerMarketingPreferencesMatch
-                                                                                                                      ? handleCustomerMarketingPreferencesRequest(
-                                                                                                                          request,
-                                                                                                                          database,
-                                                                                                                          env,
-                                                                                                                        )
-                                                                                                                      : customerOrderPreferencesMatch
-                                                                                                                        ? handleCustomerOrderPreferencesRequest(
-                                                                                                                            request,
-                                                                                                                            database,
-                                                                                                                            env,
-                                                                                                                          )
-                                                                                                                        : customerLoyaltyMatch
-                                                                                                                          ? handleCustomerLoyaltyRequest(
-                                                                                                                              request,
-                                                                                                                              database,
-                                                                                                                              env,
-                                                                                                                            )
-                                                                                                                          : customerProfileMatch
-                                                                                                                            ? handleCustomerProfileRequest(
-                                                                                                                                request,
-                                                                                                                                database,
-                                                                                                                                env,
-                                                                                                                              )
-                                                                                                                            : paymentAttemptMatch
-                                                                                                                              ? handlePaymentAttemptRequest(
-                                                                                                                                  request,
-                                                                                                                                  database,
-                                                                                                                                  decodeURIComponent(
-                                                                                                                                    paymentAttemptMatch[1],
-                                                                                                                                  ),
-                                                                                                                                  env,
-                                                                                                                                )
-                                                                                                                              : paymentAttemptRecoveryMatch
-                                                                                                                                ? handlePaymentAttemptRecoveryRequest(
-                                                                                                                                    request,
-                                                                                                                                    database,
-                                                                                                                                  )
-                                                                                                                              : paymentFinalizationMatch
-                                                                                                                                ? handleNativeOrderFinalizationRequest(
-                                                                                                                                    request,
-                                                                                                                                    database,
-                                                                                                                                    decodeURIComponent(
-                                                                                                                                      paymentFinalizationMatch[1],
-                                                                                                                                    ),
-                                                                                                                                    undefined,
-                                                                                                                                    env.DEFAULT_ORGANIZATION_ID,
-                                                                                                                                    env,
-                                                                                                                                  )
-                                                                                                                                : sitemapXmlMatch
-                                                                                                                                  ? handleSitemapXmlRequest(
-                                                                                                                                      request,
-                                                                                                                                      database,
-                                                                                                                                      env.CMS_ORGANIZATION_ID ??
-                                                                                                                                        env.DEFAULT_ORGANIZATION_ID,
-                                                                                                                                      env.PUBLIC_SITE_URL,
-                                                                                                                                    )
-                                                                                                                                : sitemapMatch
-                                                                                                                                  ? handleSitemapRequest(
-                                                                                                                                      request,
-                                                                                                                                      database,
-                                                                                                                                      env.CMS_ORGANIZATION_ID ??
-                                                                                                                                        env.DEFAULT_ORGANIZATION_ID,
-                                                                                                                                    )
-                                                                                                                                                                                                  : catalogFacetsMatch
-                                                                                                                                                                                                    ? handleCatalogFacetsRequest(
-                                                                                                                                                                                                        request,
-                                                                                                                                                                                                        database,
-                                                                                                                                                                                                      )
-                                                                                                                                                                                                  : catalogCategoriesMatch
-                                                                                                                                                                                                    ? handleCatalogCategoriesRequest(
-                                                                                                                                                                                                        request,
-                                                                                                                                                                                                        database,
-                                                                                                                                                                                                      )
-                                                                                                                                                                                                  : categoriesMatch
-                                                                                                                                    ? handleCategoryRequest(
-                                                                                                                                        request,
-                                                                                                                                        database,
-                                                                                                                                        env.CMS_ORGANIZATION_ID ??
-                                                                                                                                          env.DEFAULT_ORGANIZATION_ID,
-                                                                                                                                      )
-                                                                                                                                    : categoryMatch
-                                                                                                                                      ? handleCategoryRequest(
-                                                                                                                                          request,
-                                                                                                                                          database,
-                                                                                                                                          env.CMS_ORGANIZATION_ID ??
-                                                                                                                                            env.DEFAULT_ORGANIZATION_ID,
-                                                                                                                                          decodeURIComponent(
-                                                                                                                                            categoryMatch[1],
-                                                                                                                                          ),
-                                                                                                                                        )
-                                                                                                                                      : blogListMatch
-                                                                                                                                        ? handleBlogRequest(
-                                                                                                                                            request,
-                                                                                                                                            database,
-                                                                                                                                            env.CMS_ORGANIZATION_ID ??
-                                                                                                                                              env.DEFAULT_ORGANIZATION_ID,
-                                                                                                                                          )
-                                                                                                                                        : blogPostMatch
-                                                                                                                                          ? handleBlogRequest(
-                                                                                                                                              request,
-                                                                                                                                              database,
-                                                                                                                                              env.CMS_ORGANIZATION_ID ??
-                                                                                                                                                env.DEFAULT_ORGANIZATION_ID,
-                                                                                                                                              decodeURIComponent(
-                                                                                                                                                blogPostMatch[1],
-                                                                                                                                              ),
-                                                                                                                                            )
-                                                                                                                                            : storefrontMetadataMatch
-                                                                                                                                              ? handleStorefrontMetadataRequest(
-                                                                                                                                                  request,
-                                                                                                                                                  database,
-                                                                                                                                                )
-                                                                                                                                            : storefrontHomeMatch
-                                                                                                                                              ? handleStorefrontHomeRequest(
-                                                                                                                                                  request,
-                                                                                                                                                  database,
-                                                                                                                                                  env.CMS_ORGANIZATION_ID ??
-                                                                                                                                                    env.DEFAULT_ORGANIZATION_ID,
-                                                                                                                                                )
-                                                                                                                                            : announcementMatch
-                                                                                                                                            ? handleAnnouncementRequest(
-                                                                                                                                                request,
-                                                                                                                                                database,
-                                                                                                                                                env.CMS_ORGANIZATION_ID ??
-                                                                                                                                                  env.DEFAULT_ORGANIZATION_ID,
-                                                                                                                                              )
-                                                                                                                                            : navigationMatch
-                                                                                                                                              ? handleNavigationRequest(
-                                                                                                                                                  request,
-                                                                                                                                                  database,
-                                                                                                                                                  env.CMS_ORGANIZATION_ID ??
-                                                                                                                                                    env.DEFAULT_ORGANIZATION_ID,
-                                                                                                                                                )
-                                                                                                                                              : cmsPageMatch
-                                                                                                                                                ? handleCmsPageRequest(
-                                                                                                                                                    request,
-                                                                                                                                                    database,
-                                                                                                                                                    decodeURIComponent(
-                                                                                                                                                      cmsPageMatch[1],
-                                                                                                                                                    ),
-                                                                                                                                                    env.CMS_ORGANIZATION_ID ??
-                                                                                                                                                      env.DEFAULT_ORGANIZATION_ID,
-                                                                                                                                                  )
-                                                                                                                                                : handleCatalogProductsRequest(
-                                                                                                                                                    request,
-                                                                                                                                                    database,
-                                                                                                                                                  ),
-            nativeDatabaseRole(nativeRouteMatches),
-          );
+                                                                                                              : cmsPageMatch
+                                                                                                                ? handleCmsPageRequest(
+                                                                                                                    request,
+                                                                                                                    database,
+                                                                                                                    decodeURIComponent(
+                                                                                                                      cmsPageMatch[1],
+                                                                                                                    ),
+                                                                                                                    env.CMS_ORGANIZATION_ID ??
+                                                                                                                      env.DEFAULT_ORGANIZATION_ID,
+                                                                                                                  )
+                                                                                                                : new Response(
+                                                                                                                    "Not Found",
+                                                                                                                    {
+                                                                                                                      status: 404,
+                                                                                                                    },
+                                                                                                                  ),
+          nativeDatabaseRole(nativeRouteMatches),
+        );
       const publicReadKeyValue = publicReadKey(request, env);
       const nativeResponse = publicReadKeyValue
         ? await coalescePublicRead(publicReadKeyValue, executeNativeRead)
         : await executeNativeRead();
-      const headers = new Headers(nativeResponse.headers);
+      const headers = responseHeaders(nativeResponse.headers, origin);
       headers.set("X-Request-ID", id);
       headers.set("Referrer-Policy", "no-referrer");
       if (origin) {
@@ -4573,4 +2309,23 @@ export async function handleBackendRequest(
   }
 
   return jsonError("route_not_implemented", id, 404);
+}
+
+export function normalizeLocalWorkerTenant(configuredEnv: BackendEnv): BackendEnv {
+  // Local catalog projections are seeded under the preview tenant. Never let
+  // a browser/CMS tenant from `.env.local` select a different catalog binding.
+  // The web app may use its local admin identity, but the Worker must read the
+  // same preview projection that powers the local storefront.
+  const tenantEnv =
+    configuredEnv.UVS_E2E_LOCAL === "1"
+      ? {
+          ...configuredEnv,
+          CMS_ORGANIZATION_ID: "uvs-preview",
+          DEFAULT_ORGANIZATION_ID: "uvs-preview",
+        }
+      : configuredEnv;
+  const canonicalAdminSecret = tenantEnv.JWT_SECRET?.trim();
+  return canonicalAdminSecret
+    ? { ...tenantEnv, CMS_ADMIN_JWT_SECRET: canonicalAdminSecret }
+    : tenantEnv;
 }

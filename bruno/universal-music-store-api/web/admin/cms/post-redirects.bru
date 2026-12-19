@@ -1,0 +1,20 @@
+meta {
+  name: Post Admin Cms Redirects
+  type: http
+  seq: 63
+}
+
+post {
+  url: {{webBaseUrl}}/api/admin/cms/redirects
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/cms/redirects/route.ts
+}

@@ -137,7 +137,10 @@ export function UsersPageClient() {
     try {
       const response = await fetch(url, {
         method,
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": `employee-save-${editId ?? "new"}-${crypto.randomUUID()}`,
+        },
         body: JSON.stringify(form),
       });
       if (!response.ok) throw new Error(`User save failed (${response.status})`);
@@ -158,7 +161,10 @@ export function UsersPageClient() {
     try {
       const response = await fetch(`/api/admin/employees/${emp.id}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": `employee-active-${emp.id}-${crypto.randomUUID()}`,
+        },
         body: JSON.stringify({ is_active: !emp.is_active }),
       });
       if (!response.ok) throw new Error(`User status update failed (${response.status})`);
@@ -180,7 +186,10 @@ export function UsersPageClient() {
     try {
       const response = await fetch(`/api/admin/employees/${pinModal.id}/pin`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": `employee-pin-${pinModal.id}-${crypto.randomUUID()}`,
+        },
         body: JSON.stringify({ pin: pinValue }),
       });
       if (!response.ok) throw new Error(`PIN update failed (${response.status})`);
@@ -202,6 +211,9 @@ export function UsersPageClient() {
     try {
       const res = await fetch(`/api/admin/employees/${deleteModal.id}`, {
         method: "DELETE",
+        headers: {
+          "Idempotency-Key": `employee-delete-${deleteModal.id}-${crypto.randomUUID()}`,
+        },
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as {

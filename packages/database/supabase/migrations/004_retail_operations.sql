@@ -76,7 +76,7 @@ CREATE TABLE IF NOT EXISTS public.pos_devices (
 CREATE TABLE IF NOT EXISTS public.loyalty_accounts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   customer_email text NOT NULL UNIQUE,
-  medusa_customer_id text,
+  webcake_customer_id text,
   points_balance integer NOT NULL DEFAULT 0,
   lifetime_points integer NOT NULL DEFAULT 0,
   tier text NOT NULL DEFAULT 'standard',
@@ -132,7 +132,7 @@ CREATE TABLE IF NOT EXISTS public.customer_segment_members (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   segment_id uuid NOT NULL REFERENCES public.customer_segments(id) ON DELETE CASCADE,
   customer_email text NOT NULL,
-  medusa_customer_id text,
+  webcake_customer_id text,
   added_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE(segment_id, customer_email)
 );

@@ -1,0 +1,17 @@
+services:
+  artex-runner:
+    # Snap-packaged Docker on this host rejects the upstream
+    # no-new-privileges flag before the runner can execute. Keep the
+    # upstream cap-drop ALL / cap-add CHOWN boundary intact.
+    security_opt: !override
+      - "no-new-privileges:false"
+    volumes:
+      - /home/justine/Downloads/UVS/.security-tools/artex/uvs-target:/home/justine/Downloads/UVS/.security-tools/artex/uvs-target:ro
+  artex:
+    # Same Snap-Docker compatibility adjustment as the runner; keep ARTEX
+    # otherwise isolated by its upstream network and capability defaults.
+    security_opt: !override
+      - "no-new-privileges:false"
+    ports: !override
+      - "127.0.0.1:${UVS_ARTEX_UI_PORT:-9787}:8787"
+      - "127.0.0.1:${UVS_ARTEX_PROXY_PORT:-9788}:8788"

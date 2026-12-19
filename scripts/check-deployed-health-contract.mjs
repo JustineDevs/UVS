@@ -7,9 +7,9 @@
  */
 
 const DEFAULTS = {
-  workerPreview: 'https://ums-backend-preview.pcg0255.workers.dev',
-  workerProduction: 'https://ums-backend-production.pcg0255.workers.dev',
-  storefrontProduction: 'https://universalmusic.vercel.app',
+  workerPreview: 'https://uvs-backend-preview.pcg0255.workers.dev',
+  workerProduction: 'https://uvs-backend-production.pcg0255.workers.dev',
+  storefrontProduction: 'https://uvmusicstore.shop',
 };
 
 function normalizeBaseUrl(value) {
@@ -21,13 +21,18 @@ export function validateWorkerReadiness(payload, status, url) {
   if (status !== 200) failures.push(`${url} returned HTTP ${status}`);
   if (payload?.status !== 'ok') failures.push(`${url} status is not ok`);
   if (payload?.databaseRoles?.app !== true) failures.push(`${url} app database is not ready`);
-  if (payload?.databaseRoles?.medusa !== true) failures.push(`${url} Medusa database is not ready`);
+  if (payload?.configuration !== 'ready' || payload?.missingConfigurationCount !== 0) {
+    failures.push(`${url} Worker runtime configuration is incomplete`);
+  }
   return failures;
 }
 
-export function validateStorefrontSop(payload, status, url) {
+export function validateStorefrontSop(payload, status, url, contentType = "") {
   const failures = [];
   if (status !== 200) failures.push(`${url} returned HTTP ${status}`);
+  if (contentType && !contentType.toLowerCase().includes("application/json")) {
+    failures.push(`${url} returned ${contentType} instead of the JSON storefront health contract`);
+  }
   if (payload?.status !== 'ok') failures.push(`${url} status is not ok`);
   if (payload?.worker?.readyReachable !== true) {
     failures.push(`${url} does not expose worker.readyReachable=true`);
@@ -43,13 +48,14 @@ export function validateStorefrontSop(payload, status, url) {
 
 async function getJson(url, fetchImpl = fetch) {
   const response = await fetchImpl(url, { headers: { accept: 'application/json' } });
+  const contentType = response.headers?.get?.('content-type') ?? '';
   let payload;
   try {
     payload = await response.json();
   } catch {
     payload = undefined;
   }
-  return { payload, status: response.status };
+  return { payload, status: response.status, contentType };
 }
 
 async function checkWorker(baseUrl, fetchImpl) {
@@ -61,7 +67,7 @@ async function checkWorker(baseUrl, fetchImpl) {
 async function checkStorefront(baseUrl, fetchImpl) {
   const url = `${normalizeBaseUrl(baseUrl)}/api/health/sop`;
   const result = await getJson(url, fetchImpl);
-  return validateStorefrontSop(result.payload, result.status, url);
+  return validateStorefrontSop(result.payload, result.status, url, result.contentType);
 }
 
 export async function runChecks({

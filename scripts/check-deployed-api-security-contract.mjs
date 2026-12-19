@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-const DEFAULT_BASE_URL = "https://universalmusic.vercel.app";
+const DEFAULT_BASE_URL = "https://uvmusicstore.shop";
 
 export const API_SECURITY_CONTRACT = [
   { path: "/api/auth/session", expectedStatuses: [200], cache: "private" },
@@ -9,7 +9,6 @@ export const API_SECURITY_CONTRACT = [
   { path: "/api/cart/resume", expectedStatuses: [200], cache: "private" },
   { path: "/api/checkout/preview", method: "GET", expectedStatuses: [405], cache: "private" },
   { path: "/api/health", expectedStatuses: [200], cache: "private" },
-  { path: "/api/feature-mappings", expectedStatuses: [200], cache: "public" },
 ];
 
 function normalizeBaseUrl(value) {

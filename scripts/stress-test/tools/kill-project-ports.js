@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
  * Kill processes on project dev ports (3000, 4000, 8787, 9000, 17711).
- * 17711 is the local POS terminal-agent (TERMINAL_AGENT_PORT).
  * Fallback when npx kill-port fails (e.g. on Windows with orphan Node processes).
  */
 const { execSync } = require("child_process");

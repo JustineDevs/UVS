@@ -11,7 +11,6 @@
 | `owasp-security`       | OWASP, dependency audit                                     | `pnpm stress-test` (audit phase)                                                                                                                                                                |
 | _stress-test (all)_    | Full test suite (lint, security, audit, unit, E2E, dogfood) | `pnpm stress-test`                                                                                                                                                                              |
 | `ui-ux-pro-max`        | Favicon / touch-icon / manifest sizing                      | `apps/web/public/icons/*`, regenerate: `pnpm --filter @universal-music-store/web generate:icons` (source: `public/Universal Music Store Logo Design (abstract).png` at repo root if present)    |
-| `building-with-medusa` | Commerce backend, workflows, and payment modules           | `workers/backend` and `packages/platform-data`; legacy import and migration work stays in `packages/database` and the documented migration scripts |
-| `context-engineering`  | Token-efficient prompts, XML bundles, SoT, `[RULE_*]`       | Repo templates: [`.cursor/context/README.md`](../.cursor/context/README.md); skill: `.cursor/skills/context-engineering/SKILL.md`                                                               |
+| `context-engineering`  | Token-efficient prompts, XML bundles, SoT, `[RULE_*]`       | Use the checked-in `docs/` and repository instructions as the source of truth; the old `.cursor` vendor tree is not part of the current runtime. |
 
 Install or update locked skills with your org’s skill installer; verify hashes against `skills-lock.json` after updates.

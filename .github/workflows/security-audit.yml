@@ -32,7 +32,7 @@ jobs:
         run: node scripts/stress-test/tools/check-audit-triage.js
       - name: Storefront client boundary (no server secrets in client graph)
         run: node scripts/stress-test/tools/check-storefront-client-boundary.mjs
-      - name: Supabase migrations (no parallel Medusa commerce tables)
+      - name: Supabase migrations (single application schema)
         run: node scripts/stress-test/tools/check-commerce-migration-boundary.mjs
       - name: Admin API staff / internal guard patterns
         run: node scripts/stress-test/tools/check-admin-api-staff-guard.mjs

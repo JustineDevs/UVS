@@ -36,9 +36,10 @@ test("CMS media upload writes to Supabase storage and persists tenant metadata",
   try {
     const form = new FormData();
     form.set("file", new File([new Uint8Array([137, 80, 78, 71])], "cover.png", { type: "image/png" }));
-    const response = await handleCmsAdminMediaUploadRequest(new Request("https://api.example/admin/catalog/media", { method: "POST", headers: { Authorization: `Bearer ${await token({ organization_id: "org_1", permissions: ["catalog:write"] })}`, "Idempotency-Key": "media-upload-1" }, body: form }), database, { CMS_ADMIN_JWT_SECRET: "admin-secret", SUPABASE_STORAGE_URL: "https://supabase.example", SUPABASE_SERVICE_ROLE_KEY: "service-key" });
+    form.set("alt", "Cover image");
+    const response = await handleCmsAdminMediaUploadRequest(new Request("https://api.example/admin/cms/media", { method: "POST", headers: { Authorization: `Bearer ${await token({ organization_id: "org_1", permissions: ["content:write"] })}`, "Idempotency-Key": "media-upload-1" }, body: form }), database, { CMS_ADMIN_JWT_SECRET: "admin-secret", SUPABASE_STORAGE_URL: "https://supabase.example", SUPABASE_SECRET_KEY: "secret-key" });
     assert.equal(response.status, 201);
-    assert.ok(calls.some((call) => call.includes("/storage/v1/object/catalog/")));
+    assert.ok(calls.some((call) => call.includes("/storage/v1/object/cms/")));
     assert.ok(calls.some((query) => query.includes("INSERT INTO public.cms_media")));
     assert.ok(calls.some((query) => query.includes("INSERT INTO public.audit_logs")));
   } finally { globalThis.fetch = originalFetch; }
@@ -54,7 +55,7 @@ test("CMS upload uses the CMS bucket, requires content permission, and preserves
     const form = new FormData();
     form.set("file", new File(["image"], "hero.png", { type: "image/png" }));
     form.set("alt", "Homepage hero");
-    const response = await handleCmsAdminMediaUploadRequest(new Request("https://api.example/admin/cms/media", { method: "POST", headers: { Authorization: `Bearer ${await token({ organization_id: "org_1", permissions: ["content:write"] })}`, "Idempotency-Key": "cms-upload-1" }, body: form }), database, { CMS_ADMIN_JWT_SECRET: "admin-secret", SUPABASE_STORAGE_URL: "https://supabase.example", SUPABASE_SERVICE_ROLE_KEY: "service-key" });
+    const response = await handleCmsAdminMediaUploadRequest(new Request("https://api.example/admin/cms/media", { method: "POST", headers: { Authorization: `Bearer ${await token({ organization_id: "org_1", permissions: ["content:write"] })}`, "Idempotency-Key": "cms-upload-1" }, body: form }), database, { CMS_ADMIN_JWT_SECRET: "admin-secret", SUPABASE_STORAGE_URL: "https://supabase.example", SUPABASE_SECRET_KEY: "secret-key" });
     assert.equal(response.status, 201);
     assert.ok(calls.some((call) => call.includes("/storage/v1/object/cms/")));
     assert.deepEqual(queries.find((query) => query.text.includes("INSERT INTO public.cms_media"))?.values?.[7], []);
@@ -62,35 +63,26 @@ test("CMS upload uses the CMS bucket, requires content permission, and preserves
     const deniedForm = new FormData();
     deniedForm.set("file", new File(["image"], "hero.png", { type: "image/png" }));
     deniedForm.set("alt", "Homepage hero");
-    const denied = await handleCmsAdminMediaUploadRequest(new Request("https://api.example/admin/cms/media", { method: "POST", headers: { Authorization: `Bearer ${await token({ organization_id: "org_1", permissions: ["orders:write"] })}`, "Idempotency-Key": "cms-upload-denied" }, body: deniedForm }), database, { CMS_ADMIN_JWT_SECRET: "admin-secret", SUPABASE_STORAGE_URL: "https://supabase.example", SUPABASE_SERVICE_ROLE_KEY: "service-key" });
+    const denied = await handleCmsAdminMediaUploadRequest(new Request("https://api.example/admin/cms/media", { method: "POST", headers: { Authorization: `Bearer ${await token({ organization_id: "org_1", permissions: ["orders:write"] })}`, "Idempotency-Key": "cms-upload-denied" }, body: deniedForm }), database, { CMS_ADMIN_JWT_SECRET: "admin-secret", SUPABASE_STORAGE_URL: "https://supabase.example", SUPABASE_SECRET_KEY: "secret-key" });
     assert.equal(denied.status, 403);
   } finally { globalThis.fetch = originalFetch; }
 });
 
-test("catalog media endpoint always constrains reads to catalog assets", async () => {
-  let sql = "";
-  const database: WorkerDatabaseClient = { async query<T extends Record<string, unknown>>(text: string) { sql = text; return { rows: [] as T[], rowCount: 0 }; }, async end() {} };
-  const response = await handleCmsAdminMediaListRequest(new Request("https://api.example/admin/catalog/media", { headers: { Authorization: `Bearer ${await token({ organization_id: "org_1", permissions: ["content:read"] })}` } }), database, { CMS_ADMIN_JWT_SECRET: "admin-secret" });
-  assert.equal(response.status, 200);
-  assert.match(sql, /'catalog-product'|\$2 = ANY\(tags\)/);
-});
-
-test("media detail returns tenant-scoped metadata and rejects bucket-tag reassignment", async () => {
+test("media detail returns tenant-scoped metadata and permits CMS tag updates", async () => {
   const queries: Array<{ text: string; values: readonly unknown[] }> = [];
-  const database: WorkerDatabaseClient = { async query<T extends Record<string, unknown>>(text: string, values: readonly unknown[] = []) { queries.push({ text, values }); if (text.includes("FROM public.cms_media")) return { rows: [{ id: "asset_1", organization_id: "org_1", storage_path: "products/a/image.png", public_url: "https://cdn.example/image.png", tags: ["catalog-product"], deleted_at: null }] as T[], rowCount: 1 }; if (text.startsWith("INSERT INTO public.worker_idempotency_records")) return { rows: [{ state: "claimed", request_hash: "" }] as T[], rowCount: 1 }; if (text.startsWith("UPDATE public.worker_idempotency_records")) return { rows: [], rowCount: 1 }; return { rows: [], rowCount: 0 }; }, async end() {} };
-  const read = await handleCmsAdminMediaDetailRequest(new Request("https://api.example/admin/cms/media/asset_1", { headers: { Authorization: `Bearer ${await token({ organization_id: "org_1", permissions: ["catalog:read"] })}` } }), database, database, { CMS_ADMIN_JWT_SECRET: "admin-secret" }, "asset_1");
+  const database: WorkerDatabaseClient = { async query<T extends Record<string, unknown>>(text: string, values: readonly unknown[] = []) { queries.push({ text, values }); if (text.includes("FROM public.cms_media")) return { rows: [{ id: "asset_1", organization_id: "org_1", storage_path: "products/a/image.png", public_url: "https://cdn.example/image.png", tags: ["catalog-product"], deleted_at: null }] as T[], rowCount: 1 }; if (text.startsWith("INSERT INTO public.worker_idempotency_records")) return { rows: [{ state: "claimed", request_hash: "" }] as T[], rowCount: 1 }; if (text.startsWith("UPDATE public.cms_media")) return { rows: [{ id: "asset_1", tags: ["campaign"] }] as T[], rowCount: 1 }; if (text.startsWith("UPDATE public.worker_idempotency_records")) return { rows: [], rowCount: 1 }; return { rows: [], rowCount: 0 }; }, async end() {} };
+  const read = await handleCmsAdminMediaDetailRequest(new Request("https://api.example/admin/cms/media/asset_1", { headers: { Authorization: `Bearer ${await token({ organization_id: "org_1", permissions: ["content:read"] })}` } }), database, { CMS_ADMIN_JWT_SECRET: "admin-secret" }, "asset_1");
   assert.equal(read.status, 200);
   assert.match(queries[0]?.text ?? "", /organization_id = \$2/);
 
-  const update = await handleCmsAdminMediaDetailRequest(new Request("https://api.example/admin/cms/media/asset_1", { method: "PATCH", headers: { Authorization: `Bearer ${await token({ organization_id: "org_1", permissions: ["content:write"] })}`, "Idempotency-Key": "media-retag-1", "Content-Type": "application/json" }, body: JSON.stringify({ tags: ["campaign"] }) }), database, database, { CMS_ADMIN_JWT_SECRET: "admin-secret" }, "asset_1");
-  assert.equal(update.status, 400);
-  assert.deepEqual(await update.json(), { error: "media_bucket_tag_immutable" });
+  const update = await handleCmsAdminMediaDetailRequest(new Request("https://api.example/admin/cms/media/asset_1", { method: "PATCH", headers: { Authorization: `Bearer ${await token({ organization_id: "org_1", permissions: ["content:write"] })}`, "Idempotency-Key": "media-retag-1", "Content-Type": "application/json" }, body: JSON.stringify({ tags: ["campaign"] }) }), database, { CMS_ADMIN_JWT_SECRET: "admin-secret" }, "asset_1");
+  assert.equal(update.status, 200);
 });
 
 test("media metadata patch replays idempotently and persists only validated fields", async () => {
   const queries: Array<{ text: string; values: readonly unknown[] }> = [];
   const database: WorkerDatabaseClient = { async query<T extends Record<string, unknown>>(text: string, values: readonly unknown[] = []) { queries.push({ text, values }); if (text.includes("FROM public.cms_media")) return { rows: [{ id: "asset_2", organization_id: "org_1", storage_path: "public/image.png", public_url: "https://cdn.example/image.png", tags: [], deleted_at: null }] as T[], rowCount: 1 }; if (text.startsWith("INSERT INTO public.worker_idempotency_records")) return { rows: [{ state: "claimed", request_hash: "" }] as T[], rowCount: 1 }; if (text.startsWith("UPDATE public.cms_media")) return { rows: [{ id: "asset_2", display_name: "Hero", tags: [] }] as T[], rowCount: 1 }; if (text.startsWith("UPDATE public.worker_idempotency_records")) return { rows: [], rowCount: 1 }; return { rows: [], rowCount: 0 }; }, async end() {} };
-  const response = await handleCmsAdminMediaDetailRequest(new Request("https://api.example/admin/cms/media/asset_2", { method: "PATCH", headers: { Authorization: `Bearer ${await token({ organization_id: "org_1", permissions: ["content:write"] })}`, "Idempotency-Key": "media-patch-1", "Content-Type": "application/json" }, body: JSON.stringify({ display_name: "Hero" }) }), database, database, { CMS_ADMIN_JWT_SECRET: "admin-secret" }, "asset_2");
+  const response = await handleCmsAdminMediaDetailRequest(new Request("https://api.example/admin/cms/media/asset_2", { method: "PATCH", headers: { Authorization: `Bearer ${await token({ organization_id: "org_1", permissions: ["content:write"] })}`, "Idempotency-Key": "media-patch-1", "Content-Type": "application/json" }, body: JSON.stringify({ display_name: "Hero" }) }), database, { CMS_ADMIN_JWT_SECRET: "admin-secret" }, "asset_2");
   assert.equal(response.status, 200);
   assert.equal(queries.filter((query) => query.text.startsWith("UPDATE public.cms_media")).length, 1);
   assert.deepEqual(queries.find((query) => query.text.startsWith("UPDATE public.cms_media"))?.values?.slice(0, 2), ["asset_2", "org_1"]);
@@ -127,7 +119,6 @@ test("media mutation idempotency keys are stable but isolated by tenant, actor, 
         body: JSON.stringify({ display_name: "Hero" }),
       }),
       database,
-      database,
       { CMS_ADMIN_JWT_SECRET: "admin-secret" },
       mediaId,
     );
@@ -147,7 +138,6 @@ test("media mutation idempotency keys are stable but isolated by tenant, actor, 
       },
     }),
     database,
-    database,
     { CMS_ADMIN_JWT_SECRET: "admin-secret" },
     "asset_1",
   );
@@ -161,9 +151,9 @@ test("media mutation idempotency keys are stable but isolated by tenant, actor, 
 
 test("CMS media upload rejects replay-unsafe requests without an idempotency key", async () => {
   const response = await handleCmsAdminMediaUploadRequest(
-    new Request("https://api.example/admin/catalog/media", {
+    new Request("https://api.example/admin/cms/media", {
       method: "POST",
-      headers: { Authorization: `Bearer ${await token({ organization_id: "org_1", permissions: ["catalog:write"] })}` },
+      headers: { Authorization: `Bearer ${await token({ organization_id: "org_1", permissions: ["content:write"] })}` },
       body: new FormData(),
     }),
     { query: async () => ({ rows: [], rowCount: 0 }), end: async () => {} },
@@ -186,7 +176,7 @@ test("CMS media delete refuses tenant-scoped assets still referenced by CMS cont
     },
     async end() {},
   };
-  const response = await handleCmsAdminMediaDeleteRequest(new Request("https://api.example/admin/cms/media/media-1", { method: "DELETE", headers: { Authorization: `Bearer ${await token({ organization_id: "org_1", permissions: ["catalog:write"] })}`, "Idempotency-Key": "media-delete-1" } }), database, database, { CMS_ADMIN_JWT_SECRET: "admin-secret" }, "media-1");
+  const response = await handleCmsAdminMediaDeleteRequest(new Request("https://api.example/admin/cms/media/media-1", { method: "DELETE", headers: { Authorization: `Bearer ${await token({ organization_id: "org_1", permissions: ["content:write"] })}`, "Idempotency-Key": "media-delete-1" } }), database, { CMS_ADMIN_JWT_SECRET: "admin-secret" }, "media-1");
   assert.equal(response.status, 409);
   assert.match(await response.text(), /media_in_use/);
   assert.equal(queries.some((query) => query.startsWith("UPDATE public.cms_media")), false);
@@ -210,7 +200,6 @@ test("CMS media delete protects assets referenced only by an unpublished navigat
   };
   const response = await handleCmsAdminMediaDeleteRequest(
     new Request("https://api.example/admin/cms/media/media-1", { method: "DELETE", headers: { Authorization: `Bearer ${await token({ organization_id: "org_1", permissions: ["content:write"] })}`, "Idempotency-Key": "media-delete-nav-draft" } }),
-    database,
     database,
     { CMS_ADMIN_JWT_SECRET: "admin-secret" },
     "media-1",
@@ -238,7 +227,7 @@ test("CMS media delete atomically tombstones metadata and queues storage cleanup
   const calls: string[] = [];
   globalThis.fetch = async (input: string | URL | Request, init?: RequestInit) => { calls.push(`${init?.method ?? "GET"} ${String(input)}`); return new Response(null, { status: 204 }); };
   try {
-    const response = await handleCmsAdminMediaDeleteRequest(new Request("https://api.example/admin/cms/media/media-1", { method: "DELETE", headers: { Authorization: `Bearer ${await token({ organization_id: "org_1", permissions: ["catalog:write"] })}`, "Idempotency-Key": "media-delete-2" } }), database, database, { CMS_ADMIN_JWT_SECRET: "admin-secret", SUPABASE_STORAGE_URL: "https://supabase.example", SUPABASE_SERVICE_ROLE_KEY: "service-key" }, "media-1");
+    const response = await handleCmsAdminMediaDeleteRequest(new Request("https://api.example/admin/cms/media/media-1", { method: "DELETE", headers: { Authorization: `Bearer ${await token({ organization_id: "org_1", permissions: ["content:write"] })}`, "Idempotency-Key": "media-delete-2" } }), database, { CMS_ADMIN_JWT_SECRET: "admin-secret", SUPABASE_STORAGE_URL: "https://supabase.example", SUPABASE_SECRET_KEY: "secret-key" }, "media-1");
     assert.equal(response.status, 202);
     assert.deepEqual(await response.json(), { ok: true, storageCleanup: "queued" });
     assert.ok(queries.some((query) => query.startsWith("UPDATE public.cms_media")));
@@ -271,8 +260,7 @@ test("CMS media database rollback never deletes the storage object", async () =>
     await assert.rejects(handleCmsAdminMediaDeleteRequest(
       new Request("https://api.example/admin/cms/media/media-1", { method: "DELETE", headers: { Authorization: `Bearer ${await token({ organization_id: "org_1", permissions: ["content:write"] })}`, "Idempotency-Key": "media-delete-db-failure" } }),
       database,
-      database,
-      { CMS_ADMIN_JWT_SECRET: "admin-secret", SUPABASE_STORAGE_URL: "https://supabase.example", SUPABASE_SERVICE_ROLE_KEY: "service-key" },
+      { CMS_ADMIN_JWT_SECRET: "admin-secret", SUPABASE_STORAGE_URL: "https://supabase.example", SUPABASE_SECRET_KEY: "secret-key" },
       "media-1",
     ), /audit insert failed/);
     assert.equal(storageCalls, 0);
@@ -284,9 +272,8 @@ test("CMS media delete rejects replay-unsafe requests without an idempotency key
   const response = await handleCmsAdminMediaDeleteRequest(
     new Request("https://api.example/admin/cms/media/media-1", {
       method: "DELETE",
-      headers: { Authorization: `Bearer ${await token({ organization_id: "org_1", permissions: ["catalog:write"] })}` },
+      headers: { Authorization: `Bearer ${await token({ organization_id: "org_1", permissions: ["content:write"] })}` },
     }),
-    { query: async () => ({ rows: [], rowCount: 0 }), end: async () => {} },
     { query: async () => ({ rows: [], rowCount: 0 }), end: async () => {} },
     { CMS_ADMIN_JWT_SECRET: "admin-secret" },
     "media-1",
@@ -312,7 +299,7 @@ test("media deletion fails closed when any reference scan is unavailable", async
   let storageTouched = false;
   globalThis.fetch = async () => { storageTouched = true; return new Response(null, { status: 204 }); };
   try {
-    await assert.rejects(handleCmsAdminMediaDeleteRequest(new Request("https://api.example/admin/cms/media/media-1", { method: "DELETE", headers: { Authorization: `Bearer ${await token({ organization_id: "org_1", permissions: ["content:write"] })}`, "Idempotency-Key": "media-delete-scan-fail" } }), database, database, { CMS_ADMIN_JWT_SECRET: "admin-secret", SUPABASE_STORAGE_URL: "https://supabase.example", SUPABASE_SERVICE_ROLE_KEY: "service-key" }, "media-1"), /database_unavailable/);
+    await assert.rejects(handleCmsAdminMediaDeleteRequest(new Request("https://api.example/admin/cms/media/media-1", { method: "DELETE", headers: { Authorization: `Bearer ${await token({ organization_id: "org_1", permissions: ["content:write"] })}`, "Idempotency-Key": "media-delete-scan-fail" } }), database, { CMS_ADMIN_JWT_SECRET: "admin-secret", SUPABASE_STORAGE_URL: "https://supabase.example", SUPABASE_SECRET_KEY: "secret-key" }, "media-1"), /database_unavailable/);
     assert.equal(storageTouched, false);
     assert.equal(queries.some((query) => query.startsWith("UPDATE public.cms_media")), false);
   } finally { globalThis.fetch = originalFetch; }

@@ -6,7 +6,7 @@ on:
       worker_url:
         description: HTTPS Cloudflare Worker URL to verify
         required: true
-        default: https://ums-backend-production.pcg0255.workers.dev
+        default: https://uvs-backend-production.pcg0255.workers.dev
         type: string
 
 permissions: {}

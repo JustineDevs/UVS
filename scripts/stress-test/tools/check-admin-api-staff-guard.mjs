@@ -9,14 +9,13 @@ import { attach } from "./lib/runtime-log-tee.mjs";
 
 attach(import.meta.url);
 const root = process.cwd();
-const apiRoots = ["admin", "integrations", "cron", "pos", "webhooks", "medusa"].map(
+const apiRoots = ["admin", "integrations", "cron"].map(
   (segment) => path.join(root, "apps", "web", "src", "app", "api", segment),
 );
 
 const ALLOWLIST = new Set([
   path.join(root, "apps", "web", "src", "app", "api", "auth", "callback", "route.ts"),
   path.join(root, "apps", "web", "src", "app", "api", "auth", "session", "route.ts"),
-  path.join(root, "apps", "web", "src", "app", "api", "integrations", "channels", "webhook", "route.ts"),
 ]);
 
 const GUARD_RES = [
@@ -24,10 +23,7 @@ const GUARD_RES = [
   /\brequireStaffApiSession\b/,
   /\bgetAdminSession\s*\(/,
   /\bstaffSessionAllows\b/,
-  /\bINTERNAL_CHAT_INTAKE_KEY\b/,
-  /\bx-internal-key\b/i,
   /\bgateChannelWebhookSecretConfigured\b/,
-  /x-nango-hmac-sha256/i,
   /CRON_SECRET|CAMPAIGN_CRON_SECRET|x-cron-secret/i,
   /createHmac\(/,
   /proxyWorkerPublicRoute\(/,
@@ -63,11 +59,11 @@ const workerAdminBridgeIsAuthenticated =
   /async function createInternalWorkerAdminToken\(/.test(workerAdminBridge) &&
   /process\.env\.JWT_SECRET\?\.trim\(\)/.test(workerAdminBridge) &&
   /resolveStaffOrganization\(supabase,\s*email\)/.test(workerAdminBridge) &&
-  /organization_id:\s*organization\.id/.test(workerAdminBridge) &&
+  /organization_id:\s*(?:organization|effectiveOrganization)\.id/.test(workerAdminBridge) &&
   /permissions:\s*session\.user\.permissions\s*\?\?\s*\[\]/.test(workerAdminBridge) &&
   /createHmac\("sha256",\s*secret\)/.test(workerAdminBridge) &&
   /tryCreateSupabaseClient\(\)/.test(workerAdminBridge) &&
-  /if\s*\(!supabase\)\s*return null/.test(workerAdminBridge) &&
+  /effectiveOrganization/.test(workerAdminBridge) &&
   /if\s*\(!email\s*\|\|\s*!userId\)/.test(workerAdminBridge) &&
   /Authorization:\s*`Bearer \$\{token\}`/.test(workerAdminBridge);
 const workerAdminBridgeCall = /\b(?:mutate|update|fetch|save|delete|bulkDelete|publish)Worker[A-Z][A-Za-z0-9]*ForAdmin\s*\(/;

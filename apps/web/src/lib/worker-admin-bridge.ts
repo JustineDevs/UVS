@@ -1,129 +1,7 @@
-import { readResponseJson } from "./read-response-json";
 import { createHmac } from "node:crypto";
 import { getAdminSession, type Session } from "./auth";
 import { resolveStaffOrganization } from "./staff-organization";
 import { tryCreateSupabaseClient } from "@universal-music-store/platform-data";
-
-async function readWorkerAdminJson<T>(response: Response): Promise<T> {
-  return readResponseJson(response, {} as T);
-}
-
-export type WorkerAdminOrder = {
-  id: string;
-  order_number: string;
-  customer_id: string | null;
-  email: string | null;
-  status: string;
-  channel: string;
-  currency: string;
-  grand_total: number;
-  created_at: string;
-};
-
-export type WorkerAdminOrderDetail = WorkerAdminOrder & {
-  subtotal: number;
-  shipping_fee: number;
-  metadata: Record<string, unknown>;
-  order_items: Array<{
-    id: string;
-    sku_snapshot: string;
-    product_name_snapshot: string;
-    size_snapshot: string;
-    color_snapshot: string;
-    unit_price: number;
-    quantity: number;
-    line_total: number;
-  }>;
-  shipments?: Array<{
-    id: string;
-    tracking_number?: string | null;
-    carrier_slug?: string | null;
-    status?: string | null;
-    label_url?: string | null;
-    shipped_at?: string | null;
-  }>;
-};
-
-export type WorkerAdminPayment = {
-  id: string;
-  amount: number;
-  currency_code: string;
-  captured_amount?: number;
-  refunded_amount?: number;
-};
-
-export type WorkerAdminInventoryRow = {
-  variantId: string;
-  productId: string;
-  productName: string;
-  sku: string;
-  size: string;
-  color: string;
-  available: number;
-};
-
-export type WorkerAdminCatalogProduct = {
-  id: string;
-  title: string;
-  handle: string;
-  status: string;
-  thumbnail: string | null;
-  variantCount: number;
-  created_at: string;
-  categories: Array<{ id?: string; name?: string }>;
-  options: Array<{ title?: string }>;
-  variants: Array<{ id?: string; sku?: string }>;
-};
-
-export type WorkerAdminCatalogProductDetail = {
-  id: string;
-  title: string;
-  handle: string;
-  description: string | null;
-  status: string;
-  thumbnail: string | null;
-  updated_at: string;
-  metadata: Record<string, unknown>;
-  images: Array<{ id?: string; url?: string; rank?: number | null }>;
-  categories: Array<{ id?: string; name?: string; handle?: string }>;
-  options: Array<{
-    id?: string;
-    title?: string;
-    values?: Array<{ id?: string; value?: string }>;
-  }>;
-  variants: Array<{
-    id: string;
-    title?: string | null;
-    sku?: string | null;
-    barcode?: string | null;
-    metadata?: Record<string, unknown>;
-    options?: Array<{ id?: string; title?: string; value?: string }>;
-    prices?: Array<{ amount?: number | string; currency_code?: string | null }>;
-    inventory_quantity?: number | string | null;
-  }>;
-};
-
-export type WorkerAdminCustomer = {
-  id: string;
-  email: string | null;
-  first_name: string | null;
-  last_name: string | null;
-  has_account: boolean;
-  created_at: string;
-};
-
-export type WorkerAdminProductCategory = {
-  id: string;
-  name: string;
-  handle: string;
-};
-
-function isWorkerAdminProductCategory(value: unknown): value is WorkerAdminProductCategory {
-  if (!value || typeof value !== "object") return false;
-  const row = value as Record<string, unknown>;
-  return typeof row.id === "string" && typeof row.name === "string" && typeof row.handle === "string";
-}
-
 function encodeTokenPart(value: unknown): string {
   return Buffer.from(JSON.stringify(value)).toString("base64url");
 }
@@ -155,17 +33,31 @@ export async function createInternalWorkerAdminToken(session: Session): Promise<
   if (!email || !userId) return null;
 
   const supabase = tryCreateSupabaseClient();
-  if (!supabase) return null;
-  const organization = await resolveStaffOrganization(supabase, email);
-  if (!organization) return null;
+  const localAdminBypass =
+    process.env.NODE_ENV !== "production" &&
+    process.env.UVS_E2E_LOCAL === "1" &&
+    process.env.UVS_E2E_REAL_SESSION !== "1";
+  const organization = supabase
+    ? await resolveStaffOrganization(supabase, email)
+    : null;
+  // Local QA uses a synthetic admin identity. Keep the bridge usable when the
+  // preview database has not yet been seeded with the legacy membership row;
+  // production and real Supabase sessions must always resolve through the
+  // membership ledger above.
+  const effectiveOrganization =
+    organization ??
+    (localAdminBypass && email === "local-admin@example.com"
+      ? { id: "uvs-preview", role: "admin" as const }
+      : null);
+  if (!effectiveOrganization) return null;
 
   const header = encodeTokenPart({ alg: "HS256", typ: "JWT" });
   const payload = encodeTokenPart({
     sub: userId,
     email,
-    role: session.user.role ?? organization.role,
+    role: session.user.role ?? effectiveOrganization.role,
     permissions: session.user.permissions ?? [],
-    organization_id: organization.id,
+    organization_id: effectiveOrganization.id,
     iss: "uvs.internal",
     aud: "uvs-worker",
     exp: Math.floor(Date.now() / 1000) + 300,
@@ -255,31 +147,11 @@ async function workerAdminCsvMutation(path: string, body: string, idempotencyKey
   }
 }
 
-export async function fetchWorkerPosEnterpriseForAdmin(): Promise<Response | null> { return workerAdminRequest("/api/admin/pos/enterprise"); }
-export async function mutateWorkerPosEnterpriseForAdmin(body: Record<string, unknown>, idempotencyKey: string): Promise<Response | null> { return workerAdminMutation("/api/admin/pos/enterprise", "POST", body, idempotencyKey); }
 export async function fetchWorkerStorefrontHomeForAdmin(): Promise<Response | null> { return workerAdminRequest("/api/admin/storefront-home"); }
 export async function mutateWorkerStorefrontHomeForAdmin(body: Record<string, unknown>, idempotencyKey: string): Promise<Response | null> { return workerAdminMutation("/api/admin/storefront-home", "PUT", body, idempotencyKey); }
-export async function fetchWorkerPosShiftsForAdmin(query = ""): Promise<Response | null> { return workerAdminRequest(`/api/admin/shifts${query}`); }
-export async function mutateWorkerPosShiftsForAdmin(body: Record<string, unknown>, idempotencyKey: string): Promise<Response | null> { return workerAdminMutation("/api/admin/shifts", "POST", body, idempotencyKey); }
-export async function mutateWorkerPosShiftCloseForAdmin(id: string, body: Record<string, unknown>, idempotencyKey: string): Promise<Response | null> { return workerAdminMutation(`/api/admin/shifts/${encodeURIComponent(id)}/close`, "POST", body, idempotencyKey); }
-export async function fetchWorkerPosShiftReconciliationForAdmin(id: string): Promise<Response | null> { return workerAdminRequest(`/api/admin/shifts/${encodeURIComponent(id)}/reconciliation`); }
-export async function mutateWorkerPaymentMarkReviewForAdmin(id: string, idempotencyKey: string): Promise<Response | null> { return workerAdminMutation(`/api/admin/payments/${encodeURIComponent(id)}/mark-review`, "POST", {}, idempotencyKey); }
-export async function mutateWorkerPaymentRetryForAdmin(id: string, idempotencyKey: string): Promise<Response | null> { return workerAdminMutation(`/api/admin/payments/${encodeURIComponent(id)}/retry`, "POST", {}, idempotencyKey); }
 export async function fetchWorkerWorkflowEntitiesForAdmin(query = ""): Promise<Response | null> { return workerAdminRequest(`/api/admin/workflow/entities${query}`); }
+export async function fetchWorkerSegmentsForAdmin(query = ""): Promise<Response | null> { return workerAdminRequest(`/api/admin/segments${query}`); }
 export async function mutateWorkerWorkflowTransitionForAdmin(body: Record<string, unknown>, idempotencyKey: string): Promise<Response | null> { return workerAdminMutation("/api/admin/workflow/transition", "POST", body, idempotencyKey); }
-export async function fetchWorkerVoidsForAdmin(query = ""): Promise<Response | null> { return workerAdminRequest(`/api/admin/voids${query}`); }
-export async function mutateWorkerVoidForAdmin(body: Record<string, unknown>, idempotencyKey: string): Promise<Response | null> { return workerAdminMutation("/api/admin/voids", "POST", body, idempotencyKey); }
-export async function mutateWorkerBulkFulfillmentForAdmin(body: Record<string, unknown>, idempotencyKey: string, requestId?: string): Promise<Response | null> {
-  return workerAdminMutation(
-    "/api/admin/orders/bulk-fulfill",
-    "POST",
-    body,
-    idempotencyKey,
-    requestId ? { "X-Request-ID": requestId } : undefined,
-  );
-}
-export async function fetchWorkerReconciliationForAdmin(query = ""): Promise<Response | null> { return workerAdminRequest(`/api/admin/reconciliation${query}`); }
-export async function mutateWorkerPinApprovalForAdmin(body: Record<string, unknown>, idempotencyKey: string): Promise<Response | null> { return workerAdminMutation("/api/admin/pin-approval", "POST", body, idempotencyKey); }
 
 export async function fetchWorkerCmsPagesForAdmin(query: { locale?: string; slug?: string } = {}): Promise<Response | null> {
   const params = new URLSearchParams();
@@ -349,40 +221,10 @@ export async function mutateWorkerCmsRedirectBulkForAdmin(body: Record<string, u
 export async function importWorkerCmsRedirectsForAdmin(body: string, idempotencyKey: string): Promise<Response | null> { return workerAdminCsvMutation("/api/admin/cms/redirects/import", body, idempotencyKey); }
 export async function exportWorkerCmsRedirectsForAdmin(): Promise<Response | null> { return workerAdminRequest("/api/admin/cms/redirects/export"); }
 export async function resolveWorkerCmsRedirectForAdmin(query: string): Promise<Response | null> { return workerAdminRequest(`/api/admin/cms/redirects/resolve?${query}`); }
-export async function fetchWorkerDeliveryOperationsForAdmin(): Promise<Response | null> { return workerAdminRequest("/api/admin/delivery-logistics/operations"); }
-export async function mutateWorkerDeliveryOperationForAdmin(body: Record<string, unknown>, idempotencyKey: string): Promise<Response | null> { return workerAdminMutation("/api/admin/delivery-logistics/operations", "POST", body, idempotencyKey); }
-
-export async function fetchWorkerPaymentHealthForAdmin(): Promise<Response | null> {
-  return workerAdminRequest("/api/admin/payment-health");
-}
-
-export async function fetchWorkerPaymentAttemptsExportForAdmin(): Promise<Response | null> {
-  return workerAdminRequest("/api/admin/payment-attempts/export");
-}
-
-export async function fetchWorkerAuditLogsForAdmin(query = ""): Promise<Response | null> {
-  return workerAdminRequest(`/api/admin/audit-logs${query ? `?${query}` : ""}`);
-}
-
-export async function fetchWorkerPaymentRecoveryMetricsForAdmin(query = ""): Promise<Response | null> {
-  return workerAdminRequest(`/api/admin/commerce-recovery-metrics${query ? `?${query}` : ""}`);
-}
-
-export async function fetchWorkerInventoryLedgerForAdmin(query = ""): Promise<Response | null> {
-  return workerAdminRequest(`/api/admin/inventory/ledger${query ? `?${query}` : ""}`);
-}
 
 export async function fetchWorkerAdminReviewsForAdmin(query = ""): Promise<Response | null> {
   return workerAdminRequest(`/api/admin/reviews${query ? `?${query}` : ""}`);
 }
-
-export async function fetchWorkerAdminOperatorNotesForAdmin(query: string): Promise<Response | null> { return workerAdminRequest(`/api/admin/operator-notes?${query}`); }
-export async function createWorkerAdminOperatorNoteForAdmin(query: string, body: Record<string, unknown>, idempotencyKey: string): Promise<Response | null> { return workerAdminMutation(`/api/admin/operator-notes?${query}`, "POST", body, idempotencyKey); }
-export async function fetchWorkerCrmNotesForAdmin(query: string): Promise<Response | null> { return workerAdminRequest(`/api/admin/crm/notes?${query}`); }
-export async function createWorkerCrmNoteForAdmin(query: string, body: Record<string, unknown>, idempotencyKey: string): Promise<Response | null> { return workerAdminMutation(`/api/admin/crm/notes?${query}`, "POST", body, idempotencyKey); }
-export async function deleteWorkerCrmNoteForAdmin(id: string, idempotencyKey: string): Promise<Response | null> { return workerAdminMutation(`/api/admin/crm/notes/${encodeURIComponent(id)}`, "DELETE", {}, idempotencyKey); }
-export async function fetchWorkerCrmOperationsForAdmin(): Promise<Response | null> { return workerAdminRequest("/api/admin/crm/operations"); }
-export async function mutateWorkerCrmOperationsForAdmin(method: "POST" | "PATCH" | "DELETE", body: Record<string, unknown>, idempotencyKey: string): Promise<Response | null> { return workerAdminMutation("/api/admin/crm/operations", method, body, idempotencyKey); }
 
 export async function saveWorkerAdminReviewForAdmin(id: string, body: Record<string, unknown>, idempotencyKey: string): Promise<Response | null> {
   return workerAdminMutation(`/api/admin/reviews/${encodeURIComponent(id)}`, "PATCH", body, idempotencyKey);
@@ -392,29 +234,8 @@ export async function fetchWorkerAdminRolesForAdmin(): Promise<Response | null> 
   return workerAdminRequest("/api/admin/roles");
 }
 
-export async function fetchWorkerAdminTasksTodayForAdmin(): Promise<Response | null> {
-  return workerAdminRequest("/api/admin/tasks/today");
-}
-
 export async function fetchWorkerAdminIntegrationHealthForAdmin(): Promise<Response | null> {
   return workerAdminRequest("/api/admin/integration-health");
-}
-
-export async function fetchWorkerAdminLoyaltyLookupForAdmin(query: string): Promise<Response | null> {
-  return workerAdminRequest(`/api/admin/loyalty/lookup?${query}`);
-}
-export async function fetchWorkerAdminLoyaltyAccountsForAdmin(query = ""): Promise<Response | null> { return workerAdminRequest(`/api/admin/loyalty${query ? `?${query}` : ""}`); }
-export async function createWorkerAdminLoyaltyAccountForAdmin(body: Record<string, unknown>, idempotencyKey: string): Promise<Response | null> { return workerAdminMutation("/api/admin/loyalty", "POST", body, idempotencyKey); }
-export async function mutateWorkerAdminLoyaltyPointsForAdmin(body: Record<string, unknown>, idempotencyKey: string): Promise<Response | null> { return workerAdminMutation("/api/admin/loyalty/points", "POST", body, idempotencyKey); }
-export async function fetchWorkerAdminLoyaltyRewardsForAdmin(): Promise<Response | null> { return workerAdminRequest("/api/admin/loyalty/rewards"); }
-export async function createWorkerAdminLoyaltyRewardForAdmin(body: Record<string, unknown>, idempotencyKey: string): Promise<Response | null> { return workerAdminMutation("/api/admin/loyalty/rewards", "POST", body, idempotencyKey); }
-
-export async function fetchWorkerAdminPaymentsForAdmin(query = ""): Promise<Response | null> {
-  return workerAdminRequest(`/api/admin/payments${query ? `?${query}` : ""}`);
-}
-
-export async function fetchWorkerAdminPaymentCapabilitiesForAdmin(): Promise<Response | null> {
-  return workerAdminRequest("/api/admin/payments/capabilities");
 }
 
 export async function saveWorkerAdminProfileForAdmin(body: Record<string, unknown>, idempotencyKey: string): Promise<Response | null> {
@@ -425,13 +246,6 @@ export async function fetchWorkerStorefrontMetadataForAdmin(): Promise<Response 
 export async function saveWorkerStorefrontMetadataForAdmin(body: Record<string, unknown>, idempotencyKey: string): Promise<Response | null> { return workerAdminMutation("/api/admin/storefront-public-metadata", "PUT", body, idempotencyKey); }
 export async function fetchWorkerRuntimeSettingsForAdmin(): Promise<Response | null> { return workerAdminRequest("/api/admin/runtime-settings"); }
 export async function saveWorkerRuntimeSettingsForAdmin(body: Record<string, unknown>, idempotencyKey: string): Promise<Response | null> { return workerAdminMutation("/api/admin/runtime-settings", "PUT", body, idempotencyKey); }
-export async function fetchWorkerOfflineQueueForAdmin(query = ""): Promise<Response | null> { return workerAdminRequest(`/api/admin/offline-queue${query ? `?${query}` : ""}`); }
-export async function saveWorkerOfflineQueueForAdmin(method: "POST" | "PATCH", body: Record<string, unknown>, idempotencyKey: string): Promise<Response | null> { return workerAdminMutation("/api/admin/offline-queue", method, body, idempotencyKey); }
-export async function fetchWorkerDevicesForAdmin(): Promise<Response | null> { return workerAdminRequest("/api/admin/devices"); }
-export async function fetchWorkerSegmentsForAdmin(): Promise<Response | null> { return workerAdminRequest("/api/admin/segments"); }
-export async function createWorkerSegmentForAdmin(body: Record<string, unknown>, idempotencyKey: string): Promise<Response | null> { return workerAdminMutation("/api/admin/segments", "POST", body, idempotencyKey); }
-export async function fetchWorkerSegmentMembersForAdmin(segmentId: string): Promise<Response | null> { return workerAdminRequest(`/api/admin/segments/${encodeURIComponent(segmentId)}/members`); }
-export async function addWorkerSegmentMembersForAdmin(segmentId: string, body: Record<string, unknown>, idempotencyKey: string): Promise<Response | null> { return workerAdminMutation(`/api/admin/segments/${encodeURIComponent(segmentId)}/members`, "POST", body, idempotencyKey); }
 export async function fetchWorkerEmployeesForAdmin(query = ""): Promise<Response | null> { return workerAdminRequest(`/api/admin/employees${query ? `?${query}` : ""}`); }
 export async function fetchWorkerEmployeeForAdmin(employeeId: string): Promise<Response | null> { return workerAdminRequest(`/api/admin/employees/${encodeURIComponent(employeeId)}`); }
 export async function mutateWorkerEmployeesForAdmin(path: string, method: "POST" | "PATCH" | "DELETE", body: Record<string, unknown>, idempotencyKey: string): Promise<Response | null> { return workerAdminMutation(path, method, body, idempotencyKey); }
@@ -439,7 +253,6 @@ export async function createWorkerAdminEmployeeForAdmin(body: Record<string, unk
 export async function mutateWorkerEmployeePinForAdmin(path: string, method: "POST" | "PUT", body: Record<string, unknown>, idempotencyKey: string, stepUp: string | null): Promise<Response | null> { return workerAdminMutation(path, method, body, idempotencyKey, stepUp ? { "x-admin-step-up": stepUp } : undefined); }
 export async function fetchWorkerCampaignsForAdmin(query = ""): Promise<Response | null> { return workerAdminRequest(`/api/admin/campaigns${query ? `?${query}` : ""}`); }
 export async function mutateWorkerCampaignForAdmin(path: string, method: "POST" | "PATCH", body: Record<string, unknown>, idempotencyKey: string): Promise<Response | null> { return workerAdminMutation(path, method, body, idempotencyKey); }
-export async function saveWorkerDeviceForAdmin(path: string, method: "POST" | "PATCH", body: Record<string, unknown>, idempotencyKey: string): Promise<Response | null> { return workerAdminMutation(path, method, body, idempotencyKey); }
 
 export async function fetchWorkerCmsBlogDetailForAdmin(blogId: string): Promise<Response | null> {
   return workerAdminRequest(`/api/admin/cms/blog/${encodeURIComponent(blogId)}`);
@@ -480,335 +293,4 @@ export async function saveWorkerCmsPageForAdmin(input: {
 
 export async function deleteWorkerCmsPageForAdmin(pageId: string, idempotencyKey: string): Promise<Response | null> {
   return workerAdminMutation(`/api/admin/cms/pages/${encodeURIComponent(pageId)}`, "DELETE", {}, idempotencyKey);
-}
-
-export async function adjustWorkerInventoryForAdmin(input: {
-  productId: string;
-  variantId: string;
-  stockedQuantity?: number;
-  delta?: number;
-  expectedStockedQuantity?: number;
-  locationId?: string;
-  reason: string;
-  idempotencyKey: string;
-}): Promise<Response | null> {
-  return workerAdminMutation(
-    "/api/admin/inventory",
-    "POST",
-    {
-      productId: input.productId,
-      variantId: input.variantId,
-      ...(input.stockedQuantity === undefined ? {} : { stockedQuantity: input.stockedQuantity }),
-      ...(input.delta === undefined ? {} : { delta: input.delta }),
-      ...(input.expectedStockedQuantity === undefined ? {} : { expectedStockedQuantity: input.expectedStockedQuantity }),
-      ...(input.locationId ? { locationId: input.locationId } : {}),
-      reason: input.reason,
-    },
-    input.idempotencyKey,
-  );
-}
-
-export async function fetchWorkerProductCategoriesForAdmin(): Promise<WorkerAdminProductCategory[] | null> {
-  try {
-    const response = await workerAdminRequest("/api/admin/catalog/categories");
-    if (!response?.ok) return null;
-    const payload = await readWorkerAdminJson<{ categories?: unknown }>(response);
-    return Array.isArray(payload.categories)
-      ? payload.categories.filter(isWorkerAdminProductCategory)
-      : [];
-  } catch {
-    return null;
-  }
-}
-
-
-export async function createWorkerProductCategoryForAdmin(input: {
-  name: string;
-  handle?: string;
-  idempotencyKey: string;
-}): Promise<Response | null> {
-  return workerAdminMutation(
-    "/api/admin/catalog/categories",
-    "POST",
-    { name: input.name, ...(input.handle ? { handle: input.handle } : {}) },
-    input.idempotencyKey,
-  );
-}
-
-export async function deleteWorkerCatalogProductForAdmin(input: {
-  productId: string;
-  idempotencyKey: string;
-}): Promise<Response | null> {
-  return workerAdminMutation(
-    `/api/admin/catalog/products/${encodeURIComponent(input.productId)}`,
-    "DELETE",
-    {},
-    input.idempotencyKey,
-  );
-}
-
-export async function createWorkerCatalogProductForAdmin(input: {
-  body: Record<string, unknown>;
-  idempotencyKey: string;
-}): Promise<Response | null> {
-  return workerAdminMutation("/api/admin/catalog/products", "POST", input.body, input.idempotencyKey);
-}
-
-export async function updateWorkerCatalogProductForAdmin(input: {
-  productId: string;
-  body: Record<string, unknown>;
-  idempotencyKey: string;
-}): Promise<Response | null> {
-  return workerAdminMutation(`/api/admin/catalog/products/${encodeURIComponent(input.productId)}`, "PATCH", input.body, input.idempotencyKey);
-}
-
-export async function updateWorkerOrderStatusForAdmin(input: {
-  orderId: string;
-  status: string;
-  idempotencyKey: string;
-}): Promise<Response | null> {
-  return workerAdminMutation(
-    `/api/admin/orders/${encodeURIComponent(input.orderId)}/status`,
-    "PATCH",
-    { status: input.status },
-    input.idempotencyKey,
-  );
-}
-
-export async function fetchWorkerDeliveryShipmentsForAdmin(): Promise<Response | null> {
-  return workerAdminRequest("/api/admin/delivery-logistics/shipments");
-}
-
-export async function createWorkerDeliveryShipmentForAdmin(input: {
-  body: Record<string, unknown>;
-  idempotencyKey: string;
-}): Promise<Response | null> {
-  return workerAdminMutation(
-    "/api/admin/delivery-logistics/shipments",
-    "POST",
-    input.body,
-    input.idempotencyKey,
-  );
-}
-
-export async function syncWorkerCatalogProviderForAdmin(input: {
-  body: Record<string, unknown>;
-  idempotencyKey: string;
-}): Promise<Response | null> {
-  return workerAdminMutation(
-    "/api/admin/catalog/provider-sync",
-    "POST",
-    { ...input.body, idempotencyKey: input.idempotencyKey },
-    input.idempotencyKey,
-  );
-}
-
-export async function fetchWorkerInvoicesForAdmin(): Promise<Response | null> {
-  return workerAdminRequest("/api/admin/invoices");
-}
-
-export async function createWorkerInvoiceForAdmin(input: {
-  body: Record<string, unknown>;
-  idempotencyKey: string;
-}): Promise<Response | null> {
-  return workerAdminMutation("/api/admin/invoices", "POST", input.body, input.idempotencyKey);
-}
-
-export async function updateWorkerInvoiceLifecycleForAdmin(input: {
-  invoiceId: string;
-  action: "retry" | "void" | "refund";
-  idempotencyKey: string;
-}): Promise<Response | null> {
-  return workerAdminMutation(
-    `/api/admin/invoices/${encodeURIComponent(input.invoiceId)}/lifecycle`,
-    "POST",
-    { action: input.action },
-    input.idempotencyKey,
-  );
-}
-
-export async function fetchWorkerReceiptForAdmin(orderId: string): Promise<Response | null> {
-  return workerAdminRequest(`/api/admin/receipts?order_id=${encodeURIComponent(orderId)}`);
-}
-
-export type WorkerChatOrder = {
-  id: string;
-  source: string;
-  status: string;
-  phone: string | null;
-  address: string | null;
-  raw_text: string | null;
-  commerce_cart_id: string | null;
-  commerce_order_id: string | null;
-  commerce_order_display_id: string | null;
-  commerce_payment_status: string | null;
-  payment_provider: string | null;
-  payment_external_id: string | null;
-  payment_status: string | null;
-  created_at: string;
-};
-
-export async function fetchWorkerChatOrdersForAdmin(limit = 80): Promise<WorkerChatOrder[] | null> {
-  try {
-    const response = await workerAdminRequest(`/api/admin/chat-orders?limit=${encodeURIComponent(String(limit))}`);
-    if (!response?.ok) return null;
-    const payload = await readWorkerAdminJson<{ rows?: unknown }>(response);
-    return Array.isArray(payload.rows) ? payload.rows as WorkerChatOrder[] : [];
-  } catch {
-    return null;
-  }
-}
-
-export async function createWorkerChatOrderForAdmin(input: {
-  body: Record<string, unknown>;
-  idempotencyKey: string;
-}): Promise<Response | null> {
-  return workerAdminMutation("/api/integrations/chat-orders/intake", "POST", input.body, input.idempotencyKey);
-}
-
-export async function updateWorkerChatOrderStatusForAdmin(input: {
-  ticketId: string;
-  status: "processing" | "cancelled";
-  idempotencyKey: string;
-}): Promise<Response | null> {
-  return workerAdminMutation(`/api/admin/chat-orders/${encodeURIComponent(input.ticketId)}/status`, "POST", { status: input.status }, input.idempotencyKey);
-}
-
-export async function createWorkerReceiptForAdmin(input: {
-  orderId: string;
-  send: boolean;
-  idempotencyKey: string;
-}): Promise<Response | null> {
-  return workerAdminMutation(
-    "/api/admin/receipts",
-    "POST",
-    { order_id: input.orderId, send: input.send },
-    input.idempotencyKey,
-  );
-}
-
-export async function fetchWorkerOrdersForAdmin(limit = 50, offset = 0, customerId?: string): Promise<{
-  orders: WorkerAdminOrder[];
-  total: number;
-  commerceUnavailable?: boolean;
-}> {
-  try {
-    const customerQuery = customerId ? `&customer_id=${encodeURIComponent(customerId)}` : "";
-    const response = await workerAdminRequest(`/api/admin/orders?limit=${limit}&offset=${offset}${customerQuery}`);
-    if (!response?.ok) return { orders: [], total: 0, commerceUnavailable: true };
-    const payload = await readWorkerAdminJson<{ orders?: WorkerAdminOrder[]; total?: number }>(response);
-    return {
-      orders: Array.isArray(payload.orders) ? payload.orders : [],
-      total: typeof payload.total === "number" ? payload.total : 0,
-    };
-  } catch {
-    return { orders: [], total: 0, commerceUnavailable: true };
-  }
-}
-
-export async function fetchWorkerOrderDetailForAdmin(orderId: string): Promise<{
-  order: WorkerAdminOrderDetail;
-  payments: WorkerAdminPayment[];
-} | null> {
-  try {
-    const response = await workerAdminRequest(`/api/admin/orders/${encodeURIComponent(orderId)}`);
-    if (!response?.ok) return null;
-    const payload = await readWorkerAdminJson<{
-      order?: WorkerAdminOrderDetail;
-      payments?: WorkerAdminPayment[];
-    }>(response);
-    return payload.order ? { order: payload.order, payments: Array.isArray(payload.payments) ? payload.payments : [] } : null;
-  } catch {
-    return null;
-  }
-}
-
-export async function fetchWorkerCustomersForAdmin(limit = 100): Promise<WorkerAdminCustomer[]> {
-  try {
-    const response = await workerAdminRequest(`/api/admin/customers?limit=${Math.min(100, Math.max(1, limit))}&offset=0`);
-    if (!response?.ok) return [];
-    const payload = await readWorkerAdminJson<{ customers?: WorkerAdminCustomer[] }>(response);
-    return Array.isArray(payload.customers) ? payload.customers : [];
-  } catch {
-    return [];
-  }
-}
-
-export async function fetchWorkerCustomerById(id: string): Promise<WorkerAdminCustomer | null> {
-  try {
-    const response = await workerAdminRequest(`/api/admin/customers/${encodeURIComponent(id)}`);
-    if (!response?.ok) return null;
-    const payload = await readWorkerAdminJson<{ customer?: WorkerAdminCustomer }>(response);
-    return payload.customer ?? null;
-  } catch {
-    return null;
-  }
-}
-
-export async function fetchWorkerInventoryPage(opts: { limit: number; offset: number; signal?: AbortSignal }): Promise<{
-  rows: WorkerAdminInventoryRow[];
-  total: number;
-}> {
-  try {
-    const response = await workerAdminRequest(`/api/admin/inventory?limit=${opts.limit}&offset=${opts.offset}`, opts.signal);
-    if (!response?.ok) return { rows: [], total: 0 };
-    const payload = await readWorkerAdminJson<{ rows?: WorkerAdminInventoryRow[]; total?: number }>(response);
-    return {
-      rows: Array.isArray(payload.rows) ? payload.rows : [],
-      total: typeof payload.total === "number" ? payload.total : 0,
-    };
-  } catch {
-    return { rows: [], total: 0 };
-  }
-}
-
-export async function fetchWorkerCatalogProductsForAdmin(opts: {
-  limit: number;
-  offset: number;
-  q?: string;
-  status?: string;
-  order?: string;
-}): Promise<{
-  products: WorkerAdminCatalogProduct[];
-  count: number;
-  commerceUnavailable?: boolean;
-}> {
-  try {
-    const qs = new URLSearchParams({
-      limit: String(opts.limit),
-      offset: String(opts.offset),
-    });
-    if (opts.q?.trim()) qs.set("q", opts.q.trim());
-    if (opts.status) qs.set("status", opts.status);
-    if (opts.order) qs.set("order", opts.order);
-    const response = await workerAdminRequest(`/api/admin/catalog/products?${qs.toString()}`);
-    if (!response?.ok) return { products: [], count: 0, commerceUnavailable: true };
-    const payload = await readWorkerAdminJson<{
-      products?: WorkerAdminCatalogProduct[];
-      count?: number;
-    }>(response);
-    return {
-      products: Array.isArray(payload.products) ? payload.products : [],
-      count: typeof payload.count === "number" ? payload.count : 0,
-    };
-  } catch {
-    return { products: [], count: 0, commerceUnavailable: true };
-  }
-}
-
-export async function fetchWorkerCatalogProductDetailForAdmin(
-  productId: string,
-): Promise<WorkerAdminCatalogProductDetail | null> {
-  try {
-    const response = await workerAdminRequest(
-      `/api/admin/catalog/products/${encodeURIComponent(productId)}`,
-    );
-    if (!response?.ok) return null;
-    const payload = await readWorkerAdminJson<{
-      product?: WorkerAdminCatalogProductDetail;
-    }>(response);
-    return payload.product ?? null;
-  } catch {
-    return null;
-  }
 }

@@ -29,13 +29,3 @@ function minorUnitDivisor(currencyCode: string): number {
 export function minorToMajor(amountMinor: number, currencyCode: string): number {
   return amountMinor / minorUnitDivisor(currencyCode);
 }
-
-export function majorToMinor(amountMajor: number, currencyCode: string): number {
-  return Math.round(amountMajor * minorUnitDivisor(currencyCode));
-}
-
-export function formatMajorAmount(amountMinor: number, currencyCode: string): string {
-  const divisor = minorUnitDivisor(currencyCode);
-  const fractionDigits = divisor === 1 ? 0 : divisor === 1_000 ? 3 : 2;
-  return minorToMajor(amountMinor, currencyCode).toFixed(fractionDigits);
-}

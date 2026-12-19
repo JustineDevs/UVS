@@ -3,7 +3,7 @@
 import { useSession } from "@/lib/auth-client";
 import { staffHasPermission } from "@universal-music-store/platform-data";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { sanitizeTrustedPublicUrl } from "@universal-music-store/sdk";
+import { sanitizeTrustedPublicUrl } from "@/lib/platform";
 import { cmsMutationHeaders } from "@/lib/cms-mutation-headers";
 
 type MediaRow = {

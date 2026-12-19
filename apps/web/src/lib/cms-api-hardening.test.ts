@@ -84,7 +84,6 @@ test("the final CMS tenant migration closes nullable ownership gaps", () => {
     "cms_ab_experiments",
     "cms_media",
     "cms_page_block_presets",
-    "cms_payment_links",
     "cms_announcement_analytics",
     "cms_page_mutations",
   ]) {

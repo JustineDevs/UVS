@@ -7,10 +7,10 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { readResponseJson } from "./read-response-json";
 
-import { medusaCartIdSchema } from "@universal-music-store/validation";
+import { commerceCartIdSchema } from "@universal-music-store/validation";
 
-import { MEDUSA_CART_COOKIE } from "./cart-cookie";
-import { medusaMinorToMajor } from "./medusa-money";
+import { WEBCAKE_CART_COOKIE } from "./cart-cookie";
+import { catalogMinorToMajor } from "./catalog-money";
 import {
   getRequestIp,
   rateLimitFixedWindow,
@@ -81,7 +81,7 @@ function hashEmail(s: string): string {
  */
 export async function readCartIdFromCookie(): Promise<string | null> {
   const jar = await cookies();
-  const val = jar.get(MEDUSA_CART_COOKIE)?.value?.trim();
+  const val = jar.get(WEBCAKE_CART_COOKIE)?.value?.trim();
   return isValidCartId(val) ? val : null;
 }
 
@@ -89,7 +89,7 @@ export async function readCartIdFromCookie(): Promise<string | null> {
  * Validates a cart ID string (from body or query).
  */
 export function isValidCartId(id: unknown): id is string {
-  return medusaCartIdSchema.safeParse(id).success;
+  return commerceCartIdSchema.safeParse(id).success;
 }
 
 /**
@@ -97,7 +97,7 @@ export function isValidCartId(id: unknown): id is string {
  */
 export async function writeCartCookie(cartId: string): Promise<void> {
   const jar = await cookies();
-  jar.set(MEDUSA_CART_COOKIE, cartId, {
+  jar.set(WEBCAKE_CART_COOKIE, cartId, {
     httpOnly: true,
     // Local production builds are served over HTTP during browser audits. Keep
     // the HttpOnly cart cookie usable there while retaining Secure in every
@@ -112,7 +112,7 @@ export async function writeCartCookie(cartId: string): Promise<void> {
 
 export async function clearCartCookie(): Promise<void> {
   const jar = await cookies();
-  jar.delete(MEDUSA_CART_COOKIE);
+  jar.delete(WEBCAKE_CART_COOKIE);
 }
 
 /**
@@ -171,7 +171,7 @@ export async function retrieveCartLines(
           : variantId.slice(-8),
         type: "",
         finish: "",
-        price: Number.isFinite(minor) ? medusaMinorToMajor(minor, currencyCode) : 0,
+        price: Number.isFinite(minor) ? catalogMinorToMajor(minor, currencyCode) : 0,
         currencyCode,
         ...(thumbnail ? { thumbnail } : {}),
       } satisfies CartLine];

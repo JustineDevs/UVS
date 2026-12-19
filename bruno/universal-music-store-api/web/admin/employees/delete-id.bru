@@ -1,0 +1,20 @@
+meta {
+  name: Delete Admin Employees By Id
+  type: http
+  seq: 65
+}
+
+delete {
+  url: {{webBaseUrl}}/api/admin/employees/{{id}}
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/employees/[id]/route.ts
+}

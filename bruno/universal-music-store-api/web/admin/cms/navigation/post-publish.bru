@@ -1,0 +1,20 @@
+meta {
+  name: Post Admin Cms Navigation Publish
+  type: http
+  seq: 49
+}
+
+post {
+  url: {{webBaseUrl}}/api/admin/cms/navigation/publish
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/cms/navigation/publish/route.ts
+}

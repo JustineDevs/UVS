@@ -21,8 +21,6 @@ export function CatalogSearchTypeahead({
   pickupConfig,
   bodyWood,
   condition,
-  skillLevel,
-  shippingSpeed,
   minPrice,
   maxPrice,
   sort,
@@ -36,8 +34,6 @@ export function CatalogSearchTypeahead({
   pickupConfig?: string;
   bodyWood?: string;
   condition?: string;
-  skillLevel?: string;
-  shippingSpeed?: string;
   minPrice?: number;
   maxPrice?: number;
   sort: string;
@@ -129,8 +125,6 @@ export function CatalogSearchTypeahead({
     if (pickupConfig) p.set("pickupConfig", pickupConfig);
     if (bodyWood) p.set("bodyWood", bodyWood);
     if (condition) p.set("condition", condition);
-    if (skillLevel) p.set("skillLevel", skillLevel);
-    if (shippingSpeed) p.set("shippingSpeed", shippingSpeed);
     if (minPrice != null) p.set("minPrice", String(minPrice));
     if (maxPrice != null) p.set("maxPrice", String(maxPrice));
     if (sort && sort !== "newest") p.set("sort", sort);
@@ -149,11 +143,21 @@ export function CatalogSearchTypeahead({
     <form
       ref={wrapRef}
       onSubmit={submitSearch}
-      className={isHeader ? "relative flex min-w-0 flex-1 items-center max-[379px]:w-11 max-[379px]:flex-none" : "relative w-full max-w-md"}
+      className={
+        isHeader
+          ? "relative flex min-w-0 flex-1 items-center max-[379px]:w-11 max-[379px]:flex-none"
+          : "relative w-full"
+      }
     >
       <label htmlFor={inputId} className="sr-only">
         Search catalog
       </label>
+      {!isHeader ? (
+        <Search
+          className="pointer-events-none absolute left-3 top-1/2 z-10 size-4 -translate-y-1/2 text-on-surface-variant"
+          aria-hidden="true"
+        />
+      ) : null}
       <input
         id={inputId}
         type="search"
@@ -174,7 +178,9 @@ export function CatalogSearchTypeahead({
         aria-expanded={open}
         aria-controls={resultsId}
         aria-activedescendant={
-          activeIndex >= 0 ? `${resultsId}-suggestion-${activeIndex}` : undefined
+          activeIndex >= 0
+            ? `${resultsId}-suggestion-${activeIndex}`
+            : undefined
         }
         onKeyDown={(event) => {
           if (event.key === "Escape") {
@@ -208,9 +214,11 @@ export function CatalogSearchTypeahead({
         placeholder="Search products…"
         maxLength={80}
         autoComplete="off"
-        className={isHeader
-          ? "min-h-11 min-w-0 flex-1 rounded-l-md border-0 bg-white px-3 text-sm text-primary outline-none placeholder:text-on-surface-variant/65 focus:ring-2 focus:ring-on-primary/60 sm:px-4 max-[379px]:sr-only"
-          : "w-full rounded-lg border border-outline-variant/30 bg-white px-4 py-3 text-sm text-on-surface outline-none focus:ring-2 focus:ring-primary/30"}
+        className={
+          isHeader
+            ? "min-h-11 min-w-0 flex-1 rounded-l-md border-0 bg-white px-3 text-sm text-primary outline-none placeholder:text-on-surface-variant/65 focus:ring-2 focus:ring-on-primary/60 sm:px-4 max-[379px]:sr-only"
+            : "w-full rounded-lg border border-outline-variant/30 bg-surface-container-lowest py-3 pl-10 pr-4 text-sm text-on-surface outline-none transition-colors placeholder:text-on-surface-variant/70 hover:border-outline focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
+        }
       />
       {isHeader ? (
         <Button
@@ -225,18 +233,22 @@ export function CatalogSearchTypeahead({
       ) : null}
       {loading ? (
         <p
-          className={isHeader
-            ? "absolute left-0 top-full z-30 mt-1 whitespace-nowrap rounded-md bg-white px-3 py-2 text-[10px] text-on-surface-variant shadow-lg"
-            : "mt-1 text-[10px] text-on-surface-variant"}
+          className={
+            isHeader
+              ? "absolute left-0 top-full z-30 mt-1 whitespace-nowrap rounded-md bg-white px-3 py-2 text-[10px] text-on-surface-variant shadow-lg"
+              : "mt-1 text-[10px] text-on-surface-variant"
+          }
         >
           Searching…
         </p>
       ) : null}
       {!loading && open && suggestionError ? (
         <p
-          className={isHeader
-            ? "absolute left-0 top-full z-30 mt-1 max-w-[min(24rem,calc(100vw - 2rem))] rounded-md bg-white px-3 py-2 text-xs text-error shadow-lg"
-            : "mt-1 text-xs text-error"}
+          className={
+            isHeader
+              ? "absolute left-0 top-full z-30 mt-1 max-w-[min(24rem,calc(100vw - 2rem))] rounded-md bg-white px-3 py-2 text-xs text-error shadow-lg"
+              : "mt-1 text-xs text-error"
+          }
           role="status"
         >
           Search suggestions are temporarily unavailable. Press Enter to view
@@ -249,9 +261,11 @@ export function CatalogSearchTypeahead({
       q.trim().length >= 2 &&
       items.length === 0 ? (
         <p
-          className={isHeader
-            ? "absolute left-0 top-full z-30 mt-1 max-w-[min(24rem,calc(100vw - 2rem))] rounded-md bg-white px-3 py-2 text-xs text-on-surface-variant shadow-lg"
-            : "mt-1 text-xs text-on-surface-variant"}
+          className={
+            isHeader
+              ? "absolute left-0 top-full z-30 mt-1 max-w-[min(24rem,calc(100vw - 2rem))] rounded-md bg-white px-3 py-2 text-xs text-on-surface-variant shadow-lg"
+              : "mt-1 text-xs text-on-surface-variant"
+          }
           role="status"
         >
           No matching products yet. Press Enter to view all catalog results.

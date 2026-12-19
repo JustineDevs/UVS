@@ -7,18 +7,20 @@ import {
   StorefrontPageHeader,
   StorefrontPolicySection,
 } from "@/components/storefront/StorefrontPagePrimitives";
+import { CmsEditableStorefrontPage } from "@/components/storefront/CmsEditableStorefrontPage";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Privacy policy",
   description:
-    "Universal Music Store privacy policy. How we collect, use, and protect your data. PDPA and GDPR aligned.",
+    "Universal Music Store privacy policy. How we collect, use, and protect your information.",
   path: "/privacy",
   keywords: [...SEO_KEYWORDS.policies],
 });
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
   return (
-    <StorefrontPageFrame width="narrow">
+    <CmsEditableStorefrontPage slug="privacy">
+      <StorefrontPageFrame width="narrow">
       <StorefrontPageHeader
         title="Privacy policy"
         description="How Universal Music Store collects, uses, and protects your information."
@@ -29,40 +31,39 @@ export default function PrivacyPage() {
           <p>
             This policy describes how <strong>Universal Music Store</strong>{" "}
             (&quot;we&quot;) collects, uses, and protects personal information
-            when you use our website and services. We align practices with the{" "}
-            <strong>Philippines Data Privacy Act (PDPA)</strong> and respect
-            GDPR expectations where EU visitors shop with us.
+            when you use our website and services. We handle information
+            responsibly and respect applicable privacy requirements.
           </p>
         </StorefrontPolicySection>
         <StorefrontPolicySection title="What we collect">
           <ul className="list-disc space-y-2 pl-5">
             <li>
-              <strong>Account &amp; contact:</strong> name, email, and profile
-              data from Google OAuth when you sign in.
+              <strong>Account &amp; contact:</strong> name and email when you
+              choose to sign in.
             </li>
             <li>
-              <strong>Orders:</strong> shipping address, line items, payment
-              status from our processor (we do not store full card numbers on
-              our servers).
+              <strong>Orders:</strong> shipping address, line items, and
+              cash-on-delivery order status.
             </li>
             <li>
-              <strong>Technical:</strong> browser type, device identifiers, and
-              security logs needed to operate and protect the service.
+              <strong>Device and usage information:</strong> limited details
+              needed to keep the storefront secure and improve your shopping
+              experience.
             </li>
           </ul>
         </StorefrontPolicySection>
         <StorefrontPolicySection title="Why we use data">
           <p>
-            To fulfill orders, prevent fraud, improve the storefront, meet legal
-            obligations, and communicate about your purchases. We do not sell
-            your personal information.
+            To fulfill orders, keep your account working, improve your shopping
+            experience, meet our obligations, and communicate about your
+            purchases. We do not sell your personal information.
           </p>
         </StorefrontPolicySection>
         <StorefrontPolicySection title="Sharing">
           <p>
-            We share data with payment, hosting, email, and logistics providers
-            strictly as needed to complete your transaction. Each processor is
-            required to protect data under contract and applicable law.
+            We share only the information needed to process your order, arrange
+            delivery, provide support, or meet our obligations. Service partners
+            are expected to protect that information.
           </p>
         </StorefrontPolicySection>
         <StorefrontPolicySection title="Retention">
@@ -75,8 +76,8 @@ export default function PrivacyPage() {
         <StorefrontPolicySection title="Your rights">
           <p>
             You may request access, correction, or deletion where applicable.
-            Contact us through <Link href="/contact">Contact</Link> with the
-            subject line “Privacy request” and enough detail to verify your
+            Contact us through <Link href="/help#contact">Contact</Link> with
+            the subject line “Privacy request” and enough detail to verify your
             identity.
           </p>
         </StorefrontPolicySection>
@@ -87,6 +88,7 @@ export default function PrivacyPage() {
           </p>
         </StorefrontPolicySection>
       </div>
-    </StorefrontPageFrame>
+      </StorefrontPageFrame>
+    </CmsEditableStorefrontPage>
   );
 }

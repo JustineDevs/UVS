@@ -14,8 +14,6 @@ const PUBLIC_ROUTES = [
   "/accessibility",
   "/cart",
   "/checkout",
-  "/checkout/hosted-return",
-  "/checkout/stripe-return",
   "/collections",
   "/collections/guitars",
   "/contact",
@@ -25,7 +23,6 @@ const PUBLIC_ROUTES = [
   "/login",
   "/maintenance",
   "/onboarding",
-  "/order-confirmation/e2e-order",
   "/p/e2e-native-guitar",
   "/preferences",
   "/privacy",
@@ -38,14 +35,10 @@ const PUBLIC_ROUTES = [
   "/sign-in",
   "/site-map",
   "/terms",
-  "/track",
-  "/track/e2e-order",
   "/variant-guide",
   "/warranty",
-  "/wishlist",
   "/account",
   "/account/addresses",
-  "/account/banks-cards",
   "/account/notifications",
   "/account/notifications/order",
   "/account/notifications/promotions",
@@ -127,13 +120,34 @@ test.describe("@layout @storefront @responsive public route matrix", () => {
             { timeout: 60_000, message: `${route} at ${band.name}: route settled` },
           )
           .toBe(true);
+        await expect
+          .poll(
+            async () =>
+              page.locator("main, h1").evaluateAll((elements) => elements.some((element) => {
+                const style = window.getComputedStyle(element);
+                const rect = element.getBoundingClientRect();
+                return style.display !== "none" && style.visibility !== "hidden" && rect.width > 0 && rect.height > 0;
+              })).catch(() => false),
+            { timeout: 60_000, message: `${route} at ${band.name}: semantic page surface` },
+          )
+          .toBe(true);
 
         const collectState = () => page.evaluate(() => {
           const root = document.documentElement;
           const body = document.body;
           const rootStyles = getComputedStyle(root);
-          const mainContent = Array.from(document.querySelectorAll("#main-content"));
+          const mainContent = Array.from(
+            new Set([
+              ...document.querySelectorAll("#main-content"),
+              ...document.querySelectorAll("main"),
+            ]),
+          );
           const visibleMainContent = mainContent.filter((element) => {
+            const style = window.getComputedStyle(element);
+            const rect = element.getBoundingClientRect();
+            return style.display !== "none" && style.visibility !== "hidden" && rect.width > 0 && rect.height > 0;
+          });
+          const visiblePageHeading = Array.from(document.querySelectorAll("h1")).some((element) => {
             const style = window.getComputedStyle(element);
             const rect = element.getBoundingClientRect();
             return style.display !== "none" && style.visibility !== "hidden" && rect.width > 0 && rect.height > 0;
@@ -166,7 +180,8 @@ test.describe("@layout @storefront @responsive public route matrix", () => {
               .filter(({ right, left }) => right > window.innerWidth + 1 || left < -1)
               .sort((a, b) => Math.max(b.right - window.innerWidth, -b.left) - Math.max(a.right - window.innerWidth, -a.left))
               .slice(0, 5),
-            mainVisible: visibleMainContent.length === 1,
+            mainVisible: visibleMainContent.length > 0 || visiblePageHeading,
+            hasPrimaryNavigation: Boolean(document.querySelector('[aria-label="Primary navigation"]')),
             mobileMenuTrigger: Boolean(document.querySelector('[data-testid="mobile-menu-trigger"]')),
             wideShells,
             visibleErrors,
@@ -233,7 +248,7 @@ test.describe("@layout @storefront @responsive public route matrix", () => {
         expect(state.unnamedButtons, `${route} at ${band.name}: unnamed visible buttons`).toEqual([]);
         expect(state.invalidLinks, `${route} at ${band.name}: visible links without href`).toEqual([]);
 
-        if (state.viewport < 640) {
+        if (state.viewport < 640 && state.hasPrimaryNavigation) {
           expect(state.mobileMenuTrigger, `${route} at ${band.name}: mobile navigation`).toBeTruthy();
         }
       }

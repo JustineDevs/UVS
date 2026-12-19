@@ -50,7 +50,7 @@ describe("mergeStorefrontHomePayload", () => {
       tiles: [
         {
           imageUrl:
-            "https://medusa-public-images.s3.eu-west-1.amazonaws.com/guitar-black-front.png",
+            "https://scontent.fmnl7-2.fna.fbcdn.net/legacy/guitar-black-front.png",
         },
       ],
     });
