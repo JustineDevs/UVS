@@ -77,9 +77,9 @@ export async function handleWorkerWebhookRequest(request: Request, database: Wor
     const state = mapPancakeOrderStatus(update.status, "cod");
     await database.query(
       `UPDATE public.pancake_order_read_projection
-          SET pancake_status=$4,pancake_status_name=$5,storefront_status=$6,payment_status=$7,fulfillment_status=$8,source_updated_at=COALESCE($9::timestamptz,source_updated_at),updated_at=now()
+          SET pancake_status=$4,pancake_status_name=$5,storefront_status=$6,payment_status=$7,fulfillment_status=$8,source_updated_at=$9::timestamptz,updated_at=now()
         WHERE organization_id=$1 AND shop_id=$2 AND external_order_id=$3
-          AND (source_updated_at IS NULL OR $9::timestamptz IS NULL OR source_updated_at <= $9::timestamptz)`,
+          AND (source_updated_at IS NULL OR ($9::timestamptz IS NOT NULL AND source_updated_at <= $9::timestamptz))`,
       [organizationId, update.shopId, update.orderId, update.status, `Pancake status ${update.status}`, state.storefrontStatus, state.paymentStatus, state.fulfillmentStatus, update.updatedAt],
     );
   }

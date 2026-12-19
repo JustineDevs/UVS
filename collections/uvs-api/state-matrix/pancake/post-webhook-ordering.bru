@@ -28,7 +28,7 @@ body:json {
 
 script:pre-request {
   const scenario = bru.runner.iterationData.get("scenario");
-  if (scenario !== "out_of_order_pancake_update") {
+  if (scenario !== "out_of_order_pancake_update" && scenario !== "untimestamped_pancake_update") {
     bru.runner.skipRequest();
   } else {
     const interpolatedToken = bru.interpolate("{{pancakeWebhookToken}}");
@@ -51,5 +51,5 @@ tests {
 }
 
 docs {
-  Sends two order updates with different event timestamps. The projection SQL only applies an update when source_updated_at is older than or equal to the incoming timestamp, preventing a late older event from rolling a newer state backward. Pancake authentication is token-based in workers/backend/src/webhooks.ts.
+  Sends out-of-order and untimestamped order updates. The projection SQL only applies an update when source_updated_at is older than or equal to a non-null incoming timestamp, preventing a late older or untimestamped event from rolling a newer state backward. Pancake authentication is token-based in workers/backend/src/webhooks.ts.
 }

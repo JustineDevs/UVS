@@ -51,4 +51,6 @@ test("projects Pancake COD status changes without marking payment paid early", a
   assert.equal(response.status, 202);
   assert.equal(statements.length, 2);
   assert.match(statements[1], /UPDATE public\.pancake_order_read_projection/);
+  assert.match(statements[1], /\$9::timestamptz IS NOT NULL/);
+  assert.doesNotMatch(statements[1], /\$9::timestamptz IS NULL/);
 });
