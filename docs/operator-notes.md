@@ -157,7 +157,7 @@ All changes in this pass are local working-tree changes. Revert only the specifi
 
 ## Known release blockers
 
-- Current migration tree is heavily dirty/untracked with deleted legacy app trees.
+- The hardened branch is clean after its verified commits; any future dirty migration snapshot must be treated as unverified until its replacement files are tracked and the changed-file checks pass.
 - Vercel commit/source provenance is not fully reconciled: the public storefront currently reports an older deployment commit than this hardened branch, and production Worker readiness omits the current configuration fields. Treat the live deployment as stale until the reviewed `main` commit is deployed and the commit-matching health contract passes.
 - Production traffic/cardinality mapping is unavailable; safe read-only SQL EXPLAIN evidence is now recorded for both configured databases.
 - Full provider-backed commerce/security/E2E verification remains environment-dependent; the canonical CMS flow and a 15/15 production-mode repeated editor flow are green, while telemetry-backed memory soak remains an open measurement.
@@ -184,7 +184,10 @@ All changes in this pass are local working-tree changes. Revert only the specifi
 
 The OpenAPI generator records source hashes. The current reference contains 148 executable schema entries, 2 heuristic entries, and 0 unresolved entries across 128 generated operations. Every operation discloses that permission, tenant-scope, and replay metadata is source-inferred until executable route metadata tests exist; keep generated OpenAPI and runtime contracts synchronized in every route change.
 
-The current working tree is still a dirty migration with deleted legacy route files and untracked replacement Worker/web files. Generated Next type output is cleaned before web typecheck so stale deleted-route validators cannot contaminate the result, but source-of-truth reconciliation remains an external release gate.
+Older migration snapshots in this document mention deleted legacy route files and
+untracked replacement Worker/web files; those statements are historical. The
+current source-of-truth is the tracked hardened branch, while source-to-hosted
+deployment reconciliation remains an external release gate.
 
 ## Latest local evidence (2026-09-21)
 

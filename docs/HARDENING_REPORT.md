@@ -1,10 +1,20 @@
 # Executive production audit
 
+> **Evidence status — mixed historical/current.** The dated audit entries below
+> preserve their original context. The active production verdict is the
+> `check:deployed-health-contract` result and the current deployment runbook;
+> do not treat an older smoke result as proof that the hosted deployment is
+> current.
+
 Scope: Next.js storefront route behavior, proxy selection, authentication and onboarding guards, maintenance/error protocol surfaces, account-order ownership, API boundary protections, stale route inventory, and the existing automated test surface.
 
 The storefront has a real route-policy layer in `apps/web/src/proxy.ts` with separate storefront and admin policies. Account order reads are customer-scoped, admin mutations use request IDs and idempotency checks, maintenance uses HTTP 503 semantics when enabled, and legacy public tracking is no longer a live route.
 
-The production Supabase, Hyperdrive, Worker, and Pancake catalog paths are now directly smoke-tested in both isolated environments. The remaining external proof gaps are stable storefront DNS/hosting and a real customer checkout/provider webhook cycle.
+The production Supabase, Hyperdrive, Worker, and Pancake catalog paths were
+smoke-tested in both isolated environments during the recorded audit. Current
+release proof additionally requires the deployed commit/configuration contract
+and a real customer checkout/provider webhook cycle; a successful HTTP 200 from
+an older Worker is not sufficient.
 
 Both separated Supabase projects now have identical application migration state:
 149 platform migrations are applied with no pending files, and the Worker payment
@@ -336,7 +346,7 @@ smoke, full web suite, and production build listed below.
 - Repository package lint passes; static public SVG assets are not part of the ESLint input set.
 - The repository contains substantial unrelated dirty/deleted files. They were not reverted.
 - Preview edge deployment was smoke-tested successfully, including `/healthz`, `/readyz`, `/storefront/public-metadata`, `/storefront/home`, and the reconciled catalog route under `uvs-preview`.
-- Production strict Worker/catalog smoke now passes: health, readiness, database access, catalog products, public metadata, and home all return successfully. `uvmusicstore.shop` now redirects to the canonical `www` UVS storefront.
+- Historical production Worker/catalog smoke passed at the time it was recorded: health, readiness, database access, catalog products, public metadata, and home returned successfully. The current deployed-health contract now supersedes that result and currently reports incomplete production Worker configuration until the reviewed deployment is promoted.
 - The last recorded Cloudflare production Worker inventory was incomplete (`AUTH_SECRET`, `CMS_ADMIN_JWT_SECRET`, `CRON_SECRET`, `HITPAY_API_KEY`, `HITPAY_SALT`, and `SUPABASE_SECRET_KEY` were absent at that audit point). The deployment workflow now requires the complete runtime secret set, synchronizes it from the selected GitHub environment through Wrangler, and blocks before migration/deploy when any required value or remote secret name is missing; rerun the inventory step after secrets are updated.
 - The latest local production-env external check fails Resend authentication (HTTP 401). The deployment workflow now runs this read-only check before database migration and blocks until the deployment environment's Resend and Upstash configuration is healthy.
 - The public storefront currently reports Vercel deployment commit `b082dae9d0d231fed83ecc1c0b5539027e02cc9f`, an older ancestor of this hardened branch. Its production Worker `/readyz` response also omits the required runtime-configuration contract. The deployed-health and production Worker workflows now compare the storefront commit to the reviewed GitHub SHA and fail closed on drift; production must be redeployed from the reviewed `main` commit before release evidence can be considered current.
