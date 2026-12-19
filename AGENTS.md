@@ -115,6 +115,13 @@ report the conflict instead of silently weakening the boundary.
 - Review the weekly GitHub Actions update batch for pinned action changes and
   supply-chain impact. Keep action references pinned and preserve least
   privilege permissions.
+- Snyk runs on pull requests and daily on the default branch. Its findings are
+  release blockers until the dependency is upgraded, the finding is
+  evidence-backed as not applicable, or an explicitly documented exception is
+  approved.
+- Install the Socket Security GitHub App for PR manifest analysis and keep its
+  blocking policy enabled for confirmed supply-chain risks. Socket Firewall
+  also protects CI dependency installation in the scheduled workflow.
 - Do not auto-merge dependency or security updates. A passing automated check
   does not replace human review, release validation, or the conversation gate.
 

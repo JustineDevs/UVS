@@ -48,4 +48,38 @@ test("Pancake projection stores storefront-readable minor-unit amounts", async (
   assert.equal(values[14], 299100);
   assert.equal(values[17], 299100);
   assert.match(String(values[18]), /299100/);
+  assert.match(sql, /EXCLUDED\.source_updated_at >= public\.pancake_order_read_projection\.source_updated_at/);
+  assert.match(sql, /EXCLUDED\.source_updated_at IS NOT NULL/);
+});
+
+test("Pancake projection rejects an older callback at the database boundary", async () => {
+  let sql = "";
+  await persistPancakeOrderProjection(
+    {
+      query: async (statement) => {
+        sql = statement;
+        return { rows: [], rowCount: 1 };
+      },
+    },
+    {
+      organizationId: "org-1",
+      shopId: "430189493",
+      externalOrderId: "pancake-1",
+      idempotencyKey: "checkout-1",
+      customerEmail: "customer@example.test",
+      customerName: "Customer",
+      customerPhone: "+639171234567",
+      paymentMethod: "gateway",
+      pancakeStatus: 0,
+      pancakeStatusName: "New",
+      currencyCode: "PHP",
+      items: [{ id: "v-1", title: "V-Black EA", quantity: 1, unitPrice: 2991 }],
+      shippingAddress: { fullName: "Customer", address: "Main street" },
+      shippingFee: 0,
+      totalDiscount: 0,
+      sourceUpdatedAt: "2026-12-20T10:00:00.000Z",
+    },
+  );
+  assert.match(sql, /WHERE public\.pancake_order_read_projection\.source_updated_at IS NULL/);
+  assert.match(sql, /EXCLUDED\.source_updated_at >= public\.pancake_order_read_projection\.source_updated_at/);
 });

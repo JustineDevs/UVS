@@ -85,7 +85,10 @@ export async function persistPancakeOrderProjection(
        pancake_status=EXCLUDED.pancake_status,pancake_status_name=EXCLUDED.pancake_status_name,
        storefront_status=EXCLUDED.storefront_status,payment_status=EXCLUDED.payment_status,
        fulfillment_status=EXCLUDED.fulfillment_status,source_updated_at=EXCLUDED.source_updated_at,
-       raw_payload=EXCLUDED.raw_payload,updated_at=now()`,
+       raw_payload=EXCLUDED.raw_payload,updated_at=now()
+     WHERE public.pancake_order_read_projection.source_updated_at IS NULL
+        OR (EXCLUDED.source_updated_at IS NOT NULL
+            AND EXCLUDED.source_updated_at >= public.pancake_order_read_projection.source_updated_at)`,
     [input.organizationId, input.shopId, input.externalOrderId, input.idempotencyKey, input.customerEmail.toLowerCase(), input.customerName, input.customerPhone, input.paymentMethod, state.paymentStatus, input.pancakeStatus, input.pancakeStatusName, state.storefrontStatus, state.fulfillmentStatus, currencyCode, minorAmount(subtotal, currencyCode), minorAmount(input.shippingFee, currencyCode), minorAmount(input.totalDiscount, currencyCode), minorAmount(subtotal + input.shippingFee - input.totalDiscount, currencyCode), JSON.stringify(items), JSON.stringify(input.shippingAddress), JSON.stringify(input.metadata ?? { payment_method: input.paymentMethod }), JSON.stringify(input.rawPayload ?? {}), input.sourceCreatedAt ?? null, input.sourceUpdatedAt ?? null],
   );
 }
