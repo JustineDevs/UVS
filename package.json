@@ -72,7 +72,7 @@
     "check:route-state": "node scripts/check-route-state-manifest.mjs",
     "check:responsive-contract": "node scripts/check-responsive-design-contract.mjs",
     "check:cron-workflow": "node scripts/check-cron-workflow-contract.mjs",
-    "quality:knip": "pnpm dlx knip@6.32.1 --no-progress --reporter compact",
+    "quality:knip": "node scripts/run-knip.cjs",
     "quality:react-doctor": "node scripts/check-react-doctor.cjs",
     "check:audit-triage": "node scripts/stress-test/tools/check-audit-triage.js",
     "quality:contracts": "pnpm run check:admin-api-guard && pnpm run check:admin-openapi && pnpm run check:admin-openapi-source && pnpm run check:webhook-proxy-boundary && pnpm run check:cms-env-boundary && pnpm run check:cms-build-boundary && pnpm run check:cms-topology && pnpm run check:local-worker-tenant && pnpm run backend:worker:config-preflight && pnpm run test:local-env && pnpm run check:env-example && pnpm run check:secret-file-permissions && pnpm run check:route-ownership && pnpm run check:route-state && pnpm run check:storefront-client && pnpm run check:migration-boundary && pnpm run check:responsive-contract && pnpm run check:cron-workflow && pnpm run check:worker-deploy-workflow && pnpm run check:audit-triage",
