@@ -103,3 +103,14 @@ test("delivery event projection is monotonic while retaining late events", () =>
   assert.match(migration, /IF should_project THEN/);
   assert.match(migration, /-- A late event is still recorded/);
 });
+
+test("gateway lifecycle acknowledges late terminal events without regression", () => {
+  const migration = readFileSync(
+    join(migrationsDirectory, "160_gateway_terminal_event_safety.sql"),
+    "utf8",
+  );
+  assert.match(migration, /payment_terminal/);
+  assert.match(migration, /collection_state IN \('cancelled', 'failed'\)/);
+  assert.match(migration, /Acknowledge late gateway callbacks/);
+  assert.match(migration, /collection_state IN \('captured', 'settled', 'refunded'\)/);
+});

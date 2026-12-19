@@ -187,6 +187,7 @@ const MIGRATION_FILES = [
   "157_storefront_home_tenant_scope.sql",
   "158_storefront_cart_runtime_contract.sql",
   "159_storefront_cart_table_namespace.sql",
+  "160_gateway_terminal_event_safety.sql",
   "enable_rls.sql",
   "rls_deny_anon_sensitive.sql",
 ] as const;
