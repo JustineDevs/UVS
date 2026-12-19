@@ -23,7 +23,7 @@ in both Preview and Production.
 ### 0. Preview and Production are independently onboarded
 
 - Severity: P1 (environment onboarding)
-- Evidence: Preview and Production `/readyz` return 200 with `databaseRoles.app=true` and `databaseRoles.app-read=true`; both environments are bound to Pancake shop `430189493` under separate organization IDs (`uvs-preview` and `uvs-production`) and reconcile catalog projections independently.
+- Evidence: Preview and Production `/readyz` return 200 with `databaseRoles.app=true` and `databaseRoles.app-read=true`; Preview is bound to Pancake shop `1943092442` and Production to `430189493` under separate organization IDs (`uvs-preview` and `uvs-production`) and reconcile catalog projections independently.
 - Impact: catalog reads are now proven against each isolated database; content publishing and checkout/webhook verification remain separate environment operations.
 - Fix in repo: preview deployment configuration now uses `uvs-preview` instead of the local QA tenant, and preview onboarding is repeatable through the catalog binding/reconciliation path.
 

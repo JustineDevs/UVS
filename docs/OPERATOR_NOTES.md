@@ -28,7 +28,7 @@
 - Verify Vercel or the hosting proxy forwards request IDs and does not cache private account/order pages.
 - Keep Preview and Production on their separate Supabase projects. `APP_HYPERDRIVE` is the required application binding in each Worker environment; `APP_READ_REPLICA_HYPERDRIVE` is optional and must not be invented when no replica exists.
 - Production is configured with organization `uvs-production`; the preflight intentionally rejects placeholders and test/local tenants.
-- Preview and Production are independently bound to Pancake shop `430189493` under `uvs-preview` and `uvs-production`; strict catalog smoke requires reconciled products in each environment.
+- Preview and Production are independently bound to Pancake shops `1943092442` and `430189493` under `uvs-preview` and `uvs-production`, respectively; strict catalog smoke requires reconciled products in each environment.
 
 ## Verification checklist
 

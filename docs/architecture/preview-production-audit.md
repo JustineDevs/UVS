@@ -127,7 +127,7 @@ Risk: a future `NEXT_PUBLIC_*` addition can accidentally ship a draft token or a
 - Configure separate Preview and Production deployment projects/domains, access control/VPN/SSO, and distinct CMS tokens.
 - Register CMS publish/unpublish/archive webhooks and configure their secret in the deployment platform.
 - Set `CMS_PREVIEW_SESSION_SECRET` and `CMS_WEBHOOK_SECRET` independently in Preview/Production secret stores; neither may be public.
-- Configure any additional Pancake shop bindings/product publication required by the business; the application reconciles only what each configured Pancake API returns. The protected operations workflow enqueues eligible bindings for paginated reconciliation and the queue consumer applies the projection. The verified baseline is now one isolated binding per database: Preview uses organization `uvs-preview` and shop `430189493`; Production uses organization `uvs-production` and shop `430189493`. Both environments have completed the initial 10-product/10-variation reconciliation. Additional content publication remains an operational CMS task, not a missing database migration.
+- Configure any additional Pancake shop bindings/product publication required by the business; the application reconciles only what each configured Pancake API returns. The protected operations workflow enqueues eligible bindings for paginated reconciliation and the queue consumer applies the projection. The verified baseline is now one isolated binding per database: Preview uses organization `uvs-preview` and shop `1943092442`; Production uses organization `uvs-production` and shop `430189493`. Both environments have completed the initial 10-product/10-variation reconciliation. Additional content publication remains an operational CMS task, not a missing database migration.
 
 # Duplicates consolidated
 
@@ -159,15 +159,15 @@ The deployed Preview Worker is connected to its Hyperdrive/Supabase project:
 `/healthz` and `/readyz` return 200, and readiness reports both `app` and
 `app-read` through the primary binding fallback. Its read-only catalog request
 uses the independently onboarded `uvs-preview` organization and Pancake shop
-`430189493`; Production uses the separate `uvs-production` organization and
+`1943092442`; Production uses the separate `uvs-production` organization and
 database.
 
 The protected operations workflow now invokes
 `/internal/cron/pancake-catalog-reconcile` every minute. That task enqueues each
 eligible enabled shop binding, and the existing queue consumer performs the
 paginated import and projection update. Preview is bound to organization
-`uvs-preview` and Production to `uvs-production`; both use Pancake shop
-`430189493`, and each isolated database has completed the initial
+`uvs-preview` and shop `1943092442`; Production is bound to
+`uvs-production` and shop `430189493`, and each isolated database has completed the initial
 10-product/10-variation reconciliation.
 
 The empty home state now names the live catalog/projection boundary instead of
