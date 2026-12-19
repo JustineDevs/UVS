@@ -36,6 +36,32 @@ test("Pancake shop reads stay in Worker and normalize the provider response", as
   assert.ok(!JSON.stringify(body).includes("secret"));
 });
 
+test("catalog quality diagnostics are staff-scoped, bounded, and actionable", async () => {
+  const statements: string[] = [];
+  const qualityDatabase = {
+    async query<T extends Record<string, unknown>>(sql: string) {
+      statements.push(sql);
+      return {
+        rows: [{ pancake_product_id: "p1", pancake_variation_id: "v1", name: "Piano", price_major: "12999", availability: "available", purchase_mapping: "mapped", available: true, images: [], product_metadata: {} }] as unknown as T[],
+        rowCount: 1,
+      };
+    },
+    end: async () => undefined,
+  };
+  const response = await handleAdminPancakeIntegrationRequest(
+    new Request("https://api.test/api/admin/integrations/pancake?resource=catalog_quality&shopId=7", { headers: { Authorization: `Bearer ${jwt()}` } }),
+    qualityDatabase,
+    { CMS_ADMIN_JWT_SECRET: "worker-secret", PANCAKE_SHOP_ID: "7" },
+  );
+  assert.equal(response.status, 200);
+  const body = await response.json() as { summary: { rowsChecked: number; blockedRows: number; issueCounts: Record<string, number> }; data: Array<{ publishable: boolean; issues: string[] }> };
+  assert.equal(body.summary.rowsChecked, 1);
+  assert.equal(body.summary.blockedRows, 1);
+  assert.equal(body.summary.issueCounts.missing_usable_image, 1);
+  assert.deepEqual(body.data[0]?.issues, ["missing_usable_image"]);
+  assert.ok(statements[0]?.includes("pancake_catalog_variation_projection"));
+});
+
 test("local stress profile serves isolated read-only Pancake fixtures", async () => {
   const response = await handleAdminPancakeIntegrationRequest(
     new Request("https://api.test/api/admin/integrations/pancake?resource=shops", { headers: { Authorization: `Bearer ${jwt()}` } }),
