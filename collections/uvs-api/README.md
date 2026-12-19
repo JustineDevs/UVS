@@ -21,6 +21,16 @@ Run the collection from the repository root with:
 pnpm test:api
 ```
 
+For a one-command local run, including temporary Worker startup and cleanup,
+use:
+
+```bash
+pnpm test:api:local
+```
+
+The local runner reuses a healthy Worker when one is already listening and
+never enables Pancake order creation.
+
 State-transition races and provider callbacks are isolated in `state-matrix/`
 and run with:
 
