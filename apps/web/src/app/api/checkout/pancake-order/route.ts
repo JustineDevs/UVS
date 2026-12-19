@@ -113,6 +113,7 @@ export async function POST(request: Request): Promise<Response> {
         email,
         shippingAddress,
         shippingMethodId: body.shippingMethodId === "nationwide" ? "nationwide" : undefined,
+        quoteFingerprint: typeof body.quoteFingerprint === "string" ? body.quoteFingerprint : undefined,
         paymentMethod,
         gatewayMethod: body.gatewayMethod === "qrph" || body.gatewayMethod === "card"
           ? body.gatewayMethod

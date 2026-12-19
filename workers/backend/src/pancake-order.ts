@@ -118,6 +118,30 @@ async function sha256Hex(value: string): Promise<string> {
   ).join("");
 }
 
+type CheckoutQuoteFingerprintInput = {
+  validLines: Array<{ variantId: string; quantity: number }>;
+  subtotal: number;
+  shippingTotal: number;
+  appliedShippingOptionId: string;
+  currencyCode: string;
+};
+
+export async function createCheckoutQuoteFingerprint(
+  input: CheckoutQuoteFingerprintInput,
+): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(JSON.stringify({
+      validLines: input.validLines,
+      subtotal: input.subtotal,
+      shippingTotal: input.shippingTotal,
+      appliedShippingOptionId: input.appliedShippingOptionId,
+      currencyCode: input.currencyCode,
+    })),
+  );
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 function stableUuidFromHash(hash: string): string {
   const hex = hash.padEnd(32, "0").slice(0, 32);
   const variant = ((Number.parseInt(hex.slice(16, 18), 16) & 0x3f) | 0x80)
@@ -496,21 +520,7 @@ export async function handlePancakeCheckoutPreviewRequest(
       : options[0].id;
   const shippingTotal =
     options.find((option) => option.id === appliedShippingOptionId)?.fee ?? 0;
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(
-      JSON.stringify({
-        validLines,
-        subtotal,
-        shippingTotal,
-        appliedShippingOptionId,
-        currencyCode,
-      }),
-    ),
-  );
-  const quoteFingerprint = Array.from(new Uint8Array(digest), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
+  const quoteFingerprint = await createCheckoutQuoteFingerprint({ validLines, subtotal, shippingTotal, appliedShippingOptionId, currencyCode });
   return json({
     subtotal,
     taxTotal: 0,
@@ -697,6 +707,28 @@ export async function handlePancakeOrderCreateRequest(
       );
       if (!selectedShipping)
         return json({ error: "shipping_method_not_supported" }, 400);
+      const subtotal = items.reduce(
+        (sum, item) => sum + item.retailPrice * item.quantity,
+        0,
+      );
+      const expectedQuoteFingerprint = await createCheckoutQuoteFingerprint({
+        validLines: lines,
+        subtotal,
+        shippingTotal: selectedShipping.fee,
+        appliedShippingOptionId: selectedShipping.id,
+        currencyCode: "PHP",
+      });
+      const submittedQuoteFingerprint =
+        typeof input.quoteFingerprint === "string"
+          ? input.quoteFingerprint.trim()
+          : "";
+      if (!simulated && !submittedQuoteFingerprint)
+        return json({ error: "checkout_quote_required" }, 400);
+      if (
+        submittedQuoteFingerprint &&
+        submittedQuoteFingerprint !== expectedQuoteFingerprint
+      )
+        return json({ error: "checkout_quote_changed" }, 409);
       const shopId = String(rows.rows[0]?.shop_id ?? "");
       const normalizedAddress = {
         address: requiredAddress("address"),

@@ -78,6 +78,7 @@ export async function startCheckout(input: {
   phone: string;
   shippingAddress: Record<string, unknown>;
   shippingMethodId: string;
+  quoteFingerprint: string;
   paymentMethod: "cod" | "card" | "qrph";
 }): Promise<CheckoutResult> {
   if (typeof window === "undefined")
@@ -99,6 +100,7 @@ export async function startCheckout(input: {
       phone: input.phone,
       shippingAddress: input.shippingAddress,
       shippingMethodId: input.shippingMethodId,
+      quoteFingerprint: input.quoteFingerprint,
     }),
   });
   const payload = await readJson<Partial<CheckoutResult> & { error?: unknown }>(

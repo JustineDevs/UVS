@@ -5,6 +5,7 @@ import {
   checkoutPaymentMethods,
   handlePancakeCheckoutPreviewRequest,
   handlePancakeOrderCreateRequest,
+  createCheckoutQuoteFingerprint,
 } from "./pancake-order.ts";
 
 const input = {
@@ -204,6 +205,13 @@ test("checkout order creates one Webcake order from the tenant projection", asyn
     },
   };
   let upstreamBody: Record<string, any> | undefined;
+  const quoteFingerprint = await createCheckoutQuoteFingerprint({
+    validLines: [{ variantId: "v1", quantity: 1 }],
+    subtotal: 12999,
+    shippingTotal: 0,
+    appliedShippingOptionId: "nationwide",
+    currencyCode: "PHP",
+  });
   const response = await handlePancakeOrderCreateRequest(
     new Request("https://worker.test/store/pancake/orders", {
       method: "POST",
@@ -217,6 +225,7 @@ test("checkout order creates one Webcake order from the tenant projection", asyn
         fullName: "Jane Doe",
         phone: "0912345678",
         email: "jane@example.com",
+        quoteFingerprint,
         shippingAddress: {
           address: "1 Main Street",
           fullName: "Jane Doe",
@@ -256,6 +265,38 @@ test("checkout order creates one Webcake order from the tenant projection", asyn
   assert.equal(upstreamBody?.items[0].variation_id, "v1");
   assert.equal(upstreamBody?.shipping_address.province, "Metro Manila");
   assert.ok(queries.some((sql) => sql.includes("worker_idempotency_records")));
+});
+
+test("production checkout rejects a stale server-side shipping quote", async () => {
+  const database = {
+    async query<T extends Record<string, unknown>>(sql: string) {
+      if (sql.includes("INSERT INTO public.worker_idempotency_records"))
+        return { rows: [], rowCount: 1 } as unknown as { rows: T[]; rowCount: number };
+      if (sql.includes("UPDATE public.worker_idempotency_records"))
+        return { rows: [], rowCount: 1 } as unknown as { rows: T[]; rowCount: number };
+      if (sql.includes("pancake_catalog_variation_projection"))
+        return { rows: [{ shop_id: "shop-1", pancake_product_id: "p1", pancake_variation_id: "v1", price_major: "12999", remain_quantity: 4, availability: "available" }] as unknown as T[], rowCount: 1 };
+      return { rows: [], rowCount: 0 } as unknown as { rows: T[]; rowCount: number };
+    },
+  };
+  const response = await handlePancakeOrderCreateRequest(
+    new Request("https://worker.test/store/pancake/orders", {
+      method: "POST",
+      headers: { "Idempotency-Key": "stale-quote", "X-Internal-API-Key": "internal-secret" },
+      body: JSON.stringify({
+        lines: [{ variantId: "v1", quantity: 1 }],
+        fullName: "Jane Doe",
+        phone: "0912345678",
+        email: "jane@example.com",
+        quoteFingerprint: "stale",
+        shippingAddress: { address: "1 Main Street", fullName: "Jane Doe", phoneNumber: "0912345678", province: "Metro Manila", district: "Manila", commune: "Ermita", postCode: "1000", countryCode: "PH" },
+      }),
+    }),
+    database,
+    { DEFAULT_ORGANIZATION_ID: "org-a", INTERNAL_API_KEY: "internal-secret", PANCAKE_ORDER_CREATION_ENABLED: "true" },
+  );
+  assert.equal(response.status, 409);
+  assert.deepEqual(await response.json(), { error: "checkout_quote_changed" });
 });
 
 test("checkout validates gateway orders before attempting payment", async () => {

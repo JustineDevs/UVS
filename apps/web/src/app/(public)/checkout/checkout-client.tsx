@@ -322,6 +322,7 @@ export function CheckoutClient(): React.ReactElement {
         phone: deliveryAddress.phone,
         shippingAddress: deliveryAddress,
         shippingMethodId: quote.appliedShippingOptionId ?? "nationwide",
+        quoteFingerprint: quote.quoteFingerprint,
         paymentMethod,
       });
       clearCart();
