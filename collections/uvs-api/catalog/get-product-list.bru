@@ -35,6 +35,8 @@ tests {
       expect(product).to.have.property("id").that.is.a("string");
       expect(product).to.have.property("title").that.is.a("string");
       expect(product).to.have.property("handle").that.is.a("string");
+      expect(product).to.have.property("thumbnail").that.is.a("string");
+      expect(product).to.have.property("images").that.is.an("array");
       expect(product).to.have.property("variants").that.is.an("array");
     });
   });
@@ -42,5 +44,7 @@ tests {
 
 docs {
   Read the published Pancake-backed product projection through the Worker.
+  Products without source media receive the approved `/brand/uvs-logo-mark.png`
+  fallback while `quality.productsWithoutImages` continues to expose the data gap.
   Source: workers/backend/src/router.ts and workers/backend/src/pancake-catalog.ts
 }

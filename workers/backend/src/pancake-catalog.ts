@@ -8,6 +8,7 @@ const PANCAKE_CATALOG_PREVIEW_SCHEMA = "pancake.catalog.preview.v1" as const;
 const PANCAKE_CATALOG_BODY_LIMIT = 32 * 1024;
 const DEFAULT_BASE = "https://pos.pages.fm/api/v1";
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
+const APPROVED_PRODUCT_IMAGE_FALLBACK = "/brand/uvs-logo-mark.png";
 
 export type PancakeCatalogEnv = {
   PANCAKE_POS_API_KEY?: string;
@@ -375,12 +376,17 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
     }
   }
   const products = new Map<string, Record<string, unknown>>();
+  const productsWithoutSourceImages = new Set<string>();
   for (const row of rows.rows) {
     const id = String(row.pancake_product_id);
     const images = freshImages.get(id) ?? productImageRows(row.images, row.product_metadata);
+    if (images.length === 0) productsWithoutSourceImages.add(id);
+    const displayImages = images.length > 0
+      ? images
+      : [{ url: APPROVED_PRODUCT_IMAGE_FALLBACK, alt: "Universal Music Store" }];
     const productMetadata = record(row.product_metadata) ? row.product_metadata : {};
     const categories = metadataCategories(productMetadata);
-    const current = products.get(id) ?? { id, title: String(row.name ?? "Unnamed product"), handle: storefrontSlug(String(row.name ?? "product"), id), subtitle: null, description: metadataTextValue(productMetadata, ["description", "product_description", "details", "note", "note_product"]), thumbnail: images[0]?.url ?? null, status: "published", metadata: productMetadata, ...(categories.length ? { categories } : {}), images, variants: [] };
+    const current = products.get(id) ?? { id, title: String(row.name ?? "Unnamed product"), handle: storefrontSlug(String(row.name ?? "product"), id), subtitle: null, description: metadataTextValue(productMetadata, ["description", "product_description", "details", "note", "note_product"]), thumbnail: displayImages[0]?.url ?? null, status: "published", metadata: productMetadata, ...(categories.length ? { categories } : {}), images: displayImages, variants: [] };
     (current.variants as unknown[]).push({ id: String(row.pancake_variation_id), product_id: id, sku: row.sku ?? row.barcode ?? null, title: String(row.name ?? current.title), prices: [{ amount: row.price_major ?? null, currency_code: String(row.currency_code ?? "PHP"), price_minor_unit_scale: Number(row.price_minor_unit_scale ?? 2) }], inventory_quantity: row.remain_quantity ?? null, available: row.availability === "available", metadata: record(row.variation_metadata) ? row.variation_metadata : {} });
     products.set(id, current);
   }
@@ -394,7 +400,7 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
     offset,
     quality: {
       productsReturned: visibleProducts.length,
-      productsWithoutImages: visibleProducts.filter((product) => !Array.isArray(product.images) || product.images.length === 0).length,
+      productsWithoutImages: visibleProducts.filter((product) => productsWithoutSourceImages.has(String(product.id))).length,
       productsWithoutAttributes: visibleProducts.filter((product) => !productMetadataHasAttributes(product.metadata)).length,
       productsWithoutMappedVariants: visibleProducts.filter((product) => !Array.isArray(product.variants) || product.variants.length === 0).length,
     },

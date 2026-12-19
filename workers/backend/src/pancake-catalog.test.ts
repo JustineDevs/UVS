@@ -212,6 +212,20 @@ test("public storefront catalog recovers POS nested image metadata and reports c
   assert.deepEqual(body.quality, { productsReturned: 1, productsWithoutImages: 0, productsWithoutAttributes: 0, productsWithoutMappedVariants: 0 });
 });
 
+test("public storefront catalog uses the approved brand fallback while retaining the image gap diagnostic", async () => {
+  const database = { async query<T extends Record<string, unknown>>(sql: string) {
+    if (sql.includes("pancake_catalog_shop_bindings")) return { rows: [{ shop_id: "shop-a", reconcile_status: "completed" }] as unknown as T[], rowCount: 1 };
+    if (sql.includes("COUNT(DISTINCT")) return { rows: [{ count: "1" }] as unknown as T[], rowCount: 1 };
+    return { rows: [{ pancake_product_id: "p1", pancake_variation_id: "v1", name: "Piano", price_major: "12999", currency_code: "PHP", price_minor_unit_scale: 0, remain_quantity: 4, availability: "available", variation_metadata: {}, images: [], product_metadata: {} }] as unknown as T[], rowCount: 1 };
+  }, async end() {} };
+  const response = await handlePancakeStorefrontCatalogRequest(new Request("https://store.test/store/pancake/catalog"), database, { DEFAULT_ORGANIZATION_ID: "org-a" });
+  assert.equal(response.status, 200);
+  const body = await response.json() as { products: Array<{ thumbnail: string; images: Array<{ url: string }> }>; quality: Record<string, number> };
+  assert.equal(body.products[0]?.thumbnail, "/brand/uvs-logo-mark.png");
+  assert.deepEqual(body.products[0]?.images, [{ url: "/brand/uvs-logo-mark.png", alt: "Universal Music Store" }]);
+  assert.equal(body.quality.productsWithoutImages, 1);
+});
+
 test("public storefront catalog does not misreport an unreconciled source as empty", async () => {
   const database = { async query<T extends Record<string, unknown>>(sql: string) {
     if (sql.includes("pancake_catalog_shop_bindings")) return { rows: [{ shop_id: "shop-a", reconcile_status: "idle" }] as unknown as T[], rowCount: 1 };
