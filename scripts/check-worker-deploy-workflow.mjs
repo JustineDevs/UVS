@@ -23,7 +23,7 @@ export function missingDeploymentGuards(source) {
     'Production Worker deployments must run from main',
     'Preview Worker deployments must run from dev',
     "- name: Run release gate",
-    "run: pnpm release-gate --no-report",
+    "run: pnpm release-gate --include-e2e --no-report",
     "EXPECTED_STOREFRONT_COMMIT: ${{ github.sha }}",
     "UVS_EXPECTED_WORKER_COMMIT: ${{ github.sha }}",
   ];

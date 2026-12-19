@@ -29,4 +29,4 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile --prefer-offline
       - name: Release gate
-        run: pnpm release-gate
+        run: pnpm release-gate --include-e2e --no-report

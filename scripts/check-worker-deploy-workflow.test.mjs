@@ -45,7 +45,7 @@ test("Worker deploy workflow contract reports missing deployment guards", () => 
     "REF_NAME: ${{ github.ref_name }}",
     "Production Worker deployments must run from main",
     "Preview Worker deployments must run from dev",
-    "run: pnpm release-gate --no-report",
+    "run: pnpm release-gate --include-e2e --no-report",
     "EXPECTED_STOREFRONT_COMMIT: ${{ github.sha }}",
     "UVS_EXPECTED_WORKER_COMMIT: ${{ github.sha }}",
   ]);

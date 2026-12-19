@@ -60,7 +60,7 @@ jobs:
             exit 1
           fi
       - name: Run release gate
-        run: pnpm release-gate --no-report
+        run: pnpm release-gate --include-e2e --no-report
       - name: Verify deployment credentials
         env:
           AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
