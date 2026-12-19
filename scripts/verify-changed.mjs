@@ -64,12 +64,12 @@ if (databaseChanged) {
 
 if (workerChanged || validationChanged || files.some((file) => file.startsWith("collections/uvs-api/"))) {
   if (skipApi) console.warn("[verify-changed] API verification skipped by --skip-api");
-  else run("Bruno API contract", "pnpm", ["test:api"]);
+  else run("Bruno API contract (managed local Worker)", "pnpm", ["test:api:local"]);
 }
 
 if (stateMatrixChanged) {
   if (skipApi) console.warn("[verify-changed] Bruno state matrix skipped by --skip-api");
-  else run("Bruno non-linear commerce state matrix", "pnpm", ["test:api:state-matrix"]);
+  else run("Bruno non-linear commerce state matrix (managed local Worker)", "pnpm", ["test:api:state-matrix:local"]);
 }
 
 if (files.some((file) => file.startsWith("scripts/"))) {

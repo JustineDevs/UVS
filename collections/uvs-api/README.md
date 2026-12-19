@@ -35,8 +35,11 @@ State-transition races and provider callbacks are isolated in `state-matrix/`
 and run with:
 
 ```bash
-pnpm test:api:state-matrix
+pnpm test:api:state-matrix:local
 ```
+
+This command starts or reuses the same safety-pinned local Worker as
+`pnpm test:api:local`, then removes only the temporary Worker it started.
 
 Run one storefront payment-return smoke request with:
 

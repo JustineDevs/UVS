@@ -28,6 +28,7 @@
     "test:api": "cd collections/uvs-api && npx --yes @usebruno/cli run health catalog cart storefront checkout -r --env Development && npx --yes @usebruno/cli run public -r --env Development --csv-file-path public/data/public-read-surfaces.csv --sandbox=developer --reporter-skip-all-headers && npx --yes @usebruno/cli run customer -r --env Development --csv-file-path customer/data/customer-surfaces.csv --sandbox=developer --reporter-skip-all-headers && npx --yes @usebruno/cli run admin -r --env Development --csv-file-path admin/data/admin-boundaries.csv --sandbox=developer --reporter-skip-all-headers",
     "test:api:local": "node scripts/run-bruno-api-local.mjs",
     "test:api:state-matrix": "node scripts/run-bruno-state-matrix.mjs",
+    "test:api:state-matrix:local": "node scripts/run-bruno-state-matrix.mjs",
     "test:api:ui-smoke": "cd collections/uvs-api && npx --yes @usebruno/cli run ui-smoke -r --env local --sandbox=developer --reporter-skip-all-headers",
     "generate:admin-openapi": "pnpm exec tsx scripts/generate-admin-openapi-docs.mjs",
     "build": "node scripts/run-bounded-build.cjs",
