@@ -21,10 +21,11 @@ Live read-only smoke checks now prove both deployed Worker environments, their
 Preview/Production Hyperdrive database bindings, database readiness, catalog
 projection, public metadata, and CMS home responses. The repository now also
 has `pnpm check:external-integrations`, a non-mutating deployment check for
-Resend credentials and Upstash reachability. The current `.env.production`
-check passes Resend but fails Upstash DNS resolution (`ENOTFOUND`) for the
-configured hostname, so the Upstash database URL/token or deployment network
-path must be corrected before the limiter can be called verified. A real
+Resend credentials and Upstash reachability. The latest explicit
+`.env.production` check rejects the configured Resend credential with HTTP
+401; no email or Redis mutation is performed. The deployment environment must
+be checked independently because local env files are not authoritative for
+hosted secrets. A real
 non-production Pancake order/webhook/fulfillment cycle
 and DNS/Vercel/TLS routing for the public storefront remain separate external
 release gates. The application paths fail closed or report an explicit
