@@ -11,7 +11,7 @@ import {
 const input = {
   shopId: "1943092442",
   billFullName: "Jane Doe",
-  billPhoneNumber: "0912345678",
+  billPhoneNumber: "09171234567",
   billEmail: "jane@example.com",
   items: [
     {
@@ -29,7 +29,7 @@ const input = {
   shippingAddress: {
     address: "1 Main Street",
     fullName: "Jane Doe",
-    phoneNumber: "0912345678",
+    phoneNumber: "09171234567",
     province: "Metro Manila",
     district: "Manila",
     commune: "Ermita",
@@ -223,13 +223,13 @@ test("checkout order creates one Webcake order from the tenant projection", asyn
       body: JSON.stringify({
         lines: [{ variantId: "v1", quantity: 1 }],
         fullName: "Jane Doe",
-        phone: "0912345678",
+        phone: "09171234567",
         email: "jane@example.com",
         quoteFingerprint,
         shippingAddress: {
           address: "1 Main Street",
           fullName: "Jane Doe",
-          phoneNumber: "0912345678",
+          phoneNumber: "09171234567",
           province: "Metro Manila",
           district: "Manila",
           commune: "Ermita",
@@ -286,10 +286,10 @@ test("production checkout rejects a stale server-side shipping quote", async () 
       body: JSON.stringify({
         lines: [{ variantId: "v1", quantity: 1 }],
         fullName: "Jane Doe",
-        phone: "0912345678",
+        phone: "09171234567",
         email: "jane@example.com",
         quoteFingerprint: "stale",
-        shippingAddress: { address: "1 Main Street", fullName: "Jane Doe", phoneNumber: "0912345678", province: "Metro Manila", district: "Manila", commune: "Ermita", postCode: "1000", countryCode: "PH" },
+        shippingAddress: { address: "1 Main Street", fullName: "Jane Doe", phoneNumber: "09171234567", province: "Metro Manila", district: "Manila", commune: "Ermita", postCode: "1000", countryCode: "PH" },
       }),
     }),
     database,
@@ -297,6 +297,32 @@ test("production checkout rejects a stale server-side shipping quote", async () 
   );
   assert.equal(response.status, 409);
   assert.deepEqual(await response.json(), { error: "checkout_quote_changed" });
+});
+
+test("production checkout rejects incomplete or unsafe delivery addresses", async () => {
+  const database = {
+    async query<T extends Record<string, unknown>>(sql: string) {
+      if (sql.includes("INSERT INTO public.worker_idempotency_records"))
+        return { rows: [], rowCount: 1 } as unknown as { rows: T[]; rowCount: number };
+      if (sql.includes("UPDATE public.worker_idempotency_records"))
+        return { rows: [], rowCount: 1 } as unknown as { rows: T[]; rowCount: number };
+      if (sql.includes("pancake_catalog_variation_projection"))
+        return { rows: [{ shop_id: "shop-1", pancake_product_id: "p1", pancake_variation_id: "v1", price_major: "12999", remain_quantity: 4, availability: "available" }] as unknown as T[], rowCount: 1 };
+      return { rows: [], rowCount: 0 } as unknown as { rows: T[]; rowCount: number };
+    },
+  };
+  const quoteFingerprint = await createCheckoutQuoteFingerprint({ validLines: [{ variantId: "v1", quantity: 1 }], subtotal: 12999, shippingTotal: 0, appliedShippingOptionId: "nationwide", currencyCode: "PHP" });
+  const response = await handlePancakeOrderCreateRequest(
+    new Request("https://worker.test/store/pancake/orders", {
+      method: "POST",
+      headers: { "Idempotency-Key": "bad-address", "X-Internal-API-Key": "internal-secret" },
+      body: JSON.stringify({ lines: [{ variantId: "v1", quantity: 1 }], fullName: "Jane Doe", phone: "0912345678", email: "jane@example.com", quoteFingerprint, shippingAddress: { address: "<script>alert(1)</script>", fullName: "Jane Doe", phoneNumber: "0912345678", province: "Metro Manila", district: "Manila", commune: "", postCode: "41AB", countryCode: "PH" } }),
+    }),
+    database,
+    { DEFAULT_ORGANIZATION_ID: "org-a", INTERNAL_API_KEY: "internal-secret", PANCAKE_ORDER_CREATION_ENABLED: "true" },
+  );
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: "invalid_shipping_address" });
 });
 
 test("checkout validates gateway orders before attempting payment", async () => {
@@ -444,12 +470,12 @@ test("local simulated checkout never calls Pancake", async () => {
       body: JSON.stringify({
         lines: [{ variantId: "v1", quantity: 1 }],
         fullName: "Jane Doe",
-        phone: "0912345678",
+        phone: "09171234567",
         email: "jane@example.com",
         shippingAddress: {
           address: "1 Main Street",
           fullName: "Jane Doe",
-          phoneNumber: "0912345678",
+          phoneNumber: "09171234567",
           province: "Metro Manila",
           district: "Manila",
           commune: "Ermita",

@@ -441,6 +441,39 @@ function shippingOptions(env: PancakeOrderEnv) {
   ];
 }
 
+function normalizeShippingAddress(
+  address: Record<string, unknown>,
+  fallbackName: string,
+  fallbackPhone: string,
+): PancakeOrderAddress | null {
+  const value = (field: string, fallback = ""): string =>
+    typeof address[field] === "string"
+      ? address[field].trim()
+      : fallback;
+  const normalized: PancakeOrderAddress = {
+    address: value("address"),
+    fullName: value("fullName", fallbackName),
+    phoneNumber: value("phoneNumber", fallbackPhone),
+    province: value("province"),
+    district: value("district"),
+    commune: value("commune"),
+    postCode: value("postCode"),
+    countryCode: value("countryCode").toUpperCase(),
+  };
+  const fields = Object.values(normalized);
+  const hasUnsafeText = fields.some((field) => /[\u0000-\u001F\u007F<>]/u.test(field));
+  const compactPhone = normalized.phoneNumber.replace(/[()\s-]/gu, "");
+  if (
+    hasUnsafeText ||
+    Object.values(normalized).some((field) => !field) ||
+    normalized.countryCode !== "PH" ||
+    !/^\d{4}$/u.test(normalized.postCode) ||
+    !/^(?:09\d{9}|\+639\d{9})$/u.test(compactPhone)
+  )
+    return null;
+  return normalized;
+}
+
 export async function handlePancakeCheckoutPreviewRequest(
   request: Request,
   database: {
@@ -692,11 +725,6 @@ export async function handlePancakeOrderCreateRequest(
           oneTimeProduct: false,
         });
       }
-      const shipping = address as Record<string, unknown>;
-      const requiredAddress = (field: string): string =>
-        typeof shipping[field] === "string"
-          ? (shipping[field] as string).trim()
-          : "";
       const configuredOptions = shippingOptions(env);
       const requestedShippingMethod =
         typeof input.shippingMethodId === "string"
@@ -730,16 +758,13 @@ export async function handlePancakeOrderCreateRequest(
       )
         return json({ error: "checkout_quote_changed" }, 409);
       const shopId = String(rows.rows[0]?.shop_id ?? "");
-      const normalizedAddress = {
-        address: requiredAddress("address"),
-        fullName: requiredAddress("fullName") || fullName,
-        phoneNumber: requiredAddress("phoneNumber") || phone,
-        province: requiredAddress("province"),
-        district: requiredAddress("district"),
-        commune: requiredAddress("commune"),
-        postCode: requiredAddress("postCode"),
-        countryCode: requiredAddress("countryCode"),
-      };
+      const normalizedAddress = normalizeShippingAddress(
+        address as Record<string, unknown>,
+        fullName,
+        phone,
+      );
+      if (!normalizedAddress)
+        return json({ error: "invalid_shipping_address" }, 400);
       const codRisk = await database.query<{ failed_delivery_count: number }>(
         `SELECT count(*)::integer AS failed_delivery_count
          FROM public.delivery_logistics_shipments
