@@ -12,6 +12,8 @@ export type RuntimeReadinessEnv = {
   PANCAKE_POS_API_KEY?: string;
   PANCAKE_SHOP_ID?: string;
   PANCAKE_POS_API_URL?: string;
+  PANCAKE_SHIPPING_ALLOWED_PROVINCES?: string;
+  PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED?: string;
   RESEND_API_KEY?: string;
   RESEND_FROM_EMAIL?: string;
   SUPABASE_SECRET_KEY?: string;
@@ -49,5 +51,11 @@ export function missingRuntimeSecrets(env: RuntimeReadinessEnv): string[] {
     required.push("HITPAY_API_KEY", "HITPAY_SALT");
   }
   if (env.CHANNEL_TENANT_KEY?.trim()) required.push("CHANNEL_WEBHOOK_SECRET");
-  return required.filter((name) => !env[name as keyof RuntimeReadinessEnv]?.trim());
+  const missing = required.filter((name) => !env[name as keyof RuntimeReadinessEnv]?.trim());
+  if (env.PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED?.trim().toLowerCase() !== "true") {
+    missing.push("PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED");
+  } else if (!env.PANCAKE_SHIPPING_ALLOWED_PROVINCES?.trim()) {
+    missing.push("PANCAKE_SHIPPING_ALLOWED_PROVINCES");
+  }
+  return [...new Set(missing)];
 }

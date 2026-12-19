@@ -23,6 +23,7 @@ test("production readiness requires commerce, auth, email, storage, and online p
     "SUPABASE_URL",
     "HITPAY_API_KEY",
     "HITPAY_SALT",
+    "PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED",
   ]);
 });
 
@@ -34,6 +35,17 @@ test("disabled online payment methods do not require HitPay", () => {
   });
   assert.equal(missing.includes("HITPAY_API_KEY"), false);
   assert.equal(missing.includes("HITPAY_SALT"), false);
+});
+
+test("verified shipping readiness requires an explicit POS-reviewed province list", () => {
+  const base = {
+    PANCAKE_ORDER_CREATION_ENABLED: "true",
+    PAYMENT_QRPH_ENABLED: "false",
+    PAYMENT_CARD_ENABLED: "false",
+    PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED: "true",
+  };
+  assert.equal(missingRuntimeSecrets(base).includes("PANCAKE_SHIPPING_ALLOWED_PROVINCES"), true);
+  assert.equal(missingRuntimeSecrets({ ...base, PANCAKE_SHIPPING_ALLOWED_PROVINCES: "Cavite" }).includes("PANCAKE_SHIPPING_ALLOWED_PROVINCES"), false);
 });
 
 test("channel webhook secret is required only when a channel tenant is enabled", () => {
