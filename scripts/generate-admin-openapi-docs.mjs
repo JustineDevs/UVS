@@ -408,7 +408,7 @@ const files = (await routeFiles(apiRoot)).sort();
 let contractRegistry = {};
 let responseContractRegistry = {};
 try {
-  const module = await import(pathToFileURL(path.join(root, "apps/web/src/lib/admin-api-contracts.ts")).href);
+  const module = await import(pathToFileURL(path.join(root, "apps/web/src/lib/admin-api-contract-registry.ts")).href);
   contractRegistry = module.adminRequestContracts ?? module.default?.adminRequestContracts ?? {};
   responseContractRegistry = module.adminResponseContracts ?? module.default?.adminResponseContracts ?? {};
 } catch (error) {

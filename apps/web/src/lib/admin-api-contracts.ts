@@ -1,32 +1,5 @@
 import { z } from "zod";
-import { storefrontCustomerProfilePatchSchema } from "@universal-music-store/validation";
-import {
-  cartMergePostBodySchema,
-  cmsBlockSchema,
-  cmsFormSubmissionPayloadSchema,
-  storefrontReviewPostBodySchema,
-} from "@universal-music-store/validation";
-import {
-  cmsAnnouncementSchema,
-  cmsBlogBulkSchema,
-  cmsBlogSchema,
-  cmsExperimentSchema,
-  cmsFormSettingsSchema,
-  cmsFormSubmissionSchema,
-  cmsNavigationSchema,
-  cmsPageSchema,
-  cmsPresetSchema,
-  cmsRedirectBulkSchema,
-  cmsRedirectSchema,
-} from "./cms-route-contracts";
-import {
-  cmsComponentActionSchema,
-  cmsComponentWriteSchema,
-} from "./cms-component-contract";
-import {
-  e2eAuthRequestSchema,
-  e2eAuthResponseSchema,
-} from "./e2e-auth-contract";
+import { cmsBlockSchema, storefrontReviewPostBodySchema } from "@universal-music-store/validation";
 
 export const adminCampaignCreateSchema = z
   .object({
@@ -81,7 +54,7 @@ export const accountOrderPreferencesPatchSchema = z
   })
   .strict();
 
-const pancakeOrderRequestSchema = z
+export const pancakeOrderRequestSchema = z
   .object({
     lines: z
       .array(
@@ -101,9 +74,9 @@ const pancakeOrderRequestSchema = z
   })
   .passthrough();
 
-const pancakeOrderResponseSchema = z.record(z.string(), z.unknown());
+export const pancakeOrderResponseSchema = z.record(z.string(), z.unknown());
 
-const cmsPreviewSessionRequestSchema = z
+export const cmsPreviewSessionRequestSchema = z
   .object({
     bootstrap: z.string().trim().max(512).optional(),
     slug: z.string().trim().max(300).optional(),
@@ -113,7 +86,7 @@ const cmsPreviewSessionRequestSchema = z
   })
   .strict();
 
-const cmsPreviewSessionResponseSchema = z
+export const cmsPreviewSessionResponseSchema = z
   .object({
     ok: z.boolean().optional(),
     slug: z.string().optional(),
@@ -1671,185 +1644,3 @@ const adminReviewEntrySchema = z
 export const adminReviewsResponseSchema = z
   .object({ reviews: z.array(adminReviewEntrySchema).max(200) })
   .strict();
-export const adminRequestContracts = {
-  "post /auth/e2e": e2eAuthRequestSchema,
-  "post /admin/campaigns": adminCampaignCreateSchema,
-  "patch /admin/campaigns/{id}": adminCampaignPatchSchema,
-  "put /admin/employees/{id}/pin": adminEmployeePinSchema,
-  "post /admin/employees/{id}/pin": adminEmployeePinSchema,
-  "post /admin/workflow/transition": adminWorkflowTransitionSchema,
-  "post /admin/integrations/pancake/bindings": adminPancakeBindingCreateSchema,
-  "post /admin/integrations/pancake/{shopId}/reconcile":
-    adminPancakeReconcileSchema,
-  "patch /account/marketing-preferences":
-    accountMarketingPreferencesPatchSchema,
-  "patch /account/order-preferences": accountOrderPreferencesPatchSchema,
-  "post /cart/reconcile": cartReconcileRequestSchema,
-  "post /cart/abandonment": cartAbandonmentRequestSchema,
-  "patch /account/profile": storefrontCustomerProfilePatchSchema,
-  "post /admin/employees": adminEmployeeCreateSchema,
-  "patch /admin/employees/{id}": adminEmployeePatchSchema,
-  "post /cart/merge": cartMergePostBodySchema,
-  "post /admin/cms/block-presets": cmsPresetSchema,
-  "post /admin/cms/blog": cmsBlogSchema,
-  "put /admin/cms/blog/{id}": cmsBlogSchema,
-  "post /admin/cms/blog/bulk": cmsBlogBulkSchema,
-  "post /admin/cms/components": cmsComponentWriteSchema,
-  "patch /admin/cms/components/{id}": cmsComponentWriteSchema,
-  "post /admin/cms/components/{id}": cmsComponentActionSchema,
-  "post /admin/cms/experiments": cmsExperimentSchema,
-  "put /admin/cms/experiments/{id}": cmsExperimentSchema,
-  "put /admin/cms/forms/settings": cmsFormSettingsSchema,
-  "patch /admin/cms/forms/submissions/{id}": cmsFormSubmissionSchema,
-  "put /admin/cms/navigation": cmsNavigationSchema,
-  "post /admin/cms/pages": cmsPageSchema,
-  "put /admin/cms/pages/{id}": cmsPageSchema,
-  "post /admin/cms/redirects": cmsRedirectSchema,
-  "put /admin/cms/redirects/{id}": cmsRedirectSchema,
-  "patch /admin/cms/redirects/bulk": cmsRedirectBulkSchema,
-  "post /account/privacy/erasure": storefrontPrivacyErasureConfirmationSchema,
-  "post /cms/announcement/track": cmsAnnouncementTrackSchema,
-  "post /cms/experiments/impression": cmsExperimentImpressionSchema,
-  "post /forms/{formKey}": cmsFormSubmissionPayloadSchema,
-  "post /reviews": storefrontReviewRouteSchema,
-  "put /admin/cms/announcement": cmsAnnouncementSchema,
-  "patch /admin/profile": adminProfilePatchSchema,
-  "put /admin/runtime-settings": adminRuntimeSettingsSchema,
-  "put /admin/storefront-public-metadata": adminStorefrontPublicMetadataSchema,
-  "put /admin/storefront-home": adminStorefrontHomeSchema,
-  "post /internal/invalidate-commerce-state":
-    internalCommerceInvalidationSchema,
-  "post /checkout/pancake-order": pancakeOrderRequestSchema,
-  "post /cms/preview/session": cmsPreviewSessionRequestSchema,
-} as const;
-
-export const adminResponseContracts = {
-  "post /auth/e2e": e2eAuthResponseSchema,
-  "delete /auth/e2e": e2eAuthResponseSchema,
-  "patch /admin/profile": adminProfileResponseSchema,
-  "get /admin/storefront-public-metadata":
-    adminStorefrontPublicMetadataResponseSchema,
-  "put /admin/storefront-public-metadata":
-    adminStorefrontPublicMetadataResponseSchema,
-  "get /admin/runtime-settings": adminRuntimeSettingsResponseSchema,
-  "put /admin/runtime-settings": adminRuntimeSettingsResponseSchema,
-  "get /admin/integration-health": adminIntegrationHealthResponseSchema,
-  "get /admin/roles": adminRolesResponseSchema,
-  "get /auth/session": authSessionResponseSchema,
-  "get /health": healthResponseSchema,
-  "get /health/sop": healthSopResponseSchema,
-  "get /shop/search-suggest": searchSuggestionsResponseSchema,
-  "get /catalog/product-default-variant": catalogDefaultVariantResponseSchema,
-  "get /cart/resume": cartResumeResponseSchema,
-  "get /account/marketing-preferences":
-    accountMarketingPreferencesResponseSchema,
-  "patch /account/marketing-preferences":
-    accountMarketingPreferencesResponseSchema,
-  "get /account/order-preferences": accountOrderPreferencesResponseSchema,
-  "patch /account/order-preferences": accountOrderPreferencesResponseSchema,
-  "get /cron/back-in-stock": cronBackInStockResponseSchema,
-  "get /cron/campaigns": cronCampaignsResponseSchema,
-  "patch /account/profile": accountProfilePatchResponseSchema,
-  "post /back-in-stock": backInStockResponseSchema,
-  "post /cms/announcement/track": simpleOkResponseSchema,
-  "post /cms/experiments/impression": simpleOkResponseSchema,
-  "post /newsletter/unsubscribe": simpleOkResponseSchema,
-  "post /newsletter": simpleOkResponseSchema,
-  "get /newsletter/confirm": newsletterConfirmResponseSchema,
-  "delete /cart/line": cartLineMutationResponseSchema,
-  "put /cart/line": cartLineMutationResponseSchema,
-  "post /cart/bind": cartBindResponseSchema,
-  "post /cart/merge": cartMergeResponseSchema,
-  "post /cart/reconcile": cartReconcileResponseSchema,
-  "post /cart/abandonment": simpleOkResponseSchema,
-  "post /reviews/helpful/{id}": reviewHelpfulResponseSchema,
-  "post /account/privacy/erasure": accountPrivacyErasureResponseSchema,
-  "post /cart/attach-customer": cartAttachCustomerResponseSchema,
-  "post /internal/invalidate-commerce-state":
-    commerceInvalidationResponseSchema,
-  "post /checkout/pancake-order": pancakeOrderResponseSchema,
-  "post /cms/preview/session": cmsPreviewSessionResponseSchema,
-  "get /account/privacy/export": accountPrivacyExportResponseSchema,
-  "post /forms/{formKey}": cmsFormSubmissionResponseSchema,
-  "get /cms/preview": cmsPreviewResponseSchema,
-  "get /internal/dev-diagnostics": devDiagnosticsResponseSchema,
-  "get /reviews/csrf": reviewCsrfResponseSchema,
-  "get /reviews": storefrontReviewsResponseSchema,
-  "post /reviews": storefrontReviewCreateResponseSchema,
-  "get /shop/product": shopProductResponseSchema,
-  "get /cart/bind-token": cartBindTokenResponseSchema,
-  "get /admin/cms/pages/{id}/mutations": cmsPageMutationsResponseSchema,
-  "get /account/profile/status": accountProfileStatusResponseSchema,
-  "get /admin/workflow/entities": adminWorkflowEntitiesResponseSchema,
-  "post /admin/workflow/transition": adminWorkflowTransitionResponseSchema,
-  "get /admin/cms/announcement": adminCmsAnnouncementResponseSchema,
-  "put /admin/cms/announcement": adminCmsAnnouncementResponseSchema,
-  "delete /admin/cms/announcement": adminMutationOkResponseSchema,
-  "get /admin/cms/navigation": adminCmsNavigationResponseSchema,
-  "put /admin/cms/navigation": adminCmsNavigationResponseSchema,
-  "get /admin/cms/block-presets": adminCmsBlockPresetsResponseSchema,
-  "post /admin/cms/block-presets": adminCmsBlockPresetResponseSchema,
-  "delete /admin/cms/block-presets/{id}": adminMutationOkResponseSchema,
-  "get /admin/cms/redirects": adminCmsRedirectsResponseSchema,
-  "post /admin/cms/redirects": adminCmsRedirectResponseSchema,
-  "put /admin/cms/redirects/{id}": adminCmsRedirectResponseSchema,
-  "delete /admin/cms/redirects/{id}": adminMutationOkResponseSchema,
-  "patch /admin/cms/redirects/bulk": adminCmsRedirectBulkResponseSchema,
-  "post /admin/cms/redirects/import": adminCmsRedirectImportResponseSchema,
-  "get /admin/cms/redirects/resolve": adminCmsRedirectResolveResponseSchema,
-  "get /admin/cms/pages": adminCmsPagesResponseSchema,
-  "post /admin/cms/pages": adminCmsPageResponseSchema,
-  "get /admin/cms/pages/{id}": adminCmsPageResponseSchema,
-  "put /admin/cms/pages/{id}": adminCmsPageResponseSchema,
-  "get /admin/cms/blog": adminCmsBlogsResponseSchema,
-  "post /admin/cms/blog": adminCmsBlogResponseSchema,
-  "get /admin/cms/blog/{id}": adminCmsBlogResponseSchema,
-  "put /admin/cms/blog/{id}": adminCmsBlogResponseSchema,
-  "delete /admin/cms/pages/{id}": adminMutationOkResponseSchema,
-  "delete /admin/cms/blog/{id}": adminMutationOkResponseSchema,
-  "get /admin/cms/experiments": adminCmsExperimentsResponseSchema,
-  "post /admin/cms/experiments": adminCmsExperimentResponseSchema,
-  "put /admin/cms/experiments/{id}": adminCmsExperimentResponseSchema,
-  "get /admin/cms/forms/settings": adminCmsFormSettingsResponseSchema,
-  "put /admin/cms/forms/settings": adminCmsFormSettingsResponseSchema,
-  "get /admin/cms/forms/submissions": adminCmsFormSubmissionsResponseSchema,
-  "patch /admin/cms/forms/submissions/{id}":
-    adminCmsFormSubmissionResponseSchema,
-  "get /admin/cms/media": adminCmsMediaResponseSchema,
-  "post /admin/cms/media": adminCmsMediaItemResponseSchema,
-  "get /admin/cms/media/{id}": adminCmsMediaDetailResponseSchema,
-  "patch /admin/cms/media/{id}": adminCmsMediaItemResponseSchema,
-  "delete /admin/cms/media/{id}": adminCmsMediaDeleteResponseSchema,
-  "delete /admin/cms/components/{id}": adminCmsComponentDeleteResponseSchema,
-  "get /admin/cms/components": adminCmsComponentsResponseSchema,
-  "get /admin/cms/components/{id}": adminCmsComponentResponseSchema,
-  "patch /admin/cms/components/{id}": adminCmsComponentResponseSchema,
-  "post /admin/cms/components": adminCmsComponentResponseSchema,
-  "post /admin/cms/components/{id}": adminCmsComponentResponseSchema,
-  "get /admin/cms/category-content": adminCmsCategoryContentsResponseSchema,
-  "post /admin/cms/category-content": adminCmsCategoryContentResponseSchema,
-  "get /admin/storefront-home": adminStorefrontHomeResponseSchema,
-  "put /admin/storefront-home": adminStorefrontHomeResponseSchema,
-  "get /admin/campaigns": adminCampaignsResponseSchema,
-  "get /admin/campaigns/{id}": adminCampaignResponseEnvelopeSchema,
-  "post /admin/campaigns": adminCampaignResponseEnvelopeSchema,
-  "patch /admin/campaigns/{id}": adminCampaignResponseEnvelopeSchema,
-  "get /admin/employees": adminEmployeesResponseSchema,
-  "get /admin/employees/{id}": adminEmployeeResponseEnvelopeSchema,
-  "post /admin/employees": adminEmployeeResponseEnvelopeSchema,
-  "patch /admin/employees/{id}": adminEmployeeResponseEnvelopeSchema,
-  "delete /admin/employees/{id}": adminEmployeeDeleteResponseSchema,
-  "put /admin/employees/{id}/pin": adminPinSetResponseSchema,
-  "post /admin/employees/{id}/pin": adminPinVerifyResponseSchema,
-  "post /admin/campaigns/{id}/execute": adminCampaignExecuteResponseSchema,
-  "post /admin/cms/navigation/publish": adminCmsNavigationResponseSchema,
-  "post /admin/cms/blog/bulk": adminCmsBlogBulkResponseSchema,
-  "patch /admin/reviews/{id}": adminReviewMutationResponseSchema,
-  "post /reviews/report/{id}": adminMutationOkResponseSchema,
-  "get /admin/integrations/pancake": adminPancakeIntegrationResponseSchema,
-  "post /admin/integrations/pancake/bindings":
-    adminPancakeBindingCreateResponseSchema,
-  "post /admin/integrations/pancake/{shopId}/reconcile":
-    adminPancakeReconcileResponseSchema,
-  "get /admin/reviews": adminReviewsResponseSchema,
-} as const;
