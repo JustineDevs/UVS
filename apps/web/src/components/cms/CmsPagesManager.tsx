@@ -14,6 +14,7 @@ import { CmsNewPageDialog } from "./CmsNewPageDialog";
 import { cmsPreviewOrigin, useCmsSecurePreview } from "./useCmsSecurePreview";
 import { useCmsPageRows, type CmsPageRow } from "./useCmsPageRows";
 import { useCmsPageActions } from "./useCmsPageActions";
+import { CmsPageSettingsPanel } from "./CmsPageSettingsPanel";
 
 const CmsPageBuilder = dynamic(
   () => import("./CmsPageBuilder").then((module) => module.CmsPageBuilder),
@@ -35,10 +36,6 @@ const StorefrontHomeVisualEditor = dynamic(
   () => import("./StorefrontHomeVisualEditor").then((module) => module.StorefrontHomeVisualEditor),
   { ssr: false },
 );
-
-function sanitizePreviewToken(value: string): string {
-  return value.replace(/[^A-Za-z0-9._~-]/g, "");
-}
 
 export function CmsPagesManager({
   startInBuilder = false,
@@ -265,272 +262,24 @@ export function CmsPagesManager({
       ? sanitizeTrustedPublicUrl(securePreview.url, [cmsPreviewOrigin()]) ?? ""
       : "";
     const settings = (
-      <div className="space-y-4 text-xs">
-        <div>
-          <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-            Page identity
-          </p>
-          <label className="block text-slate-500">
-            Slug
-            <input
-              className="mt-1 h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs text-slate-700"
-              value={editing.slug}
-              onChange={(e) => setEditing({ ...editing, slug: e.target.value })}
-            />
-          </label>
-          <label className="mt-3 block text-slate-500">
-            Title
-            <input
-              className="mt-1 h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs text-slate-700"
-              value={editing.title}
-              onChange={(e) =>
-                setEditing({ ...editing, title: e.target.value })
-              }
-            />
-          </label>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <label className="block text-slate-500">
-              Locale
-              <select
-                className="mt-1 h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs text-slate-700"
-                value={editing.locale}
-                onChange={(e) =>
-                  setEditing({ ...editing, locale: e.target.value })
-                }
-              >
-                <option value="en">en</option>
-                <option value="fil">fil</option>
-              </select>
-            </label>
-            <label className="block text-slate-500">
-              Type
-              <select
-                className="mt-1 h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs text-slate-700"
-                value={editing.page_type}
-                onChange={(e) =>
-                  setEditing({ ...editing, page_type: e.target.value })
-                }
-              >
-                <option value="static">static</option>
-                <option value="landing">landing</option>
-                <option value="legal">legal</option>
-              </select>
-            </label>
-          </div>
-        </div>
-        <label className="block text-slate-500">
-          Body HTML
-          <textarea
-            className="mt-1 min-h-28 w-full rounded border border-slate-200 bg-white p-2 font-mono text-[11px] text-slate-700"
-            value={editing.body}
-            onChange={(e) => setEditing({ ...editing, body: e.target.value })}
-          />
-        </label>
-        <div>
-          <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-            Navigation
-          </p>
-          <label className="block text-slate-500">
-            Parent slug
-            <input
-              className="mt-1 h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs text-slate-700"
-              value={editing.parent_slug ?? ""}
-              onChange={(e) =>
-                setEditing({ ...editing, parent_slug: e.target.value || null })
-              }
-            />
-          </label>
-          <label className="mt-3 block text-slate-500">
-            Breadcrumb label
-            <input
-              className="mt-1 h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs text-slate-700"
-              value={editing.breadcrumb_label ?? ""}
-              onChange={(e) =>
-                setEditing({
-                  ...editing,
-                  breadcrumb_label: e.target.value || null,
-                })
-              }
-            />
-          </label>
-        </div>
-        <div>
-          <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-            Publishing
-          </p>
-          <label className="block text-slate-500">
-            Status
-            <select
-              className="mt-1 h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs text-slate-700"
-              value={editing.status}
-              onChange={(e) =>
-                setEditing({ ...editing, status: e.target.value })
-              }
-            >
-              <option value="draft">draft</option>
-              <option value="published">published</option>
-              <option value="scheduled">scheduled</option>
-            </select>
-          </label>
-          <label className="mt-3 block text-slate-500">
-            Preview token
-            <input
-              className="mt-1 h-8 w-full rounded border border-slate-200 bg-white px-2 font-mono text-[11px] text-slate-700"
-              value={editing.preview_token ?? ""}
-              onChange={(e) =>
-                setEditing({
-                  ...editing,
-                  preview_token: sanitizePreviewToken(e.target.value) || null,
-                })
-              }
-            />
-          </label>
-          <label className="mt-3 block text-slate-500">
-            Scheduled publish date
-            <input
-              type="datetime-local"
-              className="mt-1 h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs text-slate-700"
-              value={editing.scheduled_publish_at ? editing.scheduled_publish_at.slice(0, 16) : ""}
-              disabled={editing.status !== "scheduled"}
-              onChange={(e) =>
-                setEditing({
-                  ...editing,
-                  scheduled_publish_at: e.target.value
-                    ? new Date(e.target.value).toISOString()
-                    : null,
-                })
-              }
-            />
-            <span className="mt-1 block text-[10px] text-slate-400">
-              Required when status is scheduled.
-            </span>
-          </label>
-          <a
-            className="mt-3 inline-flex text-xs text-primary underline"
-            href={previewUrl}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Open storefront preview
-          </a>
-        </div>
-        <div>
-          <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-            SEO
-          </p>
-          <label className="block text-slate-500">
-            Meta title
-            <input
-              className="mt-1 h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs text-slate-700"
-              value={editing.meta_title ?? ""}
-              onChange={(e) =>
-                setEditing({ ...editing, meta_title: e.target.value || null })
-              }
-            />
-          </label>
-          <label className="mt-3 block text-slate-500">
-            Meta description
-            <textarea
-              className="mt-1 min-h-20 w-full rounded border border-slate-200 bg-white p-2 text-xs text-slate-700"
-              value={editing.meta_description ?? ""}
-              onChange={(e) =>
-                setEditing({
-                  ...editing,
-                  meta_description: e.target.value || null,
-                })
-              }
-            />
-          </label>
-          <label className="mt-3 block text-slate-500">
-            Canonical URL
-            <input
-              className="mt-1 h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs text-slate-700"
-              value={editing.canonical_url ?? ""}
-              onChange={(e) =>
-                setEditing({
-                  ...editing,
-                  canonical_url: e.target.value || null,
-                })
-              }
-            />
-          </label>
-          <label className="mt-3 block text-slate-500">
-            OG image URL
-            <input
-              className="mt-1 h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs text-slate-700"
-              value={editing.og_image_url ?? ""}
-              onChange={(e) =>
-                setEditing({ ...editing, og_image_url: e.target.value || null })
-              }
-            />
-          </label>
-          <label className="mt-3 block text-slate-500">
-            JSON-LD
-            <textarea
-              className="mt-1 min-h-20 w-full rounded border border-slate-200 bg-white p-2 font-mono text-[11px] text-slate-700"
-              value={jsonLdText}
-              onChange={(e) => setJsonLdText(e.target.value)}
-            />
-          </label>
-        </div>
-        <div>
-          <button
-            type="button"
-            className="text-[11px] text-slate-500 underline"
-            onClick={() => setShowBlocksAdvancedJson((value) => !value)}
-          >
-            {showBlocksAdvancedJson ? "Hide" : "Show"} advanced blocks JSON
-          </button>
-          {showBlocksAdvancedJson ? (
-            <textarea
-              aria-label="Advanced blocks JSON"
-              className="mt-2 min-h-40 w-full rounded border border-slate-200 bg-white p-2 font-mono text-[11px] text-slate-700"
-              value={blocksJson}
-              onChange={(e) => setBlocksJson(e.target.value)}
-            />
-          ) : null}
-        </div>
-        {slugWhenOpened && slugWhenOpened !== editing.slug ? (
-          <div className="rounded border border-amber-200 bg-amber-50 p-3 text-[11px] text-amber-800">
-            <p>Slug changed from {slugWhenOpened}</p>
-            <button
-              type="button"
-              className="mt-2 underline"
-              onClick={() => void createSlugRedirect()}
-            >
-              Create 301 redirect
-            </button>
-            {redirectMessage ? (
-              <p className="mt-2 text-slate-600">{redirectMessage}</p>
-            ) : null}
-          </div>
-        ) : null}
-        {saveError ? (
-          <p
-            className="rounded border border-red-200 bg-red-50 p-3 text-[11px] text-red-700"
-            role="alert"
-          >
-            {saveError}
-          </p>
-        ) : null}
-        <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-4">
-          <button
-            type="button"
-            className="h-8 rounded bg-red-50 px-3 text-xs text-red-700 hover:bg-red-100"
-            disabled={!canWrite || !editing.id}
-            onClick={() => void remove()}
-          >
-            Delete page
-          </button>
-          <button
-            type="button"
-            className="h-8 rounded border border-slate-200 px-3 text-xs text-slate-600 hover:bg-slate-50"
-            onClick={() => setEditing(null)}
-          >
-            Close editor
-          </button>
-        </div>
-      </div>
+      <CmsPageSettingsPanel
+        editing={editing}
+        setEditing={setEditing}
+        canWrite={canWrite}
+        previewUrl={previewUrl}
+        blocksJson={blocksJson}
+        setBlocksJson={setBlocksJson}
+        showBlocksAdvancedJson={showBlocksAdvancedJson}
+        setShowBlocksAdvancedJson={setShowBlocksAdvancedJson}
+        jsonLdText={jsonLdText}
+        setJsonLdText={setJsonLdText}
+        slugWhenOpened={slugWhenOpened}
+        redirectMessage={redirectMessage}
+        saveError={saveError}
+        onCreateSlugRedirect={() => void createSlugRedirect()}
+        onRemove={() => void remove()}
+        onClose={() => setEditing(null)}
+      />
     );
     return (
       <>
