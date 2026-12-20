@@ -29,6 +29,17 @@
     "packages/config/tailwind/postcss.config.js",
     "apps/web/src/lib/admin-api-contracts.ts",
     "apps/web/src/components/cms/CmsPageBuilder.tsx",
+    "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
+    "apps/web/src/components/catalog/CatalogMediaPreview.tsx",
+    "apps/web/src/components/catalog/catalog-media-mime.ts",
+    "apps/web/src/components/cms/CmsMediaManager.tsx",
+    "apps/web/src/components/cms/useCmsPageNavigation.ts",
+    "apps/web/src/components/cms/useCmsPaneResize.ts",
+    "apps/web/src/lib/catalog-asset-url.ts",
+    "apps/web/src/lib/cms-mutation-headers.ts",
+    "apps/web/src/lib/platform/index.ts",
+    "apps/web/src/lib/platform/safe-url.ts",
+    "apps/web/src/lib/visual-editor/component-definitions.ts",
     "apps/web/src/lib/crm-nango.ts",
     "apps/web/src/components/StorefrontPublicMetadataEditor.tsx",
     "apps/web/src/components/cms/CmsBuilderPageClient.tsx",
@@ -55,6 +66,9 @@
     "@node-escpos/network-adapter",
     "crypto-js",
     "esbuild",
-    "turbo"
+    "turbo",
+    "@dnd-kit/core",
+    "@dnd-kit/sortable",
+    "@dnd-kit/utilities"
   ]
 }

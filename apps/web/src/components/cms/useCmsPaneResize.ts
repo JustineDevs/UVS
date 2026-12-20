@@ -12,6 +12,43 @@ type UseCmsPaneResizeOptions = {
   setRightPaneWidth: (_width: number) => void;
 };
 
+type PaneResizeGeometry = {
+  pane: ResizablePane;
+  clientX: number;
+  boundsLeft: number;
+  boundsRight: number;
+  surfaceWidth: number;
+  leftPaneWidth: number;
+  rightPaneWidth: number;
+};
+
+export function cmsPaneResizeWidth({
+  pane,
+  clientX,
+  boundsLeft,
+  boundsRight,
+  surfaceWidth,
+  leftPaneWidth,
+  rightPaneWidth,
+}: PaneResizeGeometry) {
+  const minimumCanvasWidth = 320;
+  if (pane === "left") {
+    const nextWidth = clientX - boundsLeft - 40;
+    const maximum = Math.max(
+      220,
+      surfaceWidth - rightPaneWidth - minimumCanvasWidth - 40,
+    );
+    return Math.min(Math.max(nextWidth, 220), Math.min(maximum, 460));
+  }
+
+  const nextWidth = boundsRight - clientX;
+  const maximum = Math.max(
+    260,
+    surfaceWidth - leftPaneWidth - minimumCanvasWidth - 40,
+  );
+  return Math.min(Math.max(nextWidth, 260), Math.min(maximum, 480));
+}
+
 /**
  * Keeps the global drag listeners stable while a CMS pane is being resized.
  * Widths are read from refs so pointermove does not recreate the listeners on
@@ -44,27 +81,17 @@ export function useCmsPaneResize({
       const surface = surfaceRef.current;
       if (!surface) return;
       const bounds = surface.getBoundingClientRect();
-      const minimumCanvasWidth = 320;
-
-      if (resizingPane === "left") {
-        const nextWidth = event.clientX - bounds.left - 40;
-        const maximum = Math.max(
-          220,
-          bounds.width - rightPaneWidthRef.current - minimumCanvasWidth - 40,
-        );
-        setLeftPaneWidth(
-          Math.min(Math.max(nextWidth, 220), Math.min(maximum, 460)),
-        );
-      } else {
-        const nextWidth = bounds.right - event.clientX;
-        const maximum = Math.max(
-          260,
-          bounds.width - leftPaneWidthRef.current - minimumCanvasWidth - 40,
-        );
-        setRightPaneWidth(
-          Math.min(Math.max(nextWidth, 260), Math.min(maximum, 480)),
-        );
-      }
+      const width = cmsPaneResizeWidth({
+        pane: resizingPane,
+        clientX: event.clientX,
+        boundsLeft: bounds.left,
+        boundsRight: bounds.right,
+        surfaceWidth: bounds.width,
+        leftPaneWidth: leftPaneWidthRef.current,
+        rightPaneWidth: rightPaneWidthRef.current,
+      });
+      if (resizingPane === "left") setLeftPaneWidth(width);
+      else setRightPaneWidth(width);
     };
     const stopResizing = () => setResizingPane(null);
 
