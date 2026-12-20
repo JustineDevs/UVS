@@ -29,6 +29,8 @@ export type CatalogQuery = {
   sort?: "newest" | "name_asc" | "price_asc" | "price_desc";
   /** Refresh image metadata from the provider while keeping the catalog projection authoritative. */
   fresh?: boolean;
+  /** Include the shared category/facet metadata needed by the shop page. */
+  includeMetadata?: boolean;
   revalidate?: number;
 };
 
@@ -37,7 +39,7 @@ export type CommerceFetchFailure =
   | { kind: "service_error"; message: string };
 
 export type ProductsPageResult =
-  | { kind: "ok"; products: Product[]; total: number }
+  | { kind: "ok"; products: Product[]; total: number; catalogMetadata?: CatalogMetadata }
   | CommerceFetchFailure;
 
 export type ProductBySlugResult =
@@ -51,6 +53,29 @@ type CategorySummary = {
   category: string;
   count: number;
   parentId: string | null;
+};
+
+type CatalogFacets = {
+  types: string[];
+  finishes: string[];
+  brands: string[];
+  tags: string[];
+  pickupConfigs: string[];
+  bodyWoods: string[];
+  conditions: string[];
+  skillLevels: string[];
+  shippingSpeeds: string[];
+};
+
+type CatalogMetadata = {
+  categories: CategorySummary[];
+  facets: CatalogFacets;
+  quality: {
+    rawProducts: number;
+    mappedProducts: number;
+    facetValuesSeen: number;
+    invalidFacetValues: number;
+  };
 };
 
 type CategorySummariesPayload = {
@@ -71,6 +96,18 @@ type VariantFacetsPayload = {
     facetValuesSeen?: number;
     invalidFacetValues?: number;
   };
+};
+
+const emptyFacets: CatalogFacets = {
+  types: [],
+  finishes: [],
+  brands: [],
+  tags: [],
+  pickupConfigs: [],
+  bodyWoods: [],
+  conditions: [],
+  skillLevels: [],
+  shippingSpeeds: [],
 };
 
 export type CategorySummariesResult =
@@ -377,6 +414,7 @@ export async function fetchWorkerProducts(
   if (options.shippingSpeed?.trim())
     params.set("shippingSpeed", options.shippingSpeed.trim());
   if (options.fresh || options.revalidate === 0) params.set("fresh", "1");
+  if (options.includeMetadata) params.set("includeMetadata", "1");
   const request = async (requestParams: URLSearchParams) =>
     fetchCatalog(`${base}?${requestParams}`, {
       headers: { Accept: "application/json" },
@@ -409,6 +447,11 @@ export async function fetchWorkerProducts(
       {} as {
         products?: WorkerCatalogProduct[];
         count?: number;
+        catalogMetadata?: {
+          categories?: CategorySummariesPayload["categories"];
+          facets?: Record<string, unknown>;
+          quality?: VariantFacetsPayload["quality"];
+        };
       },
     );
     const products = (payload.products ?? []).reduce<Product[]>(
@@ -431,12 +474,44 @@ export async function fetchWorkerProducts(
           (options.offset ?? 0) + requestedLimit,
         )
       : orderedProducts.slice(0, requestedLimit);
+    const catalogMetadata = payload.catalogMetadata
+      ? {
+          categories: (payload.catalogMetadata.categories ?? []).flatMap((category) => {
+            if (!category?.id || !category.handle || !category.category) return [];
+            return [{
+              id: category.id,
+              handle: category.handle,
+              category: category.category,
+              count: Number(category.count ?? 0),
+              parentId: category.parentId ?? null,
+            }];
+          }),
+          facets: {
+            ...emptyFacets,
+            ...Object.fromEntries(
+              Object.entries(payload.catalogMetadata.facets ?? {}).map(([key, values]) => [
+                key,
+                Array.isArray(values)
+                  ? [...new Set(values.filter((value): value is string => typeof value === "string").map((value) => value.trim()).filter(Boolean))]
+                  : [],
+              ]),
+            ),
+          } as CatalogFacets,
+          quality: {
+            rawProducts: Number(payload.catalogMetadata.quality?.rawProducts ?? 0),
+            mappedProducts: Number(payload.catalogMetadata.quality?.mappedProducts ?? 0),
+            facetValuesSeen: Number(payload.catalogMetadata.quality?.facetValuesSeen ?? 0),
+            invalidFacetValues: Number(payload.catalogMetadata.quality?.invalidFacetValues ?? 0),
+          },
+        }
+      : undefined;
     return {
       kind: "ok",
       products: visibleProducts,
       total: usedCategoryFallback
         ? products.length
         : Number(payload.count ?? products.length),
+      ...(catalogMetadata ? { catalogMetadata } : {}),
     };
   } catch (error) {
     return catalogServiceError(error);
@@ -598,18 +673,6 @@ export function fetchProductBySlug(slug: string): Promise<ProductBySlugResult> {
   productBySlugInFlight.set(key, request);
   return request;
 }
-
-const emptyFacets = {
-  types: [],
-  finishes: [],
-  brands: [],
-  tags: [],
-  pickupConfigs: [],
-  bodyWoods: [],
-  conditions: [],
-  skillLevels: [],
-  shippingSpeeds: [],
-};
 
 const categorySummariesInFlight = new Map<string, Promise<CategorySummariesResult>>();
 const variantFacetsInFlight = new Map<string, Promise<VariantFacetsResult>>();

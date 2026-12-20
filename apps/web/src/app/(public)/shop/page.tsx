@@ -134,26 +134,23 @@ export default async function ShopPage({
   const offset = q.offset ?? 0;
   const limit = q.limit ?? SHOP_PRODUCT_PAGE_SIZE;
 
-  const [pageRes, catRes, facetRes] = await Promise.all([
-    fetchProductsPage(limit, {
-      category,
-      type,
-      finish,
-      brand,
-      tag,
-      pickupConfig,
-      bodyWood,
-      condition,
-      minPrice,
-      maxPrice,
-      q: searchQ,
-      sort,
-      offset,
-      revalidate: 0,
-    }),
-    fetchCategorySummaries(),
-    fetchVariantFacets(category),
-  ]);
+  const pageRes = await fetchProductsPage(limit, {
+    category,
+    type,
+    finish,
+    brand,
+    tag,
+    pickupConfig,
+    bodyWood,
+    condition,
+    minPrice,
+    maxPrice,
+    q: searchQ,
+    sort,
+    offset,
+    includeMetadata: true,
+    revalidate: 0,
+  });
 
   const blockingFailure = primaryCommerceFailure(pageRes);
   if (blockingFailure) {
@@ -168,10 +165,16 @@ export default async function ShopPage({
 
   const okPage = pageRes as Extract<typeof pageRes, { kind: "ok" }>;
   const { products, total } = okPage;
-  const categories =
-    catRes.kind === "ok"
-      ? catRes.summaries
-      : ([] as Extract<typeof catRes, { kind: "ok" }>["summaries"]);
+  let fallbackCategories: Awaited<ReturnType<typeof fetchCategorySummaries>> | undefined;
+  let fallbackFacets: Awaited<ReturnType<typeof fetchVariantFacets>> | undefined;
+  if (!okPage.catalogMetadata) {
+    [fallbackCategories, fallbackFacets] = await Promise.all([
+      fetchCategorySummaries(),
+      fetchVariantFacets(category),
+    ]);
+  }
+  const categories = okPage.catalogMetadata?.categories ??
+    (fallbackCategories?.kind === "ok" ? fallbackCategories.summaries : []);
   const cmsCategory = category
     ? await loadCmsCategoryContentPublic(
         category,
@@ -180,8 +183,9 @@ export default async function ShopPage({
       )
     : null;
   const facets =
-    facetRes.kind === "ok"
-      ? facetRes.facets
+    okPage.catalogMetadata?.facets ??
+    (fallbackFacets?.kind === "ok"
+      ? fallbackFacets.facets
       : {
           types: [] as string[],
           finishes: [] as string[],
@@ -190,9 +194,11 @@ export default async function ShopPage({
           pickupConfigs: [] as string[],
           bodyWoods: [] as string[],
           conditions: [] as string[],
-        };
+        });
 
-  const sidebarWarning = secondaryCommerceFailure(catRes, facetRes);
+  const sidebarWarning = fallbackCategories && fallbackFacets
+    ? secondaryCommerceFailure(fallbackCategories, fallbackFacets)
+    : null;
 
   const hasMore = offset + products.length < total;
   const base = (): ShopQuery => ({

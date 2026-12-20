@@ -393,11 +393,15 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
   const count = await database.query<{ count: string }>(`SELECT COUNT(DISTINCT v.pancake_product_id)::text AS count FROM public.pancake_catalog_variation_projection v LEFT JOIN public.pancake_catalog_read_projection p ON p.organization_id=v.organization_id AND p.shop_id=v.shop_id AND p.pancake_product_id=v.pancake_product_id WHERE ${filters.join(" AND ")}`, values);
   const allProducts = [...products.values()];
   const visibleProducts = allProducts.slice(0, requestedLimit);
+  const catalogMetadata = url.searchParams.get("includeMetadata") === "1"
+    ? await storefrontCatalogMetadata(database, env)
+    : undefined;
   return json({
     products: visibleProducts,
     count: Number(count.rows[0]?.count ?? 0),
     limit: requestedLimit,
     offset,
+    ...(catalogMetadata ? { catalogMetadata } : {}),
     quality: {
       productsReturned: visibleProducts.length,
       productsWithoutImages: visibleProducts.filter((product) => productsWithoutSourceImages.has(String(product.id))).length,
@@ -461,6 +465,12 @@ async function storefrontProjectionRows(database: WorkerDatabaseClient, env: Pan
   return rows.rows;
 }
 
+type StorefrontCatalogMetadata = {
+  categories: Array<{ id: string; handle: string; category: string; count: number; parentId: null }>;
+  facets: Record<string, string[]>;
+  quality: { rawProducts: number; mappedProducts: number; facetValuesSeen: number; invalidFacetValues: number };
+};
+
 function metadataText(row: Record<string, unknown>, keys: string[]): string | null {
   for (const source of [row.variation_metadata, row.product_metadata]) {
     for (const metadata of metadataSources(source)) {
@@ -479,36 +489,52 @@ function catalogBrand(row: Record<string, unknown>): string | null {
     (/^v[- ]/i.test(name) ? "Venus" : /^d[- ]/i.test(name) ? "Davis" : null);
 }
 
-export async function handlePancakeStorefrontCategoriesRequest(request: Request, database: WorkerDatabaseClient, env: PancakeCatalogEnv): Promise<Response> {
-  if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
+async function storefrontCatalogMetadata(database: WorkerDatabaseClient, env: PancakeCatalogEnv): Promise<StorefrontCatalogMetadata> {
   const rows = await storefrontProjectionRows(database, env);
   const categories = new Map<string, { id: string; handle: string; category: string; count: number; parentId: null }>();
+  const facets: Record<string, string[]> = { types: [], finishes: [], brands: [], tags: [], pickupConfigs: [], bodyWoods: [], conditions: [], skillLevels: [], shippingSpeeds: [] };
+  const fields: Record<string, string[]> = { types: ["type", "model"], finishes: ["finish", "color", "colour"], brands: ["brand", "brand_name", "brandName"], tags: ["tags", "keywords", "product_tags", "keyword"], pickupConfigs: ["pickup_config", "pickupConfig", "pickup"], bodyWoods: ["body_wood", "bodyWood", "wood"], conditions: ["condition"], skillLevels: ["skill_level", "skillLevel", "playing_level"], shippingSpeeds: ["shipping_speed", "shippingSpeed", "shipping"] };
   for (const row of rows) {
     const category = metadataText(row, ["category", "category_name", "categoryName"]);
-    if (!category) continue;
-    const handle = category.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    const current = categories.get(handle) ?? { id: handle, handle, category, count: 0, parentId: null };
-    current.count += 1;
-    categories.set(handle, current);
+    if (category) {
+      const handle = category.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const current = categories.get(handle) ?? { id: handle, handle, category, count: 0, parentId: null };
+      current.count += 1;
+      categories.set(handle, current);
+    }
+    for (const [facet, keys] of Object.entries(fields)) {
+      const values = facet === "tags"
+        ? metadataListValue(row.product_metadata, keys)
+        : [(facet === "brands" ? catalogBrand(row) : metadataText(row, keys)) ?? ""];
+      for (const value of values.map((item) => item.replace(/\s+/gu, " ").trim())) {
+        if (value && value.length <= 80 && !["n/a", "na", "none", "null", "unknown", "-", "—"].includes(value.toLowerCase()) && !facets[facet].includes(value)) facets[facet].push(value);
+      }
+    }
   }
-  return json({ categories: [...categories.values()] });
+  for (const brand of ["Venus", "Davis"]) if (!facets.brands.includes(brand)) facets.brands.push(brand);
+  const mappedProducts = new Set(rows.map((row) => String(row.pancake_product_id))).size;
+  return {
+    categories: [...categories.values()],
+    facets,
+    quality: {
+      rawProducts: mappedProducts,
+      mappedProducts,
+      facetValuesSeen: Object.values(facets).reduce((sum, values) => sum + values.length, 0),
+      invalidFacetValues: 0,
+    },
+  };
+}
+
+export async function handlePancakeStorefrontCategoriesRequest(request: Request, database: WorkerDatabaseClient, env: PancakeCatalogEnv): Promise<Response> {
+  if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
+  const metadata = await storefrontCatalogMetadata(database, env);
+  return json({ categories: metadata.categories });
 }
 
 export async function handlePancakeStorefrontFacetsRequest(request: Request, database: WorkerDatabaseClient, env: PancakeCatalogEnv): Promise<Response> {
   if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
-  const rows = await storefrontProjectionRows(database, env);
-  const facets: Record<string, string[]> = { types: [], finishes: [], brands: [], tags: [], pickupConfigs: [], bodyWoods: [], conditions: [], skillLevels: [], shippingSpeeds: [] };
-  const fields: Record<string, string[]> = { types: ["type", "model"], finishes: ["finish", "color", "colour"], brands: ["brand", "brand_name", "brandName"], tags: ["tags", "keywords", "product_tags", "keyword"], pickupConfigs: ["pickup_config", "pickupConfig", "pickup"], bodyWoods: ["body_wood", "bodyWood", "wood"], conditions: ["condition"], skillLevels: ["skill_level", "skillLevel", "playing_level"], shippingSpeeds: ["shipping_speed", "shippingSpeed", "shipping"] };
-  for (const row of rows) for (const [facet, keys] of Object.entries(fields)) {
-    const values = facet === "tags"
-      ? metadataListValue(row.product_metadata, keys)
-      : [(facet === "brands" ? catalogBrand(row) : metadataText(row, keys)) ?? ""];
-    for (const value of values.map((item) => item.replace(/\s+/gu, " ").trim())) {
-      if (value && value.length <= 80 && !["n/a", "na", "none", "null", "unknown", "-", "—"].includes(value.toLowerCase()) && !facets[facet].includes(value)) facets[facet].push(value);
-    }
-  }
-  for (const brand of ["Venus", "Davis"]) if (!facets.brands.includes(brand)) facets.brands.push(brand);
-  return json({ facets, quality: { rawProducts: new Set(rows.map((row) => String(row.pancake_product_id))).size, mappedProducts: new Set(rows.map((row) => String(row.pancake_product_id))).size, facetValuesSeen: Object.values(facets).reduce((sum, values) => sum + values.length, 0), invalidFacetValues: 0 } });
+  const metadata = await storefrontCatalogMetadata(database, env);
+  return json({ facets: metadata.facets, quality: metadata.quality });
 }
 
 function canonical(value: unknown): string { if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`; if (record(value)) return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`).join(",")}}`; return JSON.stringify(value); }
