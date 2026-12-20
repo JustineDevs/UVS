@@ -4,17 +4,12 @@ import { staffHasPermission } from "@universal-music-store/platform-data";
 import Link from "next/link";
 import { useSession } from "@/lib/auth-client";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
-import { CatalogMediaPreview } from "./CatalogMediaPreview";
+import {
+  CatalogMediaPickerItem,
+  type CatalogMediaPickerRow,
+} from "./CatalogMediaPickerItem";
 
-type MediaRow = {
-  id: string;
-  public_url: string;
-  display_name: string | null;
-  mime_type: string | null;
-  alt_text?: string | null;
-  byte_size?: number | null;
-};
-export type PickedMedia = Pick<MediaRow, "id" | "public_url">;
+export type PickedMedia = Pick<CatalogMediaPickerRow, "id" | "public_url">;
 
 export type CatalogAddPlacement = "main" | "gallery";
 export type CatalogMediaPickerContext = "product" | "builder";
@@ -53,7 +48,7 @@ export function CatalogMediaPickerDialog({
     writePermission,
   );
 
-  const [rows, setRows] = useState<MediaRow[]>([]);
+  const [rows, setRows] = useState<CatalogMediaPickerRow[]>([]);
   const [q, setQ] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -89,7 +84,7 @@ export function CatalogMediaPickerDialog({
     if (q.trim()) sp.set("q", q.trim());
     fetch(`${mediaApiPath}?${sp.toString()}`, { signal: controller.signal })
       .then(async (r) => {
-        const j = (await r.json()) as { data?: MediaRow[]; error?: string; canWrite?: boolean };
+        const j = (await r.json()) as { data?: CatalogMediaPickerRow[]; error?: string; canWrite?: boolean };
         if (!r.ok) throw new Error(j.error ?? r.statusText);
         if (controller.signal.aborted) return [];
         setServerCanWrite(Boolean(j.canWrite));
@@ -137,7 +132,7 @@ export function CatalogMediaPickerDialog({
     handleClose();
   }, [rows, selectedIds, onPickMany, handleClose]);
 
-  const openEdit = (m: MediaRow) => {
+  const openEdit = (m: CatalogMediaPickerRow) => {
     setEditingId(m.id);
     setEditDisplayName(m.display_name?.trim() ?? "");
     setEditAlt(typeof m.alt_text === "string" ? m.alt_text : "");
@@ -384,106 +379,25 @@ export function CatalogMediaPickerDialog({
             </p>
           ) : null}
           <ul className="grid gap-4 sm:grid-cols-2">
-            {rows.map((m) => {
-              const checked = selectedIds.has(m.id);
-              const title = m.display_name?.trim() || "Untitled file";
-              const isEditing = editingId === m.id;
-              return (
-                <li
-                  key={m.id}
-                  className="overflow-hidden rounded-xl border border-outline-variant/30 bg-surface-container-high/80"
-                >
-                  <div className="relative aspect-[4/3] w-full bg-surface-container-highest">
-                    <CatalogMediaPreview
-                      publicUrl={m.public_url}
-                      mimeType={m.mime_type}
-                      className="h-full w-full object-cover"
-                      fallbackLabel={title}
-                    />
-                    <label className="absolute left-2 top-2 flex cursor-pointer items-center gap-1.5 rounded-md bg-black/55 px-2 py-1 text-xs text-white">
-                      <input
-                        type="checkbox"
-                        className="h-3.5 w-3.5 rounded border-white/80"
-                        checked={checked}
-                        onChange={() => toggle(m.id)}
-                      />
-                      Select
-                    </label>
-                  </div>
-                  <div className="space-y-2 p-3 text-sm">
-                    <p className="line-clamp-2 font-medium text-on-surface" title={title}>
-                      {title}
-                    </p>
-                    {m.mime_type ? (
-                      <p className="text-[11px] text-on-surface-variant">{m.mime_type}</p>
-                    ) : null}
-                    {m.byte_size != null ? (
-                      <p className="text-[11px] text-on-surface-variant">
-                        {(m.byte_size / 1024).toFixed(1)} KB
-                      </p>
-                    ) : null}
-                    {canWrite || serverCanWrite ? (
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        {isEditing ? (
-                          <>
-                            <label className="block w-full text-[11px] text-on-surface-variant">
-                              Display name
-                              <input
-                                className="mt-1 w-full rounded border border-outline-variant/30 px-2 py-1 text-sm text-on-surface"
-                                value={editDisplayName}
-                                onChange={(e) => setEditDisplayName(e.target.value)}
-                                maxLength={200}
-                              />
-                            </label>
-                            <label className="block w-full text-[11px] text-on-surface-variant">
-                              Alt text
-                              <input
-                                className="mt-1 w-full rounded border border-outline-variant/30 px-2 py-1 text-sm text-on-surface"
-                                value={editAlt}
-                                onChange={(e) => setEditAlt(e.target.value)}
-                                maxLength={500}
-                              />
-                            </label>
-                            <button
-                              type="button"
-                              disabled={savingMeta}
-                              className="rounded-md bg-primary px-3 py-1 text-xs font-semibold text-white disabled:opacity-50"
-                              onClick={() => void saveMeta(m.id)}
-                            >
-                              {savingMeta ? "Saving…" : "Save"}
-                            </button>
-                            <button
-                              type="button"
-                              className="rounded-md border border-outline-variant/30 px-3 py-1 text-xs"
-                              onClick={() => setEditingId(null)}
-                            >
-                              Cancel
-                            </button>
-                          </>
-                        ) : (
-                          <>
-                            <button
-                              type="button"
-                              className="rounded-md border border-outline-variant/30 px-3 py-1 text-xs"
-                              onClick={() => openEdit(m)}
-                            >
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              className="rounded-md border border-red-300 px-3 py-1 text-xs text-red-800"
-                              onClick={() => void softDelete(m.id)}
-                            >
-                              Remove
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    ) : null}
-                  </div>
-                </li>
-              );
-            })}
+            {rows.map((media) => (
+              <CatalogMediaPickerItem
+                key={media.id}
+                media={media}
+                checked={selectedIds.has(media.id)}
+                canWrite={canWrite || serverCanWrite}
+                editing={editingId === media.id}
+                saving={savingMeta}
+                editDisplayName={editDisplayName}
+                editAlt={editAlt}
+                onToggle={() => toggle(media.id)}
+                onEdit={() => openEdit(media)}
+                onSave={() => void saveMeta(media.id)}
+                onCancelEdit={() => setEditingId(null)}
+                onRemove={() => void softDelete(media.id)}
+                onDisplayNameChange={setEditDisplayName}
+                onAltChange={setEditAlt}
+              />
+            ))}
           </ul>
         </div>
         <div className="border-t border-outline-variant/20 px-5 py-4">

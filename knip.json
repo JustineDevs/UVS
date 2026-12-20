@@ -35,6 +35,7 @@
     "apps/web/src/components/cms/useCmsKeyboardShortcuts.ts",
     "apps/web/src/components/cms/CmsPageSwitcher.tsx",
     "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
+    "apps/web/src/components/catalog/CatalogMediaPickerItem.tsx",
     "apps/web/src/components/catalog/CatalogMediaPreview.tsx",
     "apps/web/src/components/catalog/catalog-media-mime.ts",
     "apps/web/src/components/cms/CmsMediaManager.tsx",
