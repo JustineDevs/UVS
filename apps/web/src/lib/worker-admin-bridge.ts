@@ -18,6 +18,16 @@ async function fetchWorkerResponse(input: string | URL | Request, init?: Request
   return new Response(body, { status: upstream.status, statusText: upstream.statusText, headers });
 }
 
+type WorkerAdminContext = {
+  base: string;
+  token: string;
+};
+
+type WorkerAdminContextResult =
+  | { kind: "ready"; context: WorkerAdminContext }
+  | { kind: "unauthorized"; response: Response }
+  | { kind: "unavailable" };
+
 /**
  * The Worker cannot safely accept a browser Supabase access token as an admin
  * token: staff role, permission, and tenant scope are server-side projections.
@@ -67,22 +77,34 @@ export async function createInternalWorkerAdminToken(session: Session): Promise<
   return `${signingInput}.${signature}`;
 }
 
-async function workerAdminRequest(path: string, signal?: AbortSignal): Promise<Response | null> {
+async function resolveWorkerAdminContext(): Promise<WorkerAdminContextResult> {
   const base = process.env.API_URL?.trim().replace(/\/$/, "");
-  if (!base) return null;
+  if (!base) return { kind: "unavailable" };
+
   const session = await getAdminSession();
   if (!session) {
-    return Response.json(
-      { error: "unauthorized" },
-      { status: 401, headers: { "Cache-Control": "no-store" } },
-    );
+    return {
+      kind: "unauthorized",
+      response: Response.json(
+        { error: "unauthorized" },
+        { status: 401, headers: { "Cache-Control": "no-store" } },
+      ),
+    };
   }
+
   const token = await createInternalWorkerAdminToken(session);
-  if (!token) return null;
+  if (!token) return { kind: "unavailable" };
+  return { kind: "ready", context: { base, token } };
+}
+
+async function workerAdminRequest(path: string, signal?: AbortSignal): Promise<Response | null> {
+  const resolved = await resolveWorkerAdminContext();
+  if (resolved.kind === "unavailable") return null;
+  if (resolved.kind === "unauthorized") return resolved.response;
   const requestSignal = signal ?? AbortSignal.timeout(10_000);
   try {
-    return await fetchWorkerResponse(`${base}${path}`, {
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+    return await fetchWorkerResponse(`${resolved.context.base}${path}`, {
+      headers: { Authorization: `Bearer ${resolved.context.token}`, Accept: "application/json" },
       cache: "no-store",
       signal: requestSignal,
     });
@@ -98,22 +120,14 @@ async function workerAdminMutation(
   idempotencyKey: string,
   extraHeaders?: Record<string, string>,
 ): Promise<Response | null> {
-  const base = process.env.API_URL?.trim().replace(/\/$/, "");
-  if (!base) return null;
-  const session = await getAdminSession();
-  if (!session) {
-    return Response.json(
-      { error: "unauthorized" },
-      { status: 401, headers: { "Cache-Control": "no-store" } },
-    );
-  }
-  const token = await createInternalWorkerAdminToken(session);
-  if (!token) return null;
+  const resolved = await resolveWorkerAdminContext();
+  if (resolved.kind === "unavailable") return null;
+  if (resolved.kind === "unauthorized") return resolved.response;
   try {
-    return await fetchWorkerResponse(`${base}${path}`, {
+    return await fetchWorkerResponse(`${resolved.context.base}${path}`, {
       method,
       headers: {
-        Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${resolved.context.token}`,
         Accept: "application/json",
         "Content-Type": "application/json",
         "Idempotency-Key": idempotencyKey,
@@ -129,19 +143,11 @@ async function workerAdminMutation(
 }
 
 async function workerAdminCsvMutation(path: string, body: string, idempotencyKey: string): Promise<Response | null> {
-  const base = process.env.API_URL?.trim().replace(/\/$/, "");
-  if (!base) return null;
-  const session = await getAdminSession();
-  if (!session) {
-    return Response.json(
-      { error: "unauthorized" },
-      { status: 401, headers: { "Cache-Control": "no-store" } },
-    );
-  }
-  const token = await createInternalWorkerAdminToken(session);
-  if (!token) return null;
+  const resolved = await resolveWorkerAdminContext();
+  if (resolved.kind === "unavailable") return null;
+  if (resolved.kind === "unauthorized") return resolved.response;
   try {
-    return await fetchWorkerResponse(`${base}${path}`, { method: "POST", headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "Content-Type": "text/csv", "Idempotency-Key": idempotencyKey }, body, cache: "no-store" });
+    return await fetchWorkerResponse(`${resolved.context.base}${path}`, { method: "POST", headers: { Authorization: `Bearer ${resolved.context.token}`, Accept: "application/json", "Content-Type": "text/csv", "Idempotency-Key": idempotencyKey }, body, cache: "no-store" });
   } catch {
     return null;
   }
