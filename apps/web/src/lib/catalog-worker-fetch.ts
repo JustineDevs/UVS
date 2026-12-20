@@ -458,7 +458,7 @@ export async function fetchProductsPage(
   const key = JSON.stringify([limit, normalized]);
   const inFlight = productPageInFlight.get(key);
   if (inFlight) return inFlight;
-  const request = cacheSuccessfulRead(
+  const request = cacheSuccessfulRead<ProductsPageResult>(
     () => fetchWorkerProducts(limit, normalized),
     [
       "storefront-worker-products-v1",
@@ -614,13 +614,19 @@ const emptyFacets = {
   shippingSpeeds: [],
 };
 
+const categorySummariesInFlight = new Map<string, Promise<CategorySummariesResult>>();
+const variantFacetsInFlight = new Map<string, Promise<VariantFacetsResult>>();
+
 export async function fetchCategorySummaries(
   revalidate = 60,
 ): Promise<CategorySummariesResult> {
   const base = workerUrl("/store/pancake/catalog/categories");
   if (!base)
     return misconfigured("Set API_URL to the deployed Worker address.");
-  return cacheSuccessfulRead(
+  const key = `${base}|${revalidate}`;
+  const inFlight = categorySummariesInFlight.get(key);
+  if (inFlight) return inFlight;
+  const request = cacheSuccessfulRead<CategorySummariesResult>(
     async () => {
       try {
         const response = await fetchCatalog(base, {
@@ -652,7 +658,12 @@ export async function fetchCategorySummaries(
     },
     ["storefront-worker-catalog-categories-v1", cacheFingerprint()],
     { revalidate, tags: ["storefront:catalog-categories"] },
-  );
+  ).finally(() => {
+    if (categorySummariesInFlight.get(key) === request)
+      categorySummariesInFlight.delete(key);
+  });
+  categorySummariesInFlight.set(key, request);
+  return request;
 }
 
 export async function fetchVariantFacets(
@@ -663,7 +674,10 @@ export async function fetchVariantFacets(
   if (!base)
     return misconfigured("Set API_URL to the deployed Worker address.");
   const normalizedCategory = category?.trim() || "";
-  return cacheSuccessfulRead(
+  const key = `${base}|${normalizedCategory}|${revalidate}`;
+  const inFlight = variantFacetsInFlight.get(key);
+  if (inFlight) return inFlight;
+  const request = cacheSuccessfulRead<VariantFacetsResult>(
     async () => {
       const params = new URLSearchParams();
       if (normalizedCategory) params.set("category", normalizedCategory);
@@ -713,7 +727,12 @@ export async function fetchVariantFacets(
     },
     ["storefront-worker-catalog-facets-v1", cacheFingerprint(), normalizedCategory],
     { revalidate, tags: ["storefront:catalog-facets"] },
-  );
+  ).finally(() => {
+    if (variantFacetsInFlight.get(key) === request)
+      variantFacetsInFlight.delete(key);
+  });
+  variantFacetsInFlight.set(key, request);
+  return request;
 }
 
 export async function fetchProductSlugsForSitemap(

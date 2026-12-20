@@ -312,6 +312,45 @@ test("maps category summaries and variant facets through the shared catalog cach
   }
 });
 
+test("coalesces concurrent category and facet reads without retaining completed requests", async () => {
+  const previousApiUrl = process.env.API_URL;
+  const previousFetch = globalThis.fetch;
+  process.env.API_URL = "https://worker.test";
+  let requests = 0;
+  globalThis.fetch = async (input) => {
+    requests += 1;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    if (String(input).includes("/categories")) {
+      return new Response(JSON.stringify({ categories: [] }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ facets: {}, quality: {} }), { status: 200 });
+  };
+
+  try {
+    const [firstCategories, secondCategories] = await Promise.all([
+      fetchCategorySummaries(0),
+      fetchCategorySummaries(0),
+    ]);
+    const [firstFacets, secondFacets] = await Promise.all([
+      fetchVariantFacets("Guitars", 0),
+      fetchVariantFacets("Guitars", 0),
+    ]);
+    assert.equal(firstCategories.kind, "ok");
+    assert.equal(secondCategories.kind, "ok");
+    assert.equal(firstFacets.kind, "ok");
+    assert.equal(secondFacets.kind, "ok");
+    assert.equal(requests, 2);
+
+    await fetchCategorySummaries(0);
+    await fetchVariantFacets("Guitars", 0);
+    assert.equal(requests, 4);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousApiUrl === undefined) delete process.env.API_URL;
+    else process.env.API_URL = previousApiUrl;
+  }
+});
+
 test("recovers guitar listings when the POS category filter is unavailable", async () => {
   const previousApiUrl = process.env.API_URL;
   const previousFetch = globalThis.fetch;
