@@ -10,7 +10,6 @@ import {
   getCmsComponentDefinition,
   canonicalCmsBlockDefinition,
   componentInstanceFromBlock,
-  cmsBlocksToTree,
   getCmsDefaultProps,
   listCmsComponentDefinitions,
   listCmsBlockPalette,
@@ -115,6 +114,7 @@ import { CmsPageSwitcher } from "./CmsPageSwitcher";
 import { CmsBuilderLayoutDialog } from "./CmsBuilderLayoutDialog";
 import { CmsRevisionMenu } from "./CmsRevisionMenu";
 import { CmsConfigurationPanel } from "./CmsConfigurationPanel";
+import { useCmsPreviewDraftSync } from "./useCmsPreviewDraftSync";
 
 const BLOCK_TYPES = listCmsBlockPalette().map((item) => ({
   ...item,
@@ -3005,51 +3005,19 @@ export function CmsPageBuilder({
       resizeObserver?.disconnect();
     };
   }, [previewBootstrapToken, previewMode, previewOrigin, previewUrl]);
-  useEffect(() => {
-    const frame = iframeRef.current;
-    if (!frame || !previewUrl) return;
-    const sendDraft = () => {
-      frame.contentWindow?.postMessage(
-        {
-          source: "cms-builder-draft",
-          mode: previewMode,
-          pageBody: pageBody ?? "",
-          blocks,
-          tree: cmsBlocksToTree(blocks),
-        },
-        cmsPreviewTargetOrigin(frame, previewOrigin),
-      );
-      frame.contentWindow?.postMessage(
-        {
-          source: "cms-builder-select",
-          id: selectedId ? (selectedComponentId ?? selectedId) : null,
-          selectionEpoch: selectionEpochRef.current,
-        },
-        cmsPreviewTargetOrigin(frame, previewOrigin),
-      );
-    };
-    sendDraftRef.current = sendDraft;
-    previewReadyRef.current = false;
-    const onLoad = () => {
-      previewReadyRef.current = true;
-      sendDraft();
-    };
-    frame.addEventListener("load", onLoad);
-    sendDraft();
-    return () => {
-      previewReadyRef.current = false;
-      frame.removeEventListener("load", onLoad);
-      if (sendDraftRef.current === sendDraft) sendDraftRef.current = null;
-    };
-  }, [
+  useCmsPreviewDraftSync({
+    iframeRef,
+    sendDraftRef,
+    previewReadyRef,
+    selectionEpochRef,
     blocks,
     pageBody,
     previewMode,
     previewOrigin,
     previewUrl,
-    selectedComponentId,
     selectedId,
-  ]);
+    selectedComponentId,
+  });
   const addBlock = useCallback(
     (type: string) => {
       if (FIXED_COMPONENT_TYPES.has(type)) return;

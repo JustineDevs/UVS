@@ -52,6 +52,7 @@
     "apps/web/src/components/cms/CmsPagesManager.tsx",
     "apps/web/src/components/cms/CmsNewPageDialog.tsx",
     "apps/web/src/components/cms/useCmsSecurePreview.ts",
+    "apps/web/src/components/cms/useCmsPreviewDraftSync.ts",
     "apps/web/src/components/cms/StorefrontHomeVisualEditor.tsx",
     "apps/web/src/app/(dashboard)/admin/crm/CrmClientEnhancements.tsx",
     "apps/web/src/app/(dashboard)/admin/crm/CrmCustomerRoster.tsx",

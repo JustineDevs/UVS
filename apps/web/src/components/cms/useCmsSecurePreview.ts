@@ -74,11 +74,13 @@ export function useCmsSecurePreview({
       }),
       signal: controller.signal,
     })
-      .then(async (response) => {
+      .then((response) => {
         if (!response.ok) {
           throw new Error("Unable to create a secure preview session.");
         }
-        const data = (await response.json()) as { bootstrap?: string };
+        return response.json() as Promise<{ bootstrap?: string }>;
+      })
+      .then((data) => {
         if (!controller.signal.aborted && data.bootstrap) {
           setSecurePreview({
             url: isHomepage
