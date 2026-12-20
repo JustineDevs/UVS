@@ -55,6 +55,7 @@
     "apps/web/src/components/cms/useCmsPreviewDraftSync.ts",
     "apps/web/src/components/cms/useCmsPreviewFrameSync.ts",
     "apps/web/src/components/cms/useCmsPageRows.ts",
+    "apps/web/src/components/cms/useCmsPageActions.ts",
     "apps/web/src/components/cms/useCmsComponentDefinitions.ts",
     "apps/web/src/components/cms/useCmsBlockPresets.ts",
     "apps/web/src/components/cms/useCmsCanvasDefinition.ts",
