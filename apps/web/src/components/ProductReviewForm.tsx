@@ -24,7 +24,7 @@ export function ProductReviewForm({
   const [done, setDone] = useState(false);
   const [verifiedHint, setVerifiedHint] = useState<boolean | null>(null);
   const [csrfToken, setCsrfToken] = useState("");
-  const formStartedAtRef = useRef<number>(Date.now());
+  const [formStartedAt, setFormStartedAt] = useState(() => Date.now());
   const honeypotRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -65,7 +65,7 @@ export function ProductReviewForm({
           body: body.trim(),
           recaptchaToken,
           csrfToken,
-          formStartedAt: formStartedAtRef.current,
+          formStartedAt,
           _hp: honeypotRef.current?.value ?? "",
         }),
       });
@@ -88,7 +88,7 @@ export function ProductReviewForm({
       setDone(true);
       setBody("");
       setRating(5);
-      formStartedAtRef.current = Date.now();
+      setFormStartedAt(Date.now());
       router.refresh();
     } catch {
       setError("Network error");

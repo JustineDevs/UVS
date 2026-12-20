@@ -16,8 +16,11 @@ export function AccountOrderPreferencesPanel() {
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/account/order-preferences", { cache: "no-store", signal: controller.signal }).then(async (response) => {
+      if (!response.ok) {
+        const payload = await response.json();
+        throw new Error(payload.error || "Unable to load order settings.");
+      }
       const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Unable to load order settings.");
       if (payload.preference?.out_of_stock_action) setValue(payload.preference.out_of_stock_action);
       setState("ready");
     }).catch((error: unknown) => { if (!controller.signal.aborted) { setState("error"); setMessage(error instanceof Error ? error.message : "Unable to load order settings."); } });
@@ -27,8 +30,10 @@ export function AccountOrderPreferencesPanel() {
     const previous = value; setState("saving"); setMessage("");
     try {
       const response = await fetch("/api/account/order-preferences", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ outOfStockAction: value }) });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Unable to save order settings.");
+      if (!response.ok) {
+        const payload = await response.json();
+        throw new Error(payload.error || "Unable to save order settings.");
+      }
       setState("ready"); setMessage("Order settings saved.");
     } catch (error: unknown) { setValue(previous); setState("error"); setMessage(error instanceof Error ? error.message : "Unable to save order settings."); }
   }
