@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { isLocalBrowserHost } from "@/lib/recaptcha-client";
 import { isLocalRecaptchaBypassEnabled } from "@/lib/recaptcha";
 import { useHydrated } from "@/lib/use-hydrated";
@@ -16,14 +16,18 @@ declare global {
 }
 /* eslint-enable no-unused-vars */
 
+const subscribeToBrowserHost = () => () => {};
+const readBrowserHost = () => isLocalBrowserHost();
+const readServerHost = () => false;
 
 export function RecaptchaScript() {
   const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY?.trim();
   const hydrated = useHydrated();
-  const [localHost, setLocalHost] = useState(false);
-  useEffect(() => {
-    setLocalHost(isLocalBrowserHost());
-  }, []);
+  const localHost = useSyncExternalStore(
+    subscribeToBrowserHost,
+    readBrowserHost,
+    readServerHost,
+  );
   // Keep the server and hydration output identical; load the script only after
   // the browser hostname has been checked.
   const localBypass = isLocalRecaptchaBypassEnabled() || !hydrated || localHost;
