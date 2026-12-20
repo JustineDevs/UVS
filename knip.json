@@ -60,6 +60,7 @@
     "apps/web/src/components/cms/CmsBuilderTree.tsx",
     "apps/web/src/components/cms/cms-page-builder-visual-utils.ts",
     "apps/web/src/components/cms/cms-page-builder-model.ts",
+    "apps/web/src/components/cms/cms-page-builder-palette.ts",
     "apps/web/src/components/cms/useCmsComponentDefinitions.ts",
     "apps/web/src/components/cms/useCmsBlockPresets.ts",
     "apps/web/src/components/cms/useCmsCanvasDefinition.ts",
