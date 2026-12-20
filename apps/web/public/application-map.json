@@ -12,9 +12,9 @@
     "counts": {
       "routes": 154,
       "endpoints": 96,
-      "applicationFiles": 196,
+      "applicationFiles": 197,
       "components": 170,
-      "controls": 584,
+      "controls": 580,
       "storybookStories": 1
     },
     "storybook": {
@@ -2052,7 +2052,7 @@
         "methods": [],
         "controls": [
           {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:273:link",
+            "id": "apps/web/src/app/(public)/shop/page.tsx:270:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -2060,10 +2060,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 273
+            "line": 270
           },
           {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:338:link",
+            "id": "apps/web/src/app/(public)/shop/page.tsx:335:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -2071,87 +2071,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 338
+            "line": 335
           },
           {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:362:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "h({\n                          type: active ? undefined : t,\n                          finish,\n                          pickupConfig,\n                          bodyWood,\n                          condition,\n                        })",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 362
-          },
-          {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:396:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "h({\n                          type,\n                          finish: active ? undefined : col,\n                          pickupConfig,\n                          bodyWood,\n                          condition,\n                        })",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 396
-          },
-          {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:437:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "h({\n                            brand: active ? undefined : b,\n                            pickupConfig,\n                            bodyWood,\n                            condition,\n                          })",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 437
-          },
-          {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:471:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "h({ tag: active ? undefined : value })",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 471
-          },
-          {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:512:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "h({\n                            pickupConfig: active ? undefined : value,\n                          })",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 512
-          },
-          {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:543:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "h({\n                            bodyWood: active ? undefined : value,\n                          })",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 543
-          },
-          {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:574:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "h({\n                            condition: active ? undefined : value,\n                          })",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 574
-          },
-          {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:608:link",
+            "id": "apps/web/src/app/(public)/shop/page.tsx:377:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -2159,10 +2082,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 608
+            "line": 377
           },
           {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:640:link",
+            "id": "apps/web/src/app/(public)/shop/page.tsx:409:link",
             "element": "link",
             "role": "link",
             "label": "Previous shop page",
@@ -2170,10 +2093,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 640
+            "line": 409
           },
           {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:650:link",
+            "id": "apps/web/src/app/(public)/shop/page.tsx:419:link",
             "element": "link",
             "role": "link",
             "label": "Next shop page",
@@ -2181,7 +2104,7 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 650
+            "line": 419
           }
         ]
       },
@@ -3647,7 +3570,7 @@
         "methods": [],
         "controls": [
           {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:655:button",
+            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:649:button",
             "element": "button",
             "role": "button",
             "label": "{loading ? \"Placing order…\" : paymentMethod !== \"cod\" ? `Continue to secure payment${quote ? ` ($)` : \"\"}` : `Place order${quote ? ` ($)` : \"\"}`}",
@@ -3655,10 +3578,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 655
+            "line": 649
           },
           {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:420:input",
+            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:414:input",
             "element": "input",
             "role": "input",
             "label": "Quantity for {line.name || line.variantId}",
@@ -3666,10 +3589,10 @@
             "type": "number",
             "disabled": false,
             "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 420
+            "line": 414
           },
           {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:498:input",
+            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:492:input",
             "element": "input",
             "role": "input",
             "label": null,
@@ -3677,10 +3600,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 498
+            "line": 492
           },
           {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:579:textarea",
+            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:573:textarea",
             "element": "textarea",
             "role": "textarea",
             "label": "delivery-note",
@@ -3688,10 +3611,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 579
+            "line": 573
           },
           {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:637:input",
+            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:631:input",
             "element": "input",
             "role": "input",
             "label": null,
@@ -3699,10 +3622,10 @@
             "type": "checkbox",
             "disabled": false,
             "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 637
+            "line": 631
           },
           {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:360:link",
+            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:354:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -3710,10 +3633,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 360
+            "line": 354
           },
           {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:529:link",
+            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:523:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -3721,10 +3644,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 529
+            "line": 523
           },
           {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:560:link",
+            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:554:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -3732,10 +3655,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 560
+            "line": 554
           },
           {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:645:link",
+            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:639:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -3743,10 +3666,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 645
+            "line": 639
           },
           {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:649:link",
+            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:643:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -3754,7 +3677,7 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 649
+            "line": 643
           }
         ]
       },
@@ -4318,7 +4241,7 @@
         "methods": [],
         "controls": [
           {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:273:link",
+            "id": "apps/web/src/app/(public)/shop/page.tsx:270:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -4326,10 +4249,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 273
+            "line": 270
           },
           {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:338:link",
+            "id": "apps/web/src/app/(public)/shop/page.tsx:335:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -4337,87 +4260,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 338
+            "line": 335
           },
           {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:362:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "h({\n                          type: active ? undefined : t,\n                          finish,\n                          pickupConfig,\n                          bodyWood,\n                          condition,\n                        })",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 362
-          },
-          {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:396:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "h({\n                          type,\n                          finish: active ? undefined : col,\n                          pickupConfig,\n                          bodyWood,\n                          condition,\n                        })",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 396
-          },
-          {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:437:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "h({\n                            brand: active ? undefined : b,\n                            pickupConfig,\n                            bodyWood,\n                            condition,\n                          })",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 437
-          },
-          {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:471:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "h({ tag: active ? undefined : value })",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 471
-          },
-          {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:512:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "h({\n                            pickupConfig: active ? undefined : value,\n                          })",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 512
-          },
-          {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:543:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "h({\n                            bodyWood: active ? undefined : value,\n                          })",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 543
-          },
-          {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:574:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "h({\n                            condition: active ? undefined : value,\n                          })",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 574
-          },
-          {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:608:link",
+            "id": "apps/web/src/app/(public)/shop/page.tsx:377:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -4425,10 +4271,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 608
+            "line": 377
           },
           {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:640:link",
+            "id": "apps/web/src/app/(public)/shop/page.tsx:409:link",
             "element": "link",
             "role": "link",
             "label": "Previous shop page",
@@ -4436,10 +4282,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 640
+            "line": 409
           },
           {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:650:link",
+            "id": "apps/web/src/app/(public)/shop/page.tsx:419:link",
             "element": "link",
             "role": "link",
             "label": "Next shop page",
@@ -4447,7 +4293,48 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 650
+            "line": 419
+          }
+        ]
+      },
+      {
+        "kind": "module",
+        "path": "/shop",
+        "source": "apps/web/src/app/(public)/shop/ShopFilters.tsx",
+        "methods": [],
+        "controls": [
+          {
+            "id": "apps/web/src/app/(public)/shop/ShopFilters.tsx:64:link",
+            "element": "link",
+            "role": "link",
+            "label": null,
+            "href": "href({ type: active ? undefined : value, finish, pickupConfig, bodyWood, condition })",
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/shop/ShopFilters.tsx",
+            "line": 64
+          },
+          {
+            "id": "apps/web/src/app/(public)/shop/ShopFilters.tsx:86:link",
+            "element": "link",
+            "role": "link",
+            "label": null,
+            "href": "href({ type, finish: active ? undefined : value, pickupConfig, bodyWood, condition })",
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/shop/ShopFilters.tsx",
+            "line": 86
+          },
+          {
+            "id": "apps/web/src/app/(public)/shop/ShopFilters.tsx:156:link",
+            "element": "link",
+            "role": "link",
+            "label": null,
+            "href": "href(value, isActive)",
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/shop/ShopFilters.tsx",
+            "line": 156
           }
         ]
       },
@@ -12993,7 +12880,7 @@
         "line": 40
       },
       {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:360:link",
+        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:354:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -13001,10 +12888,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 360
+        "line": 354
       },
       {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:420:input",
+        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:414:input",
         "element": "input",
         "role": "input",
         "label": "Quantity for {line.name || line.variantId}",
@@ -13012,10 +12899,10 @@
         "type": "number",
         "disabled": false,
         "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 420
+        "line": 414
       },
       {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:498:input",
+        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:492:input",
         "element": "input",
         "role": "input",
         "label": null,
@@ -13023,10 +12910,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 498
+        "line": 492
       },
       {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:529:link",
+        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:523:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -13034,10 +12921,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 529
+        "line": 523
       },
       {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:560:link",
+        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:554:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -13045,10 +12932,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 560
+        "line": 554
       },
       {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:579:textarea",
+        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:573:textarea",
         "element": "textarea",
         "role": "textarea",
         "label": "delivery-note",
@@ -13056,10 +12943,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 579
+        "line": 573
       },
       {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:637:input",
+        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:631:input",
         "element": "input",
         "role": "input",
         "label": null,
@@ -13067,10 +12954,10 @@
         "type": "checkbox",
         "disabled": false,
         "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 637
+        "line": 631
       },
       {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:645:link",
+        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:639:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -13078,10 +12965,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 645
+        "line": 639
       },
       {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:649:link",
+        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:643:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -13089,10 +12976,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 649
+        "line": 643
       },
       {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:655:button",
+        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:649:button",
         "element": "button",
         "role": "button",
         "label": "{loading ? \"Placing order…\" : paymentMethod !== \"cod\" ? `Continue to secure payment${quote ? ` ($)` : \"\"}` : `Place order${quote ? ` ($)` : \"\"}`}",
@@ -13100,7 +12987,7 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 655
+        "line": 649
       },
       {
         "id": "apps/web/src/app/(public)/collections/[handle]/page.tsx:105:link",
@@ -13455,7 +13342,7 @@
         "line": 326
       },
       {
-        "id": "apps/web/src/app/(public)/shop/page.tsx:273:link",
+        "id": "apps/web/src/app/(public)/shop/page.tsx:270:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -13463,10 +13350,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/shop/page.tsx",
-        "line": 273
+        "line": 270
       },
       {
-        "id": "apps/web/src/app/(public)/shop/page.tsx:338:link",
+        "id": "apps/web/src/app/(public)/shop/page.tsx:335:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -13474,87 +13361,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/shop/page.tsx",
-        "line": 338
+        "line": 335
       },
       {
-        "id": "apps/web/src/app/(public)/shop/page.tsx:362:link",
-        "element": "link",
-        "role": "link",
-        "label": null,
-        "href": "h({\n                          type: active ? undefined : t,\n                          finish,\n                          pickupConfig,\n                          bodyWood,\n                          condition,\n                        })",
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/app/(public)/shop/page.tsx",
-        "line": 362
-      },
-      {
-        "id": "apps/web/src/app/(public)/shop/page.tsx:396:link",
-        "element": "link",
-        "role": "link",
-        "label": null,
-        "href": "h({\n                          type,\n                          finish: active ? undefined : col,\n                          pickupConfig,\n                          bodyWood,\n                          condition,\n                        })",
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/app/(public)/shop/page.tsx",
-        "line": 396
-      },
-      {
-        "id": "apps/web/src/app/(public)/shop/page.tsx:437:link",
-        "element": "link",
-        "role": "link",
-        "label": null,
-        "href": "h({\n                            brand: active ? undefined : b,\n                            pickupConfig,\n                            bodyWood,\n                            condition,\n                          })",
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/app/(public)/shop/page.tsx",
-        "line": 437
-      },
-      {
-        "id": "apps/web/src/app/(public)/shop/page.tsx:471:link",
-        "element": "link",
-        "role": "link",
-        "label": null,
-        "href": "h({ tag: active ? undefined : value })",
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/app/(public)/shop/page.tsx",
-        "line": 471
-      },
-      {
-        "id": "apps/web/src/app/(public)/shop/page.tsx:512:link",
-        "element": "link",
-        "role": "link",
-        "label": null,
-        "href": "h({\n                            pickupConfig: active ? undefined : value,\n                          })",
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/app/(public)/shop/page.tsx",
-        "line": 512
-      },
-      {
-        "id": "apps/web/src/app/(public)/shop/page.tsx:543:link",
-        "element": "link",
-        "role": "link",
-        "label": null,
-        "href": "h({\n                            bodyWood: active ? undefined : value,\n                          })",
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/app/(public)/shop/page.tsx",
-        "line": 543
-      },
-      {
-        "id": "apps/web/src/app/(public)/shop/page.tsx:574:link",
-        "element": "link",
-        "role": "link",
-        "label": null,
-        "href": "h({\n                            condition: active ? undefined : value,\n                          })",
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/app/(public)/shop/page.tsx",
-        "line": 574
-      },
-      {
-        "id": "apps/web/src/app/(public)/shop/page.tsx:608:link",
+        "id": "apps/web/src/app/(public)/shop/page.tsx:377:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -13562,10 +13372,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/shop/page.tsx",
-        "line": 608
+        "line": 377
       },
       {
-        "id": "apps/web/src/app/(public)/shop/page.tsx:640:link",
+        "id": "apps/web/src/app/(public)/shop/page.tsx:409:link",
         "element": "link",
         "role": "link",
         "label": "Previous shop page",
@@ -13573,10 +13383,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/shop/page.tsx",
-        "line": 640
+        "line": 409
       },
       {
-        "id": "apps/web/src/app/(public)/shop/page.tsx:650:link",
+        "id": "apps/web/src/app/(public)/shop/page.tsx:419:link",
         "element": "link",
         "role": "link",
         "label": "Next shop page",
@@ -13584,7 +13394,40 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/shop/page.tsx",
-        "line": 650
+        "line": 419
+      },
+      {
+        "id": "apps/web/src/app/(public)/shop/ShopFilters.tsx:64:link",
+        "element": "link",
+        "role": "link",
+        "label": null,
+        "href": "href({ type: active ? undefined : value, finish, pickupConfig, bodyWood, condition })",
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(public)/shop/ShopFilters.tsx",
+        "line": 64
+      },
+      {
+        "id": "apps/web/src/app/(public)/shop/ShopFilters.tsx:86:link",
+        "element": "link",
+        "role": "link",
+        "label": null,
+        "href": "href({ type, finish: active ? undefined : value, pickupConfig, bodyWood, condition })",
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(public)/shop/ShopFilters.tsx",
+        "line": 86
+      },
+      {
+        "id": "apps/web/src/app/(public)/shop/ShopFilters.tsx:156:link",
+        "element": "link",
+        "role": "link",
+        "label": null,
+        "href": "href(value, isActive)",
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(public)/shop/ShopFilters.tsx",
+        "line": 156
       },
       {
         "id": "apps/web/src/app/(public)/site-map/page.tsx:60:link",

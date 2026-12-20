@@ -4,7 +4,7 @@ import {
   type StorefrontShippingAddress,
 } from "@universal-music-store/validation";
 
-export const CHECKOUT_PAYMENT_METHODS = ["cod", "qrph", "card"] as const;
+const CHECKOUT_PAYMENT_METHODS = ["cod", "qrph", "card"] as const;
 export type CheckoutPaymentMethod = (typeof CHECKOUT_PAYMENT_METHODS)[number];
 
 export type CheckoutProfilePayload = {
