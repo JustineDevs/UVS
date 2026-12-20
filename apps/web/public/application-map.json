@@ -12,7 +12,7 @@
     "counts": {
       "routes": 154,
       "endpoints": 96,
-      "applicationFiles": 197,
+      "applicationFiles": 198,
       "components": 175,
       "controls": 580,
       "storybookStories": 1
@@ -3570,7 +3570,7 @@
         "methods": [],
         "controls": [
           {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:651:button",
+            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:584:button",
             "element": "button",
             "role": "button",
             "label": "{loading ? \"Placing order…\" : paymentMethod !== \"cod\" ? `Continue to secure payment${quote ? ` ($)` : \"\"}` : `Place order${quote ? ` ($)` : \"\"}`}",
@@ -3578,7 +3578,7 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 651
+            "line": 584
           },
           {
             "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:416:input",
@@ -3592,18 +3592,7 @@
             "line": 416
           },
           {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:494:input",
-            "element": "input",
-            "role": "input",
-            "label": null,
-            "href": null,
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 494
-          },
-          {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:575:textarea",
+            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:508:textarea",
             "element": "textarea",
             "role": "textarea",
             "label": "delivery-note",
@@ -3611,10 +3600,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 575
+            "line": 508
           },
           {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:633:input",
+            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:566:input",
             "element": "input",
             "role": "input",
             "label": null,
@@ -3622,7 +3611,7 @@
             "type": "checkbox",
             "disabled": false,
             "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 633
+            "line": 566
           },
           {
             "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:356:link",
@@ -3636,29 +3625,7 @@
             "line": 356
           },
           {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:525:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "/account/addresses",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 525
-          },
-          {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:556:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "/account/addresses",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 556
-          },
-          {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:641:link",
+            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:574:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -3666,10 +3633,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 641
+            "line": 574
           },
           {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:645:link",
+            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:578:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -3677,7 +3644,7 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 645
+            "line": 578
           }
         ]
       },
@@ -3694,6 +3661,47 @@
         "source": "apps/web/src/app/(public)/checkout/checkout-state.ts",
         "methods": [],
         "controls": []
+      },
+      {
+        "kind": "module",
+        "path": "/checkout",
+        "source": "apps/web/src/app/(public)/checkout/CheckoutDeliveryAddress.tsx",
+        "methods": [],
+        "controls": [
+          {
+            "id": "apps/web/src/app/(public)/checkout/CheckoutDeliveryAddress.tsx:34:input",
+            "element": "input",
+            "role": "input",
+            "label": null,
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/checkout/CheckoutDeliveryAddress.tsx",
+            "line": 34
+          },
+          {
+            "id": "apps/web/src/app/(public)/checkout/CheckoutDeliveryAddress.tsx:59:link",
+            "element": "link",
+            "role": "link",
+            "label": null,
+            "href": "/account/addresses",
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/checkout/CheckoutDeliveryAddress.tsx",
+            "line": 59
+          },
+          {
+            "id": "apps/web/src/app/(public)/checkout/CheckoutDeliveryAddress.tsx:80:link",
+            "element": "link",
+            "role": "link",
+            "label": null,
+            "href": "/account/addresses",
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/checkout/CheckoutDeliveryAddress.tsx",
+            "line": 80
+          }
+        ]
       },
       {
         "kind": "state",
@@ -12939,40 +12947,7 @@
         "line": 416
       },
       {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:494:input",
-        "element": "input",
-        "role": "input",
-        "label": null,
-        "href": null,
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 494
-      },
-      {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:525:link",
-        "element": "link",
-        "role": "link",
-        "label": null,
-        "href": "/account/addresses",
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 525
-      },
-      {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:556:link",
-        "element": "link",
-        "role": "link",
-        "label": null,
-        "href": "/account/addresses",
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 556
-      },
-      {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:575:textarea",
+        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:508:textarea",
         "element": "textarea",
         "role": "textarea",
         "label": "delivery-note",
@@ -12980,10 +12955,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 575
+        "line": 508
       },
       {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:633:input",
+        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:566:input",
         "element": "input",
         "role": "input",
         "label": null,
@@ -12991,10 +12966,10 @@
         "type": "checkbox",
         "disabled": false,
         "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 633
+        "line": 566
       },
       {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:641:link",
+        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:574:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -13002,10 +12977,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 641
+        "line": 574
       },
       {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:645:link",
+        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:578:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -13013,10 +12988,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 645
+        "line": 578
       },
       {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:651:button",
+        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:584:button",
         "element": "button",
         "role": "button",
         "label": "{loading ? \"Placing order…\" : paymentMethod !== \"cod\" ? `Continue to secure payment${quote ? ` ($)` : \"\"}` : `Place order${quote ? ` ($)` : \"\"}`}",
@@ -13024,7 +12999,40 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 651
+        "line": 584
+      },
+      {
+        "id": "apps/web/src/app/(public)/checkout/CheckoutDeliveryAddress.tsx:34:input",
+        "element": "input",
+        "role": "input",
+        "label": null,
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(public)/checkout/CheckoutDeliveryAddress.tsx",
+        "line": 34
+      },
+      {
+        "id": "apps/web/src/app/(public)/checkout/CheckoutDeliveryAddress.tsx:59:link",
+        "element": "link",
+        "role": "link",
+        "label": null,
+        "href": "/account/addresses",
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(public)/checkout/CheckoutDeliveryAddress.tsx",
+        "line": 59
+      },
+      {
+        "id": "apps/web/src/app/(public)/checkout/CheckoutDeliveryAddress.tsx:80:link",
+        "element": "link",
+        "role": "link",
+        "label": null,
+        "href": "/account/addresses",
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(public)/checkout/CheckoutDeliveryAddress.tsx",
+        "line": 80
       },
       {
         "id": "apps/web/src/app/(public)/collections/[handle]/page.tsx:105:link",

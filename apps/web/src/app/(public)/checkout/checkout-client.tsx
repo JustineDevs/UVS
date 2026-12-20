@@ -25,7 +25,6 @@ import {
 } from "@/components/storefront/StorefrontPagePrimitives";
 import { CheckoutTrustBadges } from "@/components/CheckoutTrustBadges";
 import { normalizeCurrencyCode } from "@/lib/catalog-money";
-import { PhilippinePhoneInput } from "@/components/PhilippinePhoneInput";
 import {
   storefrontShippingAddressSchema,
   type StorefrontShippingAddress,
@@ -39,6 +38,7 @@ import {
   isKnownUnavailableExternalImage,
   shouldUnoptimizeImage,
 } from "@/lib/image-helpers";
+import { CheckoutDeliveryAddress } from "./CheckoutDeliveryAddress";
 import {
   cartCatalogSyncKey,
   checkoutAddressValidationMessage,
@@ -479,90 +479,23 @@ export function CheckoutClient(): React.ReactElement {
               your delivery address below.
             </p>
           ) : null}
-          <div className="mt-8 border-t border-outline-variant/20 pt-6">
-            <h3 className="font-headline text-lg font-bold text-primary">
-              Delivery address
-            </h3>
-            <p className="mt-1 text-sm text-on-surface-variant">
-              Your default delivery address comes from your customer profile.
-              Review the details before placing your order.
-            </p>
-            {deliveryAddress ? (
-              <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                <label className="block text-sm font-medium text-primary">
-                  Recipient name
-                  <input
-                    aria-describedby={addressValidationMessage ? "checkout-address-error" : undefined}
-                    aria-invalid={Boolean(addressValidationMessage)}
-                    className="mt-1 w-full rounded border border-outline-variant/30 bg-surface-container-lowest px-3 py-2 text-sm"
-                    value={customerName}
-                    onChange={(event) => {
-                      setCustomerName(event.target.value);
-                      setDeliveryAddress({
-                        ...deliveryAddress,
-                        fullName: event.target.value,
-                      });
-                    }}
-                    autoComplete="shipping name"
-                  />
-                  {addressValidationMessage ? <p id="checkout-address-error" className="mt-1 text-xs text-error" role="alert">{addressValidationMessage}</p> : null}
-                </label>
-                <label className="block text-sm font-medium text-primary">
-                  <span className="block">Mobile number</span>
-                  <PhilippinePhoneInput
-                    id="checkout-mobile-number"
-                    value={deliveryAddress.phone}
-                    onChange={(phone) =>
-                      setDeliveryAddress({ ...deliveryAddress, phone })
-                    }
-                  />
-                </label>
-                <div className="sm:col-span-2 rounded-2xl border border-outline-variant/20 bg-surface-container-low p-4">
-                  <div className="flex items-start justify-between gap-4">
-                    <p className="text-sm font-semibold text-primary">
-                      Default delivery address
-                    </p>
-                    <Link
-                      className="shrink-0 text-xs font-semibold text-primary underline underline-offset-2 transition-colors hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                      href="/account/addresses"
-                    >
-                      Manage address
-                    </Link>
-                  </div>
-                  <p className="mt-2 text-sm text-primary">
-                    {deliveryAddress.line1}
-                    {deliveryAddress.line2 ? `, ${deliveryAddress.line2}` : ""}
-                  </p>
-                  <p className="mt-1 text-sm text-on-surface-variant">
-                    {[
-                      deliveryAddress.barangay,
-                      deliveryAddress.city,
-                      deliveryAddress.province,
-                      deliveryAddress.postalCode,
-                    ]
-                      .filter(Boolean)
-                      .join(", ")}
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <p className="mt-4 text-sm text-error">
-                Add a delivery address before checkout.
-              </p>
-            )}
-            {profileState === "incomplete" ? (
-              <p className="mt-4 text-xs text-on-surface-variant">
-                Complete or update your delivery address in{" "}
-                <Link
-                  className="font-semibold underline"
-                  href="/account/addresses"
-                >
-                  saved addresses
-                </Link>{" "}
-                before placing the order.
-              </p>
-            ) : null}
-          </div>
+          <CheckoutDeliveryAddress
+            address={deliveryAddress}
+            customerName={customerName}
+            validationMessage={addressValidationMessage}
+            showIncompleteMessage={profileState === "incomplete"}
+            onNameChange={(name) => {
+              setCustomerName(name);
+              setDeliveryAddress((current) =>
+                current ? { ...current, fullName: name } : current,
+              );
+            }}
+            onPhoneChange={(phone) => {
+              setDeliveryAddress((current) =>
+                current ? { ...current, phone } : current,
+              );
+            }}
+          />
           <label
             className="mt-6 block text-sm font-semibold text-primary"
             htmlFor="delivery-note"
