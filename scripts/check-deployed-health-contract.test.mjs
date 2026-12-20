@@ -26,6 +26,17 @@ test('worker readiness requires complete runtime configuration', () => {
   );
 });
 
+test('worker readiness identifies a stale Worker using the legacy contract', () => {
+  assert.equal(
+    validateWorkerReadiness(
+      { status: 'ok', databaseRoles: { app: true } },
+      200,
+      'https://worker/readyz',
+    ).join('\n'),
+    'https://worker/readyz exposes the legacy Worker readiness contract; redeploy the reviewed Worker before release',
+  );
+});
+
 test('worker readiness rejects a deployment that is not the reviewed commit', () => {
   assert.match(
     validateWorkerReadiness(
