@@ -57,11 +57,9 @@ import {
   Laptop,
   Maximize2,
   Menu,
-  Mic,
   Minus,
   Monitor,
   Paintbrush,
-  Paperclip,
   Plus,
   Redo2,
   Rocket,
@@ -352,19 +350,6 @@ type CmsLeftTab =
   | "files"
   | "configuration"
   | "ai";
-type BrowserSpeechRecognition = {
-  lang: string;
-  interimResults: boolean;
-  start: () => void;
-  onresult:
-    | ((_event: {
-        results: ArrayLike<ArrayLike<{ transcript: string }>>;
-      }) => void)
-    | null;
-  onerror: ((_event?: unknown) => void) | null;
-  onend: (() => void) | null;
-};
-type BrowserSpeechRecognitionConstructor = new () => BrowserSpeechRecognition;
 type CmsRevisionRow = {
   id: string;
   revision: number;
@@ -1907,7 +1892,6 @@ export function CmsPageBuilder({
     () => blocks.filter((block) => !isPageDomBlock(block)),
     [blocks],
   );
-  const assistantLocked = true;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedComponentId, setSelectedComponentId] = useState<string | null>(
     null,
@@ -1983,19 +1967,6 @@ export function CmsPageBuilder({
   >("styles");
   const [stylesBaseOpen, setStylesBaseOpen] = useState(true);
   const [configurationQuery, setConfigurationQuery] = useState("");
-  const [assistantPrompt, setAssistantPrompt] = useState("");
-  const [assistantAttachment, setAssistantAttachment] = useState<string | null>(
-    null,
-  );
-  const [voiceListening, setVoiceListening] = useState(false);
-  const [assistantOptionsOpen, setAssistantOptionsOpen] = useState(false);
-  const [assistantSessionsOpen, setAssistantSessionsOpen] = useState(false);
-  const [assistantShowThinking, setAssistantShowThinking] = useState(true);
-  const [assistantShowToolCalls, setAssistantShowToolCalls] = useState(false);
-  const [assistantAllowScreenshots, setAssistantAllowScreenshots] =
-    useState(true);
-  const [assistantContextOpen, setAssistantContextOpen] = useState(false);
-  const [assistantUsageOpen, setAssistantUsageOpen] = useState(false);
   const [cssVariables, setCssVariables] = useState<ColorPalette>({
     font: {},
     color: {},
@@ -2044,7 +2015,6 @@ export function CmsPageBuilder({
   const previewReadyRef = useRef(false);
   const remeasureFrameRef = useRef<number | null>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
-  const assistantFileInputRef = useRef<HTMLInputElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const canvasScrollRef = useRef<HTMLElement>(null);
   const canvasVisualRef = useRef<HTMLIFrameElement>(null);
@@ -4122,304 +4092,16 @@ export function CmsPageBuilder({
               {leftTab === "ai" ? (
                 <section
                   aria-label="AI assistant (temporarily unavailable)"
-                  className={`space-y-3 ${assistantLocked ? "opacity-75" : ""}`}
+                  className="space-y-3 opacity-75"
                 >
                   <p className="rounded border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] text-amber-800">
                     AI assistant is temporarily unavailable. This panel remains
                     visible for the planned workflow.
                   </p>
-                  {assistantLocked ? (
-                    <p className="rounded border border-slate-200 bg-slate-50 px-2.5 py-3 text-[11px] leading-4 text-slate-500">
-                      The assistant is not configured for this workspace yet. Use the Components and Blocks panels to edit the page.
-                    </p>
-                  ) : (
-                    <fieldset
-                      className="m-0 space-y-3 border-0 p-0 [&_button:disabled]:cursor-not-allowed [&_button:disabled]:opacity-50 [&_textarea:disabled]:cursor-not-allowed [&_textarea:disabled]:bg-slate-100"
-                    >
-                  <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                    <div className="relative">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setAssistantSessionsOpen((open) => !open)
-                        }
-                        aria-expanded={assistantSessionsOpen}
-                        aria-label="Sessions"
-                        title="Sessions"
-                        className={`grid size-7 place-items-center rounded hover:bg-slate-100 ${assistantSessionsOpen ? "bg-slate-100 text-slate-900" : ""}`}
-                      >
-                        <Sparkles className="size-3.5 text-slate-500" />
-                      </button>
-                      {assistantSessionsOpen ? (
-                        <div
-                          className="absolute left-0 top-8 z-40 w-48 rounded border border-slate-200 bg-white p-2 shadow-xl"
-                        >
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setAssistantPrompt("");
-                              setAssistantAttachment(null);
-                              setAssistantSessionsOpen(false);
-                            }}
-                            className="w-full rounded px-2 py-1.5 text-left text-[11px] text-slate-700 hover:bg-slate-50"
-                          >
-                            New session
-                          </button>
-                          <div className="my-1 border-t border-slate-100" />
-                          <p className="px-2 py-1 text-[10px] text-slate-400">
-                            No previous sessions
-                          </p>
-                        </div>
-                      ) : null}
-                    </div>
-                    <span className="text-[11px] font-semibold text-slate-700">
-                      AI assistant
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setAssistantOptionsOpen((open) => !open)}
-                      aria-expanded={assistantOptionsOpen}
-                      className={`grid size-7 place-items-center rounded hover:bg-slate-100 ${assistantOptionsOpen ? "bg-slate-100 text-slate-900" : ""}`}
-                      aria-label="Assistant options"
-                      title="Options"
-                    >
-                      <Settings2 className="size-3.5 text-slate-500" />
-                    </button>
-                  </div>
-                  {assistantOptionsOpen ? (
-                    <div
-                      className="space-y-1 rounded border border-slate-200 bg-white p-2 shadow-sm"
-                    >
-                      {[
-                        [
-                          "Show thinking",
-                          assistantShowThinking,
-                          setAssistantShowThinking,
-                          "Thinking",
-                        ],
-                        [
-                          "Show tool calls",
-                          assistantShowToolCalls,
-                          setAssistantShowToolCalls,
-                          "Tool calls",
-                        ],
-                        [
-                          "Allow screenshots",
-                          assistantAllowScreenshots,
-                          setAssistantAllowScreenshots,
-                          "Screenshots",
-                        ],
-                      ].map(([label, checked, setChecked, detail]) => (
-                        <div
-                          key={label as string}
-                          className="flex items-center justify-between gap-3 px-1 py-1 text-[11px] text-slate-600"
-                        >
-                          <span>{detail as string}</span>
-                          <button
-                            type="button"
-                            role="switch"
-                            aria-label={label as string}
-                            aria-checked={checked as boolean}
-                            onClick={() =>
-                              (
-                                setChecked as (
-                                  _value: (_current: boolean) => boolean,
-                                ) => void
-                              )((current) => !current)
-                            }
-                            className={`relative h-5 w-9 rounded-full ${checked ? "bg-slate-900" : "bg-slate-200"}`}
-                          >
-                            <span
-                              className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition ${checked ? "left-4" : "left-0.5"}`}
-                            />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  ) : null}
-                  <div className="flex items-center justify-between rounded border border-slate-200 px-2.5 py-2 text-[11px] text-slate-600">
-                    <span>Context</span>
-                    <button
-                      type="button"
-                      onClick={() => setAssistantContextOpen((open) => !open)}
-                      aria-expanded={assistantContextOpen}
-                      aria-label="Context"
-                      className="rounded px-1.5 py-0.5 hover:bg-slate-100"
-                    >
-                      ⌄
-                    </button>
-                  </div>
-                  {assistantContextOpen ? (
-                    <div className="rounded border border-slate-200 bg-slate-50 px-2.5 py-2 text-[10px] leading-4 text-slate-500">
-                      Selected page and element context
-                    </div>
-                  ) : null}
-                  <div className="rounded border border-slate-200 bg-slate-50 p-3">
-                    <h2 className="text-sm font-medium text-slate-800">
-                      Ask me to build or edit this page
-                    </h2>
-                    <p className="mt-1 text-[11px] leading-4 text-slate-500">
-                      I can see what&apos;s selected, attach a reference image,
-                      or talk through it by voice.
-                    </p>
-                  </div>
-                  <div className="grid gap-1.5">
-                    {[
-                      "Convert attached image to design",
-                      "Improve page aesthetics",
-                      "Add new page",
-                      "Add a hero section",
-                      "Change button color",
-                    ].map((prompt) => (
-                      <button
-                        key={prompt}
-                        type="button"
-                        onClick={() => {
-                          if (prompt === "Add new page") onNewPage?.();
-                          else if (prompt === "Add a hero section")
-                            addBlock("hero");
-                          else setAssistantPrompt(prompt);
-                        }}
-                        className="rounded border border-slate-200 px-2.5 py-2 text-left text-[11px] text-slate-600 hover:bg-slate-50"
-                      >
-                        {prompt}
-                      </button>
-                    ))}
-                  </div>
-                  <textarea
-                    value={assistantPrompt}
-                    onChange={(event) => setAssistantPrompt(event.target.value)}
-                    placeholder="Describe what to build or change…"
-                    aria-label="Describe what to build or change…"
-                    className="min-h-24 w-full resize-y rounded border border-slate-200 bg-white p-2.5 text-xs text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 placeholder:text-slate-400 focus:border-slate-400"
-                  />
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => assistantFileInputRef.current?.click()}
-                      className="grid size-8 place-items-center rounded border border-slate-200 text-slate-500 hover:bg-slate-50"
-                      aria-label="Attach file"
-                      title="Attach file"
-                    >
-                      <Paperclip className="size-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setAssistantOptionsOpen((open) => !open)}
-                      aria-expanded={assistantOptionsOpen}
-                      className="grid size-8 place-items-center rounded border border-slate-200 text-slate-500 hover:bg-slate-50"
-                      aria-label="Assistant tools"
-                      title="Assistant tools"
-                    >
-                      <Settings2 className="size-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => assistantFileInputRef.current?.click()}
-                      className="h-8 rounded border border-slate-200 px-2 text-[10px] text-slate-600 hover:bg-slate-50"
-                    >
-                      Choose File
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={voiceListening}
-                      onClick={() => {
-                        if (voiceListening) return;
-                        const speechWindow = window as Window & {
-                          SpeechRecognition?: BrowserSpeechRecognitionConstructor;
-                          webkitSpeechRecognition?: BrowserSpeechRecognitionConstructor;
-                        };
-                        const Recognition =
-                          speechWindow.SpeechRecognition ??
-                          speechWindow.webkitSpeechRecognition;
-                        if (!Recognition) {
-                          setMessage(
-                            "Voice input is not supported by this browser.",
-                          );
-                          return;
-                        }
-                        const recognition = new Recognition();
-                        recognition.lang = "en-US";
-                        recognition.interimResults = false;
-                        recognition.onresult = (event) => {
-                          const transcript =
-                            event.results[0]?.[0]?.transcript?.trim();
-                          if (transcript)
-                            setAssistantPrompt(
-                              (current) =>
-                                `${current}${current ? " " : ""}${transcript}`,
-                            );
-                        };
-                        recognition.onerror = () => {
-                          setVoiceListening(false);
-                          setMessage("Voice input could not be started.");
-                        };
-                        recognition.onend = () => setVoiceListening(false);
-                        setVoiceListening(true);
-                        recognition.start();
-                      }}
-                      className={`grid size-8 place-items-center rounded border border-slate-200 text-slate-500 hover:bg-slate-50 ${voiceListening ? "bg-slate-100 text-slate-900" : ""}`}
-                      aria-label="Voice input"
-                      title="Voice input"
-                    >
-                      <Mic className="size-3.5" />
-                    </button>
-                    <input
-                      ref={assistantFileInputRef}
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      tabIndex={-1}
-                      onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        if (!file) return;
-                        setAssistantAttachment(file.name);
-                        setAssistantPrompt("Convert attached image to design");
-                      }}
-                    />
-                  </div>
-                  {assistantAttachment ? (
-                    <p
-                      className="truncate text-[10px] text-slate-500"
-                      title={assistantAttachment}
-                    >
-                      Attached: {assistantAttachment}
-                    </p>
-                  ) : null}
-                  <button
-                    type="button"
-                    disabled={!assistantPrompt.trim()}
-                    onClick={() => {
-                      setMessage(
-                        "AI assistant is not configured for this workspace.",
-                      );
-                      setAssistantPrompt("");
-                    }}
-                    title="Send"
-                    className="h-8 w-full rounded bg-slate-900 text-xs font-medium text-white disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    Send message
-                  </button>
-                  <p className="text-center text-[10px] text-slate-400">
-                    Enter to send · Shift+Enter for newline
+                  <p className="rounded border border-slate-200 bg-slate-50 px-2.5 py-3 text-[11px] leading-4 text-slate-500">
+                    The assistant is not configured for this workspace yet. Use
+                    the Components and Blocks panels to edit the page.
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => setAssistantUsageOpen((open) => !open)}
-                    aria-expanded={assistantUsageOpen}
-                    aria-label="Toggle usage details"
-                    title="Show usage details"
-                    className="mx-auto block text-[10px] text-slate-400 hover:text-slate-700"
-                  >
-                    Toggle usage details
-                  </button>
-                  {assistantUsageOpen ? (
-                    <p className="text-center text-[10px] text-slate-400">
-                      No usage recorded in this session.
-                    </p>
-                  ) : null}
-                    </fieldset>
-                  )}
                 </section>
               ) : null}
               {leftTab === "components" || leftTab === "sections" ? (
