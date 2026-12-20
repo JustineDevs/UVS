@@ -132,6 +132,7 @@ import {
   getWorkerEdgeCache,
   writeThroughResponse,
 } from "./edge-cache.ts";
+import { matchCmsAdminRoutes } from "./cms-admin-route-matches.ts";
 
 export interface BackendEnv extends WorkerWebhookEnv, OrderReadEnv {
   ALLOWED_ORIGINS?: string;
@@ -672,127 +673,39 @@ export async function handleBackendRequest(
       : null;
   const cmsPageMatch =
     request.method === "GET" ? path.match(/^\/store\/pages\/([^/]+)$/) : null;
-  const cmsAdminCreateMatch =
-    request.method === "POST" &&
-    (path === "/admin/cms/pages" || path === "/api/admin/cms/pages");
-  const cmsAdminPageListMatch =
-    request.method === "GET" &&
-    (path === "/admin/cms/pages" || path === "/api/admin/cms/pages");
-  const cmsAdminUpdateMatch =
-    request.method === "PUT" || request.method === "PATCH"
-      ? path.match(/^\/(?:api\/)?admin\/cms\/pages\/([^/]+)$/)
-      : null;
-  const cmsAdminPageDetailMatch = ["GET", "DELETE"].includes(request.method)
-    ? path.match(/^\/(?:api\/)?admin\/cms\/pages\/([^/]+)$/)
-    : null;
-  const cmsAdminPageMutationsMatch =
-    request.method === "GET"
-      ? path.match(/^\/(?:api\/)?admin\/cms\/pages\/([^/]+)\/mutations$/)
-      : null;
-  const cmsAdminNavigationMatch =
-    (request.method === "GET" || request.method === "PUT") &&
-    (path === "/admin/cms/navigation" || path === "/api/admin/cms/navigation");
-  const cmsAdminNavigationPublishMatch =
-    request.method === "POST" &&
-    (path === "/admin/cms/navigation/publish" ||
-      path === "/api/admin/cms/navigation/publish");
-  const cmsAdminAnnouncementMatch =
-    ["GET", "PUT", "DELETE"].includes(request.method) &&
-    (path === "/admin/cms/announcement" ||
-      path === "/api/admin/cms/announcement");
-  const cmsAdminBlogMatch =
-    ["GET", "POST"].includes(request.method) &&
-    (path === "/admin/cms/blog" || path === "/api/admin/cms/blog");
-  const cmsAdminBlogBulkMatch =
-    request.method === "POST" &&
-    (path === "/admin/cms/blog/bulk" || path === "/api/admin/cms/blog/bulk");
-  const cmsAdminBlogExportMatch =
-    request.method === "GET" &&
-    (path === "/admin/cms/blog/export" ||
-      path === "/api/admin/cms/blog/export");
-  const cmsAdminFormSubmissionsExportMatch =
-    request.method === "GET" &&
-    (path === "/admin/cms/forms/submissions/export" ||
-      path === "/api/admin/cms/forms/submissions/export");
-  const cmsAdminFormSubmissionsMatch =
-    (request.method === "GET" &&
-      (path === "/admin/cms/forms/submissions" ||
-        path === "/api/admin/cms/forms/submissions")) ||
-    (request.method === "PATCH"
-      ? path.match(/^\/(?:api\/)?admin\/cms\/forms\/submissions\/([^/]+)$/)
-      : null);
-  const cmsAdminBlogDetailMatch = ["GET", "PUT", "DELETE"].includes(
-    request.method,
-  )
-    ? path.match(/^\/(?:api\/)?admin\/cms\/blog\/([^/]+)$/)
-    : null;
-  const cmsAdminCategoryMatch =
-    ["GET", "POST"].includes(request.method) &&
-    (path === "/admin/cms/category-content" ||
-      path === "/api/admin/cms/category-content");
-  const cmsAdminCategorySyncMatch =
-    request.method === "POST" &&
-    path === "/api/admin/cms/category-content/sync-from-catalog";
-  const cmsAdminCategoryGapsMatch =
-    request.method === "GET" &&
-    path === "/api/admin/cms/category-content/catalog-gaps";
-  const cmsAdminBlockPresetsMatch =
-    ["GET", "POST"].includes(request.method) &&
-    (path === "/admin/cms/block-presets" ||
-      path === "/api/admin/cms/block-presets");
-  const cmsAdminBlockPresetDetailMatch =
-    request.method === "DELETE"
-      ? path.match(/^\/(?:api\/)?admin\/cms\/block-presets\/([^/]+)$/)
-      : null;
-  const cmsAdminFormSettingsMatch =
-    ["GET", "PUT"].includes(request.method) &&
-    (path === "/admin/cms/forms/settings" ||
-      path === "/api/admin/cms/forms/settings");
-  const cmsAdminExperimentsMatch =
-    request.method === "GET" &&
-    (path === "/admin/cms/experiments" ||
-      path === "/api/admin/cms/experiments");
-  const cmsAdminExperimentCreateMatch =
-    request.method === "POST" &&
-    (path === "/admin/cms/experiments" ||
-      path === "/api/admin/cms/experiments");
-  const cmsAdminExperimentDetailMatch =
-    request.method === "PUT"
-      ? path.match(/^\/(?:api\/)?admin\/cms\/experiments\/([^/]+)$/)
-      : null;
-  const cmsAdminComponentsMatch =
-    ["GET", "POST"].includes(request.method) &&
-    (path === "/admin/cms/components" || path === "/api/admin/cms/components");
-  const cmsAdminComponentDetailMatch = [
-    "GET",
-    "PATCH",
-    "POST",
-    "DELETE",
-  ].includes(request.method)
-    ? path.match(/^\/(?:api\/)?admin\/cms\/components\/([^/]+)$/)
-    : null;
-  const cmsAdminRedirectsMatch =
-    ["GET", "POST"].includes(request.method) &&
-    (path === "/admin/cms/redirects" || path === "/api/admin/cms/redirects");
-  const cmsAdminRedirectDetailMatch = ["PUT", "DELETE"].includes(request.method)
-    ? path.match(/^\/(?:api\/)?admin\/cms\/redirects\/([^/]+)$/)
-    : null;
-  const cmsAdminRedirectBulkMatch =
-    request.method === "PATCH" &&
-    (path === "/admin/cms/redirects/bulk" ||
-      path === "/api/admin/cms/redirects/bulk");
-  const cmsAdminRedirectExportMatch =
-    request.method === "GET" &&
-    (path === "/admin/cms/redirects/export" ||
-      path === "/api/admin/cms/redirects/export");
-  const cmsAdminRedirectImportMatch =
-    request.method === "POST" &&
-    (path === "/admin/cms/redirects/import" ||
-      path === "/api/admin/cms/redirects/import");
-  const cmsAdminRedirectResolveMatch =
-    request.method === "GET" &&
-    (path === "/admin/cms/redirects/resolve" ||
-      path === "/api/admin/cms/redirects/resolve");
+  const {
+    cmsAdminCreateMatch,
+    cmsAdminPageListMatch,
+    cmsAdminUpdateMatch,
+    cmsAdminPageDetailMatch,
+    cmsAdminPageMutationsMatch,
+    cmsAdminNavigationMatch,
+    cmsAdminNavigationPublishMatch,
+    cmsAdminAnnouncementMatch,
+    cmsAdminBlogMatch,
+    cmsAdminBlogBulkMatch,
+    cmsAdminBlogExportMatch,
+    cmsAdminFormSubmissionsExportMatch,
+    cmsAdminFormSubmissionsMatch,
+    cmsAdminBlogDetailMatch,
+    cmsAdminCategoryMatch,
+    cmsAdminCategorySyncMatch,
+    cmsAdminCategoryGapsMatch,
+    cmsAdminBlockPresetsMatch,
+    cmsAdminBlockPresetDetailMatch,
+    cmsAdminFormSettingsMatch,
+    cmsAdminExperimentsMatch,
+    cmsAdminExperimentCreateMatch,
+    cmsAdminExperimentDetailMatch,
+    cmsAdminComponentsMatch,
+    cmsAdminComponentDetailMatch,
+    cmsAdminRedirectsMatch,
+    cmsAdminRedirectDetailMatch,
+    cmsAdminRedirectBulkMatch,
+    cmsAdminRedirectExportMatch,
+    cmsAdminRedirectImportMatch,
+    cmsAdminRedirectResolveMatch,
+  } = matchCmsAdminRoutes(request, path);
   const adminStorefrontHomeMatch =
     ["GET", "PUT"].includes(request.method) &&
     (path === "/admin/storefront-home" ||

@@ -7,6 +7,7 @@ import {
   nativeRouteFailureResponse,
   probeWorkerDatabaseRoles,
 } from "./router.ts";
+import { matchCmsAdminRoutes } from "./cms-admin-route-matches.ts";
 
 const env = {
   ALLOWED_ORIGINS: "https://preview.uvmusicstore.shop",
@@ -39,6 +40,22 @@ test("routes CMS page reads and mutation history to the APP database role", () =
   assert.equal(nativeDatabaseRole({ cmsAdminPageListMatch: true }), "app");
   assert.equal(nativeDatabaseRole({ cmsAdminPageDetailMatch: true }), "app");
   assert.equal(nativeDatabaseRole({ cmsAdminPageMutationsMatch: true }), "app");
+});
+
+test("keeps CMS admin route matching method-aware", () => {
+  const list = matchCmsAdminRoutes(
+    new Request("https://worker.test/api/admin/cms/pages"),
+    "/api/admin/cms/pages",
+  );
+  assert.equal(list.cmsAdminPageListMatch, true);
+  assert.equal(list.cmsAdminCreateMatch, false);
+
+  const update = matchCmsAdminRoutes(
+    new Request("https://worker.test/admin/cms/pages/page-1", { method: "PATCH" }),
+    "/admin/cms/pages/page-1",
+  );
+  assert.equal(update.cmsAdminUpdateMatch?.[1], "page-1");
+  assert.equal(update.cmsAdminPageDetailMatch, null);
 });
 
 test("routes public storefront CMS configuration reads to the APP read role", () => {

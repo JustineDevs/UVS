@@ -9,6 +9,7 @@ low-risk contracts before provider mutation workflows:
 - Storefront home and public read surfaces
 - Checkout validation and customer order/receipt authorization boundaries
 - Unauthenticated admin authorization boundaries
+- Read-only CMS page administration boundary
 
 Open this directory in Bruno Desktop or use the configured Bruno MCP server.
 Use `Development` for local work, `Preview` for the isolated dev environment,
