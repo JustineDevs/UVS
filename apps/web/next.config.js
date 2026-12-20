@@ -16,6 +16,9 @@ loadMonorepoRootEnv(__dirname);
 const isNextDevCommand = process.argv.some(
   (argument) => argument === "dev" || argument.endsWith("/dev"),
 );
+const isNextBuildCommand = process.argv.some(
+  (argument) => argument === "build" || argument.endsWith("/build"),
+);
 const workspaceRoot = path.join(__dirname, "../..");
 const turbopackRoot = isNextDevCommand
   ? path.resolve(__dirname)
@@ -278,6 +281,12 @@ const discoveryHeaders = [
 const nextConfig = {
   allowedDevOrigins,
   poweredByHeader: false,
+  // Production builds only need application and generated route types. The
+  // standalone typecheck task still covers the complete source tree,
+  // including tests, without making every build wait on test-only types.
+  typescript: {
+    tsconfigPath: isNextBuildCommand ? "tsconfig.build.json" : "tsconfig.json",
+  },
   // The root release gate runs ESLint once before the production build.
   // Avoid repeating the full repository lint pass inside Next's compiler.
   // Keep supervised dev servers from mutating a production build. Some local
