@@ -21,7 +21,7 @@ const parallelCommands = [
   "pnpm --filter @universal-music-store/web exec node scripts/run-all-tests.cjs",
 ];
 
-const concurrency = boundedInteger(process.env.UVS_TEST_CONCURRENCY, 3, 2, parallelCommands.length);
+const concurrency = boundedInteger(process.env.UVS_TEST_CONCURRENCY, 4, 2, parallelCommands.length);
 const children = new Set();
 
 function boundedInteger(value, fallback, min, max) {

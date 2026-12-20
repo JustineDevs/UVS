@@ -22,7 +22,7 @@ const ciConcurrency = boundedInteger(
   process.env.UVS_CI_CONCURRENCY,
   1,
   4,
-  1,
+  2,
 );
 
 function boundedInteger(name, value, min, max, fallback) {
