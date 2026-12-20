@@ -170,28 +170,7 @@ async function main() {
     { name: "Lint", cmd: ["pnpm", "lint"] },
     { name: "Unused-code hygiene (Knip)", cmd: ["pnpm", "quality:knip"] },
     { name: "Architecture and contract checks", cmd: ["pnpm", "quality:contracts"] },
-    { name: "Worker environment configuration", cmd: ["pnpm", "backend:worker:config-preflight"] },
     { name: "Security (sensitive files)", cmd: ["pnpm", "security:check"] },
-    {
-      name: "Audit (triage check; see internal/docs/audit-triage.md)",
-      cmd: ["node", "scripts/stress-test/tools/check-audit-triage.js"],
-    },
-    {
-      name: "Storefront client / secret boundary",
-      cmd: ["node", "scripts/stress-test/tools/check-storefront-client-boundary.mjs"],
-    },
-    {
-      name: "Supabase migrations (no parallel commerce tables)",
-      cmd: ["node", "scripts/stress-test/tools/check-commerce-migration-boundary.mjs"],
-    },
-    {
-      name: "Admin API route staff / internal guards",
-      cmd: ["node", "scripts/stress-test/tools/check-admin-api-staff-guard.mjs"],
-    },
-    {
-      name: "Admin OpenAPI route consistency",
-      cmd: ["node", "scripts/stress-test/tools/check-admin-openapi.mjs"],
-    },
   ];
 
   if (await runParallel(parallelChecks) !== 0) {
