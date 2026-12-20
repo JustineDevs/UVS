@@ -690,11 +690,10 @@ async function renderCmsBlocks(
         const heading = String(b.props.heading ?? "").trim();
         const slugs = String(b.props.slugs ?? "").split(/[\s,]+/).map((slug) => slug.trim()).filter(Boolean).slice(0, 8);
         const columns = Math.min(4, Math.max(2, Number(b.props.columns) || 4));
-        const products = [];
-        for (const slug of slugs) {
-          const res = await getCachedProductBySlug(slug);
-          if (res.kind === "ok") products.push(res.product);
-        }
+        const productResults = await Promise.all(slugs.map((slug) => getCachedProductBySlug(slug)));
+        const products = productResults
+          .filter((res): res is Extract<typeof res, { kind: "ok" }> => res.kind === "ok")
+          .map((res) => res.product);
         if (!products.length) break;
         const gridClass = columns === 2 ? "sm:grid-cols-2" : columns === 3 ? "sm:grid-cols-2 lg:grid-cols-3" : "sm:grid-cols-2 lg:grid-cols-4";
         nodes.push(
@@ -714,11 +713,10 @@ async function renderCmsBlocks(
           .map((s) => s.trim())
           .filter(Boolean)
           .slice(0, 8);
-        const products = [];
-        for (const slug of slugs) {
-          const res = await getCachedProductBySlug(slug);
-          if (res.kind === "ok") products.push(res.product);
-        }
+        const productResults = await Promise.all(slugs.map((slug) => getCachedProductBySlug(slug)));
+        const products = productResults
+          .filter((res): res is Extract<typeof res, { kind: "ok" }> => res.kind === "ok")
+          .map((res) => res.product);
         if (!products.length) break;
         nodes.push(
           <section
