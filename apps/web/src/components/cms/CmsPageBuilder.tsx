@@ -6,10 +6,8 @@ import type {
   CmsComponentInstance,
 } from "@universal-music-store/platform-data";
 import {
-  getCmsComponentDefinition,
   componentInstanceFromBlock,
   getCmsDefaultProps,
-  listCmsComponentDefinitions,
   listCmsBlockPalette,
   resolveCmsComponentDefinition,
 } from "@universal-music-store/platform-data";
@@ -108,7 +106,6 @@ import {
   inspectorLabelClass,
   inspectorSelectClass,
   inspectorTextareaClass,
-  propertyLabel,
 } from "./CmsBlockInspectorFields";
 import {
   applyDomMutation,
@@ -130,8 +127,12 @@ import {
   visualMarkupWithProperty,
 } from "./cms-page-builder-visual-utils";
 import {
+  buildComponentTree,
+  CMS_BLOCK_LABELS as LABELS,
+  flattenComponentTree,
   findCmsNode,
   findComponentInstance,
+  FIXED_CMS_COMPONENT_TYPES as FIXED_COMPONENT_TYPES,
   instanceOverrides,
   makeCmsId as makeId,
   normalizeCmsBlocks as normalize,
@@ -144,15 +145,6 @@ const BLOCK_TYPES = listCmsBlockPalette().map((item) => ({
   ...item,
   group: componentPaletteGroup(item.group),
 }));
-
-const FIXED_COMPONENT_TYPES = new Set([
-  "storefront_header",
-  "header_navigation",
-  "header_actions",
-  "storefront_footer",
-  "footer_columns",
-  "cms_page_dom",
-]);
 
 type CanvasDevice =
   | "responsive"
@@ -200,82 +192,8 @@ function componentPaletteGroup(category: string) {
   }
 }
 
-function componentChildId(block: CmsBlock, key: string) {
-  if (block.type === "storefront_header") {
-    if (key === "navigation") return "header-navigation";
-    if (key === "brand") return "header-brand";
-    if (key === "actions") return "header-actions";
-  }
-  if (block.type === "header_navigation" && key === "brand")
-    return "header-brand";
-  if (block.type === "header_actions" && key === "self")
-    return "header-actions";
-  if (block.type === "storefront_footer") {
-    if (key === "columns") return "footer-columns";
-    if (key === "brand") return "footer-brand";
-    if (key === "shopLinks") return "footer-shop-links";
-    if (key === "supportLinks") return "footer-support-links";
-    if (key === "socialLinks") return "footer-social-links";
-  }
-  if (block.id.startsWith("home-")) return `${block.id}-${key}`;
-  return `${block.id}::${key}`;
-}
-
 function text(value: unknown, fallback = "") {
   return String(value ?? fallback);
-}
-
-function componentInstanceNodes(
-  block: CmsBlock,
-  instances: CmsComponentInstance[] | undefined,
-  depth: number,
-): ComponentNode[] {
-  return (instances ?? []).flatMap((instance) => {
-    const definition = listCmsComponentDefinitions().find(
-      (item) => item.id === instance.componentId,
-    );
-    return [
-      {
-        id: instance.id,
-        label: definition?.name ?? instance.componentId,
-        blockId: block.id,
-        depth,
-        fixed: false,
-        children: Object.entries(instance.slots ?? {}).flatMap(
-          ([slot, children]) => [
-            {
-              id: `${instance.id}::slot::${slot}`,
-              label: slot,
-              blockId: block.id,
-              depth: depth + 1,
-              fixed: true,
-              children: componentInstanceNodes(block, children, depth + 2),
-            },
-          ],
-        ),
-      },
-    ];
-  });
-}
-
-function componentChildren(block: CmsBlock): ComponentNode[] {
-  const child = (
-    key: string,
-    label: string,
-    propertyKey?: string,
-    arrayIndex?: number,
-  ): ComponentNode => ({
-    id: componentChildId(block, key),
-    label,
-    blockId: block.id,
-    depth: 1,
-    propertyKey,
-    arrayIndex,
-  });
-  const definition = getCmsComponentDefinition(block.componentId ?? block.type);
-  return (definition?.props.map((item) => item.key) ?? []).map((key) =>
-    child(key, propertyLabel(key), key),
-  );
 }
 
 function sourcePaletteGroup(type: string) {
@@ -326,11 +244,6 @@ type CmsLeftTab =
   | "configuration"
   | "ai";
 type PreviewTarget = CmsPreviewTarget;
-const LABELS: Record<string, string> = Object.fromEntries(
-  BLOCK_TYPES.map((b) => [b.type, b.label]),
-);
-LABELS.unknown_component = "Unknown component";
-
 function VisualEditorIcon({
   name,
   className = "size-4",
@@ -404,132 +317,6 @@ function BuilderNavigationRail({
       ))}
     </nav>
   );
-}
-
-function buildComponentTree(blocks: CmsBlock[]): ComponentNode[] {
-  const byType = new Map(blocks.map((block) => [block.type, block]));
-  const fixedChild = (
-    block: CmsBlock,
-    key: string,
-    label: string,
-    children: ComponentNode[] = [],
-    depth = 1,
-  ): ComponentNode => ({
-    id: componentChildId(block, key),
-    label,
-    blockId: block.id,
-    depth,
-    fixed: true,
-    children,
-  });
-
-  const header = byType.get("storefront_header");
-  const navigation = byType.get("header_navigation");
-  const actions = byType.get("header_actions");
-  const footer = byType.get("storefront_footer");
-  const footerColumns = byType.get("footer_columns");
-  const headerTree = header
-    ? {
-        id: header.id,
-        label: LABELS[header.type] ?? header.type,
-        blockId: header.id,
-        depth: 0,
-        fixed: true,
-        children: navigation
-          ? [
-              {
-                ...fixedChild(
-                  header,
-                  "navigation",
-                  LABELS[navigation.type] ?? navigation.type,
-                ),
-                children: [
-                  fixedChild(navigation, "brand", "Brand", [], 2),
-                  ...(actions
-                    ? [
-                        fixedChild(
-                          actions,
-                          "self",
-                          LABELS[actions.type] ?? actions.type,
-                          [],
-                          2,
-                        ),
-                      ]
-                    : []),
-                ],
-              },
-            ]
-          : [],
-      }
-    : null;
-  const footerTree = footer
-    ? {
-        id: footer.id,
-        label: LABELS[footer.type] ?? footer.type,
-        blockId: footer.id,
-        depth: 0,
-        fixed: true,
-        children: footerColumns
-          ? [
-              {
-                ...fixedChild(
-                  footer,
-                  "columns",
-                  LABELS[footerColumns.type] ?? footerColumns.type,
-                ),
-                children: [
-                  fixedChild(footer, "brand", "Brand", [], 2),
-                  fixedChild(footer, "shopLinks", "Shop links", [], 2),
-                  fixedChild(footer, "supportLinks", "Support links", [], 2),
-                  fixedChild(footer, "socialLinks", "Social links", [], 2),
-                ],
-              },
-            ]
-          : [],
-      }
-    : null;
-
-  return blocks.flatMap((block) => {
-    if (block.type === "storefront_header")
-      return headerTree ? [headerTree] : [];
-    if (block.type === "storefront_footer")
-      return footerTree ? [footerTree] : [];
-    if (
-      block.type === "header_navigation" ||
-      block.type === "header_actions" ||
-      block.type === "footer_columns"
-    )
-      return [];
-    return [
-      {
-        id: block.id,
-        label: LABELS[block.type] ?? block.type,
-        blockId: block.id,
-        depth: 0,
-        fixed: FIXED_COMPONENT_TYPES.has(block.type),
-        children: [
-          ...componentChildren(block),
-          ...Object.entries(block.slots ?? {}).flatMap(([slot, instances]) => [
-            {
-              id: `${block.id}::slot::${slot}`,
-              label: slot,
-              blockId: block.id,
-              depth: 1,
-              fixed: true,
-              children: componentInstanceNodes(block, instances, 2),
-            },
-          ]),
-        ],
-      },
-    ];
-  });
-}
-
-function flattenComponentTree(nodes: ComponentNode[]): ComponentNode[] {
-  return nodes.flatMap((node) => [
-    node,
-    ...flattenComponentTree(node.children ?? []),
-  ]);
 }
 
 const CatalogMediaPickerDialog = dynamic(
