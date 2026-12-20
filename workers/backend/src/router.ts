@@ -816,7 +816,7 @@ export async function handleBackendRequest(
   }
   if (
     pancakeStorefrontCatalogMatch &&
-    hasConfiguredDatabaseForRole(env, "app")
+    hasConfiguredDatabaseForRole(env, "app-read")
   ) {
     return executeDatabaseRoute(
       env,
@@ -825,11 +825,12 @@ export async function handleBackendRequest(
       "pancake_catalog_unavailable",
       (database) =>
         handlePancakeStorefrontCatalogRequest(request, database, env),
+      "app-read",
     );
   }
   if (
     pancakeStorefrontProductMatch &&
-    hasConfiguredDatabaseForRole(env, "app")
+    hasConfiguredDatabaseForRole(env, "app-read")
   ) {
     return executeDatabaseRoute(
       env,
@@ -843,11 +844,12 @@ export async function handleBackendRequest(
           env,
           pancakeStorefrontProductMatch[1],
         ),
+      "app-read",
     );
   }
   if (
     (pancakeStorefrontCategoriesMatch || pancakeStorefrontFacetsMatch) &&
-    hasConfiguredDatabaseForRole(env, "app")
+    hasConfiguredDatabaseForRole(env, "app-read")
   ) {
     return executeDatabaseRoute(
       env,
@@ -858,6 +860,7 @@ export async function handleBackendRequest(
         pancakeStorefrontCategoriesMatch
           ? handlePancakeStorefrontCategoriesRequest(request, database, env)
           : handlePancakeStorefrontFacetsRequest(request, database, env),
+      "app-read",
     );
   }
   if (pancakeCheckoutPreviewMatch && hasConfiguredDatabaseForRole(env, "app")) {

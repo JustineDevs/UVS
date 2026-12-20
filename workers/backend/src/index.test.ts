@@ -91,6 +91,13 @@ test("routes public storefront CMS configuration reads to the APP read role", ()
   assert.equal(nativeDatabaseRole({ storefrontMetadataMatch: true }), "app-read");
 });
 
+test("routes public Pancake catalog reads to the APP read role", () => {
+  assert.equal(nativeDatabaseRole({ pancakeStorefrontCatalogMatch: true }), "app-read");
+  assert.equal(nativeDatabaseRole({ pancakeStorefrontProductMatch: true }), "app-read");
+  assert.equal(nativeDatabaseRole({ pancakeStorefrontCategoriesMatch: true }), "app-read");
+  assert.equal(nativeDatabaseRole({ pancakeStorefrontFacetsMatch: true }), "app-read");
+});
+
 test("public storefront CMS routes fail closed through the native route gate", async () => {
   for (const path of ["/storefront/home", "/storefront/public-metadata"]) {
     const response = await handleBackendRequest(
