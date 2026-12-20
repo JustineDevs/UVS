@@ -149,6 +149,16 @@ function renderCmsAction(href: string, label: string, className: string) {
 const MAX_RENDERED_CMS_BLOCKS = 200;
 const MAX_RENDERED_CMS_DEPTH = 4;
 
+type CmsProductResult = Awaited<ReturnType<typeof getCachedProductBySlug>>;
+
+function productSlugsFromCmsProps(props: Record<string, unknown>): string[] {
+  return String(props.slugs ?? "")
+    .split(/[\s,]+/)
+    .map((slug) => slug.trim())
+    .filter(Boolean)
+    .slice(0, 8);
+}
+
 async function renderCmsBlocks(
   blocks: CmsBlock[],
   withSectionSpacing: boolean,
@@ -157,6 +167,29 @@ async function renderCmsBlocks(
   if (!blocks.length || depth > MAX_RENDERED_CMS_DEPTH) return null;
   const boundedBlocks = blocks.slice(0, MAX_RENDERED_CMS_BLOCKS);
   const nodes: React.ReactNode[] = [];
+  const productSlugs = new Set<string>();
+  for (const rawBlock of boundedBlocks) {
+    const canonicalDefinition = getCmsBlockDefinition(rawBlock.componentId ?? rawBlock.type);
+    const canonicalComponentId = canonicalDefinition?.id
+      ?? rawBlock.componentId
+      ?? rawBlock.type.replaceAll("_", "-");
+    const type = canonicalDefinition
+      ? cmsBlockTypeForComponentId(canonicalDefinition.id) ?? rawBlock.type
+      : rawBlock.type;
+    if (type !== "product_grid" && type !== "featured_products") continue;
+    const props = resolveCmsInstanceProps({
+      componentId: canonicalComponentId,
+      variantId: rawBlock.variantId,
+      props: rawBlock.props,
+    });
+    for (const slug of productSlugsFromCmsProps(props)) productSlugs.add(slug);
+  }
+  const productsBySlug = new Map<string, CmsProductResult>();
+  await Promise.all(
+    [...productSlugs].map(async (slug) => {
+      productsBySlug.set(slug, await getCachedProductBySlug(slug));
+    }),
+  );
   const renderSlot = async (instances: CmsComponentInstance[] | undefined) => {
     if (!instances?.length) return null;
     return renderCmsBlocks(instances.map(blockFromComponentInstance), false, depth + 1);
@@ -688,9 +721,11 @@ async function renderCmsBlocks(
       }
       case "product_grid": {
         const heading = String(b.props.heading ?? "").trim();
-        const slugs = String(b.props.slugs ?? "").split(/[\s,]+/).map((slug) => slug.trim()).filter(Boolean).slice(0, 8);
+        const slugs = productSlugsFromCmsProps(b.props);
         const columns = Math.min(4, Math.max(2, Number(b.props.columns) || 4));
-        const productResults = await Promise.all(slugs.map((slug) => getCachedProductBySlug(slug)));
+        const productResults = await Promise.all(
+          slugs.map((slug) => productsBySlug.get(slug) ?? getCachedProductBySlug(slug)),
+        );
         const products = productResults
           .filter((res): res is Extract<typeof res, { kind: "ok" }> => res.kind === "ok")
           .map((res) => res.product);
@@ -707,13 +742,10 @@ async function renderCmsBlocks(
         break;
       }
       case "featured_products": {
-        const raw = String(b.props.slugs ?? "");
-        const slugs = raw
-          .split(/[\s,]+/)
-          .map((s) => s.trim())
-          .filter(Boolean)
-          .slice(0, 8);
-        const productResults = await Promise.all(slugs.map((slug) => getCachedProductBySlug(slug)));
+        const slugs = productSlugsFromCmsProps(b.props);
+        const productResults = await Promise.all(
+          slugs.map((slug) => productsBySlug.get(slug) ?? getCachedProductBySlug(slug)),
+        );
         const products = productResults
           .filter((res): res is Extract<typeof res, { kind: "ok" }> => res.kind === "ok")
           .map((res) => res.product);

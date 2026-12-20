@@ -9223,7 +9223,7 @@
         "source": "apps/web/src/components/CmsBlocksRenderer.tsx",
         "controls": [
           {
-            "id": "apps/web/src/components/CmsBlocksRenderer.tsx:571:button",
+            "id": "apps/web/src/components/CmsBlocksRenderer.tsx:604:button",
             "element": "button",
             "role": "button",
             "label": "Subscribe",
@@ -9231,10 +9231,10 @@
             "type": "submit",
             "disabled": false,
             "source": "apps/web/src/components/CmsBlocksRenderer.tsx",
-            "line": 571
+            "line": 604
           },
           {
-            "id": "apps/web/src/components/CmsBlocksRenderer.tsx:563:input",
+            "id": "apps/web/src/components/CmsBlocksRenderer.tsx:596:input",
             "element": "input",
             "role": "input",
             "label": "Email address",
@@ -9242,7 +9242,7 @@
             "type": "email",
             "disabled": false,
             "source": "apps/web/src/components/CmsBlocksRenderer.tsx",
-            "line": 563
+            "line": 596
           },
           {
             "id": "apps/web/src/components/CmsBlocksRenderer.tsx:144:link",
@@ -9267,7 +9267,7 @@
             "line": 146
           },
           {
-            "id": "apps/web/src/components/CmsBlocksRenderer.tsx:257:link",
+            "id": "apps/web/src/components/CmsBlocksRenderer.tsx:290:link",
             "element": "link",
             "role": "link",
             "label": "{b.id}::cta",
@@ -9275,10 +9275,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/CmsBlocksRenderer.tsx",
-            "line": 257
+            "line": 290
           },
           {
-            "id": "apps/web/src/components/CmsBlocksRenderer.tsx:266:link",
+            "id": "apps/web/src/components/CmsBlocksRenderer.tsx:299:link",
             "element": "link",
             "role": "link",
             "label": "{b.id}::cta",
@@ -9286,10 +9286,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/CmsBlocksRenderer.tsx",
-            "line": 266
+            "line": 299
           },
           {
-            "id": "apps/web/src/components/CmsBlocksRenderer.tsx:533:link",
+            "id": "apps/web/src/components/CmsBlocksRenderer.tsx:566:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -9297,7 +9297,7 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/CmsBlocksRenderer.tsx",
-            "line": 533
+            "line": 566
           }
         ]
       },
@@ -16995,7 +16995,7 @@
         "line": 146
       },
       {
-        "id": "apps/web/src/components/CmsBlocksRenderer.tsx:257:link",
+        "id": "apps/web/src/components/CmsBlocksRenderer.tsx:290:link",
         "element": "link",
         "role": "link",
         "label": "{b.id}::cta",
@@ -17003,10 +17003,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/CmsBlocksRenderer.tsx",
-        "line": 257
+        "line": 290
       },
       {
-        "id": "apps/web/src/components/CmsBlocksRenderer.tsx:266:link",
+        "id": "apps/web/src/components/CmsBlocksRenderer.tsx:299:link",
         "element": "link",
         "role": "link",
         "label": "{b.id}::cta",
@@ -17014,10 +17014,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/CmsBlocksRenderer.tsx",
-        "line": 266
+        "line": 299
       },
       {
-        "id": "apps/web/src/components/CmsBlocksRenderer.tsx:533:link",
+        "id": "apps/web/src/components/CmsBlocksRenderer.tsx:566:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -17025,10 +17025,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/CmsBlocksRenderer.tsx",
-        "line": 533
+        "line": 566
       },
       {
-        "id": "apps/web/src/components/CmsBlocksRenderer.tsx:563:input",
+        "id": "apps/web/src/components/CmsBlocksRenderer.tsx:596:input",
         "element": "input",
         "role": "input",
         "label": "Email address",
@@ -17036,10 +17036,10 @@
         "type": "email",
         "disabled": false,
         "source": "apps/web/src/components/CmsBlocksRenderer.tsx",
-        "line": 563
+        "line": 596
       },
       {
-        "id": "apps/web/src/components/CmsBlocksRenderer.tsx:571:button",
+        "id": "apps/web/src/components/CmsBlocksRenderer.tsx:604:button",
         "element": "button",
         "role": "button",
         "label": "Subscribe",
@@ -17047,7 +17047,7 @@
         "type": "submit",
         "disabled": false,
         "source": "apps/web/src/components/CmsBlocksRenderer.tsx",
-        "line": 571
+        "line": 604
       },
       {
         "id": "apps/web/src/components/CookieConsentBanner.tsx:81:link",
