@@ -87,9 +87,6 @@ import {
 } from "@/lib/cms-preview-frame";
 import type { StorefrontCmsPage } from "./storefront-cms-pages";
 import type { BuilderPage } from "./useCmsPageNavigation";
-import {
-  sanitizeVisualPropertyValue,
-} from "./cms-page-builder-preview";
 import { resolvedComponentProps } from "./cms-component-props";
 import { useCmsPaneResize } from "./useCmsPaneResize";
 import { useCmsKeyboardShortcuts } from "./useCmsKeyboardShortcuts";
@@ -123,6 +120,15 @@ import {
   SortableSlotItem,
   type ComponentNode,
 } from "./CmsBuilderTree";
+import {
+  CMS_PAGE_DOM_BLOCK_ID,
+  isPageDomBlock,
+  pageDomBlock,
+  visualDefinitionForBlock,
+  visualIconPath,
+  visualInitialProps,
+  visualMarkupWithProperty,
+} from "./cms-page-builder-visual-utils";
 
 const BLOCK_TYPES = listCmsBlockPalette().map((item) => ({
   ...item,
@@ -168,21 +174,6 @@ const CMS_CANVAS_DEVICES = [
   ["galaxy-s24-ultra", "Samsung Galaxy S24 Ultra", "412px", "915px", Smartphone],
   ["iphone-se", "iPhone SE", "375px", "667px", Smartphone],
 ] as const satisfies ReadonlyArray<readonly [CanvasDevice, string, string, string, typeof Monitor]>;
-
-export const CMS_PAGE_DOM_BLOCK_ID = "__cms-page-dom__";
-const CMS_PAGE_DOM_BLOCK_TYPE = "cms_page_dom";
-
-function pageDomBlock(): CmsBlock {
-  return {
-    id: CMS_PAGE_DOM_BLOCK_ID,
-    type: CMS_PAGE_DOM_BLOCK_TYPE,
-    props: { domOverrides: {} },
-  };
-}
-
-function isPageDomBlock(block: CmsBlock): boolean {
-  return block.id === CMS_PAGE_DOM_BLOCK_ID || block.type === CMS_PAGE_DOM_BLOCK_TYPE;
-}
 
 function componentPaletteGroup(category: string) {
   switch (category.toLowerCase()) {
@@ -234,118 +225,6 @@ function comparePaletteGroups(
       (rightRank === -1 ? VISUAL_EDITOR_PALETTE_GROUP_ORDER.length : rightRank) ||
     left.localeCompare(right)
   );
-}
-
-function visualIconPath(definition: VisualComponentDefinition) {
-  const icon =
-    definition.image?.replace(/^icons\//, "") ??
-    definition.markup.match(/icons\/([^"'\s]+)/i)?.[1] ??
-    (definition.type.includes("image")
-      ? "image.svg"
-      : definition.type.includes("video")
-        ? "video.svg"
-        : "icon.svg");
-  return `/editor-icons/${icon}`;
-}
-
-function visualDefinitionForBlock(block: CmsBlock | null | undefined) {
-  const type = block?.componentId?.startsWith("visual:")
-    ? block.componentId.slice("visual:".length)
-    : undefined;
-  return type
-    ? UVS_DEFINITIONS.find((definition) => definition.type === type)
-    : undefined;
-}
-
-function visualMarkupTarget(
-  root: Element,
-  property: VisualComponentDefinition["properties"][number],
-) {
-  return property.child ? (root.querySelector(property.child) ?? root) : root;
-}
-
-function replaceWithSanitizedHtml(
-  target: Element,
-  html: string,
-  ownerDocument: Document,
-) {
-  // lgtm[js/xss-through-dom]: html is sanitized by sanitizeVisualPropertyValue before parsing.
-  const parsed = new DOMParser().parseFromString(html, "text/html");
-  target.replaceChildren(
-    ...Array.from(parsed.body.childNodes, (node) =>
-      ownerDocument.importNode(node, true),
-    ),
-  );
-}
-
-function visualMarkupWithProperty(
-  markup: string,
-  definition: VisualComponentDefinition,
-  key: string,
-  value: string,
-) {
-  if (typeof DOMParser === "undefined") return markup;
-  const document = new DOMParser().parseFromString(
-    `<body>${markup}</body>`,
-    "text/html",
-  );
-  const root = document.body.firstElementChild;
-  const property = definition.properties.find((item) => item.key === key);
-  if (!root || !property) return markup;
-  const safeValue = sanitizeVisualPropertyValue(property, value);
-  if (
-    !property.child &&
-    definition.lifecycle?.onChange(root as HTMLElement, key, safeValue)
-  ) {
-    return document.body.innerHTML;
-  }
-  if (key === "size" && /^H[1-6]$/i.test(root.tagName)) {
-    const replacement = document.createElement(`h${value}`);
-    replacement.innerHTML = root.innerHTML;
-    for (const attribute of Array.from(root.attributes))
-      replacement.setAttribute(attribute.name, attribute.value);
-    root.replaceWith(replacement);
-  } else {
-    const target = visualMarkupTarget(root, property);
-    const attribute = property.htmlAttr ?? property.key;
-    if (attribute === "innerHTML")
-      replaceWithSanitizedHtml(target, safeValue, document);
-    else if (attribute === "nodeName") {
-      const replacement = document.createElement(value.toLowerCase());
-      replacement.innerHTML = target.innerHTML;
-      for (const item of Array.from(target.attributes))
-        replacement.setAttribute(item.name, item.value);
-      target.replaceWith(replacement);
-    } else if (property.inputtype === "checkbox") {
-      if (value === "true") target.setAttribute(attribute, "");
-      else target.removeAttribute(attribute);
-    } else target.setAttribute(attribute, value);
-  }
-  return document.body.innerHTML;
-}
-
-function visualInitialProps(definition: VisualComponentDefinition) {
-  const props: Record<string, unknown> = {};
-  if (typeof DOMParser === "undefined") return props;
-  const document = new DOMParser().parseFromString(
-    `<body>${definition.markup}</body>`,
-    "text/html",
-  );
-  const root = document.body.firstElementChild;
-  if (!root) return props;
-  for (const property of definition.properties) {
-    const target = visualMarkupTarget(root, property);
-    const attribute = property.htmlAttr ?? property.key;
-    if (attribute === "innerHTML") props[property.key] = target.innerHTML;
-    else if (attribute === "nodeName")
-      props[property.key] = root.tagName.slice(1);
-    else if (property.inputtype === "checkbox")
-      props[property.key] = target.hasAttribute(attribute);
-    else
-      props[property.key] =
-        target.getAttribute(attribute) ?? property.options?.[0]?.value ?? "";
-  }
-  return props;
 }
 
 type StorefrontPage = StorefrontCmsPage;
