@@ -43,7 +43,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { animate, stagger } from "animejs";
+import { animate } from "animejs";
 import type { PickedMedia } from "@/components/catalog/CatalogMediaPickerDialog";
 import {
   ArrowLeft,
@@ -114,6 +114,10 @@ import {
 } from "@/lib/cms-preview-frame";
 import { mapCmsPreviewRectToCanvas } from "./cms-preview-geometry";
 import { STOREFRONT_CMS_PAGES, type StorefrontCmsPage } from "./storefront-cms-pages";
+import {
+  useCmsPageNavigation,
+  type BuilderPage,
+} from "./useCmsPageNavigation";
 
 const BLOCK_TYPES = listCmsBlockPalette().map((item) => ({
   ...item,
@@ -334,7 +338,6 @@ function visualInitialProps(definition: VisualComponentDefinition) {
   return props;
 }
 
-type BuilderPage = { id: string; title: string; slug: string; status: string };
 type StorefrontPage = StorefrontCmsPage;
 const EMPTY_BUILDER_PAGES: BuilderPage[] = [];
 type CmsLeftTab =
@@ -2019,7 +2022,6 @@ export function CmsPageBuilder({
   );
   const [zoom, setZoom] = useState(100);
   const [breakpointsOpen, setBreakpointsOpen] = useState(false);
-  const [pageMenuOpen, setPageMenuOpen] = useState(false);
   const canvasTransitionRef = useRef<HTMLDivElement>(null);
   const [layoutDialogOpen, setLayoutDialogOpen] = useState(false);
   const [styleState, setStyleState] = useState("");
@@ -2042,49 +2044,21 @@ export function CmsPageBuilder({
   const [presets, setPresets] = useState<CmsPageBlockPresetRow[]>([]);
   const [presetId, setPresetId] = useState("");
   const [presetName, setPresetName] = useState("");
-  const [pageQuery, setPageQuery] = useState("");
   const [navigatorOpen, setNavigatorOpen] = useState(true);
-  const pageListRef = useRef<HTMLDivElement>(null);
-  const visiblePages = useMemo(() => {
-    const query = pageQuery.trim().toLowerCase();
-    if (!query) return pages;
-    return pages.filter((page) =>
-      `${page.title} ${page.slug}`.toLowerCase().includes(query),
-    );
-  }, [pageQuery, pages]);
-  const visibleStorefrontPages = useMemo(() => {
-    const query = pageQuery.trim().toLowerCase();
-    const editableSlugs = new Set(
-      pages.map((page) => page.slug.trim().replace(/^\/+|\/+$/g, "").toLowerCase()),
-    );
-    return STOREFRONT_CMS_PAGES.filter((page) =>
-      !editableSlugs.has(page.slug.toLowerCase()) &&
-      (!query || `${page.title} ${page.slug}`.toLowerCase().includes(query)),
-    );
-  }, [pageQuery, pages]);
-  const pageSignature = useMemo(
-    () => pages.map((page) => `${page.id}:${page.slug}`).join("|") + `|${STOREFRONT_CMS_PAGES.length}`,
-    [pages],
-  );
-  useEffect(() => {
-    if (!pageMenuOpen || !pageListRef.current) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    const entries = pageListRef.current.querySelectorAll<HTMLElement>("[data-cms-page-entry]");
-    if (!entries.length) return;
-
-    const animation = animate(entries, {
-      opacity: [0, 1],
-      translateY: [8, 0],
-      duration: 360,
-      delay: stagger(18),
-      ease: "out(3)",
-    });
-
-    return () => {
-      animation.pause();
-    };
-  }, [pageMenuOpen, pageSignature]);
+  const {
+    pageListRef,
+    pageMenuOpen,
+    setPageMenuOpen,
+    pageQuery,
+    setPageQuery,
+    visiblePages,
+    visibleStorefrontPages,
+    availablePageCount,
+  } = useCmsPageNavigation({
+    pages,
+    storefrontPages: STOREFRONT_CMS_PAGES,
+    currentPageId,
+  });
   useEffect(() => {
     if (!canvasTransitionRef.current) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -2100,14 +2074,6 @@ export function CmsPageBuilder({
       animation.pause();
     };
   }, [currentPageId, previewUrl]);
-  const availablePageCount = useMemo(() => {
-    const editableSlugs = new Set(
-      pages.map((page) => page.slug.trim().replace(/^\/+|\/+$/g, "").toLowerCase()),
-    );
-    return pages.length + STOREFRONT_CMS_PAGES.filter(
-      (page) => !editableSlugs.has(page.slug.toLowerCase()),
-    ).length;
-  }, [pages]);
   // Lead with curated, registry-backed blocks; low-level source primitives stay
   // available in the Components tab for advanced authors.
   const [paletteTab, setPaletteTab] = useState<"components" | "sections">(
@@ -2225,8 +2191,6 @@ export function CmsPageBuilder({
     clearSelection();
     setHistory(createCmsHistory());
     setMessage(null);
-    setPageMenuOpen(false);
-    setPageQuery("");
     setRevisionsOpen(false);
     setMediaPickerTarget(null);
     setRightTab("content");
