@@ -58,11 +58,9 @@ export function cmsAvailablePageCount(
 export function useCmsPageNavigation({
   pages,
   storefrontPages,
-  currentPageId,
 }: {
   pages: BuilderPage[];
   storefrontPages: StorefrontCmsPage[];
-  currentPageId?: string;
 }) {
   const [pageMenuOpen, setPageMenuOpen] = useState(false);
   const [pageQuery, setPageQuery] = useState("");
@@ -105,11 +103,6 @@ export function useCmsPageNavigation({
       animation.pause();
     };
   }, [pageMenuOpen, pageSignature]);
-
-  useEffect(() => {
-    setPageMenuOpen(false);
-    setPageQuery("");
-  }, [currentPageId]);
 
   return {
     pageListRef,
