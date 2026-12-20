@@ -1081,116 +1081,68 @@ export async function handleBackendRequest(
     }
   }
   if (adminReviewsMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const reviewId =
-        typeof adminReviewsMatch === "object"
-          ? decodeURIComponent(adminReviewsMatch[1])
-          : undefined;
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) =>
-          handleAdminReviewsRequest(request, database, { ...env, reviewId }),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("reviews_unavailable", id, 503);
-    }
+    const reviewId =
+      typeof adminReviewsMatch === "object"
+        ? decodeURIComponent(adminReviewsMatch[1])
+        : undefined;
+    return executeDatabaseRoute(
+      env,
+      origin,
+      id,
+      "reviews_unavailable",
+      (database) =>
+        handleAdminReviewsRequest(request, database, { ...env, reviewId }),
+    );
   }
   if (adminOperatorNotesMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handleAdminOperatorNotesRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("operator_notes_unavailable", id, 503);
-    }
+    return executeDatabaseRoute(
+      env,
+      origin,
+      id,
+      "operator_notes_unavailable",
+      (database) => handleAdminOperatorNotesRequest(request, database, env),
+    );
   }
   if (adminRolesMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handleAdminRolesRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("roles_unavailable", id, 503);
-    }
+    return executeDatabaseRoute(
+      env,
+      origin,
+      id,
+      "roles_unavailable",
+      (database) => handleAdminRolesRequest(request, database, env),
+    );
   }
   if (adminIntegrationHealthMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) =>
-          handleAdminIntegrationHealthRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("integration_health_unavailable", id, 503);
-    }
+    return executeDatabaseRoute(
+      env,
+      origin,
+      id,
+      "integration_health_unavailable",
+      (database) =>
+        handleAdminIntegrationHealthRequest(request, database, env),
+    );
   }
   if (
     adminPancakeIntegrationMatch &&
     hasConfiguredDatabaseForRole(env, "app")
   ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) =>
-          handleAdminPancakeIntegrationRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("pancake_integration_unavailable", id, 503);
-    }
+    return executeDatabaseRoute(
+      env,
+      origin,
+      id,
+      "pancake_integration_unavailable",
+      (database) =>
+        handleAdminPancakeIntegrationRequest(request, database, env),
+    );
   }
   if (adminProfileMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handleAdminProfileRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("profile_unavailable", id, 503);
-    }
+    return executeDatabaseRoute(
+      env,
+      origin,
+      id,
+      "profile_unavailable",
+      (database) => handleAdminProfileRequest(request, database, env),
+    );
   }
   if (
     adminStorefrontMetadataMatch &&
@@ -1223,21 +1175,13 @@ export async function handleBackendRequest(
     }
   }
   if (adminRuntimeSettingsMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handleAdminRuntimeSettingsRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("runtime_settings_unavailable", id, 503);
-    }
+    return executeDatabaseRoute(
+      env,
+      origin,
+      id,
+      "runtime_settings_unavailable",
+      (database) => handleAdminRuntimeSettingsRequest(request, database, env),
+    );
   }
   if (
     (adminEmployeesMatch ||

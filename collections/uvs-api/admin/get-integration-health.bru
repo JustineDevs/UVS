@@ -22,6 +22,7 @@ tests {
   test("returns a structured integration health response", function () {
     expect(res.getStatus()).to.be.oneOf([200, 401, 403, 503]);
     expect(res.getBody()).to.be.an("object");
+    expect(res.getHeader("x-request-id")).to.be.a("string");
   });
 
   test("authenticated responses expose callback-aware provider status", function () {
