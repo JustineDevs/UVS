@@ -124,6 +124,7 @@ import {
   sanitizeVisualPropertyValue,
 } from "./cms-page-builder-preview";
 import { useCmsPaneResize } from "./useCmsPaneResize";
+import { useCmsKeyboardShortcuts } from "./useCmsKeyboardShortcuts";
 
 const BLOCK_TYPES = listCmsBlockPalette().map((item) => ({
   ...item,
@@ -3696,74 +3697,43 @@ export function CmsPageBuilder({
       setFullscreen(false);
     }
   };
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.key === "Escape" &&
-        (selectedId || selectedComponentId || selectedPreview || rightOpen)
-      ) {
-        event.preventDefault();
-        clearSelection();
-        return;
-      }
-      if (event.key === "F11") {
-        event.preventDefault();
-        void toggleFullscreen();
-        return;
-      }
-      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
-      const key = event.key.toLowerCase();
-      if (key === "z" && !event.shiftKey) {
-        const result = undoCmsCommand(history, blocks);
-        if (result.state === blocks) return;
-        event.preventDefault();
-        setHistory(result.history);
-        onChange(result.state);
-        const mutation = persistedCmsMutation(blocks, result.state);
-        if (mutation) onMutation?.(mutation);
-      } else if (key === "y" && event.shiftKey) {
-        const result = redoCmsCommand(history, blocks);
-        if (result.state === blocks) return;
-        event.preventDefault();
-        setHistory(result.history);
-        onChange(result.state);
-        const mutation = persistedCmsMutation(blocks, result.state);
-        if (mutation) onMutation?.(mutation);
-      } else if (key === "l" && event.shiftKey) {
-        event.preventDefault();
-        setLeftOpen(true);
-        setLeftTab("layers");
-      } else if (key === "e" && !event.shiftKey) {
-        event.preventDefault();
-        setRightOpen(true);
-        setRightTab("code");
-      } else if (key === "p" && event.shiftKey) {
-        event.preventDefault();
-        onNewPage?.();
-      } else if (key === "s" && !event.shiftKey) {
-        event.preventDefault();
-        onSave?.(blocks);
-      } else if (key === "s" && event.shiftKey) {
-        event.preventDefault();
-        setLeftOpen(true);
-        setLeftTab("sections");
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [
-    blocks,
-    clearSelection,
-    history,
-    onChange,
-    onMutation,
+  useCmsKeyboardShortcuts({
+    hasSelection: Boolean(selectedId || selectedComponentId || selectedPreview || rightOpen),
+    onClearSelection: clearSelection,
+    onToggleFullscreen: () => void toggleFullscreen(),
+    onUndo: () => {
+      const result = undoCmsCommand(history, blocks);
+      if (result.state === blocks) return false;
+      setHistory(result.history);
+      onChange(result.state);
+      const mutation = persistedCmsMutation(blocks, result.state);
+      if (mutation) onMutation?.(mutation);
+      return true;
+    },
+    onRedo: () => {
+      const result = redoCmsCommand(history, blocks);
+      if (result.state === blocks) return false;
+      setHistory(result.history);
+      onChange(result.state);
+      const mutation = persistedCmsMutation(blocks, result.state);
+      if (mutation) onMutation?.(mutation);
+      return true;
+    },
+    onOpenLayers: () => {
+      setLeftOpen(true);
+      setLeftTab("layers");
+    },
+    onOpenCode: () => {
+      setRightOpen(true);
+      setRightTab("code");
+    },
     onNewPage,
-    onSave,
-    rightOpen,
-    selectedComponentId,
-    selectedId,
-    selectedPreview,
-  ]);
+    onSave: () => onSave?.(blocks),
+    onOpenSections: () => {
+      setLeftOpen(true);
+      setLeftTab("sections");
+    },
+  });
   const canvasDevices = [
     ["responsive", "Responsive", "100%", "calc(100dvh - 128px)", Monitor],
     ["4k", "4K", "3840px", "2160px", Monitor],
