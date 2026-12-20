@@ -14,6 +14,7 @@ import {
 import { createStorefrontServiceSupabase } from "@/lib/storefront-supabase";
 import { logCommerceObservabilityServer } from "@/lib/commerce-observability";
 import { parseBoundedJson } from "@/lib/bounded-request-body";
+import { mapWithConcurrency } from "@/lib/async-batching";
 import { commerceInvalidationResponseSchema, internalCommerceInvalidationSchema } from "@/lib/admin-api-contracts";
 import { resolveInternalInvalidationSecret } from "@/lib/internal-invalidation-secret";
 
@@ -120,13 +121,13 @@ export async function POST(req: Request) {
     if (sb) {
       const rows = await listOpenPaymentAttempts(sb, 200);
       const nowIso = new Date().toISOString();
-      for (const row of rows) {
+      const invalidated = await mapWithConcurrency(rows, 8, async (row) => {
         const legacyRow = rowMissingQuoteMetadata(row);
         if (
           !legacyRow &&
           !paymentAttemptMatchesCatalogMutation(row, { variantIds, productIds })
         ) {
-          continue;
+          return false;
         }
         await updatePaymentAttemptByCorrelationId(sb, row.correlation_id, {
           status: "expired",
@@ -136,8 +137,9 @@ export async function POST(req: Request) {
           invalidated_by: actorEmail || "admin_catalog_invalidation",
           last_error: staleReason,
         });
-        invalidatedAttempts += 1;
-      }
+        return true;
+      });
+      invalidatedAttempts = invalidated.filter(Boolean).length;
     }
   }
 
