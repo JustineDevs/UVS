@@ -29,6 +29,7 @@
     "packages/config/tailwind/postcss.config.js",
     "apps/web/src/lib/admin-api-contracts.ts",
     "apps/web/src/components/cms/CmsPageBuilder.tsx",
+    "apps/web/src/components/cms/CmsBuilderLayoutDialog.tsx",
     "apps/web/src/components/cms/useCmsKeyboardShortcuts.ts",
     "apps/web/src/components/cms/CmsPageSwitcher.tsx",
     "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
