@@ -116,13 +116,14 @@ export function CheckoutClient(): React.ReactElement {
     if (!lines.length || catalogSyncKeyRef.current === syncKey) return;
     catalogSyncKeyRef.current = syncKey;
     let active = true;
+    const controller = new AbortController();
     void Promise.all(
       lines.map(async (line) => {
         if (!line.slug) return line;
         try {
           const response = await fetch(
             `/api/shop/product?slug=${encodeURIComponent(line.slug)}`,
-            { cache: "no-store" },
+            { cache: "no-store", signal: controller.signal },
           );
           if (!response.ok) return line;
           const body = (await response.json()) as {
@@ -187,6 +188,7 @@ export function CheckoutClient(): React.ReactElement {
     });
     return () => {
       active = false;
+      controller.abort();
     };
   }, [lines]);
 
