@@ -336,6 +336,7 @@ function visualInitialProps(definition: VisualComponentDefinition) {
 
 type BuilderPage = { id: string; title: string; slug: string; status: string };
 type StorefrontPage = StorefrontCmsPage;
+const EMPTY_BUILDER_PAGES: BuilderPage[] = [];
 type CmsLeftTab =
   | "pages"
   | "components"
@@ -1926,7 +1927,7 @@ export function CmsPageBuilder({
   disabled,
   previewUrl,
   previewBootstrapToken,
-  pages = [],
+  pages = EMPTY_BUILDER_PAGES,
   currentPageId,
   onSelectPage,
   onNewPage,
