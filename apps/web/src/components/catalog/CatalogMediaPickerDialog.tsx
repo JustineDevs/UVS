@@ -245,17 +245,19 @@ export function CatalogMediaPickerDialog({
       className="fixed inset-0 z-[100] m-0 flex h-dvh w-dvw max-w-none items-center justify-center overflow-y-auto border-0 bg-black/45 p-4 sm:p-6"
       aria-labelledby="catalog-media-picker-title"
       aria-describedby="catalog-media-picker-desc"
-      onClick={handleClose}
       onCancel={(event) => {
         event.preventDefault();
         handleClose();
       }}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") handleClose();
-      }}
     >
+      <button
+        type="button"
+        className="absolute inset-0 cursor-default"
+        aria-label="Close catalog media picker"
+        onClick={handleClose}
+      />
       <div
-        className="flex max-h-[min(90vh,720px)] w-full max-w-3xl flex-col rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-xl"
+        className="relative z-10 flex max-h-[min(90vh,720px)] w-full max-w-3xl flex-col rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-xl"
         role="presentation"
         onClick={(e) => e.stopPropagation()}
       >
