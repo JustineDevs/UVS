@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  finalizeWorkerResponse,
   handleBackendRequest,
   normalizeLocalWorkerTenant,
   nativeDatabaseRole,
@@ -34,6 +35,33 @@ test("reports a missing Worker table as a schema outage instead of a catalog out
     error: "database_schema_unavailable",
     requestId: "req_schema",
   });
+});
+
+test("finalizeWorkerResponse applies the shared gateway response policy", async () => {
+  const response = finalizeWorkerResponse(
+    new Response(JSON.stringify({ ok: true }), {
+      status: 201,
+      headers: {
+        "Content-Type": "application/json",
+        "X-Request-ID": "upstream-id",
+        "Set-Cookie": "should-not-forward",
+      },
+    }),
+    "https://preview.uvmusicstore.shop",
+    "request-123",
+    { cors: true },
+  );
+
+  assert.equal(response.status, 201);
+  assert.equal(response.headers.get("X-Request-ID"), "request-123");
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.equal(response.headers.get("Referrer-Policy"), "no-referrer");
+  assert.equal(
+    response.headers.get("Access-Control-Allow-Origin"),
+    "https://preview.uvmusicstore.shop",
+  );
+  assert.equal(response.headers.get("Access-Control-Allow-Credentials"), "true");
+  assert.equal(response.headers.get("Set-Cookie"), null);
 });
 
 test("routes CMS page reads and mutation history to the APP database role", () => {

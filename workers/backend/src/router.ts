@@ -328,6 +328,25 @@ function responseHeaders(source: Headers, origin: string | null): Headers {
   return headers;
 }
 
+export function finalizeWorkerResponse(
+  response: Response,
+  origin: string | null,
+  requestIdValue: string,
+  options: { cors?: boolean } = {},
+): Response {
+  const headers = responseHeaders(response.headers, origin);
+  headers.set("X-Request-ID", requestIdValue);
+  if (options.cors && origin) {
+    headers.set("Access-Control-Allow-Origin", origin);
+    headers.set("Access-Control-Allow-Credentials", "true");
+    headers.append("Vary", "Origin");
+  }
+  return new Response(response.body, {
+    status: response.status,
+    headers,
+  });
+}
+
 async function executeDatabaseRoute(
   env: BackendEnv,
   origin: string | null,
@@ -342,9 +361,7 @@ async function executeDatabaseRoute(
       operation,
       role,
     );
-    const headers = responseHeaders(response.headers, origin);
-    headers.set("X-Request-ID", requestIdValue);
-    return new Response(response.body, { status: response.status, headers });
+    return finalizeWorkerResponse(response, origin, requestIdValue);
   } catch {
     return jsonError(unavailableError, requestIdValue, 503);
   }
@@ -1000,18 +1017,7 @@ export async function handleBackendRequest(
   ) {
     try {
       const nativeResponse = await handleComplianceRequest(request, env);
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      headers.set("Referrer-Policy", "no-referrer");
-      if (origin) {
-        headers.set("Access-Control-Allow-Origin", origin);
-        headers.set("Access-Control-Allow-Credentials", "true");
-        headers.append("Vary", "Origin");
-      }
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
+      return finalizeWorkerResponse(nativeResponse, origin, id, { cors: true });
     } catch {
       return jsonError("compliance_unavailable", id, 503);
     }
