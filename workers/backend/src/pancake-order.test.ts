@@ -579,3 +579,46 @@ test("local simulated checkout never calls Pancake", async () => {
   assert.match(payload.orderId ?? "", /^stress_/);
   assert.equal(providerCalled, false);
 });
+
+test("local simulated gateway checkout never calls HitPay", async () => {
+  const database = {
+    async query<T extends Record<string, unknown>>(sql: string) {
+      if (sql.includes("INSERT INTO public.worker_idempotency_records"))
+        return { rows: [], rowCount: 1 } as unknown as { rows: T[]; rowCount: number };
+      if (sql.includes("UPDATE public.worker_idempotency_records"))
+        return { rows: [], rowCount: 1 } as unknown as { rows: T[]; rowCount: number };
+      if (sql.includes("pancake_catalog_variation_projection"))
+        return { rows: [{ shop_id: "shop-1", pancake_product_id: "p1", pancake_variation_id: "v1", price_major: "12999", remain_quantity: 4, availability: "available" }] as unknown as T[], rowCount: 1 };
+      return { rows: [], rowCount: 1 } as unknown as { rows: T[]; rowCount: number };
+    },
+  };
+  let providerCalled = false;
+  const response = await handlePancakeOrderCreateRequest(
+    new Request("http://127.0.0.1:8787/store/pancake/orders", {
+      method: "POST",
+      headers: { "Idempotency-Key": "local-simulated-gateway-1", "Content-Type": "application/json" },
+      body: JSON.stringify({
+        paymentMethod: "gateway",
+        gatewayMethod: "card",
+        lines: [{ variantId: "v1", quantity: 1 }],
+        fullName: "Jane Doe",
+        phone: "09171234567",
+        email: "jane@example.com",
+        shippingAddress: { address: "1 Main Street", fullName: "Jane Doe", phoneNumber: "09171234567", province: "Metro Manila", district: "Manila", commune: "Ermita", postCode: "1000", countryCode: "PH" },
+      }),
+    }),
+    database,
+    {
+      DEFAULT_ORGANIZATION_ID: "org-a",
+      UVS_E2E_LOCAL: "1",
+      UVS_STRESS_PROFILE: "local-simulated",
+      STOREFRONT_PUBLIC_URL: "http://127.0.0.1:3000",
+      fetch: async () => { providerCalled = true; throw new Error("provider_must_not_be_called"); },
+    },
+  );
+  const payload = (await response.json()) as { orderId?: string; checkoutUrl?: string | null };
+  assert.equal(response.status, 201);
+  assert.match(payload.orderId ?? "", /^stress_/);
+  assert.match(payload.checkoutUrl ?? "", /localPayment=1/u);
+  assert.equal(providerCalled, false);
+});

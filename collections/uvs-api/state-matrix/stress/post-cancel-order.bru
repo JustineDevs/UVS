@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{workerBaseUrl}}/store/stress/orders/{{order_id}}/cancel
+  url: {{workerBaseUrl}}/store/stress/orders/{{stateMatrixCancelOrderId}}/cancel
   body: none
   auth: none
 }
@@ -16,13 +16,30 @@ headers {
 
 script:pre-request {
   const scenario = bru.runner.iterationData.get("scenario");
-  if (scenario !== "late_hitpay_after_cancel") bru.runner.skipRequest();
+  if (scenario !== "local_cancel_order") bru.runner.skipRequest();
+  const runId = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  const created = await bru.sendRequest({
+    method: "POST",
+    url: `${bru.interpolate("{{workerBaseUrl}}")}/store/pancake/orders`,
+    headers: { "Content-Type": "application/json", "Idempotency-Key": `state-matrix-cancel-${runId}` },
+    data: {
+      paymentMethod: "cod",
+      fullName: "State Matrix Test",
+      phone: "+639171234567",
+      email: "state-matrix@example.test",
+      shippingAddress: { address: "123 Test Street", fullName: "State Matrix Test", phoneNumber: "+639171234567", province: "Cavite", district: "General Trias", commune: "Navarro", postCode: "4107", countryCode: "PH" },
+      shippingMethodId: "nationwide",
+      lines: [{ variantId: bru.interpolate("{{stateMatrixVariantId}}"), quantity: 1 }],
+    },
+  });
+  if (created.status !== 201 || !created.data?.orderId) throw new Error(`cancel fixture creation failed: ${created.status}`);
+  bru.setVar("stateMatrixCancelOrderId", created.data.orderId);
 }
 
 tests {
   test("cancellation is local-only and returns a safe contract", function () {
-    expect([200, 404, 503]).to.include(res.getStatus());
-    if (res.getStatus() === 200) expect(res.getBody()).to.have.property("status").that.equals("cancelled");
+    expect(res.getStatus()).to.equal(Number(bru.runner.iterationData.get("expected_cancel_status")));
+    expect(res.getBody()).to.have.property("status").that.equals("cancelled");
   });
 }
 

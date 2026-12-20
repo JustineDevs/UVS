@@ -287,6 +287,27 @@ export function handleSimulatedOrderCancelRequest(
   });
 }
 
+/**
+ * Local simulation cancellation must also close the persisted gateway attempt.
+ * Keeping this separate from the in-memory mutation makes the route usable by
+ * unit tests without a database while letting the Worker route enforce the
+ * same terminal-state invariant in an end-to-end run.
+ */
+export async function persistSimulatedOrderCancellation(
+  database: { query<T extends Record<string, unknown>>(_sql: string, _values?: readonly unknown[]): Promise<{ rows: T[]; rowCount: number | null }> },
+  organizationId: string,
+  orderId: string,
+): Promise<void> {
+  await database.query(
+    `UPDATE public.payment_attempts
+        SET status='cancelled',checkout_state='cancelled',collection_state='cancelled',
+            finalized_at=COALESCE(finalized_at, now()),updated_at=now()
+      WHERE organization_id=$1 AND order_id=$2 AND payment_method='gateway'
+        AND collection_state NOT IN ('settled','refunded','cancelled','failed')`,
+    [organizationId, orderId],
+  );
+}
+
 export function simulatedOrderResponse(
   order: SimulatedOrder,
 ): Record<string, unknown> {
@@ -294,6 +315,7 @@ export function simulatedOrderResponse(
     id: order.id,
     status: order.status === "cancelled" ? 5 : 0,
     statusName: order.status,
+    totalMinor: Math.round(order.total * 100),
     insertedAt: order.createdAt,
     updatedAt: order.updatedAt,
   };

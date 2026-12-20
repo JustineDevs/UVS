@@ -50,15 +50,42 @@ script:pre-request {
       runId = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
       bru.setVar("stateMatrixRunId", runId);
     }
+    let orderId = row.get("order_id");
+    let amount = "1.00";
+    if (scenario === "late_hitpay_after_cancel") {
+      const baseUrl = bru.interpolate("{{workerBaseUrl}}");
+      const created = await bru.sendRequest({
+        method: "POST",
+        url: `${baseUrl}/store/pancake/orders`,
+        headers: { "Content-Type": "application/json", "Idempotency-Key": `state-matrix-late-${runId}` },
+        data: {
+          paymentMethod: "gateway",
+          gatewayMethod: "card",
+          fullName: "State Matrix Test",
+          phone: "+639171234567",
+          email: "state-matrix@example.test",
+          shippingAddress: { address: "123 Test Street", fullName: "State Matrix Test", phoneNumber: "+639171234567", province: "Cavite", district: "General Trias", commune: "Navarro", postCode: "4107", countryCode: "PH" },
+          shippingMethodId: "nationwide",
+          lines: [{ variantId: bru.interpolate("{{stateMatrixVariantId}}"), quantity: 1 }],
+        },
+      });
+      if (created.status !== 201 || !created.data?.orderId) throw new Error(`late webhook fixture creation failed: ${created.status}`);
+      orderId = created.data.orderId;
+      const totalMinor = Number(created.data.totalMinor);
+      if (!Number.isSafeInteger(totalMinor) || totalMinor <= 0) throw new Error("late webhook fixture did not return a valid total");
+      amount = (totalMinor / 100).toFixed(2);
+      const cancelled = await bru.sendRequest({ method: "POST", url: `${baseUrl}/store/stress/orders/${encodeURIComponent(orderId)}` + "/cancel" });
+      if (cancelled.status !== 200 || cancelled.data?.status !== "cancelled") throw new Error(`late webhook fixture cancellation failed: ${cancelled.status}`);
+    }
     const eventId = `${row.get("event_id")}-${runId}`;
     const rawBody = JSON.stringify({
       id: eventId,
       status: row.get("payment_status"),
-      reference_number: row.get("order_id"),
-      amount: "1.00",
+      reference_number: orderId,
+      amount,
       currency: "PHP",
       updated_at: row.get("updated_at"),
-      payments: [{ id: `${eventId}-payment`, amount: "1.00", currency: "PHP", payment_type: "qrph_netbank" }]
+      payments: [{ id: `${eventId}-payment`, amount, currency: "PHP", payment_type: "qrph_netbank" }]
     });
     req.setBody(rawBody, { raw: true });
     req.setHeader("Hitpay-Signature", CryptoJS.HmacSHA256(rawBody, salt).toString(CryptoJS.enc.Hex));
@@ -68,7 +95,7 @@ script:pre-request {
 
 tests {
   test("signed HitPay state cases return the declared HTTP contract", function () {
-    expect([202, 401, 503]).to.include(res.getStatus());
+    expect(res.getStatus()).to.equal(Number(bru.runner.iterationData.get("expected_hitpay_status")));
   });
 
   test("duplicate delivery is acknowledged without creating a second failure", function () {
@@ -78,6 +105,12 @@ tests {
       expect(body).to.have.property("duplicate").that.is.a("boolean");
       const expected = bru.runner.iterationData.get("expected_duplicate");
       if (expected) expect(body.duplicate).to.equal(expected === "true");
+    }
+    const scenario = bru.runner.iterationData.get("scenario");
+    if (scenario === "late_hitpay_after_cancel") {
+      expect(body.result).to.have.property("state").that.equals("cancelled");
+      expect(body.result).to.have.property("ignored").that.equals(true);
+      expect(body.result).to.have.property("reason").that.equals("payment_terminal");
     }
   });
 }

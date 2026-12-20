@@ -6,6 +6,7 @@ import {
   handleSimulatedCustomerOrderDetailRequest,
   handleSimulatedCustomerOrdersRequest,
   handleSimulatedOrderCancelRequest,
+  persistSimulatedOrderCancellation,
   isLocalSimulatedCommerce,
   resetSimulatedCommerce,
 } from "./stress-commerce.ts";
@@ -109,6 +110,23 @@ test("local simulated orders appear in authenticated purchase history", async ()
   assert.equal(detail.status, 200);
   const detailBody = (await detail.json()) as { order: { items: Array<{ title: string }> } };
   assert.equal(detailBody.order.items[0]?.title, "Test Guitar");
+});
+
+test("simulated cancellation closes the persisted gateway attempt", async () => {
+  const statements: string[] = [];
+  await persistSimulatedOrderCancellation(
+    {
+      async query<T extends Record<string, unknown>>(sql: string) {
+        statements.push(sql);
+        return { rows: [], rowCount: 1 } as unknown as { rows: T[]; rowCount: number };
+      },
+    },
+    "uvs-preview",
+    "stress_order_1",
+  );
+  assert.match(statements[0], /SET status='cancelled'/);
+  assert.match(statements[0], /payment_method='gateway'/);
+  assert.match(statements[0], /collection_state NOT IN/);
 });
 
 test("local simulated identity marker is scoped to the local profile", async () => {

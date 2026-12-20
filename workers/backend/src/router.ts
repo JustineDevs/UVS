@@ -123,6 +123,7 @@ import {
   handleSimulatedCustomerOrderDetailRequest,
   handleSimulatedCustomerOrdersRequest,
   handleSimulatedOrderCancelRequest,
+  persistSimulatedOrderCancellation,
   isLocalSimulatedCommerce,
 } from "./stress-commerce.ts";
 import {
@@ -1067,11 +1068,23 @@ export async function handleBackendRequest(
     }
   }
   if (stressOrderCancelMatch) {
-    const response = handleSimulatedOrderCancelRequest(
-      request,
-      stressOrderCancelMatch[1],
-      env,
-    );
+    const response = handleSimulatedOrderCancelRequest(request, stressOrderCancelMatch[1], env);
+    if (response.status === 200 && hasConfiguredDatabaseForRole(env, "app")) {
+      try {
+        const orderId = decodeURIComponent(stressOrderCancelMatch[1]);
+        await withWorkerDatabase(
+          env as BackendEnv & WorkerDatabaseEnv,
+          (database) => persistSimulatedOrderCancellation(
+            database,
+            env.DEFAULT_ORGANIZATION_ID?.trim() || "",
+            orderId,
+          ),
+          "app",
+        );
+      } catch {
+        return jsonError("simulated_order_cancellation_unavailable", id, 503);
+      }
+    }
     const headers = responseHeaders(response.headers, origin);
     headers.set("X-Request-ID", id);
     return new Response(response.body, { status: response.status, headers });

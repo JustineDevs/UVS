@@ -315,6 +315,18 @@ async function createGatewayCheckout(
     };
   }
   await ensureGatewayPaymentAttempt(database, input);
+  if (isLocalSimulatedCommerce(env)) {
+    const paymentRequest: HitPayPaymentRequest = {
+      id: `local-hitpay-${input.orderId}`,
+      url: `${(env.STOREFRONT_PUBLIC_URL ?? "http://127.0.0.1:3000").replace(/\/$/u, "")}/checkout?localPayment=1&order=${encodeURIComponent(input.orderId)}`,
+      amount: (input.amountMinor / 100).toFixed(2),
+      currency: input.currency.toUpperCase(),
+      reference_number: input.orderId,
+      status: "pending",
+    };
+    await ensureGatewayPaymentAttempt(database, { ...input, paymentRequest });
+    return paymentRequest;
+  }
   try {
     const paymentRequest = await createHitPayPaymentRequest(env, {
       amountMinor: input.amountMinor,

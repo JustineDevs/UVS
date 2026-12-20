@@ -4,8 +4,8 @@ import { spawnSync } from "node:child_process";
 import process from "node:process";
 import { createStateMatrixCollection, withLocalWorker } from "./bruno-local-runtime.mjs";
 
-withLocalWorker(({ localEnv }) => {
-  const tempCollection = createStateMatrixCollection(localEnv);
+withLocalWorker(async ({ localEnv }) => {
+  const tempCollection = await createStateMatrixCollection(localEnv);
   try {
     const result = spawnSync("npx", [
       "--yes", "@usebruno/cli", "run", "state-matrix", "-r", "--env", "local",

@@ -42,11 +42,11 @@ script:pre-request {
 
 tests {
   test("Pancake callback is accepted or safely rejected by local infrastructure", function () {
-    expect([202, 401, 503]).to.include(res.getStatus());
+    expect(res.getStatus()).to.equal(Number(bru.runner.iterationData.get("expected_pancake_status")));
   });
 
   test("Pancake callback response is JSON when the route responds", function () {
-    if (res.getStatus() !== 503) expect(res.getBody()).to.be.an("object");
+    expect(res.getBody()).to.be.an("object");
   });
 }
 
