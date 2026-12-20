@@ -5869,7 +5869,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 400, 401, 413]
-      x-source-sha256: ed389042f7d57a412184929fd9a91a2e581f3c6710822d2e423b901512e5a01a
+      x-source-sha256: 898f1335071da82a99326f17759bdce075cc4c1ebd33ce356fbd6eaeec5d609d
       security:
         - InternalSecret: []
       requestBody:
@@ -7430,14 +7430,14 @@ components:
       type: object
       additionalProperties: true
       description: "Validated request payload for POST /internal/invalidate-commerce-state. Runtime source: apps/web/src/app/api/internal/invalidate-commerce-state/route.ts."
-      x-source-sha256: ed389042f7d57a412184929fd9a91a2e581f3c6710822d2e423b901512e5a01a
+      x-source-sha256: 898f1335071da82a99326f17759bdce075cc4c1ebd33ce356fbd6eaeec5d609d
       x-contract-inference: runtime-zod
       x-contract-status: executable
     post_internal_invalidate_commerce_stateResponse:
       type: object
       additionalProperties: true
       description: "Response contract for POST /internal/invalidate-commerce-state. Runtime source: apps/web/src/app/api/internal/invalidate-commerce-state/route.ts."
-      x-source-sha256: ed389042f7d57a412184929fd9a91a2e581f3c6710822d2e423b901512e5a01a
+      x-source-sha256: 898f1335071da82a99326f17759bdce075cc4c1ebd33ce356fbd6eaeec5d609d
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:

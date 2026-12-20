@@ -5647,7 +5647,7 @@
         "source": "apps/web/src/components/AccountOrderPreferencesPanel.tsx",
         "controls": [
           {
-            "id": "apps/web/src/components/AccountOrderPreferencesPanel.tsx:44:button",
+            "id": "apps/web/src/components/AccountOrderPreferencesPanel.tsx:49:button",
             "element": "button",
             "role": "button",
             "label": "saving Saving… Save",
@@ -5655,10 +5655,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/AccountOrderPreferencesPanel.tsx",
-            "line": 44
+            "line": 49
           },
           {
-            "id": "apps/web/src/components/AccountOrderPreferencesPanel.tsx:40:input",
+            "id": "apps/web/src/components/AccountOrderPreferencesPanel.tsx:45:input",
             "element": "input",
             "role": "input",
             "label": "out-of-stock-action",
@@ -5666,7 +5666,7 @@
             "type": "radio",
             "disabled": false,
             "source": "apps/web/src/components/AccountOrderPreferencesPanel.tsx",
-            "line": 40
+            "line": 45
           }
         ]
       },
@@ -13698,7 +13698,7 @@
         "line": 136
       },
       {
-        "id": "apps/web/src/components/AccountOrderPreferencesPanel.tsx:40:input",
+        "id": "apps/web/src/components/AccountOrderPreferencesPanel.tsx:45:input",
         "element": "input",
         "role": "input",
         "label": "out-of-stock-action",
@@ -13706,10 +13706,10 @@
         "type": "radio",
         "disabled": false,
         "source": "apps/web/src/components/AccountOrderPreferencesPanel.tsx",
-        "line": 40
+        "line": 45
       },
       {
-        "id": "apps/web/src/components/AccountOrderPreferencesPanel.tsx:44:button",
+        "id": "apps/web/src/components/AccountOrderPreferencesPanel.tsx:49:button",
         "element": "button",
         "role": "button",
         "label": "saving Saving… Save",
@@ -13717,7 +13717,7 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/AccountOrderPreferencesPanel.tsx",
-        "line": 44
+        "line": 49
       },
       {
         "id": "apps/web/src/components/AccountPrivacyControls.tsx:55:button",
