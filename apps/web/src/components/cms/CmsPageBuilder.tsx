@@ -115,6 +115,7 @@ import { CmsRevisionMenu } from "./CmsRevisionMenu";
 import { CmsConfigurationPanel } from "./CmsConfigurationPanel";
 import { useCmsPreviewDraftSync } from "./useCmsPreviewDraftSync";
 import { useCmsRevisions } from "./useCmsRevisions";
+import { useCmsPreviewFrameSync } from "./useCmsPreviewFrameSync";
 
 const BLOCK_TYPES = listCmsBlockPalette().map((item) => ({
   ...item,
@@ -2597,28 +2598,13 @@ export function CmsPageBuilder({
     });
     setMessage("Live element change recorded.");
   };
-  useEffect(() => {
-    const frame = iframeRef.current;
-    if (!frame) return;
-    const onLoad = () => {
-      refreshCssVariables();
-      applyEditorFrameState();
-    };
-    frame.addEventListener("load", onLoad);
-    if (frame.contentWindow) {
-      refreshCssVariables();
-      applyEditorFrameState();
-    }
-    return () => {
-      frame.removeEventListener("load", onLoad);
-    };
-  }, [applyEditorFrameState, previewUrl, refreshCssVariables]);
-  useEffect(() => {
-    if (leftTab === "configuration") refreshCssVariables();
-  }, [leftTab, refreshCssVariables]);
-  useEffect(() => {
-    applyEditorFrameState();
-  }, [applyEditorFrameState, previewUrl]);
+  useCmsPreviewFrameSync({
+    iframeRef,
+    previewUrl,
+    leftTab,
+    refreshCssVariables,
+    applyEditorFrameState,
+  });
   useEffect(() => {
     // Ignore fractional layout churn while iframe and host scrollbars settle.
     const EPSILON = 1;
