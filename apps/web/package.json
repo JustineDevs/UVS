@@ -8,7 +8,7 @@
   "scripts": {
     "predev": "node ../../scripts/ensure-workspace-builds.cjs",
     "pretest": "node ../../scripts/stress-test/tools/check-test-runtime.cjs esbuild && pnpm --filter @universal-music-store/platform-data build",
-    "pretypecheck": "pnpm --filter @universal-music-store/platform-data build",
+    "pretypecheck": "node ../../scripts/ensure-workspace-builds.cjs",
     "typecheck": "tsc --noEmit --pretty false -p tsconfig.json",
     "test:account-order-mutation": "tsx --test src/lib/account-order-mutation.test.ts",
     "test:catalog-category-tree": "tsx --test src/lib/catalog-category-tree.test.ts",
