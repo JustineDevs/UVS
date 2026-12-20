@@ -7,18 +7,13 @@ import type {
 } from "@universal-music-store/platform-data";
 import {
   getCmsComponentDefinition,
-  canonicalCmsBlockDefinition,
   componentInstanceFromBlock,
   getCmsDefaultProps,
   listCmsComponentDefinitions,
   listCmsBlockPalette,
   resolveCmsComponentDefinition,
 } from "@universal-music-store/platform-data";
-import {
-  cmsComponentDefinitionSchema,
-  cmsComponentCanvasMutationSchema,
-  cmsPreviewMessageSchema,
-} from "@/lib/cms-component-contract";
+import { cmsPreviewMessageSchema } from "@/lib/cms-component-contract";
 import { cmsMutationHeaders } from "@/lib/cms-mutation-headers";
 import { sanitizeTrustedPublicUrl } from "@/lib/platform";
 import { createPortal } from "react-dom";
@@ -86,7 +81,6 @@ import {
 } from "@/lib/cms-tree-commands";
 import type { StyleTheme } from "@/lib/visual-editor/style-manager";
 import type { ColorPalette } from "@/lib/visual-editor/color-palette";
-import { UvsCmsClient } from "@/lib/visual-editor/cms-rest-client";
 import {
   UVS_DEFINITIONS,
   type VisualComponentDefinition,
@@ -101,10 +95,9 @@ import type { StorefrontCmsPage } from "./storefront-cms-pages";
 import type { BuilderPage } from "./useCmsPageNavigation";
 import {
   cmsPreviewMutationNodeId,
-  componentCanvasDocument,
-  createComponentCanvasPreviewBlock,
   sanitizeVisualPropertyValue,
 } from "./cms-page-builder-preview";
+import { resolvedComponentProps } from "./cms-component-props";
 import { useCmsPaneResize } from "./useCmsPaneResize";
 import { useCmsKeyboardShortcuts } from "./useCmsKeyboardShortcuts";
 import { CmsPageSwitcher } from "./CmsPageSwitcher";
@@ -116,6 +109,7 @@ import { useCmsRevisions } from "./useCmsRevisions";
 import { useCmsPreviewFrameSync } from "./useCmsPreviewFrameSync";
 import { useCmsComponentDefinitions } from "./useCmsComponentDefinitions";
 import { useCmsBlockPresets } from "./useCmsBlockPresets";
+import { useCmsCanvasDefinition } from "./useCmsCanvasDefinition";
 
 const BLOCK_TYPES = listCmsBlockPalette().map((item) => ({
   ...item,
@@ -709,22 +703,6 @@ function normalize(raw: unknown): CmsBlock[] {
 function text(value: unknown, fallback = "") {
   return String(value ?? fallback);
 }
-function resolvedComponentProps(
-  definition: CmsComponentDefinition | undefined,
-  variantId: string | undefined,
-  props: Record<string, unknown>,
-) {
-  const defaults = Object.fromEntries(
-    (definition?.props ?? [])
-      .filter((item) => item.defaultValue !== undefined)
-      .map((item) => [item.key, item.defaultValue]),
-  );
-  const variant = definition?.variants.find(
-    (item) => item.id === (variantId ?? definition.defaultVariantId),
-  );
-  return { ...defaults, ...(variant?.props ?? {}), ...props };
-}
-
 function instanceOverrides(
   definition: CmsComponentDefinition | undefined,
   variantId: string | undefined,
@@ -1989,9 +1967,6 @@ export function CmsPageBuilder({
     setComponentStatuses,
     componentVersionsRef,
   } = useCmsComponentDefinitions();
-  const [canvasDraft, setCanvasDraft] = useState("");
-  const [canvasVariantId, setCanvasVariantId] = useState<string | null>(null);
-  const [canvasSavePending, setCanvasSavePending] = useState(false);
   const [hoveredPreview, setHoveredPreview] = useState<PreviewTarget | null>(
     null,
   );
@@ -2013,10 +1988,33 @@ export function CmsPageBuilder({
   const surfaceRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const canvasScrollRef = useRef<HTMLElement>(null);
-  const canvasVisualRef = useRef<HTMLIFrameElement>(null);
   const addInstanceToSlotRef = useRef<
     ((_slot: string, _componentId: string) => void) | null
   >(null);
+  const {
+    canvasVisualRef,
+    canvasDraft,
+    setCanvasDraft,
+    canvasVariantId,
+    setCanvasVariantId,
+    canvasSavePending,
+    canvasDefinition,
+    canvasDraftDefinition,
+    canvasVisualBlock,
+    canvasVisualDocument,
+    canvasVariantPreviewDocuments,
+    updateCanvasVisualProp,
+    saveCanvasDefinition,
+    publishCanvasDefinition,
+  } = useCmsCanvasDefinition({
+    componentCanvasId,
+    componentDefinitions,
+    setComponentDefinitions,
+    setComponentStatuses,
+    componentVersionsRef,
+    addInstanceToSlotRef,
+    setMessage,
+  });
   const addBlockRef = useRef<((_type: string) => void) | null>(null);
   const addVisualPrimitiveRef = useRef<((_type: string) => void) | null>(null);
   const blocksRef = useRef(blocks);
@@ -2256,207 +2254,6 @@ export function CmsPageBuilder({
     () => visualDefinitionForBlock(selectedEditorBlock),
     [selectedEditorBlock],
   );
-  const canvasDefinition = useMemo(
-    () =>
-      componentCanvasId
-        ? resolveCmsComponentDefinition(componentDefinitions, componentCanvasId)
-        : undefined,
-    [componentCanvasId, componentDefinitions],
-  );
-  useEffect(() => {
-    setCanvasDraft(
-      canvasDefinition ? JSON.stringify(canvasDefinition, null, 2) : "",
-    );
-    setCanvasVariantId(
-      canvasDefinition?.defaultVariantId ??
-        canvasDefinition?.variants[0]?.id ??
-        null,
-    );
-  }, [canvasDefinition]);
-  const canvasDraftDefinition = useMemo<CmsComponentDefinition | null>(() => {
-    try {
-      const parsed = JSON.parse(canvasDraft) as unknown;
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-        ? (parsed as CmsComponentDefinition)
-        : (canvasDefinition ?? null);
-    } catch {
-      return canvasDefinition ?? null;
-    }
-  }, [canvasDefinition, canvasDraft]);
-  const canvasVisualBlock = useMemo<CmsBlock | null>(() => {
-    if (!canvasDraftDefinition) return null;
-    const variantId =
-      canvasVariantId ??
-      canvasDraftDefinition.defaultVariantId ??
-      canvasDraftDefinition.variants[0]?.id ??
-      "default";
-    return {
-      id: `canvas-${canvasDraftDefinition.id}-${variantId}`,
-      type: canvasDraftDefinition.id.replaceAll("-", "_"),
-      componentId: canvasDraftDefinition.id,
-      variantId,
-      props: resolvedComponentProps(canvasDraftDefinition, variantId, {}),
-      slots: Object.fromEntries(
-        canvasDraftDefinition.slots.map((slot) => [slot.name, []]),
-      ),
-    };
-  }, [canvasDraftDefinition, canvasVariantId]);
-  const canvasVisualDocument = useMemo(
-    () =>
-      canvasVisualBlock
-        ? componentCanvasDocument(
-            canvasVisualBlock,
-            canvasDraftDefinition ?? undefined,
-          )
-        : "",
-    [canvasDraftDefinition, canvasVisualBlock],
-  );
-  const canvasVariantPreviewDocuments = useMemo(() => {
-    if (!canvasDefinition) return new Map<string, string>();
-    return new Map(
-      canvasDefinition.variants.map((variant) => [
-        variant.id,
-        componentCanvasDocument(
-          createComponentCanvasPreviewBlock(canvasDefinition, variant.id),
-          canvasDefinition,
-        ),
-      ]),
-    );
-  }, [canvasDefinition]);
-  const updateCanvasVisualProp = useCallback(
-    (key: string, value: string) => {
-      if (!canvasDefinition || !canvasVisualBlock) return;
-      let raw: unknown;
-      try {
-        raw = JSON.parse(canvasDraft);
-      } catch {
-        return;
-      }
-      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return;
-      const definition = raw as CmsComponentDefinition;
-      const variantId =
-        canvasVisualBlock.variantId ??
-        definition.defaultVariantId ??
-        definition.variants[0]?.id;
-      const variant = definition.variants.find((item) => item.id === variantId);
-      if (!variant || !definition.props.some((item) => item.key === key))
-        return;
-      variant.props = { ...(variant.props ?? {}), [key]: value };
-      setCanvasDraft(JSON.stringify(definition, null, 2));
-    },
-    [canvasDefinition, canvasDraft, canvasVisualBlock],
-  );
-  useEffect(() => {
-    const onMessage = (event: MessageEvent) => {
-      const frame = canvasVisualRef.current?.contentWindow;
-      if (
-        !frame ||
-        event.source !== frame ||
-        (event.origin !== window.location.origin && event.origin !== "null")
-      )
-        return;
-      const message = cmsComponentCanvasMutationSchema.safeParse(event.data);
-      if (!message.success) return;
-      if ("event" in message.data && message.data.event === "slot-drop") {
-        addInstanceToSlotRef.current?.(
-          message.data.slot,
-          message.data.componentId,
-        );
-        return;
-      }
-      if ("property" in message.data)
-        updateCanvasVisualProp(message.data.property, message.data.value);
-    };
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
-  }, [updateCanvasVisualProp]);
-  const saveCanvasDefinition = useCallback(async () => {
-    let raw: unknown;
-    try {
-      raw = JSON.parse(canvasDraft);
-    } catch {
-      setMessage("Component definition must be valid JSON.");
-      return;
-    }
-    const parsed = cmsComponentDefinitionSchema.safeParse(raw);
-    if (!parsed.success) {
-      setMessage(
-        "Component definition is invalid. Check required fields and variants.",
-      );
-      return;
-    }
-    setCanvasSavePending(true);
-    try {
-      const payload = await new UvsCmsClient(
-        fetch,
-        window.location.origin,
-      ).saveComponentDefinition(
-        parsed.data,
-        componentVersionsRef.current[parsed.data.id],
-        `cms-component-${parsed.data.id}-${Date.now()}`,
-      );
-      const saved = cmsComponentDefinitionSchema.parse(
-        payload.definition,
-      ) as CmsComponentDefinition;
-      setComponentDefinitions((current) =>
-        current.some((item) => item.id === saved.id)
-          ? current.map((item) => (item.id === saved.id ? canonicalCmsBlockDefinition(saved) : item))
-          : [...current, canonicalCmsBlockDefinition(saved)],
-      );
-      componentVersionsRef.current = {
-        ...componentVersionsRef.current,
-        [saved.id]: payload.version ?? (componentVersionsRef.current[saved.id] ?? 0) + 1,
-      };
-      setCanvasDraft(JSON.stringify(saved, null, 2));
-      setMessage("Main component saved.");
-    } finally {
-      setCanvasSavePending(false);
-    }
-  }, [canvasDraft]);
-  const publishCanvasDefinition = useCallback(async () => {
-    if (!canvasDefinition) return;
-    const version = componentVersionsRef.current[canvasDefinition.id];
-    if (!version) {
-      setMessage("Save the definition before publishing it.");
-      return;
-    }
-    setCanvasSavePending(true);
-    try {
-      const payload = await new UvsCmsClient(
-        fetch,
-        window.location.origin,
-      ).publishComponent(
-        canvasDefinition.id,
-        version,
-        `cms-component-publish-${canvasDefinition.id}-${Date.now()}`,
-      );
-      const data =
-        payload && typeof payload === "object"
-          ? (payload as { definition?: unknown; version?: number })
-          : {};
-      const published = data.definition
-        ? (cmsComponentDefinitionSchema.parse(
-            data.definition,
-          ) as CmsComponentDefinition)
-        : canvasDefinition;
-      setComponentDefinitions((current) =>
-        current.map((item) => (item.id === published.id ? canonicalCmsBlockDefinition(published) : item)),
-      );
-      componentVersionsRef.current = {
-        ...componentVersionsRef.current,
-        [published.id]: data.version ?? version,
-      };
-      setComponentStatuses((current) => ({
-        ...current,
-        [published.id]: "published",
-      }));
-      setCanvasDraft(JSON.stringify(published, null, 2));
-      setMessage("Component definition published.");
-    } finally {
-      setCanvasSavePending(false);
-    }
-  }, [canvasDefinition]);
-
   const commit = useCallback(
     (next: CmsBlock[], select?: string, mutation?: CmsMutationShape) => {
       const persistedMutation = persistedCmsMutation(blocks, next, mutation);

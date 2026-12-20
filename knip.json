@@ -57,6 +57,8 @@
     "apps/web/src/components/cms/useCmsPageRows.ts",
     "apps/web/src/components/cms/useCmsComponentDefinitions.ts",
     "apps/web/src/components/cms/useCmsBlockPresets.ts",
+    "apps/web/src/components/cms/useCmsCanvasDefinition.ts",
+    "apps/web/src/components/cms/cms-component-props.ts",
     "apps/web/src/components/cms/useCmsRevisions.ts",
     "apps/web/src/components/cms/StorefrontHomeVisualEditor.tsx",
     "apps/web/src/app/(dashboard)/admin/crm/CrmClientEnhancements.tsx",
