@@ -3034,7 +3034,7 @@ export function CmsPageBuilder({
       visualViewport?.removeEventListener("scroll", remeasure);
       resizeObserver?.disconnect();
     };
-  }, [previewUrl]);
+  }, [previewBootstrapToken, previewMode, previewOrigin, previewUrl]);
   useEffect(() => {
     const frame = iframeRef.current;
     if (!frame || !previewUrl) return;
