@@ -16,7 +16,6 @@ import {
   primaryCommerceFailure,
   secondaryCommerceFailure,
 } from "@/lib/catalog-fetch-helpers";
-import { cssColorForVariantColorLabel } from "@/lib/variant-color-swatch";
 import { shopHref } from "@/lib/shop-url";
 import {
   parseShopPageQuery,
@@ -24,10 +23,8 @@ import {
   normalizeShopPageSearchParams,
   shopPageShouldNoIndex,
 } from "@/lib/shop-page-query";
-import { ShopPriceRangeForm } from "@/components/ShopPriceRangeForm";
 import { ShopSortSelect } from "@/components/ShopSortSelect";
-import { ShopFilterDrawer } from "@/components/ShopFilterDrawer";
-import { ShopFilterGroup } from "@/components/ShopFilterGroup";
+import { ShopFilters } from "./ShopFilters";
 import { CatalogSearchTypeahead } from "@/components/CatalogSearchTypeahead";
 import { StorefrontCommerceAlert } from "@/components/StorefrontCommerceAlert";
 import {
@@ -347,251 +344,23 @@ export default async function ShopPage({
       </div>
 
       <div className="flex min-w-0 flex-col gap-8 lg:flex-row lg:gap-10">
-        <ShopFilterDrawer activeFilterCount={activeFilterCount}>
-          <aside className="w-full space-y-5 rounded-2xl border border-outline-variant/20 bg-surface-container-lowest p-4 shadow-sm lg:p-5">
-            <ShopFilterGroup title="Type" defaultOpen>
-              {facets.types.length === 0 ? (
-                <p className="text-xs text-on-surface-variant">
-                  No types in this view.
-                </p>
-              ) : (
-                <div className="grid grid-cols-4 gap-2">
-                  {facets.types.map((t) => {
-                    const active = type === t;
-                    return (
-                      <Link
-                        key={t}
-                        href={h({
-                          type: active ? undefined : t,
-                          finish,
-                          pickupConfig,
-                          bodyWood,
-                          condition,
-                        })}
-                        aria-current={active ? "page" : undefined}
-                        className={`aspect-square flex items-center justify-center text-[10px] font-bold transition-colors rounded ${
-                          active
-                            ? "bg-primary text-on-primary"
-                            : "bg-surface-container-low hover:bg-primary hover:text-on-primary"
-                        }`}
-                      >
-                        {t}
-                      </Link>
-                    );
-                  })}
-                </div>
-              )}
-            </ShopFilterGroup>
-
-            <ShopFilterGroup title="Finish">
-              {facets.finishes.length === 0 ? (
-                <p className="text-xs text-on-surface-variant">
-                  No finishes in this view.
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {facets.finishes.map((col) => {
-                    const active = finish === col;
-                    return (
-                      <Link
-                        key={col}
-                        href={h({
-                          type,
-                          finish: active ? undefined : col,
-                          pickupConfig,
-                          bodyWood,
-                          condition,
-                        })}
-                        aria-current={active ? "page" : undefined}
-                        className={`flex min-h-11 items-center gap-3 w-full group rounded px-1 py-0.5 -mx-1 lg:min-h-9 ${
-                          active ? "ring-1 ring-primary" : ""
-                        }`}
-                      >
-                        <span
-                          className="w-4 h-4 rounded-full border border-outline-variant shrink-0"
-                          style={{
-                            backgroundColor: cssColorForVariantColorLabel(col),
-                          }}
-                        />
-                        <span className="text-xs font-medium text-on-surface-variant group-hover:text-primary transition-colors uppercase tracking-wider">
-                          {col}
-                        </span>
-                      </Link>
-                    );
-                  })}
-                </div>
-              )}
-            </ShopFilterGroup>
-
-            <ShopFilterGroup title="Brand">
-              {facets.brands.length === 0 ? (
-                <p className="text-xs text-on-surface-variant">
-                  Set brand on products in store metadata to filter here.
-                </p>
-              ) : (
-                <ul className="space-y-1">
-                  {facets.brands.map((b) => {
-                    const active = brand === b;
-                    return (
-                      <li key={b}>
-                        <Link
-                          href={h({
-                            brand: active ? undefined : b,
-                            pickupConfig,
-                            bodyWood,
-                            condition,
-                          })}
-                          aria-current={active ? "page" : undefined}
-                          className={`flex min-h-11 items-center text-sm lg:min-h-9 ${
-                            active
-                              ? "font-medium text-primary"
-                              : "text-on-surface-variant hover:text-primary"
-                          }`}
-                        >
-                          {b}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </ShopFilterGroup>
-
-            <ShopFilterGroup title="Tag">
-              {facets.tags.length === 0 ? (
-                <p className="text-xs text-on-surface-variant">
-                  POS tags will appear here when products are tagged.
-                </p>
-              ) : (
-                <ul className="space-y-1">
-                  {facets.tags.map((value) => {
-                    const active = tag === value;
-                    return (
-                      <li key={value}>
-                        <Link
-                          href={h({ tag: active ? undefined : value })}
-                          aria-current={active ? "page" : undefined}
-                          className={`flex min-h-11 items-center text-sm lg:min-h-9 ${active ? "font-medium text-primary" : "text-on-surface-variant hover:text-primary"}`}
-                        >
-                          {value}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </ShopFilterGroup>
-
-            <ShopFilterGroup title="Price (PHP)">
-              <ShopPriceRangeForm
-                category={category}
-                type={type}
-                finish={finish}
-                brand={brand}
-                pickupConfig={pickupConfig}
-                bodyWood={bodyWood}
-                condition={condition}
-                sort={sort}
-                search={searchQ}
-                minPrice={minPrice}
-                maxPrice={maxPrice}
-              />
-            </ShopFilterGroup>
-
-            <ShopFilterGroup title="Pickup config">
-              {facets.pickupConfigs.length === 0 ? (
-                <p className="text-xs text-on-surface-variant">
-                  Add pickup config metadata to variants to filter here.
-                </p>
-              ) : (
-                <ul className="space-y-1">
-                  {facets.pickupConfigs.map((value) => {
-                    const active = pickupConfig === value;
-                    return (
-                      <li key={value}>
-                        <Link
-                          href={h({
-                            pickupConfig: active ? undefined : value,
-                          })}
-                          aria-current={active ? "page" : undefined}
-                          className={`flex min-h-11 items-center text-sm lg:min-h-9 ${
-                            active
-                              ? "font-medium text-primary"
-                              : "text-on-surface-variant hover:text-primary"
-                          }`}
-                        >
-                          {value}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </ShopFilterGroup>
-
-            <ShopFilterGroup title="Body wood">
-              {facets.bodyWoods.length === 0 ? (
-                <p className="text-xs text-on-surface-variant">
-                  Add body wood metadata to variants to filter here.
-                </p>
-              ) : (
-                <ul className="space-y-1">
-                  {facets.bodyWoods.map((value) => {
-                    const active = bodyWood === value;
-                    return (
-                      <li key={value}>
-                        <Link
-                          href={h({
-                            bodyWood: active ? undefined : value,
-                          })}
-                          aria-current={active ? "page" : undefined}
-                          className={`flex min-h-11 items-center text-sm lg:min-h-9 ${
-                            active
-                              ? "font-medium text-primary"
-                              : "text-on-surface-variant hover:text-primary"
-                          }`}
-                        >
-                          {value}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </ShopFilterGroup>
-
-            <ShopFilterGroup title="Condition">
-              {facets.conditions.length === 0 ? (
-                <p className="text-xs text-on-surface-variant">
-                  Add condition metadata to variants to filter here.
-                </p>
-              ) : (
-                <ul className="space-y-1">
-                  {facets.conditions.map((value) => {
-                    const active = condition === value;
-                    return (
-                      <li key={value}>
-                        <Link
-                          href={h({
-                            condition: active ? undefined : value,
-                          })}
-                          aria-current={active ? "page" : undefined}
-                          className={`flex min-h-11 items-center text-sm lg:min-h-9 ${
-                            active
-                              ? "font-medium text-primary"
-                              : "text-on-surface-variant hover:text-primary"
-                          }`}
-                        >
-                          {value}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </ShopFilterGroup>
-          </aside>
-        </ShopFilterDrawer>
+        <ShopFilters
+          activeFilterCount={activeFilterCount}
+          facets={facets}
+          category={category}
+          type={type}
+          finish={finish}
+          brand={brand}
+          tag={tag}
+          pickupConfig={pickupConfig}
+          bodyWood={bodyWood}
+          condition={condition}
+          sort={sort}
+          search={searchQ}
+          minPrice={minPrice}
+          maxPrice={maxPrice}
+          href={h}
+        />
 
         <div className="flex-grow">
           {products.length === 0 ? (
