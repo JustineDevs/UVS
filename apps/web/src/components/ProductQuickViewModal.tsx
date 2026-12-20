@@ -63,7 +63,7 @@ export function ProductQuickViewModal({
   const titleId = useId();
   const descriptionId = useId();
   const specsHeadingId = useId();
-  const [product, setProduct] = useState<Product | null>(null);
+  const [loadedProduct, setLoadedProduct] = useState<{ slug: string; product: Product } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -97,7 +97,6 @@ export function ProductQuickViewModal({
 
     const controller = new AbortController();
     let disposed = false;
-    setProduct(fallbackProduct ?? null);
     setError(null);
 
     void (async () => {
@@ -117,7 +116,7 @@ export function ProductQuickViewModal({
           }
           return;
         }
-        if (data.product) setProduct(data.product);
+        if (data.product) setLoadedProduct({ slug, product: data.product });
       } catch {
         if (!disposed && !controller.signal.aborted && !fallbackProduct) {
           setError("We could not load this product right now.");
@@ -130,6 +129,8 @@ export function ProductQuickViewModal({
       controller.abort();
     };
   }, [fallbackProduct, slug, open]);
+
+  const product = loadedProduct?.slug === slug ? loadedProduct.product : fallbackProduct ?? null;
 
   const productDetails = useMemo(
     () => (product ? formatProductDetails(product) : []),
