@@ -1,11 +1,18 @@
 #!/usr/bin/env node
 "use strict";
 
-const { spawnSync } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
+const { acquire, release } = require("./uvs-runtime-lock.cjs");
 
-const commands = [
+const setupCommands = [
   "node scripts/stress-test/tools/check-test-runtime.cjs esbuild",
   "pnpm --filter @universal-music-store/platform-data build",
+];
+
+// These stages are isolated processes and do not write shared build artifacts.
+// Keeping them bounded avoids replacing the old serial bottleneck with a
+// memory/CPU storm on developer laptops and CI runners.
+const parallelCommands = [
   "pnpm --filter @universal-music-store/platform-data test",
   "pnpm --filter @universal-music-store/ui build",
   "pnpm --filter @universal-music-store/validation test",
@@ -13,10 +20,95 @@ const commands = [
   "pnpm --filter @universal-music-store/database test",
   "pnpm --filter @universal-music-store/web exec node scripts/run-all-tests.cjs",
 ];
-const result = spawnSync("node", ["scripts/run-locked-command.cjs", "test", "--", "--shell", commands.join(" && ")], {
-  cwd: process.cwd(),
-  env: process.env,
-  stdio: "inherit",
+
+const concurrency = boundedInteger(process.env.UVS_TEST_CONCURRENCY, 3, 2, parallelCommands.length);
+const children = new Set();
+
+function boundedInteger(value, fallback, min, max) {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed >= min && parsed <= max ? parsed : fallback;
+}
+
+function runSetupCommand(command) {
+  const result = spawnSync(command, {
+    cwd: process.cwd(),
+    env: process.env,
+    shell: true,
+    stdio: "inherit",
+  });
+  if (result.error) throw result.error;
+  return result.status ?? 1;
+}
+
+function runParallelCommand(command) {
+  return new Promise((resolve) => {
+    const child = spawn(command, {
+      cwd: process.cwd(),
+      env: process.env,
+      shell: true,
+      stdio: "inherit",
+    });
+    children.add(child);
+    let settled = false;
+    const finish = (code) => {
+      if (settled) return;
+      settled = true;
+      children.delete(child);
+      resolve(code ?? 1);
+    };
+    child.once("error", () => finish(1));
+    child.once("close", (code) => finish(code));
+  });
+}
+
+async function runParallel(commandsToRun) {
+  let cursor = 0;
+  let failed = false;
+  async function worker() {
+    while (cursor < commandsToRun.length) {
+      const command = commandsToRun[cursor++];
+      const code = await runParallelCommand(command);
+      if (code !== 0) failed = true;
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, commandsToRun.length) }, worker));
+  return failed ? 1 : 0;
+}
+
+function stopChildren(signal) {
+  for (const child of children) {
+    try {
+      child.kill(signal);
+    } catch {
+      // The child may have exited between the signal and this cleanup pass.
+    }
+  }
+}
+
+process.on("SIGINT", () => stopChildren("SIGINT"));
+process.on("SIGTERM", () => stopChildren("SIGTERM"));
+
+async function main() {
+  try {
+    acquire("test");
+  } catch (error) {
+    console.error(`[test] ${error.message}`);
+    process.exit(1);
+  }
+  process.on("exit", release);
+
+  for (const command of setupCommands) {
+    const code = runSetupCommand(command);
+    if (code !== 0) process.exit(code);
+  }
+
+  console.log(
+    `[test-suite] running ${parallelCommands.length} independent stages with concurrency=${concurrency}`,
+  );
+  process.exit(await runParallel(parallelCommands));
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
 });
-if (result.error) throw result.error;
-process.exit(result.status ?? 1);
