@@ -33,7 +33,7 @@
     "generate:admin-openapi": "pnpm exec tsx scripts/generate-admin-openapi-docs.mjs",
     "build": "node scripts/run-bounded-build.cjs",
     "lint": "pnpm exec turbo lint --filter=@universal-music-store/web... --concurrency=2",
-    "typecheck": "pnpm --filter web typecheck && pnpm exec tsc --noEmit --pretty false -p workers/backend/tsconfig.json && pnpm --filter @universal-music-store/resend-mail typecheck",
+    "typecheck": "node scripts/run-typechecks.cjs",
     "ci:preflight": "node scripts/ci-preflight.cjs",
     "verify:changed": "node scripts/verify-changed.mjs",
     "typecheck:backend:worker": "pnpm exec tsc --noEmit --pretty false -p workers/backend/tsconfig.json",
