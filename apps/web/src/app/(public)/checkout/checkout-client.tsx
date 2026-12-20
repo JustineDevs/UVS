@@ -39,7 +39,13 @@ import {
   isKnownUnavailableExternalImage,
   shouldUnoptimizeImage,
 } from "@/lib/image-helpers";
-import { cartCatalogSyncKey, EMPTY_CHECKOUT_ADDRESS } from "./checkout-state";
+import {
+  cartCatalogSyncKey,
+  checkoutAddressValidationMessage,
+  EMPTY_CHECKOUT_ADDRESS,
+  resolveCheckoutProfile,
+  selectCheckoutPaymentMethod,
+} from "./checkout-state";
 
 function money(value: number, currency: string): string {
   return new Intl.NumberFormat("en-PH", {
@@ -210,8 +216,7 @@ export function CheckoutClient(): React.ReactElement {
       .then((next) => {
         setQuote(next);
         setPaymentMethod((current) => {
-          if (!next.paymentMethods || next.paymentMethods[current]) return current;
-          return (['cod', 'qrph', 'card'] as const).find((method) => next.paymentMethods?.[method]) ?? current;
+          return selectCheckoutPaymentMethod(current, next.paymentMethods);
         });
         setQuoteError(null);
       })
@@ -250,22 +255,11 @@ export function CheckoutClient(): React.ReactElement {
             shippingAddresses?: StorefrontShippingAddress[];
           } | null;
         };
-        const addresses = body.profile?.shippingAddresses ?? [];
-        const saved =
-          addresses.find((address) => address.isDefault) ??
-          addresses[0] ??
-          null;
         if (!active || controller.signal.aborted) return;
-        const savedPhone = saved?.phone?.trim() ?? "";
-        const profilePhone = body.profile?.phone?.trim() ?? "";
-        const resolvedPhone = savedPhone || profilePhone;
-        setDeliveryAddress(
-          saved
-            ? { ...saved, phone: resolvedPhone }
-            : { ...EMPTY_CHECKOUT_ADDRESS, phone: resolvedPhone },
-        );
-        setCustomerName(body.profile?.displayName ?? saved?.fullName ?? "");
-        setProfileState(body.complete === true ? "ready" : "incomplete");
+        const resolved = resolveCheckoutProfile(body);
+        setDeliveryAddress(resolved.address);
+        setCustomerName(resolved.customerName);
+        setProfileState(resolved.state);
       })
       .catch(() => {
         if (!active || controller.signal.aborted) return;
@@ -292,10 +286,10 @@ export function CheckoutClient(): React.ReactElement {
   const addressReady = Boolean(
     deliveryAddress && storefrontShippingAddressSchema.safeParse(deliveryAddress).success,
   );
-  const addressValidationMessage = useMemo(() => {
-    if (!deliveryAddress || addressReady) return null;
-    return storefrontShippingAddressSchema.safeParse(deliveryAddress).error?.issues[0]?.message ?? "Check your delivery details.";
-  }, [addressReady, deliveryAddress]);
+  const addressValidationMessage = useMemo(
+    () => (addressReady ? null : checkoutAddressValidationMessage(deliveryAddress)),
+    [addressReady, deliveryAddress],
+  );
 
   async function submit(): Promise<void> {
     if (

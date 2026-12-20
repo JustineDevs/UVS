@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cartCatalogSyncKey, EMPTY_CHECKOUT_ADDRESS } from "./checkout-state";
+import {
+  cartCatalogSyncKey,
+  checkoutAddressValidationMessage,
+  EMPTY_CHECKOUT_ADDRESS,
+  resolveCheckoutProfile,
+  selectCheckoutPaymentMethod,
+} from "./checkout-state";
 
 test("catalog sync key ignores quantity but changes when catalog entities change", () => {
   const lines = [
@@ -43,4 +49,79 @@ test("catalog sync key ignores quantity but changes when catalog entities change
 test("checkout address defaults to the Philippines without shared mutable state", () => {
   assert.equal(EMPTY_CHECKOUT_ADDRESS.country, "PH");
   assert.equal(EMPTY_CHECKOUT_ADDRESS.postalCode, "");
+});
+
+test("profile resolution prefers the default address and fills its missing phone", () => {
+  const resolved = resolveCheckoutProfile({
+    complete: true,
+    profile: {
+      displayName: "Customer",
+      phone: "+63 917 123 4567",
+      shippingAddresses: [
+        {
+          ...EMPTY_CHECKOUT_ADDRESS,
+          id: "secondary",
+          fullName: "Secondary",
+          phone: "+63 918 000 0000",
+          isDefault: false,
+        },
+        {
+          ...EMPTY_CHECKOUT_ADDRESS,
+          id: "default",
+          fullName: "Default",
+          phone: "",
+          isDefault: true,
+        },
+      ],
+    },
+  });
+
+  assert.equal(resolved.state, "ready");
+  assert.equal(resolved.address.id, "default");
+  assert.equal(resolved.address.phone, "+63 917 123 4567");
+  assert.equal(resolved.customerName, "Customer");
+});
+
+test("profile resolution returns a valid empty address when no address is saved", () => {
+  const resolved = resolveCheckoutProfile({
+    complete: false,
+    profile: { phone: "+63 917 123 4567" },
+  });
+
+  assert.equal(resolved.state, "incomplete");
+  assert.equal(resolved.address.country, "PH");
+  assert.equal(resolved.address.phone, "+63 917 123 4567");
+  assert.equal(resolved.address.line1, "");
+});
+
+test("payment selection preserves enabled methods and falls back to the first enabled method", () => {
+  assert.equal(
+    selectCheckoutPaymentMethod("qrph", { cod: true, qrph: true, card: false }),
+    "qrph",
+  );
+  assert.equal(
+    selectCheckoutPaymentMethod("qrph", { cod: false, qrph: false, card: true }),
+    "card",
+  );
+});
+
+test("address validation reports useful errors without accepting unsafe or incomplete input", () => {
+  const invalidMessage = checkoutAddressValidationMessage({
+    ...EMPTY_CHECKOUT_ADDRESS,
+  });
+  assert.ok(invalidMessage);
+  assert.match(invalidMessage, /small|name|phone|address|city|province|postal|barangay/i);
+  assert.equal(
+    checkoutAddressValidationMessage({
+      ...EMPTY_CHECKOUT_ADDRESS,
+      fullName: "Test Customer",
+      phone: "+63 917 123 4567",
+      line1: "123 Test Street",
+      barangay: "San Antonio",
+      city: "Makati",
+      province: "Metro Manila",
+      postalCode: "1203",
+    }),
+    null,
+  );
 });
