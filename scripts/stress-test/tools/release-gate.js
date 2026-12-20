@@ -25,7 +25,7 @@
  *
  * Usage: node scripts/stress-test/tools/release-gate.js [--include-e2e] [--no-report]
  */
-const { spawnSync } = require("child_process");
+const { spawn, spawnSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 const { attach } = require("./lib/runtime-log-tee.cjs");
@@ -97,7 +97,58 @@ function run(gateName, cmd, args = []) {
   return code;
 }
 
-function main() {
+function runAsync(gateName, cmd, args = []) {
+  const [program, ...rest] = cmd;
+  const fullCmd = [program, ...rest, ...args].join(" ");
+  emitLine("");
+  emitLine(`━━━ ${gateName} (parallel) ━━━`);
+  emitLine(`$ ${fullCmd}`);
+  return new Promise((resolve) => {
+    let settled = false;
+    const child = spawn(program, [...rest, ...args], {
+      cwd: root,
+      shell: true,
+      env: process.env,
+    });
+    let output = "";
+    child.stdout?.on("data", (chunk) => { output += chunk.toString(); });
+    child.stderr?.on("data", (chunk) => { output += chunk.toString(); });
+    child.on("error", (error) => {
+      if (settled) return;
+      settled = true;
+      output += `${error.message}\n`;
+      emit(output);
+      emitLine("[exit 1] " + gateName);
+      resolve(1);
+    });
+    child.on("close", (code) => {
+      if (settled) return;
+      settled = true;
+      if (output) emit(output);
+      emitLine(`[exit ${code ?? 1}] ${gateName}`);
+      resolve(code ?? 1);
+    });
+  });
+}
+
+async function runParallel(checks, concurrency = 4) {
+  let cursor = 0;
+  let failed = false;
+  async function worker() {
+    while (cursor < checks.length) {
+      const check = checks[cursor++];
+      const code = await runAsync(check.name, check.cmd);
+      if (code !== 0) {
+        emitLine(`❌ ${check.name} failed (exit ${code})`);
+        failed = true;
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, checks.length) }, worker));
+  return failed ? 1 : 0;
+}
+
+async function main() {
   let failed = false;
 
   const started = new Date().toISOString();
@@ -115,12 +166,11 @@ function main() {
   emitLine("🚦 Release gate — blocking validation only");
   emitLine("Matrix: docs/validation-truth-matrix.md");
 
-  const checks = [
+  const parallelChecks = [
     { name: "Lint", cmd: ["pnpm", "lint"] },
     { name: "Unused-code hygiene (Knip)", cmd: ["pnpm", "quality:knip"] },
     { name: "Architecture and contract checks", cmd: ["pnpm", "quality:contracts"] },
     { name: "Worker environment configuration", cmd: ["pnpm", "backend:worker:config-preflight"] },
-    { name: "Build (turbo)", cmd: ["pnpm", "build"] },
     { name: "Security (sensitive files)", cmd: ["pnpm", "security:check"] },
     {
       name: "Audit (triage check; see internal/docs/audit-triage.md)",
@@ -142,13 +192,23 @@ function main() {
       name: "Admin OpenAPI route consistency",
       cmd: ["node", "scripts/stress-test/tools/check-admin-openapi.mjs"],
     },
+  ];
+
+  if (await runParallel(parallelChecks) !== 0) {
+    failed = true;
+  }
+
+  // Build and the full test suite both compile shared packages and write build
+  // artifacts. Keep those dependent stages ordered while static gates above
+  // overlap; this is the safe speedup boundary for CI and local release work.
+  const orderedChecks = [
+    { name: "Build (turbo)", cmd: ["pnpm", "build"] },
     {
       name: "Unit / integration / Worker commerce / database",
       cmd: ["pnpm", "test"],
     },
   ];
-
-  for (const { name, cmd } of checks) {
+  for (const { name, cmd } of orderedChecks) {
     const code = run(name, cmd);
     if (code !== 0) {
       emitLine(`❌ ${name} failed (exit ${code})`);
@@ -207,4 +267,7 @@ function main() {
   process.exit(0);
 }
 
-main();
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});
