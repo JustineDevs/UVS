@@ -17,23 +17,18 @@ import {
 } from "./pancake-order-saga.ts";
 import { CircuitBreaker, CircuitOpenError } from "./circuit-breaker.ts";
 import { hasValidInternalApiKey } from "./internal-api-auth.ts";
-import { createHitPayPaymentRequest, type HitPayAddress, type HitPayPaymentMethod, type HitPayPaymentRequest } from "./hitpay.ts";
 import { parseShippingProvinceAllowlist } from "./shipping-config.ts";
+import {
+  createGatewayCheckout,
+  recordCodPaymentAttempt,
+  type PancakePaymentAddress,
+} from "./pancake-payment-attempts.ts";
 
 const DEFAULT_BASE = "https://pos.pages.fm/api/v1";
 const MAX_RESPONSE_BYTES = 512 * 1024;
 const pancakeOrderCircuit = new CircuitBreaker({ failureThreshold: 3, resetTimeoutMs: 30_000 });
 
-type PancakeOrderAddress = {
-  address: string;
-  fullName: string;
-  phoneNumber: string;
-  province: string;
-  district: string;
-  commune: string;
-  postCode: string;
-  countryCode: string;
-};
+type PancakeOrderAddress = PancakePaymentAddress;
 
 type PancakeOrderItem = {
   productId: string;
@@ -156,207 +151,6 @@ function stableUuidFromHash(hash: string): string {
 }
 
 type JsonObject = Record<string, unknown>;
-
-async function ensureCodPaymentAttempt(
-  database: { query<T extends Record<string, unknown>>(_sql: string, _values?: readonly unknown[]): Promise<{ rows: T[]; rowCount: number | null }> },
-  input: {
-    organizationId: string;
-    orderId: string;
-    correlationId: string;
-    idempotencyKey: string;
-    amountMinor: number;
-    currency: string;
-    providerPayload: Record<string, unknown>;
-  },
-): Promise<void> {
-  await database.query(
-    `INSERT INTO public.payment_attempts
-      (organization_id, correlation_id, cart_id, order_id, provider, payment_method,
-       amount_minor, currency, status, checkout_state, collection_state, risk_state,
-       idempotency_key, provider_payload)
-     VALUES ($1,$2::uuid,$3,$4,'cod','cod',$5,$6,'awaiting_completion',
-       'awaiting_completion','cod_pending','passed',$7,$8::jsonb)
-     ON CONFLICT (correlation_id) DO UPDATE SET
-       order_id=EXCLUDED.order_id,
-       amount_minor=EXCLUDED.amount_minor,
-       currency=EXCLUDED.currency,
-       updated_at=now()`,
-    [
-      input.organizationId,
-      input.correlationId,
-      `pancake:${input.idempotencyKey}`,
-      input.orderId,
-      input.amountMinor,
-      input.currency.toUpperCase(),
-      input.idempotencyKey,
-      JSON.stringify(input.providerPayload),
-    ],
-  );
-}
-
-async function ensureGatewayPaymentAttempt(
-  database: { query<T extends Record<string, unknown>>(_sql: string, _values?: readonly unknown[]): Promise<{ rows: T[]; rowCount: number | null }> },
-  input: {
-    organizationId: string;
-    orderId: string;
-    correlationId: string;
-    idempotencyKey: string;
-    amountMinor: number;
-    currency: string;
-    paymentRequest?: HitPayPaymentRequest;
-    name: string;
-    email: string;
-    phone: string;
-    shippingAddress: PancakeOrderAddress;
-  },
-): Promise<void> {
-  await database.query(
-    `INSERT INTO public.payment_attempts
-      (organization_id, correlation_id, cart_id, order_id, provider, provider_payment_id, payment_method,
-       amount_minor, currency, status, checkout_state, collection_state, risk_state,
-       idempotency_key, provider_payload)
-     VALUES ($1,$2::uuid,$3,$4,'hitpay',$5,'gateway',$6,$7,'awaiting_completion',
-       'authorizing','authorizing','passed',$8,$9::jsonb)
-     ON CONFLICT (correlation_id) DO UPDATE SET
-       order_id=EXCLUDED.order_id,
-       provider='hitpay',
-       provider_payment_id=EXCLUDED.provider_payment_id,
-       amount_minor=EXCLUDED.amount_minor,
-       currency=EXCLUDED.currency,
-       provider_payload=EXCLUDED.provider_payload,
-       updated_at=now()`,
-    [
-      input.organizationId,
-      input.correlationId,
-      `pancake:${input.idempotencyKey}`,
-      input.orderId,
-      input.paymentRequest?.id ?? null,
-      input.amountMinor,
-      input.currency.toUpperCase(),
-      input.idempotencyKey,
-      JSON.stringify({
-        ...(input.paymentRequest ? {
-          provider_reference: input.paymentRequest.id,
-          checkout_url: input.paymentRequest.url,
-        } : {}),
-        payment_reference: input.orderId,
-        provider: "hitpay",
-        customer: {
-          name: input.name,
-          email: input.email,
-          phone: input.phone,
-          address: input.shippingAddress,
-        },
-      }),
-    ],
-  );
-}
-
-async function markGatewayPaymentAttemptFailed(
-  database: { query<T extends Record<string, unknown>>(_sql: string, _values?: readonly unknown[]): Promise<{ rows: T[]; rowCount: number | null }> },
-  correlationId: string,
-  error: unknown,
-): Promise<void> {
-  await database.query(
-    `UPDATE public.payment_attempts
-        SET status='failed', checkout_state='failed', collection_state='failed',
-            last_error=$2, finalized_at=now(), updated_at=now()
-      WHERE correlation_id=$1::uuid AND payment_method='gateway'`,
-    [correlationId, (error instanceof Error ? error.message : "hitpay_payment_request_failed").slice(0, 2_000)],
-  );
-}
-
-async function createGatewayCheckout(
-  env: PancakeOrderEnv,
-  database: { query<T extends Record<string, unknown>>(_sql: string, _values?: readonly unknown[]): Promise<{ rows: T[]; rowCount: number | null }> },
-  input: {
-    organizationId: string;
-    orderId: string;
-    correlationId: string;
-    idempotencyKey: string;
-    amountMinor: number;
-    currency: string;
-    email: string;
-    name: string;
-    phone: string;
-    shippingAddress: PancakeOrderAddress;
-    paymentMethod: HitPayPaymentMethod;
-  },
-): Promise<HitPayPaymentRequest> {
-  // Reuse a provider request already persisted for this checkout attempt. This
-  // prevents a client retry from creating a second HitPay request after the
-  // first provider call succeeded but the response was lost in transit.
-  const existing = await database.query<{
-    provider_payment_id: string | null;
-    provider_payload: Record<string, unknown> | null;
-  }>(
-    `SELECT provider_payment_id, provider_payload
-       FROM public.payment_attempts
-      WHERE organization_id=$1
-        AND idempotency_key=$2
-        AND provider='hitpay'
-        AND payment_method='gateway'
-      ORDER BY created_at DESC
-      LIMIT 1`,
-    [input.organizationId, input.idempotencyKey],
-  );
-  const existingRow = existing.rows[0];
-  const existingUrl = typeof existingRow?.provider_payload?.checkout_url === "string"
-    ? existingRow.provider_payload.checkout_url.trim()
-    : "";
-  if (existingRow?.provider_payment_id && existingUrl) {
-    return {
-      id: existingRow.provider_payment_id,
-      url: existingUrl,
-      amount: String(input.amountMinor / 100),
-      currency: input.currency.toUpperCase(),
-      reference_number: input.orderId,
-      status: "pending",
-    };
-  }
-  await ensureGatewayPaymentAttempt(database, input);
-  if (isLocalSimulatedCommerce(env)) {
-    const paymentRequest: HitPayPaymentRequest = {
-      id: `local-hitpay-${input.orderId}`,
-      url: `${(env.STOREFRONT_PUBLIC_URL ?? "http://127.0.0.1:3000").replace(/\/$/u, "")}/checkout?localPayment=1&order=${encodeURIComponent(input.orderId)}`,
-      amount: (input.amountMinor / 100).toFixed(2),
-      currency: input.currency.toUpperCase(),
-      reference_number: input.orderId,
-      status: "pending",
-    };
-    await ensureGatewayPaymentAttempt(database, { ...input, paymentRequest });
-    return paymentRequest;
-  }
-  try {
-    const paymentRequest = await createHitPayPaymentRequest(env, {
-      amountMinor: input.amountMinor,
-      currency: input.currency,
-      referenceNumber: input.orderId,
-      email: input.email,
-      name: input.name,
-      phone: input.phone,
-      address: toHitPayAddress(input.shippingAddress),
-      purpose: `Universal Music Store order ${input.orderId}`,
-      orderId: input.orderId,
-      paymentMethods: [input.paymentMethod],
-    });
-    await ensureGatewayPaymentAttempt(database, { ...input, paymentRequest });
-    return paymentRequest;
-  } catch (error) {
-    await markGatewayPaymentAttemptFailed(database, input.correlationId, error);
-    throw error;
-  }
-}
-
-function toHitPayAddress(address: PancakeOrderAddress): HitPayAddress {
-  return {
-    line1: address.address,
-    city: address.commune,
-    state: address.province,
-    country: address.countryCode.toUpperCase(),
-    postal_code: address.postCode,
-  };
-}
 
 async function reserveCheckoutInventoryHolds(
   database: { query<T extends Record<string, unknown>>(_sql: string, _values?: readonly unknown[]): Promise<{ rows: T[]; rowCount: number | null }> },
@@ -913,7 +707,7 @@ export async function handlePancakeOrderCreateRequest(
           order.paymentRequestId = paymentRequest.id;
         }
         if (paymentMethod === "cod") {
-          await ensureCodPaymentAttempt(database, {
+          await recordCodPaymentAttempt(database, {
             organizationId,
             orderId: order.id,
             correlationId: stableUuidFromHash(hash),
@@ -991,7 +785,7 @@ export async function handlePancakeOrderCreateRequest(
             })
           : null;
         if (paymentMethod === "cod") {
-          await ensureCodPaymentAttempt(database, {
+          await recordCodPaymentAttempt(database, {
             organizationId,
             orderId: saga.externalOrderId,
             correlationId: saga.id,
@@ -1070,7 +864,7 @@ export async function handlePancakeOrderCreateRequest(
           })
         : null;
       if (paymentMethod === "cod") {
-        await ensureCodPaymentAttempt(database, {
+        await recordCodPaymentAttempt(database, {
           organizationId,
           orderId: order.id,
           correlationId: saga.id,

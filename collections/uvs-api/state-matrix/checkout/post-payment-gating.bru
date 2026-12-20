@@ -63,5 +63,5 @@ tests {
 }
 
 docs {
-  Sends one COD and one HitPay-shaped checkout with no lines. The request must fail at validation and must not create a Pancake order or HitPay payment request. Production order creation also requires the server-issued quoteFingerprint; this fixture intentionally fails earlier on empty lines. Payment feature flags are enforced in workers/backend/src/pancake-order.ts after request validation.
+  Sends one COD and one HitPay-shaped checkout with no lines. The request must fail at validation and must not create a Pancake order or HitPay payment request. Production order creation also requires the server-issued quoteFingerprint; this fixture intentionally fails earlier on empty lines. Payment feature flags are enforced in workers/backend/src/pancake-order.ts after request validation, while HitPay request persistence and idempotent reuse live in workers/backend/src/pancake-payment-attempts.ts.
 }
