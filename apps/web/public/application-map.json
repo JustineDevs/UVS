@@ -8634,7 +8634,7 @@
             "line": 174
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:203:button",
+            "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:201:button",
             "element": "button",
             "role": "button",
             "label": null,
@@ -8642,10 +8642,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageSwitcher.tsx",
-            "line": 203
+            "line": 201
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:216:button",
+            "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:214:button",
             "element": "button",
             "role": "button",
             "label": "Preview {page.title || page.slug}",
@@ -8653,10 +8653,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageSwitcher.tsx",
-            "line": 216
+            "line": 214
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:221:button",
+            "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:219:button",
             "element": "button",
             "role": "button",
             "label": "Duplicate {page.title || page.slug}",
@@ -8664,10 +8664,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageSwitcher.tsx",
-            "line": 221
+            "line": 219
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:226:button",
+            "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:224:button",
             "element": "button",
             "role": "button",
             "label": "Delete {page.title || page.slug}",
@@ -8675,10 +8675,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageSwitcher.tsx",
-            "line": 226
+            "line": 224
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:241:button",
+            "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:239:button",
             "element": "button",
             "role": "button",
             "label": "Edit {page.title}",
@@ -8686,10 +8686,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageSwitcher.tsx",
-            "line": 241
+            "line": 239
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:242:ExternalLink",
+            "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:240:ExternalLink",
             "element": "ExternalLink",
             "role": "link",
             "label": null,
@@ -8697,10 +8697,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageSwitcher.tsx",
-            "line": 242
+            "line": 240
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:247:ExternalLink",
+            "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:245:ExternalLink",
             "element": "ExternalLink",
             "role": "link",
             "label": null,
@@ -8708,10 +8708,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageSwitcher.tsx",
-            "line": 247
+            "line": 245
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:252:button",
+            "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:250:button",
             "element": "button",
             "role": "button",
             "label": "Make {page.title} editable",
@@ -8719,10 +8719,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageSwitcher.tsx",
-            "line": 252
+            "line": 250
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:257:button",
+            "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:255:button",
             "element": "button",
             "role": "button",
             "label": "Open {page.title}",
@@ -8730,7 +8730,7 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageSwitcher.tsx",
-            "line": 257
+            "line": 255
           },
           {
             "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:122:input",
@@ -16359,7 +16359,7 @@
         "line": 174
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:203:button",
+        "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:201:button",
         "element": "button",
         "role": "button",
         "label": null,
@@ -16367,10 +16367,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageSwitcher.tsx",
-        "line": 203
+        "line": 201
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:216:button",
+        "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:214:button",
         "element": "button",
         "role": "button",
         "label": "Preview {page.title || page.slug}",
@@ -16378,10 +16378,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageSwitcher.tsx",
-        "line": 216
+        "line": 214
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:221:button",
+        "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:219:button",
         "element": "button",
         "role": "button",
         "label": "Duplicate {page.title || page.slug}",
@@ -16389,10 +16389,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageSwitcher.tsx",
-        "line": 221
+        "line": 219
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:226:button",
+        "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:224:button",
         "element": "button",
         "role": "button",
         "label": "Delete {page.title || page.slug}",
@@ -16400,10 +16400,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageSwitcher.tsx",
-        "line": 226
+        "line": 224
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:241:button",
+        "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:239:button",
         "element": "button",
         "role": "button",
         "label": "Edit {page.title}",
@@ -16411,10 +16411,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageSwitcher.tsx",
-        "line": 241
+        "line": 239
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:242:ExternalLink",
+        "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:240:ExternalLink",
         "element": "ExternalLink",
         "role": "link",
         "label": null,
@@ -16422,10 +16422,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageSwitcher.tsx",
-        "line": 242
+        "line": 240
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:247:ExternalLink",
+        "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:245:ExternalLink",
         "element": "ExternalLink",
         "role": "link",
         "label": null,
@@ -16433,10 +16433,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageSwitcher.tsx",
-        "line": 247
+        "line": 245
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:252:button",
+        "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:250:button",
         "element": "button",
         "role": "button",
         "label": "Make {page.title} editable",
@@ -16444,10 +16444,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageSwitcher.tsx",
-        "line": 252
+        "line": 250
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:257:button",
+        "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:255:button",
         "element": "button",
         "role": "button",
         "label": "Open {page.title}",
@@ -16455,7 +16455,7 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageSwitcher.tsx",
-        "line": 257
+        "line": 255
       },
       {
         "id": "apps/web/src/components/cms/CmsRevisionMenu.tsx:26:button",

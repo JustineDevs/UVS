@@ -89,7 +89,7 @@ export function CmsPageSwitcher({
         className="inline-flex max-w-56 items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
         onClick={() => setPageMenuOpen((open) => !open)}
         aria-expanded={pageMenuOpen}
-        aria-haspopup="listbox"
+        aria-haspopup="dialog"
         aria-label="Choose page"
         title="Choose page"
       >
@@ -100,9 +100,9 @@ export function CmsPageSwitcher({
         <ChevronDown className="size-3.5 shrink-0 text-slate-400" aria-hidden="true" />
       </button>
       {pageMenuOpen ? (
-        <div
+        <dialog
+          open
           className="absolute left-0 top-full z-50 mt-2 w-80 rounded-xl border border-slate-200 bg-white p-2 shadow-xl"
-          role="dialog"
           aria-label="Page switcher"
         >
           <div className="flex items-center justify-between px-1 pb-2">
@@ -185,19 +185,17 @@ export function CmsPageSwitcher({
               Section
             </button>
           </div>
-          <div ref={pageListRef} className="max-h-80 overflow-y-auto pt-1" role="listbox" aria-label="Pages">
+          <ul ref={pageListRef} className="max-h-80 overflow-y-auto pt-1" aria-label="Pages">
             {visiblePages.length ? (
               <>
                 <p className="px-2.5 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
                   Editable pages
                 </p>
                 {visiblePages.map((page) => (
-                  <div
+                  <li
                     key={page.id}
                     data-cms-page-entry
                     data-cms-page-id={page.id}
-                    role="option"
-                    aria-selected={page.id === currentPageId}
                     className={`group flex items-center gap-1 rounded-lg px-1.5 py-1 ${page.id === currentPageId ? "bg-slate-100" : "hover:bg-slate-50"}`}
                   >
                     <button
@@ -228,7 +226,7 @@ export function CmsPageSwitcher({
                         </button>
                       ) : null}
                     </div>
-                  </div>
+                  </li>
                 ))}
               </>
             ) : null}
@@ -236,7 +234,7 @@ export function CmsPageSwitcher({
               <>
                 <p className="px-2.5 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Storefront pages</p>
                 {visibleStorefrontPages.map((page) => (
-                  <div key={page.id} data-cms-page-entry data-cms-page-id={page.id} className="group flex items-center gap-1 rounded-lg px-1.5 py-1 hover:bg-slate-50">
+                  <li key={page.id} data-cms-page-entry data-cms-page-id={page.id} className="group flex items-center gap-1 rounded-lg px-1.5 py-1 hover:bg-slate-50">
                     {onMakeStorefrontEditable ? (
                       <button type="button" onClick={() => onMakeStorefrontEditable(page)} className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1 py-1.5 text-left text-xs text-slate-600 hover:text-slate-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900" aria-label={`Edit ${page.title}`} title={`Edit ${page.title}`}>
                         <ExternalLink className="size-3.5 shrink-0 text-slate-400" aria-hidden="true" />
@@ -258,15 +256,15 @@ export function CmsPageSwitcher({
                         <Eye className="size-3.5" aria-hidden="true" />
                       </button>
                     ) : null}
-                  </div>
+                  </li>
                 ))}
               </>
             ) : null}
             {!visiblePages.length && !visibleStorefrontPages.length ? (
               <p className="px-2.5 py-3 text-xs text-slate-500">No pages found.</p>
             ) : null}
-          </div>
-        </div>
+          </ul>
+        </dialog>
       ) : null}
     </div>
   );

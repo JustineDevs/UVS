@@ -64,7 +64,7 @@ export function useCmsPageNavigation({
 }) {
   const [pageMenuOpen, setPageMenuOpen] = useState(false);
   const [pageQuery, setPageQuery] = useState("");
-  const pageListRef = useRef<HTMLDivElement>(null);
+  const pageListRef = useRef<HTMLUListElement>(null);
   const visiblePages = useMemo(
     () => filterCmsBuilderPages(pages, pageQuery),
     [pageQuery, pages],
