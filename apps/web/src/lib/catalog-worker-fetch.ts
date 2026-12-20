@@ -51,6 +51,26 @@ type CategorySummary = {
   parentId: string | null;
 };
 
+type CategorySummariesPayload = {
+  categories?: Array<{
+    id?: string;
+    handle?: string;
+    category?: string;
+    count?: number;
+    parentId?: string | null;
+  }>;
+};
+
+type VariantFacetsPayload = {
+  facets?: Record<string, unknown>;
+  quality?: {
+    rawProducts?: number;
+    mappedProducts?: number;
+    facetValuesSeen?: number;
+    invalidFacetValues?: number;
+  };
+};
+
 export type CategorySummariesResult =
   | { kind: "ok"; summaries: CategorySummary[]; fetchedAt?: string }
   | CommerceFetchFailure;
@@ -581,112 +601,106 @@ const emptyFacets = {
   shippingSpeeds: [],
 };
 
-export async function fetchCategorySummaries(): Promise<CategorySummariesResult> {
+export async function fetchCategorySummaries(
+  revalidate = 60,
+): Promise<CategorySummariesResult> {
   const base = workerUrl("/store/pancake/catalog/categories");
   if (!base)
     return misconfigured("Set API_URL to the deployed Worker address.");
-  try {
-    const response = await fetchCatalog(base, {
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-    });
-    if (!response.ok)
-      return {
-        kind: "service_error",
-        message: `Worker catalog categories returned ${response.status}`,
-      };
-    const payload = await readResponseJson(
-      response,
-      {} as {
-        categories?: Array<{
-          id?: string;
-          handle?: string;
-          category?: string;
-          count?: number;
-          parentId?: string | null;
-        }>;
-      },
-    );
-    const summaries = (payload.categories ?? []).flatMap((category) => {
-      if (!category.id || !category.handle || !category.category) return [];
-      return [
-        {
-          id: category.id,
-          handle: category.handle,
-          category: category.category,
-          count: Number(category.count ?? 0),
-          parentId: category.parentId ?? null,
-        },
-      ];
-    });
-    return { kind: "ok", summaries, fetchedAt: new Date().toISOString() };
-  } catch (error) {
-    return catalogServiceError(error);
-  }
+  return cacheSuccessfulRead(
+    async () => {
+      try {
+        const response = await fetchCatalog(base, {
+          headers: { Accept: "application/json" },
+          cache: "no-store",
+        });
+        if (!response.ok)
+          return {
+            kind: "service_error",
+            message: `Worker catalog categories returned ${response.status}`,
+          } satisfies CommerceFetchFailure;
+        const payload = await readResponseJson(response, {} as CategorySummariesPayload);
+        const summaries = (payload.categories ?? []).flatMap((category) => {
+          if (!category.id || !category.handle || !category.category) return [];
+          return [
+            {
+              id: category.id,
+              handle: category.handle,
+              category: category.category,
+              count: Number(category.count ?? 0),
+              parentId: category.parentId ?? null,
+            },
+          ];
+        });
+        return { kind: "ok", summaries, fetchedAt: new Date().toISOString() };
+      } catch (error) {
+        return catalogServiceError(error);
+      }
+    },
+    ["storefront-worker-catalog-categories-v1", cacheFingerprint()],
+    { revalidate, tags: ["storefront:catalog-categories"] },
+  );
 }
 
 export async function fetchVariantFacets(
   category?: string,
+  revalidate = 60,
 ): Promise<VariantFacetsResult> {
   const base = workerUrl("/store/pancake/catalog/facets");
   if (!base)
     return misconfigured("Set API_URL to the deployed Worker address.");
-  const params = new URLSearchParams();
-  if (category?.trim()) params.set("category", category.trim());
-  try {
-    const response = await fetchCatalog(`${base}?${params}`, {
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-    });
-    if (!response.ok)
-      return {
-        kind: "service_error",
-        message: `Worker catalog facets returned ${response.status}`,
-      };
-    const payload = await readResponseJson(
-      response,
-      {} as {
-        facets?: Record<string, unknown>;
-        quality?: {
-          rawProducts?: number;
-          mappedProducts?: number;
-          facetValuesSeen?: number;
-          invalidFacetValues?: number;
+  const normalizedCategory = category?.trim() || "";
+  return cacheSuccessfulRead(
+    async () => {
+      const params = new URLSearchParams();
+      if (normalizedCategory) params.set("category", normalizedCategory);
+      try {
+        const response = await fetchCatalog(`${base}?${params}`, {
+          headers: { Accept: "application/json" },
+          cache: "no-store",
+        });
+        if (!response.ok)
+          return {
+            kind: "service_error",
+            message: `Worker catalog facets returned ${response.status}`,
+          } satisfies CommerceFetchFailure;
+        const payload = await readResponseJson(response, {} as VariantFacetsPayload);
+        const facets = {
+          ...emptyFacets,
+          ...Object.fromEntries(
+            Object.entries(payload.facets ?? {}).map(([key, values]) => [
+              key,
+              Array.isArray(values)
+                ? [
+                    ...new Set(
+                      values.flatMap((value) => {
+                        if (typeof value !== "string") return [];
+                        const normalized = value.trim();
+                        return normalized ? [normalized] : [];
+                      }),
+                    ),
+                  ]
+                : [],
+            ]),
+          ),
+        } as typeof emptyFacets;
+        return {
+          kind: "ok",
+          facets,
+          quality: {
+            rawProducts: Number(payload.quality?.rawProducts ?? 0),
+            mappedProducts: Number(payload.quality?.mappedProducts ?? 0),
+            facetValuesSeen: Number(payload.quality?.facetValuesSeen ?? 0),
+            invalidFacetValues: Number(payload.quality?.invalidFacetValues ?? 0),
+          },
         };
-      },
-    );
-    const facets = {
-      ...emptyFacets,
-      ...Object.fromEntries(
-        Object.entries(payload.facets ?? {}).map(([key, values]) => [
-          key,
-          Array.isArray(values)
-            ? [
-                ...new Set(
-                  values.flatMap((value) => {
-                    if (typeof value !== "string") return [];
-                    const normalized = value.trim();
-                    return normalized ? [normalized] : [];
-                  }),
-                ),
-              ]
-            : [],
-        ]),
-      ),
-    } as typeof emptyFacets;
-    return {
-      kind: "ok",
-      facets,
-      quality: {
-        rawProducts: Number(payload.quality?.rawProducts ?? 0),
-        mappedProducts: Number(payload.quality?.mappedProducts ?? 0),
-        facetValuesSeen: Number(payload.quality?.facetValuesSeen ?? 0),
-        invalidFacetValues: Number(payload.quality?.invalidFacetValues ?? 0),
-      },
-    };
-  } catch (error) {
-    return catalogServiceError(error);
-  }
+      } catch (error) {
+        return catalogServiceError(error);
+      }
+    },
+    ["storefront-worker-catalog-facets-v1", cacheFingerprint(), normalizedCategory],
+    { revalidate, tags: ["storefront:catalog-facets"] },
+  );
 }
 
 export async function fetchProductSlugsForSitemap(

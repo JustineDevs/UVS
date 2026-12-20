@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  fetchCategorySummaries,
   fetchProductBySlug,
   fetchWorkerProducts,
   fetchProductsPage,
+  fetchVariantFacets,
   mapWorkerCatalogProduct,
   sortImageAvailableFirst,
 } from "./catalog-worker-fetch";
@@ -214,6 +216,59 @@ test("forwards every server-side catalog filter to the Worker", async () => {
     assert.equal(params.get("skillLevel"), "Beginner");
     assert.equal(params.get("shippingSpeed"), "Express");
     assert.equal(params.get("sort"), "price_asc");
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousApiUrl === undefined) delete process.env.API_URL;
+    else process.env.API_URL = previousApiUrl;
+  }
+});
+
+test("maps category summaries and variant facets through the shared catalog cache boundary", async () => {
+  const previousApiUrl = process.env.API_URL;
+  const previousFetch = globalThis.fetch;
+  process.env.API_URL = "https://worker.test";
+  const requests: string[] = [];
+  globalThis.fetch = async (input) => {
+    requests.push(String(input));
+    if (String(input).includes("/categories")) {
+      return new Response(
+        JSON.stringify({
+          categories: [
+            { id: "guitars", handle: "guitars", category: "Guitars", count: "4" },
+            { id: "invalid" },
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }
+    return new Response(
+      JSON.stringify({
+        facets: { brands: [" Yamaha ", "Yamaha", null, ""] },
+        quality: { rawProducts: 4, mappedProducts: 3 },
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    );
+  };
+
+  try {
+    const categories = await fetchCategorySummaries(0);
+    const facets = await fetchVariantFacets("Guitars", 0);
+    assert.equal(categories.kind, "ok");
+    if (categories.kind === "ok") {
+      assert.deepEqual(categories.summaries, [
+        { id: "guitars", handle: "guitars", category: "Guitars", count: 4, parentId: null },
+      ]);
+    }
+    assert.equal(facets.kind, "ok");
+    if (facets.kind === "ok") {
+      assert.deepEqual(facets.facets.brands, ["Yamaha"]);
+      assert.equal(facets.quality.rawProducts, 4);
+      assert.equal(facets.quality.mappedProducts, 3);
+    }
+    assert.deepEqual(requests, [
+      "https://worker.test/store/pancake/catalog/categories",
+      "https://worker.test/store/pancake/catalog/facets?category=Guitars",
+    ]);
   } finally {
     globalThis.fetch = previousFetch;
     if (previousApiUrl === undefined) delete process.env.API_URL;
