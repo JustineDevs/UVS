@@ -27,6 +27,8 @@ export type CatalogQuery = {
   maxPrice?: number;
   q?: string;
   sort?: "newest" | "name_asc" | "price_asc" | "price_desc";
+  /** Refresh image metadata from the provider while keeping the catalog projection authoritative. */
+  fresh?: boolean;
   revalidate?: number;
 };
 
@@ -374,7 +376,7 @@ export async function fetchWorkerProducts(
     params.set("skillLevel", options.skillLevel.trim());
   if (options.shippingSpeed?.trim())
     params.set("shippingSpeed", options.shippingSpeed.trim());
-  if (options.revalidate === 0) params.set("fresh", "1");
+  if (options.fresh || options.revalidate === 0) params.set("fresh", "1");
   const request = async (requestParams: URLSearchParams) =>
     fetchCatalog(`${base}?${requestParams}`, {
       headers: { Accept: "application/json" },
@@ -481,6 +483,7 @@ export async function fetchFeaturedProducts(
 ): Promise<FeaturedProductsResult> {
   const result = await fetchProductsPage(Math.max(limit * 6, 24), {
     sort: "newest",
+    fresh: true,
     revalidate: options.revalidate,
   });
   if (result.kind !== "ok") return result;
@@ -488,15 +491,9 @@ export async function fetchFeaturedProducts(
     .filter((product) => matchesCatalogCategory(product, null, "guitars"))
     .sort((left, right) => Number(right.images.length > 0) - Number(left.images.length > 0))
     .slice(0, limit);
-  const products = options.revalidate === 0
-    ? await Promise.all(selected.map(async (product) => {
-        const fresh = await fetchProductBySlug(product.slug);
-        return fresh.kind === "ok" ? fresh.product : product;
-      }))
-    : selected;
   return {
     kind: "ok",
-    products,
+    products: selected,
   };
 }
 
