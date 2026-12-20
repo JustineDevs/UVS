@@ -13,7 +13,7 @@ import {
   type CmsNode,
 } from "@universal-music-store/platform-data";
 import { sanitizeTrustedPublicUrl } from "@/lib/platform";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { readResponseJson } from "@/lib/read-response-json";
 import { DEFAULT_PUBLIC_SITE_ORIGIN } from "@/lib/platform";
 import { Button } from "@universal-music-store/ui";
@@ -578,13 +578,20 @@ export function CmsPagesManager({
 
   // Home is backed by the native homepage editor rather than a CMS page row,
   // but it still belongs in the same page switcher as every editable page.
-  const builderPages = [
-    { id: "home", title: "Home page", slug: "/", status: "published" },
-    ...rows.filter((page) => {
-      const slug = page.slug.trim().replace(/^\/+|\/+$/g, "").toLowerCase();
-      return slug !== "home";
-    }),
-  ];
+  const builderPages = useMemo(
+    () => [
+      { id: "home", title: "Home page", slug: "/", status: "published" },
+      ...rows.filter((page) => {
+        const slug = page.slug.trim().replace(/^\/+|\/+$/g, "").toLowerCase();
+        return slug !== "home";
+      }),
+    ],
+    [rows],
+  );
+  const builderPageOptions = useMemo(
+    () => builderPages.map(({ id, title, slug, status }) => ({ id, title, slug, status })),
+    [builderPages],
+  );
 
   const createSlugRedirect = async () => {
     if (
@@ -978,12 +985,7 @@ export function CmsPagesManager({
         previewUrl={previewUrl}
         previewBootstrapToken={securePreview?.bootstrap}
         previewMode={isHomepage ? "home" : "page"}
-        pages={builderPages.map((page) => ({
-          id: page.id,
-          title: page.title,
-          slug: page.slug,
-          status: page.status,
-        }))}
+        pages={builderPageOptions}
         currentPageId={editing.id}
         onSelectPage={(id: string) => {
           if (id === "home") {
