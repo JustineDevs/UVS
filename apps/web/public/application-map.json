@@ -12,9 +12,9 @@
     "counts": {
       "routes": 154,
       "endpoints": 96,
-      "applicationFiles": 198,
+      "applicationFiles": 200,
       "components": 185,
-      "controls": 569,
+      "controls": 570,
       "storybookStories": 1
     },
     "storybook": {
@@ -3570,7 +3570,7 @@
         "methods": [],
         "controls": [
           {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:584:button",
+            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:494:button",
             "element": "button",
             "role": "button",
             "label": "{loading ? \"Placing order…\" : paymentMethod !== \"cod\" ? `Continue to secure payment${quote ? ` ($)` : \"\"}` : `Place order${quote ? ` ($)` : \"\"}`}",
@@ -3578,10 +3578,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 584
+            "line": 494
           },
           {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:416:input",
+            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:335:input",
             "element": "input",
             "role": "input",
             "label": "Quantity for {line.name || line.variantId}",
@@ -3589,10 +3589,10 @@
             "type": "number",
             "disabled": false,
             "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 416
+            "line": 335
           },
           {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:508:textarea",
+            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:418:textarea",
             "element": "textarea",
             "role": "textarea",
             "label": "delivery-note",
@@ -3600,10 +3600,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 508
+            "line": 418
           },
           {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:566:input",
+            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:476:input",
             "element": "input",
             "role": "input",
             "label": null,
@@ -3611,10 +3611,10 @@
             "type": "checkbox",
             "disabled": false,
             "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 566
+            "line": 476
           },
           {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:356:link",
+            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:275:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -3622,10 +3622,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 356
+            "line": 275
           },
           {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:574:link",
+            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:484:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -3633,10 +3633,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 574
+            "line": 484
           },
           {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:578:link",
+            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:488:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -3644,7 +3644,7 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 578
+            "line": 488
           }
         ]
       },
@@ -3716,6 +3716,32 @@
         "source": "apps/web/src/app/(public)/checkout/page.tsx",
         "methods": [],
         "controls": []
+      },
+      {
+        "kind": "module",
+        "path": "/checkout",
+        "source": "apps/web/src/app/(public)/checkout/useCheckoutProfile.ts",
+        "methods": [],
+        "controls": []
+      },
+      {
+        "kind": "module",
+        "path": "/checkout",
+        "source": "apps/web/src/app/(public)/checkout/useCheckoutQuote.ts",
+        "methods": [],
+        "controls": [
+          {
+            "id": "apps/web/src/app/(public)/checkout/useCheckoutQuote.ts:18:SetStateAction",
+            "element": "SetStateAction",
+            "role": "SetStateAction",
+            "label": null,
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/checkout/useCheckoutQuote.ts",
+            "line": 18
+          }
+        ]
       },
       {
         "kind": "page",
@@ -12881,7 +12907,7 @@
         "line": 40
       },
       {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:356:link",
+        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:275:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -12889,10 +12915,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 356
+        "line": 275
       },
       {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:416:input",
+        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:335:input",
         "element": "input",
         "role": "input",
         "label": "Quantity for {line.name || line.variantId}",
@@ -12900,10 +12926,10 @@
         "type": "number",
         "disabled": false,
         "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 416
+        "line": 335
       },
       {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:508:textarea",
+        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:418:textarea",
         "element": "textarea",
         "role": "textarea",
         "label": "delivery-note",
@@ -12911,10 +12937,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 508
+        "line": 418
       },
       {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:566:input",
+        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:476:input",
         "element": "input",
         "role": "input",
         "label": null,
@@ -12922,10 +12948,10 @@
         "type": "checkbox",
         "disabled": false,
         "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 566
+        "line": 476
       },
       {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:574:link",
+        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:484:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -12933,10 +12959,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 574
+        "line": 484
       },
       {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:578:link",
+        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:488:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -12944,10 +12970,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 578
+        "line": 488
       },
       {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:584:button",
+        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:494:button",
         "element": "button",
         "role": "button",
         "label": "{loading ? \"Placing order…\" : paymentMethod !== \"cod\" ? `Continue to secure payment${quote ? ` ($)` : \"\"}` : `Place order${quote ? ` ($)` : \"\"}`}",
@@ -12955,7 +12981,7 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 584
+        "line": 494
       },
       {
         "id": "apps/web/src/app/(public)/checkout/CheckoutDeliveryAddress.tsx:34:input",
@@ -12989,6 +13015,17 @@
         "disabled": false,
         "source": "apps/web/src/app/(public)/checkout/CheckoutDeliveryAddress.tsx",
         "line": 80
+      },
+      {
+        "id": "apps/web/src/app/(public)/checkout/useCheckoutQuote.ts:18:SetStateAction",
+        "element": "SetStateAction",
+        "role": "SetStateAction",
+        "label": null,
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(public)/checkout/useCheckoutQuote.ts",
+        "line": 18
       },
       {
         "id": "apps/web/src/app/(public)/collections/[handle]/page.tsx:105:link",

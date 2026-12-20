@@ -14,9 +14,7 @@ import {
   type CartLine,
 } from "@/lib/cart";
 import {
-  previewCheckoutTotals,
   startCheckout,
-  type CheckoutTotalsPreview,
 } from "@/lib/checkout-worker";
 import {
   StorefrontCard,
@@ -42,10 +40,9 @@ import { CheckoutDeliveryAddress } from "./CheckoutDeliveryAddress";
 import {
   cartCatalogSyncKey,
   checkoutAddressValidationMessage,
-  EMPTY_CHECKOUT_ADDRESS,
-  resolveCheckoutProfile,
-  selectCheckoutPaymentMethod,
 } from "./checkout-state";
+import { useCheckoutProfile } from "./useCheckoutProfile";
+import { useCheckoutQuote } from "./useCheckoutQuote";
 
 function money(value: number, currency: string): string {
   return new Intl.NumberFormat("en-PH", {
@@ -89,14 +86,6 @@ export function CheckoutClient(): React.ReactElement {
   const router = useRouter();
   const { data: session, status: authStatus } = useSession();
   const [lines, setLines] = useState<CartLine[]>([]);
-  const [quote, setQuote] = useState<CheckoutTotalsPreview | null>(null);
-  const [quoteError, setQuoteError] = useState<string | null>(null);
-  const [profileState, setProfileState] = useState<
-    "loading" | "ready" | "incomplete" | "error"
-  >("loading");
-  const [deliveryAddress, setDeliveryAddress] =
-    useState<StorefrontShippingAddress | null>(null);
-  const [customerName, setCustomerName] = useState("");
   const [note, setNote] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [paymentMethod, setPaymentMethod] =
@@ -104,6 +93,21 @@ export function CheckoutClient(): React.ReactElement {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const catalogSyncKeyRef = useRef("");
+  const {
+    profileState,
+    deliveryAddress,
+    customerName,
+    updateName,
+    updatePhone,
+  } = useCheckoutProfile({
+    authStatus,
+    userId: session?.user?.id,
+  });
+  const { quote, quoteError } = useCheckoutQuote({
+    lines,
+    deliveryAddress,
+    setPaymentMethod,
+  });
 
   useEffect(() => {
     const refresh = () => setLines(readCart());
@@ -191,91 +195,6 @@ export function CheckoutClient(): React.ReactElement {
       controller.abort();
     };
   }, [lines]);
-
-  useEffect(() => {
-    if (!lines.length || !deliveryAddress) {
-      setQuote(null);
-      setQuoteError(null);
-      return;
-    }
-    const controller = new AbortController();
-    void previewCheckoutTotals({
-      lines: lines.map(({ variantId, quantity }) => ({ variantId, quantity })),
-      shippingMethodId: "nationwide",
-      shippingAddress: {
-        line1: deliveryAddress.line1,
-        line2: deliveryAddress.line2,
-        barangay: deliveryAddress.barangay,
-        city: deliveryAddress.city,
-        province: deliveryAddress.province,
-        postalCode: deliveryAddress.postalCode,
-        country: deliveryAddress.country,
-        fullName: deliveryAddress.fullName,
-        phone: deliveryAddress.phone,
-      },
-      signal: controller.signal,
-    })
-      .then((next) => {
-        setQuote(next);
-        setPaymentMethod((current) => {
-          return selectCheckoutPaymentMethod(current, next.paymentMethods);
-        });
-        setQuoteError(null);
-      })
-      .catch((reason: unknown) => {
-        if (!controller.signal.aborted) {
-          setQuote(null);
-          setQuoteError(
-            reason instanceof Error
-              ? reason.message
-              : "Shipping quote unavailable.",
-          );
-        }
-      });
-    return () => controller.abort();
-  }, [deliveryAddress, lines]);
-
-  useEffect(() => {
-    if (authStatus === "loading") return;
-    if (!session?.user) {
-      setProfileState("incomplete");
-      return;
-    }
-    const controller = new AbortController();
-    let active = true;
-    void fetch("/api/account/profile/status", {
-      cache: "no-store",
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("profile_status_unavailable");
-        const body = (await response.json()) as {
-          complete?: boolean;
-          profile?: {
-            displayName?: string | null;
-            phone?: string | null;
-            shippingAddresses?: StorefrontShippingAddress[];
-          } | null;
-        };
-        if (!active || controller.signal.aborted) return;
-        const resolved = resolveCheckoutProfile(body);
-        setDeliveryAddress(resolved.address);
-        setCustomerName(resolved.customerName);
-        setProfileState(resolved.state);
-      })
-      .catch(() => {
-        if (!active || controller.signal.aborted) return;
-        // A profile service outage should not prevent a signed-in customer
-        // from entering a one-off COD delivery address at checkout.
-        setCustomerName("");
-        setDeliveryAddress({ ...EMPTY_CHECKOUT_ADDRESS });
-        setProfileState("error");
-      });
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [authStatus, session?.user]);
 
   const localTotal = useMemo(
     () => lines.reduce((sum, line) => sum + line.price * line.quantity, 0),
@@ -484,17 +403,8 @@ export function CheckoutClient(): React.ReactElement {
             customerName={customerName}
             validationMessage={addressValidationMessage}
             showIncompleteMessage={profileState === "incomplete"}
-            onNameChange={(name) => {
-              setCustomerName(name);
-              setDeliveryAddress((current) =>
-                current ? { ...current, fullName: name } : current,
-              );
-            }}
-            onPhoneChange={(phone) => {
-              setDeliveryAddress((current) =>
-                current ? { ...current, phone } : current,
-              );
-            }}
+            onNameChange={updateName}
+            onPhoneChange={updatePhone}
           />
           <label
             className="mt-6 block text-sm font-semibold text-primary"
