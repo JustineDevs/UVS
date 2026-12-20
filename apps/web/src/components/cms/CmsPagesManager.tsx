@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { createPortal } from "react-dom";
 import { useSession } from "@/lib/auth-client";
 import { useSearchParams } from "next/navigation";
 import {
@@ -16,9 +15,9 @@ import { sanitizeTrustedPublicUrl } from "@/lib/platform";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { readResponseJson } from "@/lib/read-response-json";
 import { DEFAULT_PUBLIC_SITE_ORIGIN } from "@/lib/platform";
-import { Button } from "@universal-music-store/ui";
 import { storefrontPreviewPath } from "./storefront-cms-pages";
 import { getFileCmsPageBlocks } from "@/lib/cms-file-content";
+import { CmsNewPageDialog } from "./CmsNewPageDialog";
 
 const CmsPageBuilder = dynamic(
   () => import("./CmsPageBuilder").then((module) => module.CmsPageBuilder),
@@ -324,29 +323,20 @@ export function CmsPagesManager({
     load();
   };
 
-  const newPageDialog = newPageDialogOpen && typeof document !== "undefined" ? createPortal(
-    <dialog open aria-labelledby="new-page-dialog-title" className="pointer-events-auto fixed inset-0 z-[100] m-0 grid h-dvh w-dvw max-w-none place-items-center overflow-y-auto border-0 bg-slate-950/35 p-4">
-      <div className="w-full max-w-lg rounded-lg border border-slate-200 bg-white p-5 shadow-2xl">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 id="new-page-dialog-title" className="text-sm font-semibold text-slate-900">New page</h2>
-            <p className="mt-1 text-xs text-slate-500">Create a page from a blank template or an existing page.</p>
-          </div>
-          <Button type="button" variant="ghost" size="sm" className="text-xs text-slate-500 hover:text-slate-900" onClick={() => setNewPageDialogOpen(false)}>Close</Button>
-        </div>
-        <div className="mt-5 space-y-3">
-          <label className="block text-xs text-slate-600">Page title<input autoFocus value={newPageTitle} onChange={(event) => setNewPageTitle(event.target.value)} className="mt-1 h-9 w-full rounded border border-slate-200 px-2 text-sm text-slate-800" /></label>
-          <label className="block text-xs text-slate-600">URL slug<input value={newPageSlug} onChange={(event) => setNewPageSlug(event.target.value)} className="mt-1 h-9 w-full rounded border border-slate-200 px-2 text-sm text-slate-800" /></label>
-          <label className="block text-xs text-slate-600">Start from template<select value={newPageTemplate} onChange={(event) => setNewPageTemplate(event.target.value)} className="mt-1 h-9 w-full rounded border border-slate-200 bg-white px-2 text-sm text-slate-800"><option value="">Blank page</option>{rows.map((page) => <option key={page.id} value={page.id}>{page.title || page.slug}</option>)}</select></label>
-        </div>
-        <div className="mt-5 flex justify-end gap-2">
-          <Button type="button" variant="outline" size="sm" className="text-xs text-slate-600" onClick={() => setNewPageDialogOpen(false)}>Cancel</Button>
-          <Button type="button" size="sm" className="text-xs font-semibold" onClick={createNewPageDraft}>Create page</Button>
-        </div>
-      </div>
-    </dialog>,
-    document.body,
-  ) : null;
+  const newPageDialog = (
+    <CmsNewPageDialog
+      open={newPageDialogOpen}
+      title={newPageTitle}
+      slug={newPageSlug}
+      templateId={newPageTemplate}
+      templates={rows}
+      onTitleChange={setNewPageTitle}
+      onSlugChange={setNewPageSlug}
+      onTemplateChange={setNewPageTemplate}
+      onClose={() => setNewPageDialogOpen(false)}
+      onCreate={() => void createNewPageDraft()}
+    />
+  );
 
   const save = async (currentBlocks?: CmsBlock[], statusOverride?: string) => {
     if (!editing || !canWrite) {

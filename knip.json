@@ -50,6 +50,7 @@
     "apps/web/src/components/StorefrontPublicMetadataEditor.tsx",
     "apps/web/src/components/cms/CmsBuilderPageClient.tsx",
     "apps/web/src/components/cms/CmsPagesManager.tsx",
+    "apps/web/src/components/cms/CmsNewPageDialog.tsx",
     "apps/web/src/components/cms/StorefrontHomeVisualEditor.tsx",
     "apps/web/src/app/(dashboard)/admin/crm/CrmClientEnhancements.tsx",
     "apps/web/src/app/(dashboard)/admin/crm/CrmCustomerRoster.tsx",
