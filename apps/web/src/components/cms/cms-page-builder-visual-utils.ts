@@ -4,6 +4,7 @@ import {
   type VisualComponentDefinition,
 } from "@/lib/visual-editor/component-definitions";
 import { sanitizeVisualPropertyValue } from "./cms-page-builder-preview";
+import { makeCmsId } from "./cms-page-builder-model";
 
 export const CMS_PAGE_DOM_BLOCK_ID = "__cms-page-dom__";
 const CMS_PAGE_DOM_BLOCK_TYPE = "cms_page_dom";
@@ -130,4 +131,21 @@ export function visualInitialProps(definition: VisualComponentDefinition) {
         target.getAttribute(attribute) ?? property.options?.[0]?.value ?? "";
   }
   return props;
+}
+
+export function createVisualPrimitiveBlock(
+  definition: VisualComponentDefinition,
+  id = makeCmsId(),
+): CmsBlock {
+  return {
+    id,
+    type: "visual_primitive",
+    componentId: `visual:${definition.type}`,
+    props: {
+      sourceType: definition.type,
+      sourceName: definition.name,
+      markup: definition.markup,
+      ...visualInitialProps(definition),
+    },
+  };
 }

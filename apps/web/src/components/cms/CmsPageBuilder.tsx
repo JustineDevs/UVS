@@ -113,10 +113,10 @@ import { CmsInspectorAdvancedPanel } from "./CmsInspectorAdvancedPanel";
 import { CmsComponentCanvasPanel } from "./CmsComponentCanvasPanel";
 import {
   CMS_PAGE_DOM_BLOCK_ID,
+  createVisualPrimitiveBlock,
   isPageDomBlock,
   pageDomBlock,
   visualDefinitionForBlock,
-  visualInitialProps,
   visualMarkupWithProperty,
 } from "./cms-page-builder-visual-utils";
 import {
@@ -821,17 +821,7 @@ export function CmsPageBuilder({
     (type: string) => {
       const definition = UVS_DEFINITIONS.find((item) => item.type === type);
       if (!definition) return;
-      const block: CmsBlock = {
-        id: makeId(),
-        type: "visual_primitive",
-        componentId: `visual:${definition.type}`,
-        props: {
-          sourceType: definition.type,
-          sourceName: definition.name,
-          markup: definition.markup,
-          ...visualInitialProps(definition),
-        },
-      };
+      const block = createVisualPrimitiveBlock(definition);
       commit([...blocks, block], block.id);
     },
     [blocks, commit],
@@ -1326,17 +1316,7 @@ export function CmsPageBuilder({
         (item) => item.type === visualType.slice("visual:".length),
       );
       if (!definition) return;
-      const block: CmsBlock = {
-        id: makeId(),
-        type: "visual_primitive",
-        componentId: `visual:${definition.type}`,
-        props: {
-          sourceType: definition.type,
-          sourceName: definition.name,
-          markup: definition.markup,
-          ...visualInitialProps(definition),
-        },
-      };
+      const block = createVisualPrimitiveBlock(definition);
       const next = [...blocks];
       next.splice(Math.max(0, Math.min(index, next.length)), 0, block);
       commit(next, block.id);
