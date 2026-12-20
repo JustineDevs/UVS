@@ -13,7 +13,6 @@ import {
   listCmsBlockPalette,
   resolveCmsComponentDefinition,
 } from "@universal-music-store/platform-data";
-import { cmsPreviewMessageSchema } from "@/lib/cms-component-contract";
 import { cmsMutationHeaders } from "@/lib/cms-mutation-headers";
 import { sanitizeTrustedPublicUrl } from "@/lib/platform";
 import { createPortal } from "react-dom";
@@ -88,13 +87,10 @@ import {
 import {
   cmsPreviewSandbox,
   cmsPreviewTargetOrigin,
-  isCmsPreviewMessageFromFrame,
 } from "@/lib/cms-preview-frame";
-import { mapCmsPreviewRectToCanvas } from "./cms-preview-geometry";
 import type { StorefrontCmsPage } from "./storefront-cms-pages";
 import type { BuilderPage } from "./useCmsPageNavigation";
 import {
-  cmsPreviewMutationNodeId,
   sanitizeVisualPropertyValue,
 } from "./cms-page-builder-preview";
 import { resolvedComponentProps } from "./cms-component-props";
@@ -110,6 +106,11 @@ import { useCmsPreviewFrameSync } from "./useCmsPreviewFrameSync";
 import { useCmsComponentDefinitions } from "./useCmsComponentDefinitions";
 import { useCmsBlockPresets } from "./useCmsBlockPresets";
 import { useCmsCanvasDefinition } from "./useCmsCanvasDefinition";
+import {
+  applyDomMutation,
+  type CmsPreviewTarget,
+  useCmsPreviewSelection,
+} from "./cms-preview-selection";
 
 const BLOCK_TYPES = listCmsBlockPalette().map((item) => ({
   ...item,
@@ -345,21 +346,7 @@ type CmsLeftTab =
   | "files"
   | "configuration"
   | "ai";
-type PreviewTarget = {
-  id: string;
-  blockId?: string | null;
-  label: string;
-  rect: { x: number; y: number; width: number; height: number };
-  tagName?: string;
-  text?: string;
-  href?: string;
-  src?: string;
-  style?: Record<string, string>;
-  attributes?: Record<string, string>;
-  parentId?: string | null;
-  propertyKey?: string | null;
-  arrayIndex?: number | null;
-};
+type PreviewTarget = CmsPreviewTarget;
 type ComponentNode = {
   id: string;
   label: string;
@@ -736,81 +723,6 @@ function componentChildId(block: CmsBlock, key: string) {
   }
   if (block.id.startsWith("home-")) return `${block.id}-${key}`;
   return `${block.id}::${key}`;
-}
-
-function applyPreviewMutation(
-  blocks: CmsBlock[],
-  nodeId: string,
-  property: string,
-  value: string,
-) {
-  const instanceId = cmsPreviewMutationNodeId(nodeId);
-  let changed = false;
-  const updateInstances = (
-    instances: CmsComponentInstance[] | undefined,
-  ): CmsComponentInstance[] | undefined => {
-    if (!instances) return instances;
-    return instances.map((instance) => {
-      let next = instance;
-      if (instance.id === instanceId) {
-        next = { ...next, props: { ...next.props, [property]: value } };
-        changed = true;
-      }
-      const slots = Object.fromEntries(
-        Object.entries(next.slots ?? {}).map(([slot, children]) => [
-          slot,
-          updateInstances(children) ?? [],
-        ]),
-      );
-      return { ...next, slots };
-    });
-  };
-  const nextBlocks = blocks.map((block) => {
-    if (block.id === instanceId) {
-      changed = true;
-      return { ...block, props: { ...block.props, [property]: value } };
-    }
-    const slots = Object.fromEntries(
-      Object.entries(block.slots ?? {}).map(([slot, children]) => [
-        slot,
-        updateInstances(children) ?? [],
-      ]),
-    );
-    return { ...block, slots };
-  });
-  return changed ? nextBlocks : blocks;
-}
-
-function applyDomMutation(
-  blocks: CmsBlock[],
-  blockId: string,
-  nodeId: string,
-  property: string,
-  value: string,
-  visualPath?: string,
-) {
-  if (!blockId || !blocks.some((block) => block.id === blockId)) return blocks;
-  return blocks.map((block) => {
-    if (block.id !== blockId) return block;
-    const domOverrides =
-      block.props.domOverrides && typeof block.props.domOverrides === "object"
-        ? (block.props.domOverrides as Record<string, Record<string, string>>)
-        : {};
-    const overrideId = visualPath ? `__visual_path:${visualPath}` : nodeId;
-    return {
-      ...block,
-      props: {
-        ...block.props,
-        domOverrides: {
-          ...domOverrides,
-          [overrideId]: {
-            ...(domOverrides[overrideId] ?? {}),
-            [property]: value,
-          },
-        },
-      },
-    };
-  });
 }
 
 function componentInstanceNodes(
@@ -2351,360 +2263,38 @@ export function CmsPageBuilder({
     refreshCssVariables,
     applyEditorFrameState,
   });
-  useEffect(() => {
-    // Ignore fractional layout churn while iframe and host scrollbars settle.
-    const EPSILON = 1;
-    const sameRect = (
-      left: PreviewTarget["rect"] | undefined,
-      right: PreviewTarget["rect"] | undefined,
-    ) =>
-      Boolean(
-        left &&
-        right &&
-        Math.abs(left.x - right.x) < EPSILON &&
-        Math.abs(left.y - right.y) < EPSILON &&
-        Math.abs(left.width - right.width) < EPSILON &&
-        Math.abs(left.height - right.height) < EPSILON,
-      );
-    const toCanvasRect = (rect: PreviewTarget["rect"]) => {
-      const frame = iframeRef.current;
-      const canvas = frame?.parentElement;
-      if (!frame || !canvas) return rect;
-      const frameRect = frame.getBoundingClientRect();
-      const canvasRect = canvas.getBoundingClientRect();
-      return mapCmsPreviewRectToCanvas(rect, {
-        frameLeft: frameRect.left,
-        frameTop: frameRect.top,
-        frameWidth: frameRect.width,
-        frameHeight: frameRect.height,
-        clientWidth: frame.clientWidth,
-        clientHeight: frame.clientHeight,
-        canvasLeft: canvasRect.left,
-        canvasTop: canvasRect.top,
-        zoom: zoomRef.current,
-      });
-    };
-    const setMappedPreview = (
-      setter: typeof setSelectedPreview,
-      target: PreviewTarget | null,
-    ) => {
-      if (!target) {
-        setter((current) => (current ? null : current));
-        return;
-      }
-      const mapped = toCanvasRect(target.rect);
-      setter((current) => {
-        if (
-          current?.id === target.id &&
-          current.label === target.label &&
-          sameRect(current.rect, mapped)
-        ) {
-          return current;
-        }
-        return { ...target, rect: mapped };
-      });
-    };
-    const onMessage = (
-      event: MessageEvent<{
-        source?: string;
-        id?: string | null;
-        blockId?: string | null;
-        label?: string;
-        rect?: PreviewTarget["rect"];
-        prop?: string;
-        value?: string;
-        tagName?: string;
-        text?: string;
-        href?: string;
-        src?: string;
-        style?: Record<string, string>;
-        attributes?: Record<string, string>;
-        visualPath?: string;
-        parentId?: string | null;
-        propertyKey?: string | null;
-        arrayIndex?: number | null;
-        index?: number;
-        componentId?: string;
-        selectionEpoch?: number;
-      }>,
-    ) => {
-      const frame = iframeRef.current;
-      if (
-        !frame ||
-        !previewOriginRef.current ||
-        !isCmsPreviewMessageFromFrame(event, frame, previewOriginRef.current)
-      ) return;
-      const parsedMessage = cmsPreviewMessageSchema.safeParse(event.data);
-      if (!parsedMessage.success) return;
-      const data = parsedMessage.data as {
-        source: string;
-        id?: string | null;
-        blockId?: string | null;
-        label?: string;
-        rect?: PreviewTarget["rect"];
-        prop?: string;
-        value?: string;
-        tagName?: string;
-        text?: string;
-        href?: string;
-        src?: string;
-        style?: Record<string, string>;
-        attributes?: Record<string, string>;
-        visualPath?: string;
-        parentId?: string | null;
-        propertyKey?: string | null;
-        arrayIndex?: number | null;
-        index?: number;
-        componentId?: string;
-        selectionEpoch?: number;
-      };
-      const { source, id, blockId, rect, label, visualPath } = data;
-      if (source === "cms-preview-css-variables") {
-        const palette = (data as { palette?: ColorPalette }).palette;
-        if (palette && typeof palette === "object") setCssVariables(palette);
-        return;
-      }
-      if (source === "cms-preview-ready") {
-        previewReadyRef.current = true;
-        if (previewBootstrapToken) {
-          frame.contentWindow?.postMessage(
-            { source: "cms-preview-bootstrap", bootstrap: previewBootstrapToken },
-            cmsPreviewTargetOrigin(frame, previewOrigin),
-          );
-        }
-        sendDraftRef.current?.();
-        return;
-      }
-      if (source === "cms-builder-mutation") {
-        const property = typeof data.prop === "string" ? data.prop : "";
-        const value = typeof data.value === "string" ? data.value : "";
-        if (!id || !property || property.length > 80 || value.length > 100_000)
-          return;
-        const next = applyPreviewMutation(
-          blocksRef.current,
-          id,
-          property,
-          value,
-        );
-        if (next !== blocksRef.current) {
-          commitRef.current?.(next, id.split("::", 1)[0], {
-            type: "set-prop",
-            nodeId: cmsPreviewMutationNodeId(id),
-            key: property,
-            after: value,
-          });
-          setMessage("Canvas change recorded.");
-        }
-        return;
-      }
-      if (source === "cms-builder-dom-mutation") {
-        const property = typeof data.prop === "string" ? data.prop : "";
-        const value = typeof data.value === "string" ? data.value : "";
-        if (!id || !blockId || !property || value.length > 100_000) return;
-        const next = applyDomMutation(
-          blocksRef.current,
-          blockId,
-          id,
-          property,
-          value,
-          visualPath,
-        );
-        if (next !== blocksRef.current) {
-          // Keep the live DOM selection; selecting the owning block here makes
-          // the inspector jump away from the element that was just edited.
-          commitRef.current?.(next, undefined, {
-            type: "set-prop",
-            nodeId: blockId,
-            key: "__props",
-          });
-          setMessage("Live element change recorded.");
-        }
-        return;
-      }
-      if (source === "cms-builder-dom-drop") {
-        if (!data.componentId || !data.parentId) return;
-        if (data.componentId.startsWith("visual:"))
-          addVisualPrimitiveRef.current?.(data.componentId.slice(7));
-        else if (data.parentId.startsWith("slot:"))
-          addInstanceToSlotRef.current?.(
-            data.parentId.slice(5),
-            data.componentId,
-          );
-        else addBlockRef.current?.(data.componentId.replaceAll("-", "_"));
-        return;
-      }
-      if (source === "cms-builder-hover") {
-        if (!id || !rect) {
-          rawHoveredPreviewRef.current = null;
-          setHoveredPreview((current) => (current ? null : current));
-          return;
-        }
-        const target = {
-          id,
-          blockId,
-          label: label ?? id,
-          rect,
-          tagName: data.tagName,
-          text: data.text,
-          href: data.href,
-          src: data.src,
-          style: data.style,
-          attributes: data.attributes,
-          parentId: data.parentId,
-          propertyKey: data.propertyKey,
-          arrayIndex: data.arrayIndex,
-        };
-        rawHoveredPreviewRef.current = target;
-        const mapped = toCanvasRect(rect);
-        setHoveredPreview((current) => {
-          if (
-            current?.id === id &&
-            current.label === (label ?? id) &&
-            sameRect(current.rect, mapped)
-          ) {
-            return current;
-          }
-          return { ...target, rect: mapped };
-        });
-        return;
-      }
-        if (source === "cms-builder-refresh") {
-          if (!id || id !== selectedComponentIdRef.current || !rect) return;
-          const target = {
-            id,
-            blockId,
-            label: label ?? id,
-            rect,
-            tagName: data.tagName,
-            text: data.text,
-            href: data.href,
-            src: data.src,
-            style: data.style,
-            attributes: data.attributes,
-            parentId: data.parentId,
-            propertyKey: data.propertyKey,
-            arrayIndex: data.arrayIndex,
-          };
-          rawPreviewRef.current = target;
-          setMappedPreview(setSelectedPreview, target);
-          return;
-        }
-      if (source !== "cms-builder") return;
-      const messageSelectionEpoch = data.selectionEpoch ?? 0;
-      const isPageDomSelection =
-        previewMode === "page" &&
-        (!blockId || blockId === CMS_PAGE_DOM_BLOCK_ID);
-      if (
-        id &&
-        messageSelectionEpoch < selectionEpochRef.current &&
-        !isPageDomSelection
-      )
-        return;
-      if (id && data.selectionEpoch !== undefined) {
-        selectionEpochRef.current = Math.max(
-          selectionEpochRef.current,
-          data.selectionEpoch,
-        );
-      }
-      if (!id) {
-          rawPreviewRef.current = null;
-          selectedMessageKeyRef.current = "";
-          setSelectedPreview(null);
-          setSelectedId(null);
-          setSelectedComponentId(null);
-          setRightOpen(false);
-          return;
-        }
-      if (rect) {
-        const target = {
-          id,
-          blockId,
-          label: label ?? id,
-          rect,
-          tagName: data.tagName,
-          text: data.text,
-          href: data.href,
-          src: data.src,
-          style: data.style,
-          attributes: data.attributes,
-          parentId: data.parentId,
-          propertyKey: data.propertyKey,
-          arrayIndex: data.arrayIndex,
-        };
-        rawPreviewRef.current = target;
-        const mapped = toCanvasRect(rect);
-        const key = `${id}:${Math.round(mapped.x)}:${Math.round(mapped.y)}:${Math.round(mapped.width)}:${Math.round(mapped.height)}`;
-        if (selectedMessageKeyRef.current === key) return;
-        selectedMessageKeyRef.current = key;
-        setSelectedPreview((current) => {
-          if (
-            current?.id === id &&
-            current.label === (label ?? id) &&
-            sameRect(current.rect, mapped)
-          ) {
-            return current;
-          }
-          return { ...target, rect: mapped };
-        });
-      }
-      const component = componentNodesRef.current.find(
-        (node) => node.id === id,
-      );
-      const resolvedBlockId =
-        blockId && blocksRef.current.some((block) => block.id === blockId)
-          ? blockId
-          : (component?.blockId ??
-            (blocksRef.current.some((block) => block.id === id)
-              ? id
-              : previewMode === "page" &&
-                  blocksRef.current.some((block) => block.id === CMS_PAGE_DOM_BLOCK_ID)
-                ? CMS_PAGE_DOM_BLOCK_ID
-                : null));
-      if (!resolvedBlockId) return;
-      setSelectedId((current) =>
-        current === resolvedBlockId ? current : resolvedBlockId,
-      );
-      setSelectedComponentId((current) => (current === id ? current : id));
-      setRightTab((current) => (current === "settings" ? current : "content"));
-      setRightOpen((current) => (current ? current : true));
-    };
-    window.addEventListener("message", onMessage);
-    const scrollContainer = canvasScrollRef.current;
-    const remeasure = () => {
-      if (remeasureFrameRef.current !== null) return;
-      remeasureFrameRef.current = window.requestAnimationFrame(() => {
-        remeasureFrameRef.current = null;
-        const target = rawPreviewRef.current;
-        if (target) setMappedPreview(setSelectedPreview, target);
-        const hoveredTarget = rawHoveredPreviewRef.current;
-        if (hoveredTarget) setMappedPreview(setHoveredPreview, hoveredTarget);
-      });
-    };
-    scrollContainer?.addEventListener("scroll", remeasure, { passive: true });
-    window.addEventListener("resize", remeasure);
-    const resizeObserver =
-      typeof ResizeObserver === "undefined"
-        ? null
-        : new ResizeObserver(remeasure);
-    if (iframeRef.current) resizeObserver?.observe(iframeRef.current);
-    if (canvasScrollRef.current)
-      resizeObserver?.observe(canvasScrollRef.current);
-    const visualViewport = window.visualViewport;
-    visualViewport?.addEventListener("resize", remeasure);
-    visualViewport?.addEventListener("scroll", remeasure);
-    return () => {
-      if (remeasureFrameRef.current !== null) {
-        window.cancelAnimationFrame(remeasureFrameRef.current);
-        remeasureFrameRef.current = null;
-      }
-      window.removeEventListener("message", onMessage);
-      scrollContainer?.removeEventListener("scroll", remeasure);
-      window.removeEventListener("resize", remeasure);
-      visualViewport?.removeEventListener("resize", remeasure);
-      visualViewport?.removeEventListener("scroll", remeasure);
-      resizeObserver?.disconnect();
-    };
-  }, [previewBootstrapToken, previewMode, previewOrigin, previewUrl]);
+  useCmsPreviewSelection({
+    iframeRef,
+    canvasScrollRef,
+    previewBootstrapToken,
+    previewMode,
+    previewOrigin,
+    previewUrl,
+    previewOriginRef,
+    previewReadyRef,
+    sendDraftRef,
+    blocksRef,
+    componentNodesRef,
+    commitRef,
+    addVisualPrimitiveRef,
+    addInstanceToSlotRef,
+    addBlockRef,
+    selectionEpochRef,
+    selectedComponentIdRef,
+    selectedMessageKeyRef,
+    rawPreviewRef,
+    rawHoveredPreviewRef,
+    remeasureFrameRef,
+    zoomRef,
+    setCssVariables,
+    setHoveredPreview,
+    setSelectedPreview,
+    setSelectedId,
+    setSelectedComponentId,
+    setRightOpen,
+    setRightTab,
+    setMessage,
+  });
   useCmsPreviewDraftSync({
     iframeRef,
     sendDraftRef,
