@@ -122,6 +122,7 @@ import {
 import {
   buildComponentTree,
   CMS_BLOCK_LABELS as LABELS,
+  createCmsComponentBlock,
   flattenComponentTree,
   findCmsNode,
   findComponentInstance,
@@ -810,27 +811,8 @@ export function CmsPageBuilder({
       const definition = componentDefinitions.find(
         (item) => item.id === type.replaceAll("_", "-"),
       );
-      const block = {
-        id: makeId(),
-        type,
-        componentId: definition?.id,
-        variantId: definition?.defaultVariantId,
-        props: {
-          ...getCmsDefaultProps(type),
-          ...(definition?.props ?? []).reduce<Record<string, unknown>>(
-            (acc, item) => {
-              if (item.defaultValue !== undefined)
-                acc[item.key] = item.defaultValue;
-              return acc;
-            },
-            {},
-          ),
-          ...(definition?.variants.find(
-            (variant) => variant.id === definition.defaultVariantId,
-          )?.props ?? {}),
-        },
-        slots: definition?.slots.length ? {} : undefined,
-      } satisfies CmsBlock;
+      if (!definition) return;
+      const block = createCmsComponentBlock(definition);
       commit([...blocks, block], block.id);
     },
     [blocks, commit, componentDefinitions],
@@ -871,24 +853,7 @@ export function CmsPageBuilder({
     definition: CmsComponentDefinition,
     variantId: string,
   ) => {
-    const variant = definition.variants.find((item) => item.id === variantId);
-    const type = definition.id.replaceAll("-", "_");
-    const block = {
-      id: makeId(),
-      type,
-      componentId: definition.id,
-      variantId,
-      props: {
-        ...getCmsDefaultProps(type),
-        ...definition.props.reduce<Record<string, unknown>>((acc, item) => {
-          if (item.defaultValue !== undefined)
-            acc[item.key] = item.defaultValue;
-          return acc;
-        }, {}),
-        ...(variant?.props ?? {}),
-      },
-      slots: definition.slots.length ? {} : undefined,
-    } satisfies CmsBlock;
+    const block = createCmsComponentBlock(definition, variantId);
     commit([...blocks, block], block.id);
     setBuilderMode("instance");
     setMessage(`${definition.name} added to the page.`);
@@ -1318,27 +1283,8 @@ export function CmsPageBuilder({
     const definition = componentDefinitions.find(
       (item) => item.id === type.replaceAll("_", "-"),
     );
-    const block = {
-      id: makeId(),
-      type,
-      componentId: definition?.id,
-      variantId: definition?.defaultVariantId,
-      props: {
-        ...getCmsDefaultProps(type),
-        ...(definition?.props ?? []).reduce<Record<string, unknown>>(
-          (acc, item) => {
-            if (item.defaultValue !== undefined)
-              acc[item.key] = item.defaultValue;
-            return acc;
-          },
-          {},
-        ),
-        ...(definition?.variants.find(
-          (variant) => variant.id === definition.defaultVariantId,
-        )?.props ?? {}),
-      },
-      slots: definition?.slots.length ? {} : undefined,
-    } satisfies CmsBlock;
+    if (!definition) return;
+    const block = createCmsComponentBlock(definition);
     const next = [...blocks];
     next.splice(Math.max(0, Math.min(index, next.length)), 0, block);
     commit(next, block.id);

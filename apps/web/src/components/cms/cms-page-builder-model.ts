@@ -58,6 +58,30 @@ export function makeCmsId() {
     : `block_${Date.now()}`;
 }
 
+export function createCmsComponentBlock(
+  definition: CmsComponentDefinition,
+  variantId = definition.defaultVariantId,
+  id = makeCmsId(),
+): CmsBlock {
+  const type = definition.id.replaceAll("-", "_");
+  const variant = definition.variants.find((item) => item.id === variantId);
+  return {
+    id,
+    type,
+    componentId: definition.id,
+    variantId,
+    props: {
+      ...getCmsDefaultProps(type),
+      ...definition.props.reduce<Record<string, unknown>>((acc, item) => {
+        if (item.defaultValue !== undefined) acc[item.key] = item.defaultValue;
+        return acc;
+      }, {}),
+      ...(variant?.props ?? {}),
+    },
+    slots: definition.slots.length ? {} : undefined,
+  };
+}
+
 function flattenCmsNodes(blocks: CmsBlock[]) {
   const nodes: Array<{
     id: string;
