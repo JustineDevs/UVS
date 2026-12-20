@@ -47,7 +47,6 @@ import {
   Redo2,
   Rocket,
   Save,
-  Settings2,
   Smartphone,
   Sparkles,
   SunMoon,
@@ -110,6 +109,7 @@ import {
 } from "./CmsBuilderTree";
 import { CmsBuilderNavigator } from "./CmsBuilderNavigator";
 import { CmsBuilderPalette } from "./CmsBuilderPalette";
+import { CmsInspectorTabs, type CmsInspectorTab } from "./CmsInspectorTabs";
 import {
   CMS_PAGE_DOM_BLOCK_ID,
   isPageDomBlock,
@@ -334,15 +334,7 @@ export function CmsPageBuilder({
   const [styleState, setStyleState] = useState("");
   const [styleTheme, setStyleTheme] = useState<StyleTheme>(null);
   const [fullscreen, setFullscreen] = useState(false);
-  const [rightTab, setRightTab] = useState<
-    | "content"
-    | "layout"
-    | "style"
-    | "responsive"
-    | "advanced"
-    | "code"
-    | "settings"
-  >("content");
+  const [rightTab, setRightTab] = useState<CmsInspectorTab>("content");
   const slotSensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -2571,75 +2563,7 @@ export function CmsPageBuilder({
               className="z-30 flex min-h-0 w-[var(--cms-pane-width)] shrink-0 flex-col overflow-hidden border-l border-slate-200 bg-slate-50/80 max-sm:absolute max-sm:right-0 max-sm:top-14 max-sm:bottom-0 max-sm:w-[min(310px,max(0px,calc(100vw_-_44px)))] max-sm:shadow-xl"
               style={{ "--cms-pane-width": `${rightPaneWidth}px` } as CSSProperties}
             >
-            <div
-              role="tablist"
-              aria-label="Element inspector"
-              className="grid shrink-0 grid-cols-3 gap-1 border-b border-slate-200 bg-white px-3 py-2 shadow-[0_1px_0_rgba(15,23,42,0.03)]"
-            >
-              <span className="col-span-3 px-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
-                Inspector
-              </span>
-              <button
-                type="button"
-                onClick={() => setRightTab("content")}
-                role="tab"
-                aria-selected={rightTab === "content"}
-                className={`inline-flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] transition-colors ${rightTab === "content" ? "bg-slate-900 text-white shadow-sm" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"}`}
-              >
-                <FileText className="size-3" />
-                Content
-              </button>
-              <button
-                type="button"
-                onClick={() => setRightTab("style")}
-                role="tab"
-                aria-selected={rightTab === "style"}
-                className={`inline-flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] transition-colors ${rightTab === "style" ? "bg-slate-900 text-white shadow-sm" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"}`}
-              >
-                <Paintbrush className="size-3" />
-                Style
-              </button>
-              <button
-                type="button"
-                onClick={() => setRightTab("layout")}
-                role="tab"
-                aria-selected={rightTab === "layout"}
-                className={`inline-flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] transition-colors ${rightTab === "layout" ? "bg-slate-900 text-white shadow-sm" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"}`}
-              >
-                <Layers className="size-3" />
-                Layout
-              </button>
-              <button
-                type="button"
-                onClick={() => setRightTab("responsive")}
-                role="tab"
-                aria-selected={rightTab === "responsive"}
-                className={`inline-flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] transition-colors ${rightTab === "responsive" ? "bg-slate-900 text-white shadow-sm" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"}`}
-              >
-                <Smartphone className="size-3" />
-                Responsive
-              </button>
-              <button
-                type="button"
-                onClick={() => setRightTab("advanced")}
-                role="tab"
-                aria-selected={rightTab === "advanced"}
-                className={`inline-flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] transition-colors ${rightTab === "advanced" ? "bg-slate-900 text-white shadow-sm" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"}`}
-              >
-                <Settings2 className="size-3" />
-                Advanced
-              </button>
-              <button
-                type="button"
-                onClick={() => setRightTab("settings")}
-                role="tab"
-                aria-selected={rightTab === "settings"}
-                className={`inline-flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] transition-colors ${rightTab === "settings" ? "bg-slate-900 text-white shadow-sm" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"}`}
-              >
-                <Box className="size-3" />
-                Page
-              </button>
-            </div>
+            <CmsInspectorTabs value={rightTab} onChange={setRightTab} />
             <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50/70">
               {selected ? (
                 <div className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3">
