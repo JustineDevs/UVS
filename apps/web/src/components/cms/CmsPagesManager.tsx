@@ -12,11 +12,12 @@ import {
   type CmsNode,
 } from "@universal-music-store/platform-data";
 import { sanitizeTrustedPublicUrl } from "@/lib/platform";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { readResponseJson } from "@/lib/read-response-json";
 import { getFileCmsPageBlocks } from "@/lib/cms-file-content";
 import { CmsNewPageDialog } from "./CmsNewPageDialog";
 import { cmsPreviewOrigin, useCmsSecurePreview } from "./useCmsSecurePreview";
+import { useCmsPageRows, type CmsPageRow } from "./useCmsPageRows";
 
 const CmsPageBuilder = dynamic(
   () => import("./CmsPageBuilder").then((module) => module.CmsPageBuilder),
@@ -38,29 +39,6 @@ const StorefrontHomeVisualEditor = dynamic(
   () => import("./StorefrontHomeVisualEditor").then((module) => module.StorefrontHomeVisualEditor),
   { ssr: false },
 );
-
-type CmsPageRow = {
-  id: string;
-  slug: string;
-  locale: string;
-  page_type: string;
-  title: string;
-  body: string;
-  blocks: unknown;
-  tree?: unknown;
-  status: string;
-  published_at: string | null;
-  scheduled_publish_at: string | null;
-  preview_token: string | null;
-  meta_title: string | null;
-  meta_description: string | null;
-  canonical_url: string | null;
-  og_image_url: string | null;
-  json_ld: unknown | null;
-  parent_slug: string | null;
-  breadcrumb_label: string | null;
-  version?: number;
-};
 
 function idempotencyKey(scope: string): string {
   return globalThis.crypto?.randomUUID?.() ?? `${scope}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -108,10 +86,15 @@ export function CmsPagesManager({
     process.env.NODE_ENV === "development" ||
     session?.user?.role === "admin" ||
     staffHasPermission(session?.user?.permissions ?? [], "content:write");
-  const [rows, setRows] = useState<CmsPageRow[]>([]);
+  const {
+    rows,
+    setRows,
+    loadingRows,
+    loadError,
+    setLoadError,
+    load,
+  } = useCmsPageRows();
   const [editing, setEditing] = useState<CmsPageRow | null>(null);
-  const [loadingRows, setLoadingRows] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const mutationsRef = useRef<CmsMutationRecord[]>([]);
   const [blocksJson, setBlocksJson] = useState("[]");
@@ -129,33 +112,6 @@ export function CmsPagesManager({
   const latestBlocksRef = useRef<CmsBlock[] | null>(null);
   const saveRequestRef = useRef<{ fingerprint: string; key: string } | null>(null);
 
-  const load = useCallback((signal?: AbortSignal) => {
-    setLoadingRows(true);
-    setLoadError(null);
-    void fetch("/api/admin/cms/pages", { signal, cache: "no-store" })
-      .then(async (response) => {
-        const json = await readResponseJson<{
-          data?: CmsPageRow[];
-          error?: string;
-        }>(response, {});
-        if (!response.ok) throw new Error(json.error ?? response.statusText);
-        setRows(json.data ?? []);
-      })
-      .catch((error: unknown) => {
-        if (!signal?.aborted) {
-          setLoadError(error instanceof Error ? error.message : "Unable to load content");
-        }
-      })
-      .finally(() => {
-        if (!signal?.aborted) setLoadingRows(false);
-      });
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    load(controller.signal);
-    return () => controller.abort();
-  }, [load]);
   useEffect(() => {
     setShowStorefrontHome(section === "home");
   }, [section]);

@@ -54,6 +54,7 @@
     "apps/web/src/components/cms/useCmsSecurePreview.ts",
     "apps/web/src/components/cms/useCmsPreviewDraftSync.ts",
     "apps/web/src/components/cms/useCmsPreviewFrameSync.ts",
+    "apps/web/src/components/cms/useCmsPageRows.ts",
     "apps/web/src/components/cms/useCmsRevisions.ts",
     "apps/web/src/components/cms/StorefrontHomeVisualEditor.tsx",
     "apps/web/src/app/(dashboard)/admin/crm/CrmClientEnhancements.tsx",
