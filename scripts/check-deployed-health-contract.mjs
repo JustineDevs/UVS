@@ -22,7 +22,10 @@ export function validateWorkerReadiness(payload, status, url, expectedCommit = "
   if (payload?.status !== 'ok') failures.push(`${url} status is not ok`);
   if (payload?.databaseRoles?.app !== true) failures.push(`${url} app database is not ready`);
   if (payload?.configuration !== 'ready' || payload?.missingConfigurationCount !== 0) {
-    failures.push(`${url} Worker runtime configuration is incomplete`);
+    const missing = Array.isArray(payload?.missingConfiguration) && payload.missingConfiguration.length > 0
+      ? `: ${payload.missingConfiguration.join(', ')}`
+      : '';
+    failures.push(`${url} Worker runtime configuration is incomplete${missing}`);
   }
   if (expectedCommit && payload?.deployment?.commitSha !== expectedCommit) {
     failures.push(

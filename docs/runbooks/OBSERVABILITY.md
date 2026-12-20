@@ -9,7 +9,7 @@ corresponding dashboards or alerts have already been provisioned.
 | Signal | Endpoint | Meaning | Alert condition |
 |---|---|---|---|
 | Worker liveness | `/healthz` | Worker process is responding | 2 consecutive failures in 5 minutes |
-| Worker readiness | `/readyz` | The APP database binding and runtime configuration are reachable; `deployment.commitSha` identifies the reviewed build | Any 503 or commit mismatch |
+| Worker readiness | `/readyz` | The APP database binding and runtime configuration are reachable; `missingConfiguration` lists names only (never values), and `deployment.commitSha` identifies the reviewed build | Any 503 or commit mismatch |
 | Storefront liveness | `/api/health` | Next.js process is responding | 2 consecutive failures in 5 minutes |
 | Storefront readiness | `/api/health/sop` | Storefront can reach the dependency-aware Worker probe | Any 503 for 2 consecutive checks |
 

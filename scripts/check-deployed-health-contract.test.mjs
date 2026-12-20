@@ -14,9 +14,15 @@ test('worker readiness requires the app database role', () => {
 });
 
 test('worker readiness requires complete runtime configuration', () => {
-  assert.match(
-    validateWorkerReadiness({ status: 'ok', databaseRoles: { app: true }, configuration: 'incomplete', missingConfigurationCount: 2 }, 200, 'https://worker/readyz').join('\n'),
-    /runtime configuration is incomplete/,
+  assert.equal(
+    validateWorkerReadiness({
+      status: 'ok',
+      databaseRoles: { app: true },
+      configuration: 'incomplete',
+      missingConfigurationCount: 2,
+      missingConfiguration: ['PANCAKE_POS_API_KEY', 'SUPABASE_URL'],
+    }, 200, 'https://worker/readyz').join('\n'),
+    'https://worker/readyz Worker runtime configuration is incomplete: PANCAKE_POS_API_KEY, SUPABASE_URL',
   );
 });
 

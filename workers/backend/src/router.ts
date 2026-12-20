@@ -493,6 +493,9 @@ export async function handleBackendRequest(
       ...(path === "/readyz" ? {
         configuration: missingSecrets.length === 0 ? "ready" : "incomplete",
         missingConfigurationCount: missingSecrets.length,
+        // These are configuration names only. Never include secret values in a
+        // public readiness response; names make failed deploys diagnosable.
+        missingConfiguration: missingSecrets,
         deployment: {
           commitSha: env.DEPLOYMENT_COMMIT_SHA?.trim() || "unknown",
         },
