@@ -123,6 +123,7 @@ import {
   createComponentCanvasPreviewBlock,
   sanitizeVisualPropertyValue,
 } from "./cms-page-builder-preview";
+import { useCmsPaneResize } from "./useCmsPaneResize";
 
 const BLOCK_TYPES = listCmsBlockPalette().map((item) => ({
   ...item,
@@ -2104,42 +2105,15 @@ export function CmsPageBuilder({
   useLayoutEffect(() => {
     selectedComponentIdRef.current = selectedComponentId;
   }, [selectedComponentId]);
-  useEffect(() => {
-    if (!resizingPane) return;
-
-    const onPointerMove = (event: PointerEvent) => {
-      const surface = surfaceRef.current;
-      if (!surface) return;
-      const bounds = surface.getBoundingClientRect();
-      const minimumCanvasWidth = 320;
-
-      if (resizingPane === "left") {
-        const nextWidth = event.clientX - bounds.left - 40;
-        const maximum = Math.max(
-          220,
-          bounds.width - rightPaneWidth - minimumCanvasWidth - 40,
-        );
-        setLeftPaneWidth(Math.min(Math.max(nextWidth, 220), Math.min(maximum, 460)));
-      } else {
-        const nextWidth = bounds.right - event.clientX;
-        const maximum = Math.max(
-          260,
-          bounds.width - leftPaneWidth - minimumCanvasWidth - 40,
-        );
-        setRightPaneWidth(Math.min(Math.max(nextWidth, 260), Math.min(maximum, 480)));
-      }
-    };
-    const stopResizing = () => setResizingPane(null);
-
-    document.addEventListener("pointermove", onPointerMove);
-    document.addEventListener("pointerup", stopResizing);
-    document.body.classList.add("select-none");
-    return () => {
-      document.removeEventListener("pointermove", onPointerMove);
-      document.removeEventListener("pointerup", stopResizing);
-      document.body.classList.remove("select-none");
-    };
-  }, [leftPaneWidth, resizingPane, rightPaneWidth]);
+  useCmsPaneResize({
+    resizingPane,
+    setResizingPane,
+    surfaceRef,
+    leftPaneWidth,
+    rightPaneWidth,
+    setLeftPaneWidth,
+    setRightPaneWidth,
+  });
   const refreshCssVariables = useCallback(() => {
     const frame = iframeRef.current;
     if (!frame) return;
