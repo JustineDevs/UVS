@@ -67,6 +67,7 @@
     "apps/web/src/components/cms/CmsInspectorElementProperties.tsx",
     "apps/web/src/components/cms/CmsComponentCanvasPanel.tsx",
     "apps/web/src/components/cms/CmsPageSettingsPanel.tsx",
+    "apps/web/src/components/cms/CmsInspectorAdvancedPanel.tsx",
     "apps/web/src/components/cms/useCmsComponentDefinitions.ts",
     "apps/web/src/components/cms/useCmsBlockPresets.ts",
     "apps/web/src/components/cms/useCmsCanvasDefinition.ts",

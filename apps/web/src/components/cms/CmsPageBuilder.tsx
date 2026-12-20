@@ -109,6 +109,7 @@ import { CmsBuilderNavigator } from "./CmsBuilderNavigator";
 import { CmsBuilderPalette } from "./CmsBuilderPalette";
 import { CmsInspectorTabs, type CmsInspectorTab } from "./CmsInspectorTabs";
 import { CmsInspectorElementProperties } from "./CmsInspectorElementProperties";
+import { CmsInspectorAdvancedPanel } from "./CmsInspectorAdvancedPanel";
 import { CmsComponentCanvasPanel } from "./CmsComponentCanvasPanel";
 import {
   CMS_PAGE_DOM_BLOCK_ID,
@@ -2565,82 +2566,17 @@ export function CmsPageBuilder({
                     </>
                   ) : null}
                   {rightTab === "advanced" ? (
-                    <>
-                      {visibleSelectedPreview?.id ? (
-                        <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-                          <div>
-                            <p className="text-xs font-semibold text-slate-900">Attributes</p>
-                            <p className="mt-0.5 text-[10px] text-slate-400">Improve semantics and accessibility.</p>
-                          </div>
-                          <div className="grid grid-cols-2 gap-2">
-                            {[
-                              ["id", "ID"],
-                              ["class", "Class"],
-                              ["title", "Title"],
-                              ["role", "Role"],
-                              ["aria-label", "ARIA label"],
-                              ["aria-description", "ARIA description"],
-                              ["tabindex", "Tab index"],
-                            ].map(([attribute, label]) => (
-                              <label
-                                key={attribute}
-                                className={inspectorLabelClass}
-                              >
-                                {label}
-                                <input
-                                  defaultValue={
-                                    visibleSelectedPreview.attributes?.[
-                                      attribute
-                                    ] ?? ""
-                                  }
-                                  className={inspectorInputClass}
-                                  disabled={disabled}
-                                  onKeyDown={(event) => {
-                                    if (event.key === "Enter") {
-                                      event.preventDefault();
-                                      event.currentTarget.blur();
-                                    }
-                                  }}
-                                  onBlur={(event) =>
-                                    sendDomMutation(
-                                      `attribute.${attribute}`,
-                                      event.target.value,
-                                    )
-                                  }
-                                />
-                              </label>
-                            ))}
-                          </div>
-                        </div>
-                      ) : null}
-                      <details open className="rounded-xl border border-slate-200 bg-white shadow-sm">
-                      <summary className="cursor-pointer px-3 py-3 text-xs font-semibold text-slate-900">
-                        Advanced JSON
-                      </summary>
-                      <textarea
-                        className="min-h-48 w-full rounded-b-xl border-t border-slate-200 bg-slate-50/60 p-3 font-mono text-[11px] leading-5 text-slate-700 outline-none focus:ring-2 focus:ring-slate-900/10"
-                        value={propsDraft}
-                        onChange={(e) => setPropsDraft(e.target.value)}
-                        onBlur={() => {
-                          try {
-                            const parsed = JSON.parse(propsDraft) as unknown;
-                            if (
-                              parsed &&
-                              typeof parsed === "object" &&
-                              !Array.isArray(parsed)
-                            ) {
-                              updateSelected(parsed as Record<string, unknown>);
-                              setMessage("Properties updated.");
-                            }
-                          } catch {
-                            setMessage("Properties must be valid JSON.");
-                          }
-                        }}
-                        disabled={disabled}
-                        aria-label="Advanced block properties JSON"
-                      />
-                      </details>
-                    </>
+                    <CmsInspectorAdvancedPanel
+                      target={visibleSelectedPreview}
+                      propsDraft={propsDraft}
+                      disabled={disabled}
+                      onPropsDraftChange={setPropsDraft}
+                      onUpdateAttribute={(attribute, value) =>
+                        sendDomMutation(`attribute.${attribute}`, value)
+                      }
+                      onUpdateProperties={updateSelected}
+                      onMessage={setMessage}
+                    />
                   ) : null}
                   <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
                     <div className="mb-3">
