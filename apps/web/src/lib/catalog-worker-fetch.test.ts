@@ -105,6 +105,42 @@ test("rejects a Worker product whose handle does not match the requested PDP slu
   }
 });
 
+test("coalesces concurrent product detail reads without retaining the result", async () => {
+  const previousApiUrl = process.env.API_URL;
+  const previousFetch = globalThis.fetch;
+  process.env.API_URL = "https://worker.test";
+  let requests = 0;
+  globalThis.fetch = async () => {
+    requests += 1;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    return new Response(JSON.stringify({
+      product: {
+        id: "prod_1",
+        title: "Concurrent Guitar",
+        handle: "concurrent-guitar",
+        variants: [{ id: "variant_1", calculated_price: { calculated_amount: 129900 } }],
+      },
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+
+  try {
+    const [first, second] = await Promise.all([
+      fetchProductBySlug("Concurrent-Guitar"),
+      fetchProductBySlug(" concurrent-guitar "),
+    ]);
+    assert.equal(requests, 1);
+    assert.equal(first.kind, "ok");
+    assert.equal(second.kind, "ok");
+
+    await fetchProductBySlug("concurrent-guitar");
+    assert.equal(requests, 2);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousApiUrl === undefined) delete process.env.API_URL;
+    else process.env.API_URL = previousApiUrl;
+  }
+});
+
 test("resolves a public handle through the catalog index when the detail endpoint requires the product id", async () => {
   const previousApiUrl = process.env.API_URL;
   const previousFetch = globalThis.fetch;

@@ -533,7 +533,9 @@ export async function fetchRelatedProducts(
   };
 }
 
-export async function fetchProductBySlug(
+const productBySlugInFlight = new Map<string, Promise<ProductBySlugResult>>();
+
+async function fetchProductBySlugUncoalesced(
   slug: string,
 ): Promise<ProductBySlugResult> {
   const requestedSlug = slug.trim().toLowerCase();
@@ -587,6 +589,17 @@ export async function fetchProductBySlug(
   } catch (error) {
     return catalogServiceError(error);
   }
+}
+
+export function fetchProductBySlug(slug: string): Promise<ProductBySlugResult> {
+  const key = slug.trim().toLowerCase();
+  const inFlight = productBySlugInFlight.get(key);
+  if (inFlight) return inFlight;
+  const request = fetchProductBySlugUncoalesced(slug).finally(() => {
+    if (productBySlugInFlight.get(key) === request) productBySlugInFlight.delete(key);
+  });
+  productBySlugInFlight.set(key, request);
+  return request;
 }
 
 const emptyFacets = {
