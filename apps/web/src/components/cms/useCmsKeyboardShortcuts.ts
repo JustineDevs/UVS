@@ -20,7 +20,10 @@ export type CmsKeyboardShortcutsOptions = {
  */
 export function useCmsKeyboardShortcuts(options: CmsKeyboardShortcutsOptions) {
   const latestOptions = useRef(options);
-  latestOptions.current = options;
+
+  useEffect(() => {
+    latestOptions.current = options;
+  }, [options]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
