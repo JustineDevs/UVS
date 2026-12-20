@@ -14,10 +14,9 @@ import {
 import { sanitizeTrustedPublicUrl } from "@/lib/platform";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { readResponseJson } from "@/lib/read-response-json";
-import { DEFAULT_PUBLIC_SITE_ORIGIN } from "@/lib/platform";
-import { storefrontPreviewPath } from "./storefront-cms-pages";
 import { getFileCmsPageBlocks } from "@/lib/cms-file-content";
 import { CmsNewPageDialog } from "./CmsNewPageDialog";
+import { cmsPreviewOrigin, useCmsSecurePreview } from "./useCmsSecurePreview";
 
 const CmsPageBuilder = dynamic(
   () => import("./CmsPageBuilder").then((module) => module.CmsPageBuilder),
@@ -65,19 +64,6 @@ type CmsPageRow = {
 
 function idempotencyKey(scope: string): string {
   return globalThis.crypto?.randomUUID?.() ?? `${scope}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
-
-function cmsPreviewOrigin(): string {
-  if (typeof window !== "undefined" && /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(window.location.hostname)) {
-    return window.location.origin;
-  }
-  const raw =
-    process.env.NEXT_PUBLIC_CMS_PREVIEW_BASE_URL?.trim() ||
-    process.env.NEXT_PUBLIC_STOREFRONT_URL?.trim() ||
-    process.env.PUBLIC_STOREFRONT_URL?.trim() ||
-    process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
-    DEFAULT_PUBLIC_SITE_ORIGIN;
-  return raw.replace(/\/$/, "");
 }
 
 function sanitizePreviewToken(value: string): string {
@@ -140,7 +126,6 @@ export function CmsPagesManager({
   const [newPageTitle, setNewPageTitle] = useState("New page");
   const [newPageSlug, setNewPageSlug] = useState("new-page");
   const [newPageTemplate, setNewPageTemplate] = useState("");
-  const [securePreview, setSecurePreview] = useState<{ url: string; bootstrap: string } | null>(null);
   const latestBlocksRef = useRef<CmsBlock[] | null>(null);
   const saveRequestRef = useRef<{ fingerprint: string; key: string } | null>(null);
 
@@ -188,50 +173,13 @@ export function CmsPagesManager({
   const previewLocale = editing?.locale ?? "en";
   const previewToken = editing?.preview_token ?? null;
 
-  useEffect(() => {
-    if (!previewPageId && !previewSlug) {
-      setSecurePreview(null);
-      return;
-    }
-    const slug = previewSlug.trim().replace(/^\/+/, "").replace(/^p\//, "");
-    const isHomepage = slug.toLowerCase() === "home" || slug === "";
-    const storefrontPath = isHomepage ? null : storefrontPreviewPath(slug);
-    if (storefrontPath) {
-      setSecurePreview({ url: `${cmsPreviewOrigin()}${storefrontPath}`, bootstrap: "" });
-      return;
-    }
-    if (!isHomepage && !previewToken) {
-      setSecurePreview(null);
-      return;
-    }
-    let cancelled = false;
-    setSecurePreview(null);
-    void fetch("/api/cms/preview/session", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        slug: isHomepage ? "/" : slug,
-        locale: previewLocale,
-        token: isHomepage ? "home" : previewToken,
-      }),
-    })
-      .then((response) => {
-        if (!response.ok) throw new Error("Unable to create a secure preview session.");
-        const payload = response.json() as Promise<{ bootstrap?: string }>;
-        return payload.then((data) => {
-          if (!cancelled && data.bootstrap) setSecurePreview({
-            url: isHomepage ? `${cmsPreviewOrigin()}/?adminPreview=1` : `${cmsPreviewOrigin()}/preview/p/${slug}`,
-            bootstrap: data.bootstrap,
-          });
-        });
-      })
-      .catch(() => {
-        if (!cancelled) setLoadError("Unable to create a secure preview session.");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [previewLocale, previewPageId, previewSlug, previewToken]);
+  const securePreview = useCmsSecurePreview({
+    pageId: previewPageId,
+    slug: previewSlug,
+    locale: previewLocale,
+    previewToken,
+    onError: setLoadError,
+  });
 
   const openPage = (page: CmsPageRow) => {
     saveRequestRef.current = null;
