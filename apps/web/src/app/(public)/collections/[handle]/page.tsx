@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { loadCmsCategoryContentPublic } from "@universal-music-store/platform-data";
 import { sanitizeCmsHtml } from "@universal-music-store/validation";
 import { CatalogProductCard } from "@/components/CatalogProductCard";
@@ -11,6 +12,8 @@ import { buildPageMetadata, canonicalUrl, serializeJsonLd, SITE_DESCRIPTION } fr
 import { shouldUnoptimizeImage } from "@/lib/image-helpers";
 import { decodeCollectionHandle } from "@/lib/collection-route";
 import { CmsEditableStorefrontPage } from "@/components/storefront/CmsEditableStorefrontPage";
+
+const getCategorySummaries = cache(fetchCategorySummaries);
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +32,7 @@ const collectionSorts = [
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { handle } = await params;
   const canonicalHandle = decodeCollectionHandle(handle) ?? "collections";
-  const categories = await fetchCategorySummaries();
+  const categories = await getCategorySummaries();
   const label = categories.kind === "ok"
     ? categories.summaries.find((category) => category.handle.toLowerCase() === canonicalHandle.toLowerCase())?.category ?? canonicalHandle
     : canonicalHandle;
@@ -54,7 +57,7 @@ export default async function CollectionByHandlePage({ params, searchParams }: P
   const pageSize = 24;
 
   const [categories, page] = await Promise.all([
-    fetchCategorySummaries(),
+    getCategorySummaries(),
     fetchProductsPage(pageSize, {
       category: h,
       sort,

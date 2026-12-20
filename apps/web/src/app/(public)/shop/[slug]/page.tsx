@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import type { Metadata } from "next";
 import { AddToCartSection } from "@/components/AddToCartSection";
 import { PdpRelatedItems } from "@/components/PdpRelatedItems";
@@ -36,6 +37,8 @@ import { ProductVariantProvider } from "@/components/ProductVariantProvider";
 import { ProductSelectedPrice } from "@/components/ProductSelectedPrice";
 import { ProductStarterKit } from "@/components/ProductStarterKit";
 import { CmsEditableStorefrontPage } from "@/components/storefront/CmsEditableStorefrontPage";
+
+const getProductBySlug = cache(fetchProductBySlug);
 
 /** Product detail reads stay live so variant availability does not inherit catalog ISR. */
 export const dynamic = "force-dynamic";
@@ -80,7 +83,7 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const res = await fetchProductBySlug(slug);
+  const res = await getProductBySlug(slug);
   if (res.kind !== "ok") {
     return { title: "Product" };
   }
@@ -109,7 +112,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
-  const res = await fetchProductBySlug(slug);
+  const res = await getProductBySlug(slug);
 
   if (res.kind === "misconfigured" || res.kind === "service_error") {
     return (
