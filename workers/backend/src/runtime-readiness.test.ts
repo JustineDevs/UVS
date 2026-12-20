@@ -46,6 +46,8 @@ test("verified shipping readiness requires an explicit POS-reviewed province lis
   };
   assert.equal(missingRuntimeSecrets(base).includes("PANCAKE_SHIPPING_ALLOWED_PROVINCES"), true);
   assert.equal(missingRuntimeSecrets({ ...base, PANCAKE_SHIPPING_ALLOWED_PROVINCES: "Cavite" }).includes("PANCAKE_SHIPPING_ALLOWED_PROVINCES"), false);
+  assert.equal(missingRuntimeSecrets({ ...base, PANCAKE_SHIPPING_ALLOWED_PROVINCES: "Cavite,,Metro Manila" }).includes("PANCAKE_SHIPPING_ALLOWED_PROVINCES"), true);
+  assert.equal(missingRuntimeSecrets({ ...base, PANCAKE_SHIPPING_ALLOWED_PROVINCES: "Cavite, cavite" }).includes("PANCAKE_SHIPPING_ALLOWED_PROVINCES"), true);
 });
 
 test("channel webhook secret is required only when a channel tenant is enabled", () => {

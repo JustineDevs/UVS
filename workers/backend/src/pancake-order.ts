@@ -18,6 +18,7 @@ import {
 import { CircuitBreaker, CircuitOpenError } from "./circuit-breaker.ts";
 import { hasValidInternalApiKey } from "./internal-api-auth.ts";
 import { createHitPayPaymentRequest, type HitPayAddress, type HitPayPaymentMethod, type HitPayPaymentRequest } from "./hitpay.ts";
+import { parseShippingProvinceAllowlist } from "./shipping-config.ts";
 
 const DEFAULT_BASE = "https://pos.pages.fm/api/v1";
 const MAX_RESPONSE_BYTES = 512 * 1024;
@@ -451,19 +452,6 @@ export type ShippingServiceability = {
   reason: string | null;
 };
 
-function normalizedProvince(value: string): string {
-  return value.trim().replace(/\s+/gu, " ").toLocaleLowerCase("en-US");
-}
-
-function configuredShippingProvinces(env: PancakeOrderEnv): Set<string> {
-  return new Set(
-    (env.PANCAKE_SHIPPING_ALLOWED_PROVINCES ?? "")
-      .split(",")
-      .map(normalizedProvince)
-      .filter(Boolean),
-  );
-}
-
 export function evaluateShippingServiceability(
   env: PancakeOrderEnv,
   address: PancakeOrderAddress,
@@ -474,11 +462,13 @@ export function evaluateShippingServiceability(
   if (env.PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED?.trim().toLowerCase() !== "true") {
     return { serviceable: false, status: "unverified", reason: "shipping_rules_not_configured" };
   }
-  const provinces = configuredShippingProvinces(env);
-  if (!provinces.size) {
+  const provinces = parseShippingProvinceAllowlist(env.PANCAKE_SHIPPING_ALLOWED_PROVINCES);
+  if (!provinces) {
     return { serviceable: false, status: "unverified", reason: "shipping_rules_not_configured" };
   }
-  if (!provinces.has(normalizedProvince(address.province))) {
+  const province = parseShippingProvinceAllowlist(address.province);
+  const [provinceValue] = province ?? [];
+  if (!province || province.size !== 1 || !provinceValue || !provinces.has(provinceValue)) {
     return { serviceable: false, status: "unavailable", reason: "destination_not_serviced" };
   }
   return { serviceable: true, status: "verified", reason: null };

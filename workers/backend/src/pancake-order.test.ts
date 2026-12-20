@@ -153,6 +153,26 @@ test("shipping serviceability fails closed until POS rules are verified", () => 
     ),
     { serviceable: false, status: "unavailable", reason: "destination_not_serviced" },
   );
+  assert.deepEqual(
+    evaluateShippingServiceability(
+      {
+        PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED: "true",
+        PANCAKE_SHIPPING_ALLOWED_PROVINCES: "Cavite,,Metro Manila",
+      },
+      address,
+    ),
+    { serviceable: false, status: "unverified", reason: "shipping_rules_not_configured" },
+  );
+  assert.deepEqual(
+    evaluateShippingServiceability(
+      {
+        PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED: "true",
+        PANCAKE_SHIPPING_ALLOWED_PROVINCES: "Cavite, cavite",
+      },
+      address,
+    ),
+    { serviceable: false, status: "unverified", reason: "shipping_rules_not_configured" },
+  );
 });
     },
   };

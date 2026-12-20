@@ -1,3 +1,5 @@
+import { hasValidShippingProvinceAllowlist } from "./shipping-config.ts";
+
 export type RuntimeReadinessEnv = {
   PANCAKE_ORDER_CREATION_ENABLED?: string;
   PAYMENT_QRPH_ENABLED?: string;
@@ -54,7 +56,7 @@ export function missingRuntimeSecrets(env: RuntimeReadinessEnv): string[] {
   const missing = required.filter((name) => !env[name as keyof RuntimeReadinessEnv]?.trim());
   if (env.PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED?.trim().toLowerCase() !== "true") {
     missing.push("PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED");
-  } else if (!env.PANCAKE_SHIPPING_ALLOWED_PROVINCES?.trim()) {
+  } else if (!hasValidShippingProvinceAllowlist(env.PANCAKE_SHIPPING_ALLOWED_PROVINCES)) {
     missing.push("PANCAKE_SHIPPING_ALLOWED_PROVINCES");
   }
   return [...new Set(missing)];
