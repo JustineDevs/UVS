@@ -90,10 +90,7 @@ import {
   type CmsMutation,
 } from "@/lib/cms-tree-commands";
 import type { StyleTheme } from "@/lib/visual-editor/style-manager";
-import type {
-  ColorPalette,
-  PaletteVariableType,
-} from "@/lib/visual-editor/color-palette";
+import type { ColorPalette } from "@/lib/visual-editor/color-palette";
 import { UvsCmsClient } from "@/lib/visual-editor/cms-rest-client";
 import {
   UVS_DEFINITIONS,
@@ -119,6 +116,7 @@ import { useCmsKeyboardShortcuts } from "./useCmsKeyboardShortcuts";
 import { CmsPageSwitcher } from "./CmsPageSwitcher";
 import { CmsBuilderLayoutDialog } from "./CmsBuilderLayoutDialog";
 import { CmsRevisionMenu } from "./CmsRevisionMenu";
+import { CmsConfigurationPanel } from "./CmsConfigurationPanel";
 
 const BLOCK_TYPES = listCmsBlockPalette().map((item) => ({
   ...item,
@@ -4111,144 +4109,15 @@ export function CmsPageBuilder({
                 </div>
               ) : null}
               {leftTab === "configuration" ? (
-                <div className="space-y-2">
-                  <div
-                    className="flex items-center gap-1 border-b border-slate-200 pb-2"
-                    role="tablist"
-                    aria-label="Style panels"
-                  >
-                    {(["styles", "variables"] as const).map((tab) => (
-                      <button
-                        key={tab}
-                        type="button"
-                        onClick={() => setConfigurationTab(tab)}
-                        role="tab"
-                        aria-selected={configurationTab === tab}
-                        className={`rounded px-2 py-1 text-[11px] capitalize ${configurationTab === tab ? "bg-slate-100 font-medium text-slate-900" : "text-slate-500 hover:bg-slate-50"}`}
-                      >
-                        <span className="mr-1 text-slate-400">
-                          {tab === "styles" ? "▤" : "♢"}
-                        </span>{" "}
-                        {tab === "styles" ? "Styles" : "Variables"}
-                      </button>
-                    ))}
-                  </div>
-                  {configurationTab === "styles" ? (
-                    <div
-                      role="tabpanel"
-                      aria-label="Styles"
-                      className="space-y-2"
-                    >
-                      <div className="flex items-center gap-1 border-b border-slate-200 pb-2">
-                        <button
-                          type="button"
-                          aria-label="Collapse Base styles"
-                          aria-expanded={stylesBaseOpen}
-                          onClick={() => setStylesBaseOpen((open) => !open)}
-                          className="rounded p-1 text-slate-500 hover:bg-slate-100"
-                        >
-                          <Minus className="size-3.5" />
-                        </button>
-                        <input
-                          type="search"
-                          value={configurationQuery}
-                          onChange={(event) =>
-                            setConfigurationQuery(event.target.value)
-                          }
-                          placeholder="Search styles"
-                          aria-label="Search styles"
-                          className="h-8 min-w-0 flex-1 rounded border border-slate-200 bg-white px-2.5 text-xs text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 placeholder:text-slate-400 focus:border-slate-400"
-                        />
-                        <button
-                          type="button"
-                          aria-label="Clear style search"
-                          disabled={!configurationQuery}
-                          onClick={() => setConfigurationQuery("")}
-                          className="rounded p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-40"
-                        >
-                          <X className="size-3.5" />
-                        </button>
-                      </div>
-                      <div className="rounded border border-slate-200">
-                        <button
-                          type="button"
-                          onClick={() => setStylesBaseOpen((open) => !open)}
-                          className="flex w-full items-center justify-between px-2.5 py-2 text-left text-[11px] font-medium text-slate-700"
-                        >
-                          <span>Base</span>
-                          <ChevronDown
-                            className={`size-3.5 transition-transform ${stylesBaseOpen ? "" : "-rotate-90"}`}
-                          />
-                        </button>
-                        {stylesBaseOpen ? (
-                          <div className="border-t border-slate-200 px-2.5 py-2 text-[11px] text-slate-400">
-                            No registered styles.
-                          </div>
-                        ) : null}
-                      </div>
-                    </div>
-                  ) : (
-                    <div
-                      role="tabpanel"
-                      aria-label="Variables"
-                      className="space-y-2"
-                    >
-                      <input
-                        type="search"
-                        value={configurationQuery}
-                        onChange={(event) =>
-                          setConfigurationQuery(event.target.value)
-                        }
-                        placeholder="Search variables"
-                        aria-label="Search variables"
-                        className="h-8 w-full rounded border border-slate-200 bg-white px-2.5 text-xs text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 placeholder:text-slate-400 focus:border-slate-400"
-                      />
-                      {(["font", "color", "dimensions"] as const).map(
-                        (type: PaletteVariableType) => {
-                          const variables = Object.entries(
-                            cssVariables[type],
-                          ).filter(([name, variable]) =>
-                            `${name} ${variable.friendlyName} ${variable.value}`
-                              .toLowerCase()
-                              .includes(
-                                configurationQuery.trim().toLowerCase(),
-                              ),
-                          );
-                          if (!variables.length) return null;
-                          return (
-                            <details
-                              key={type}
-                              className="rounded border border-slate-200"
-                              open
-                            >
-                              <summary className="cursor-pointer px-2.5 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
-                                {type}
-                              </summary>
-                              <div className="space-y-1 border-t border-slate-200 p-2">
-                                {variables.map(([name, variable]) => (
-                                  <div
-                                    key={name}
-                                    className="rounded bg-slate-50 px-2 py-1.5"
-                                  >
-                                    <p className="truncate text-[11px] font-medium text-slate-700">
-                                      {variable.friendlyName}
-                                    </p>
-                                    <p
-                                      className="truncate font-mono text-[10px] text-slate-400"
-                                      title={name}
-                                    >
-                                      {variable.value}
-                                    </p>
-                                  </div>
-                                ))}
-                              </div>
-                            </details>
-                          );
-                        },
-                      )}
-                    </div>
-                  )}
-                </div>
+                <CmsConfigurationPanel
+                  cssVariables={cssVariables}
+                  tab={configurationTab}
+                  query={configurationQuery}
+                  stylesBaseOpen={stylesBaseOpen}
+                  onTabChange={setConfigurationTab}
+                  onQueryChange={setConfigurationQuery}
+                  onToggleStylesBase={() => setStylesBaseOpen((open) => !open)}
+                />
               ) : null}
               {leftTab === "ai" ? (
                 <section

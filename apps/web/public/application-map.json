@@ -13,7 +13,7 @@
       "routes": 154,
       "endpoints": 96,
       "applicationFiles": 198,
-      "components": 177,
+      "components": 178,
       "controls": 580,
       "storybookStories": 1
     },
@@ -6792,6 +6792,80 @@
       },
       {
         "names": [
+          "CmsConfigurationPanel"
+        ],
+        "source": "apps/web/src/components/cms/CmsConfigurationPanel.tsx",
+        "controls": [
+          {
+            "id": "apps/web/src/components/cms/CmsConfigurationPanel.tsx:34:button",
+            "element": "button",
+            "role": "button",
+            "label": "styles ▤ ♢ styles Styles Variables",
+            "href": null,
+            "type": "button",
+            "disabled": false,
+            "source": "apps/web/src/components/cms/CmsConfigurationPanel.tsx",
+            "line": 34
+          },
+          {
+            "id": "apps/web/src/components/cms/CmsConfigurationPanel.tsx:52:button",
+            "element": "button",
+            "role": "button",
+            "label": "Collapse Base styles",
+            "href": null,
+            "type": "button",
+            "disabled": false,
+            "source": "apps/web/src/components/cms/CmsConfigurationPanel.tsx",
+            "line": 52
+          },
+          {
+            "id": "apps/web/src/components/cms/CmsConfigurationPanel.tsx:69:button",
+            "element": "button",
+            "role": "button",
+            "label": "Clear style search",
+            "href": null,
+            "type": "button",
+            "disabled": true,
+            "source": "apps/web/src/components/cms/CmsConfigurationPanel.tsx",
+            "line": 69
+          },
+          {
+            "id": "apps/web/src/components/cms/CmsConfigurationPanel.tsx:80:button",
+            "element": "button",
+            "role": "button",
+            "label": "Base",
+            "href": null,
+            "type": "button",
+            "disabled": false,
+            "source": "apps/web/src/components/cms/CmsConfigurationPanel.tsx",
+            "line": 80
+          },
+          {
+            "id": "apps/web/src/components/cms/CmsConfigurationPanel.tsx:61:input",
+            "element": "input",
+            "role": "input",
+            "label": "Search styles",
+            "href": null,
+            "type": "search",
+            "disabled": false,
+            "source": "apps/web/src/components/cms/CmsConfigurationPanel.tsx",
+            "line": 61
+          },
+          {
+            "id": "apps/web/src/components/cms/CmsConfigurationPanel.tsx:99:input",
+            "element": "input",
+            "role": "input",
+            "label": "Search variables",
+            "href": null,
+            "type": "search",
+            "disabled": false,
+            "source": "apps/web/src/components/cms/CmsConfigurationPanel.tsx",
+            "line": 99
+          }
+        ]
+      },
+      {
+        "names": [
           "CmsMediaManager"
         ],
         "source": "apps/web/src/components/cms/CmsMediaManager.tsx",
@@ -6938,7 +7012,7 @@
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
         "controls": [
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:485:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:483:button",
             "element": "button",
             "role": "button",
             "label": "Collapse navigation / Expand navigation",
@@ -6946,10 +7020,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 485
+            "line": 483
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:496:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:494:button",
             "element": "button",
             "role": "button",
             "label": "label",
@@ -6957,10 +7031,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 496
+            "line": 494
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1253:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1251:button",
             "element": "button",
             "role": "button",
             "label": "{expandedIds.has(node.id) ? \"Collapse\" : \"Expand\"} {node.label}",
@@ -6968,10 +7042,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1253
+            "line": 1251
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1269:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1267:button",
             "element": "button",
             "role": "button",
             "label": null,
@@ -6979,10 +7053,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1269
+            "line": 1267
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1345:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1343:button",
             "element": "button",
             "role": "button",
             "label": "Reorder {label}",
@@ -6990,10 +7064,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1345
+            "line": 1343
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1356:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1354:button",
             "element": "button",
             "role": "button",
             "label": null,
@@ -7001,10 +7075,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1356
+            "line": 1354
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1363:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1361:button",
             "element": "button",
             "role": "button",
             "label": "Move {label} up",
@@ -7012,10 +7086,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1363
+            "line": 1361
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1373:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1371:button",
             "element": "button",
             "role": "button",
             "label": "Move {label} down",
@@ -7023,10 +7097,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1373
+            "line": 1371
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1383:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1381:button",
             "element": "button",
             "role": "button",
             "label": "Remove {label}",
@@ -7034,10 +7108,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1383
+            "line": 1381
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1593:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1591:button",
             "element": "button",
             "role": "button",
             "label": "Choose from catalog media",
@@ -7045,10 +7119,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1593
+            "line": 1591
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1712:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1710:button",
             "element": "button",
             "role": "button",
             "label": "Choose from catalog media",
@@ -7056,10 +7130,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1712
+            "line": 1710
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1824:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1822:button",
             "element": "button",
             "role": "button",
             "label": "Choose from catalog media",
@@ -7067,10 +7141,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1824
+            "line": 1822
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3747:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3745:button",
             "element": "button",
             "role": "button",
             "label": "Close Navigator",
@@ -7078,10 +7152,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 3747
+            "line": 3745
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3794:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3792:button",
             "element": "button",
             "role": "button",
             "label": "Back to admin",
@@ -7089,10 +7163,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 3794
+            "line": 3792
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3803:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3801:button",
             "element": "button",
             "role": "button",
             "label": "Toggle file manager",
@@ -7100,10 +7174,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 3803
+            "line": 3801
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3816:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3814:button",
             "element": "button",
             "role": "button",
             "label": "Toggle left column",
@@ -7111,10 +7185,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 3816
+            "line": 3814
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3827:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3825:button",
             "element": "button",
             "role": "button",
             "label": "Open layout options",
@@ -7122,10 +7196,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 3827
+            "line": 3825
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3864:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3862:button",
             "element": "button",
             "role": "button",
             "label": "Undo",
@@ -7133,10 +7207,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 3864
+            "line": 3862
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3882:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3880:button",
             "element": "button",
             "role": "button",
             "label": "Redo",
@@ -7144,10 +7218,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 3882
+            "line": 3880
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3900:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3898:button",
             "element": "button",
             "role": "button",
             "label": "Open Navigator",
@@ -7155,10 +7229,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 3900
+            "line": 3898
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3946:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3944:button",
             "element": "button",
             "role": "button",
             "label": "Breakpoints",
@@ -7166,10 +7240,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 3946
+            "line": 3944
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3959:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3957:button",
             "element": "button",
             "role": "button",
             "label": "Preview at {label}",
@@ -7177,10 +7251,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 3959
+            "line": 3957
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3978:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3976:button",
             "element": "button",
             "role": "button",
             "label": "Zoom out",
@@ -7188,10 +7262,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 3978
+            "line": 3976
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3990:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3988:button",
             "element": "button",
             "role": "button",
             "label": "Zoom in",
@@ -7199,10 +7273,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 3990
+            "line": 3988
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3999:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3997:button",
             "element": "button",
             "role": "button",
             "label": "Fullscreen",
@@ -7210,10 +7284,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 3999
+            "line": 3997
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4008:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4006:button",
             "element": "button",
             "role": "button",
             "label": "Toggle color theme",
@@ -7221,10 +7295,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4008
+            "line": 4006
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4023:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4021:button",
             "element": "button",
             "role": "button",
             "label": "Save",
@@ -7232,10 +7306,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4023
+            "line": 4021
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4037:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4035:button",
             "element": "button",
             "role": "button",
             "label": "Code",
@@ -7243,10 +7317,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4037
+            "line": 4035
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4058:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4056:button",
             "element": "button",
             "role": "button",
             "label": "Preview",
@@ -7254,10 +7328,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4058
+            "line": 4056
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4074:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4072:button",
             "element": "button",
             "role": "button",
             "label": "Publish page",
@@ -7265,54 +7339,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4074
+            "line": 4072
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4121:button",
-            "element": "button",
-            "role": "button",
-            "label": "styles ▤ ♢ styles Styles Variables",
-            "href": null,
-            "type": "button",
-            "disabled": false,
-            "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4121
-          },
-          {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4143:button",
-            "element": "button",
-            "role": "button",
-            "label": "Collapse Base styles",
-            "href": null,
-            "type": "button",
-            "disabled": false,
-            "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4143
-          },
-          {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4162:button",
-            "element": "button",
-            "role": "button",
-            "label": "Clear style search",
-            "href": null,
-            "type": "button",
-            "disabled": true,
-            "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4162
-          },
-          {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4173:button",
-            "element": "button",
-            "role": "button",
-            "label": "Base",
-            "href": null,
-            "type": "button",
-            "disabled": false,
-            "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4173
-          },
-          {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4272:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4141:button",
             "element": "button",
             "role": "button",
             "label": "Sessions",
@@ -7320,10 +7350,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4272
+            "line": 4141
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4288:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4157:button",
             "element": "button",
             "role": "button",
             "label": "New session",
@@ -7331,10 +7361,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4288
+            "line": 4157
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4309:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4178:button",
             "element": "button",
             "role": "button",
             "label": "Assistant options",
@@ -7342,10 +7372,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4309
+            "line": 4178
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4349:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4218:button",
             "element": "button",
             "role": "button",
             "label": "label as string",
@@ -7353,10 +7383,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4349
+            "line": 4218
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4373:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4242:button",
             "element": "button",
             "role": "button",
             "label": "Context",
@@ -7364,10 +7394,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4373
+            "line": 4242
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4405:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4274:button",
             "element": "button",
             "role": "button",
             "label": null,
@@ -7375,10 +7405,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4405
+            "line": 4274
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4428:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4297:button",
             "element": "button",
             "role": "button",
             "label": "Attach file",
@@ -7386,10 +7416,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4428
+            "line": 4297
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4437:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4306:button",
             "element": "button",
             "role": "button",
             "label": "Assistant tools",
@@ -7397,10 +7427,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4437
+            "line": 4306
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4447:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4316:button",
             "element": "button",
             "role": "button",
             "label": "Choose File",
@@ -7408,10 +7438,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4447
+            "line": 4316
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4454:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4323:button",
             "element": "button",
             "role": "button",
             "label": "Voice input",
@@ -7419,10 +7449,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4454
+            "line": 4323
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4520:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4389:button",
             "element": "button",
             "role": "button",
             "label": "Send",
@@ -7430,10 +7460,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4520
+            "line": 4389
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4537:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4406:button",
             "element": "button",
             "role": "button",
             "label": "Toggle usage details",
@@ -7441,10 +7471,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4537
+            "line": 4406
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4570:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4439:button",
             "element": "button",
             "role": "button",
             "label": null,
@@ -7452,10 +7482,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4570
+            "line": 4439
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4594:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4463:button",
             "element": "button",
             "role": "button",
             "label": null,
@@ -7463,10 +7493,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4594
+            "line": 4463
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4610:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4479:button",
             "element": "button",
             "role": "button",
             "label": "sections / Collapse section palette / Collapse component palette",
@@ -7474,10 +7504,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4610
+            "line": 4479
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4653:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4522:button",
             "element": "button",
             "role": "button",
             "label": "Clear palette search",
@@ -7485,7 +7515,51 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4653
+            "line": 4522
+          },
+          {
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4541:button",
+            "element": "button",
+            "role": "button",
+            "label": "{collapsedPaletteGroups.has(group) ? \"Expand\" : \"Collapse\"} {group}",
+            "href": null,
+            "type": "button",
+            "disabled": false,
+            "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
+            "line": 4541
+          },
+          {
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4571:button",
+            "element": "button",
+            "role": "button",
+            "label": "· variants",
+            "href": null,
+            "type": "button",
+            "disabled": false,
+            "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
+            "line": 4571
+          },
+          {
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4604:button",
+            "element": "button",
+            "role": "button",
+            "label": "Add {definition.name}",
+            "href": null,
+            "type": "button",
+            "disabled": true,
+            "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
+            "line": 4604
+          },
+          {
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4627:button",
+            "element": "button",
+            "role": "button",
+            "label": null,
+            "href": null,
+            "type": "button",
+            "disabled": false,
+            "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
+            "line": 4627
           },
           {
             "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4672:button",
@@ -7499,51 +7573,7 @@
             "line": 4672
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4702:button",
-            "element": "button",
-            "role": "button",
-            "label": "· variants",
-            "href": null,
-            "type": "button",
-            "disabled": false,
-            "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4702
-          },
-          {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4735:button",
-            "element": "button",
-            "role": "button",
-            "label": "Add {definition.name}",
-            "href": null,
-            "type": "button",
-            "disabled": true,
-            "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4735
-          },
-          {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4758:button",
-            "element": "button",
-            "role": "button",
-            "label": null,
-            "href": null,
-            "type": "button",
-            "disabled": false,
-            "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4758
-          },
-          {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4803:button",
-            "element": "button",
-            "role": "button",
-            "label": "{collapsedPaletteGroups.has(group) ? \"Expand\" : \"Collapse\"} {group}",
-            "href": null,
-            "type": "button",
-            "disabled": false,
-            "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4803
-          },
-          {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4829:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4698:button",
             "element": "button",
             "role": "button",
             "label": null,
@@ -7551,10 +7581,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4829
+            "line": 4698
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4913:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4782:button",
             "element": "button",
             "role": "button",
             "label": "Add reusable section",
@@ -7562,10 +7592,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4913
+            "line": 4782
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4928:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4797:button",
             "element": "button",
             "role": "button",
             "label": "Save reusable section",
@@ -7573,10 +7603,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4928
+            "line": 4797
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4942:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4811:button",
             "element": "button",
             "role": "button",
             "label": "Resize page navigator",
@@ -7584,10 +7614,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4942
+            "line": 4811
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4986:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4855:button",
             "element": "button",
             "role": "button",
             "label": "Back to page",
@@ -7595,10 +7625,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4986
+            "line": 4855
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5131:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5000:button",
             "element": "button",
             "role": "button",
             "label": null,
@@ -7606,10 +7636,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5131
+            "line": 5000
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5173:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5042:button",
             "element": "button",
             "role": "button",
             "label": "Saving... Save definition",
@@ -7617,10 +7647,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5173
+            "line": 5042
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5181:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5050:button",
             "element": "button",
             "role": "button",
             "label": "published Published Publish version",
@@ -7628,10 +7658,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5181
+            "line": 5050
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5214:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5083:button",
             "element": "button",
             "role": "button",
             "label": null,
@@ -7639,10 +7669,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5214
+            "line": 5083
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5316:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5185:button",
             "element": "button",
             "role": "button",
             "label": "Use on instance Add to page",
@@ -7650,10 +7680,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5316
+            "line": 5185
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5428:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5297:button",
             "element": "button",
             "role": "button",
             "label": "Resize element inspector",
@@ -7661,10 +7691,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5428
+            "line": 5297
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5462:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5331:button",
             "element": "button",
             "role": "button",
             "label": "Content",
@@ -7672,10 +7702,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5462
+            "line": 5331
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5472:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5341:button",
             "element": "button",
             "role": "button",
             "label": "Style",
@@ -7683,10 +7713,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5472
+            "line": 5341
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5482:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5351:button",
             "element": "button",
             "role": "button",
             "label": "Layout",
@@ -7694,10 +7724,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5482
+            "line": 5351
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5492:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5361:button",
             "element": "button",
             "role": "button",
             "label": "Responsive",
@@ -7705,10 +7735,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5492
+            "line": 5361
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5502:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5371:button",
             "element": "button",
             "role": "button",
             "label": "Advanced",
@@ -7716,10 +7746,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5502
+            "line": 5371
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5512:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5381:button",
             "element": "button",
             "role": "button",
             "label": "Page",
@@ -7727,10 +7757,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5512
+            "line": 5381
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5534:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5403:button",
             "element": "button",
             "role": "button",
             "label": "Close inspector",
@@ -7738,10 +7768,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5534
+            "line": 5403
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:6049:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5918:button",
             "element": "button",
             "role": "button",
             "label": "Move selected block left",
@@ -7749,10 +7779,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 6049
+            "line": 5918
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:6063:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5932:button",
             "element": "button",
             "role": "button",
             "label": "Move selected block right",
@@ -7760,10 +7790,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 6063
+            "line": 5932
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:6080:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5949:button",
             "element": "button",
             "role": "button",
             "label": "Remove component",
@@ -7771,10 +7801,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 6080
+            "line": 5949
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:6098:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5967:button",
             "element": "button",
             "role": "button",
             "label": "Close",
@@ -7782,10 +7812,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 6098
+            "line": 5967
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1431:input",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1429:input",
             "element": "input",
             "role": "input",
             "label": "auto",
@@ -7793,10 +7823,10 @@
             "type": null,
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1431
+            "line": 1429
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1444:select",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1442:select",
             "element": "select",
             "role": "select",
             "label": "{[ \"div\", \"section\", \"article\", \"header\", \"nav\", \"main\", \"aside\", \"footer\", ].map((tag) => ( ))}",
@@ -7804,10 +7834,10 @@
             "type": null,
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1444
+            "line": 1442
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1474:input",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1472:input",
             "element": "input",
             "role": "input",
             "label": null,
@@ -7815,10 +7845,10 @@
             "type": null,
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1474
+            "line": 1472
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1559:input",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1557:input",
             "element": "input",
             "role": "input",
             "label": null,
@@ -7826,10 +7856,10 @@
             "type": null,
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1559
+            "line": 1557
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1577:input",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1575:input",
             "element": "input",
             "role": "input",
             "label": "https://...",
@@ -7837,10 +7867,10 @@
             "type": null,
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1577
+            "line": 1575
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1608:textarea",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1606:textarea",
             "element": "textarea",
             "role": "textarea",
             "label": null,
@@ -7848,10 +7878,10 @@
             "type": null,
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1608
+            "line": 1606
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1631:input",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1629:input",
             "element": "input",
             "role": "input",
             "label": null,
@@ -7859,10 +7889,10 @@
             "type": "checkbox",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1631
+            "line": 1629
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1644:textarea",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1642:textarea",
             "element": "textarea",
             "role": "textarea",
             "label": null,
@@ -7870,10 +7900,10 @@
             "type": null,
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1644
+            "line": 1642
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1668:select",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1666:select",
             "element": "select",
             "role": "select",
             "label": "Image Video",
@@ -7881,10 +7911,10 @@
             "type": null,
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1668
+            "line": 1666
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1683:textarea",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1681:textarea",
             "element": "textarea",
             "role": "textarea",
             "label": null,
@@ -7892,10 +7922,10 @@
             "type": null,
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1683
+            "line": 1681
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1690:input",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1688:input",
             "element": "input",
             "role": "input",
             "label": "Url / href / https:// or /path",
@@ -7903,10 +7933,10 @@
             "type": "heightPx / number / text",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1690
+            "line": 1688
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1759:input",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1757:input",
             "element": "input",
             "role": "input",
             "label": null,
@@ -7914,10 +7944,10 @@
             "type": "checkbox",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1759
+            "line": 1757
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1778:select",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1776:select",
             "element": "select",
             "role": "select",
             "label": "{options.map((option) => ( ))}",
@@ -7925,10 +7955,10 @@
             "type": null,
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1778
+            "line": 1776
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1802:textarea",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1800:textarea",
             "element": "textarea",
             "role": "textarea",
             "label": null,
@@ -7936,10 +7966,10 @@
             "type": null,
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1802
+            "line": 1800
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1809:input",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1807:input",
             "element": "input",
             "role": "input",
             "label": null,
@@ -7947,32 +7977,10 @@
             "type": "number / number / url / url / text",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1809
+            "line": 1807
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4152:input",
-            "element": "input",
-            "role": "input",
-            "label": "Search styles",
-            "href": null,
-            "type": "search",
-            "disabled": false,
-            "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4152
-          },
-          {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4196:input",
-            "element": "input",
-            "role": "input",
-            "label": "Search variables",
-            "href": null,
-            "type": "search",
-            "disabled": false,
-            "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4196
-          },
-          {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4420:textarea",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4289:textarea",
             "element": "textarea",
             "role": "textarea",
             "label": "Describe what to build or change…",
@@ -7980,10 +7988,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4420
+            "line": 4289
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4498:input",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4367:input",
             "element": "input",
             "role": "input",
             "label": null,
@@ -7991,10 +7999,10 @@
             "type": "file",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4498
+            "line": 4367
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4627:input",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4496:input",
             "element": "input",
             "role": "input",
             "label": "sections / page-sections / Search page sections / Search sections / sections / Search blocks / Search components",
@@ -8002,10 +8010,10 @@
             "type": "search",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4627
+            "line": 4496
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4899:select",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4768:select",
             "element": "select",
             "role": "select",
             "label": "Reusable section preset",
@@ -8013,10 +8021,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4899
+            "line": 4768
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4921:input",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4790:input",
             "element": "input",
             "role": "input",
             "label": "New reusable section name",
@@ -8024,10 +8032,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 4921
+            "line": 4790
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5035:input",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4904:input",
             "element": "input",
             "role": "input",
             "label": "item.label",
@@ -8035,10 +8043,10 @@
             "type": null,
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5035
+            "line": 4904
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5069:input",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4938:input",
             "element": "input",
             "role": "input",
             "label": null,
@@ -8046,10 +8054,10 @@
             "type": null,
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5069
+            "line": 4938
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5091:input",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4960:input",
             "element": "input",
             "role": "input",
             "label": null,
@@ -8057,10 +8065,10 @@
             "type": "checkbox",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5091
+            "line": 4960
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5243:textarea",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5112:textarea",
             "element": "textarea",
             "role": "textarea",
             "label": "Component HTML",
@@ -8068,10 +8076,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5243
+            "line": 5112
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5261:textarea",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5130:textarea",
             "element": "textarea",
             "role": "textarea",
             "label": "Component CSS",
@@ -8079,10 +8087,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5261
+            "line": 5130
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5279:textarea",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5148:textarea",
             "element": "textarea",
             "role": "textarea",
             "label": "Main component definition JSON",
@@ -8090,10 +8098,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5279
+            "line": 5148
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5559:textarea",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5428:textarea",
             "element": "textarea",
             "role": "textarea",
             "label": "Page body source",
@@ -8101,10 +8109,10 @@
             "type": null,
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5559
+            "line": 5428
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5592:textarea",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5461:textarea",
             "element": "textarea",
             "role": "textarea",
             "label": null,
@@ -8112,10 +8120,10 @@
             "type": null,
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5592
+            "line": 5461
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5608:input",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5477:input",
             "element": "input",
             "role": "input",
             "label": null,
@@ -8123,10 +8131,10 @@
             "type": null,
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5608
+            "line": 5477
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5627:input",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5496:input",
             "element": "input",
             "role": "input",
             "label": null,
@@ -8134,10 +8142,10 @@
             "type": null,
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5627
+            "line": 5496
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5670:input",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5539:input",
             "element": "input",
             "role": "input",
             "label": null,
@@ -8145,10 +8153,10 @@
             "type": null,
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5670
+            "line": 5539
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5698:input",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5567:input",
             "element": "input",
             "role": "input",
             "label": null,
@@ -8156,10 +8164,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5698
+            "line": 5567
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5727:select",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5596:select",
             "element": "select",
             "role": "select",
             "label": "{selectedDefinition.variants.map((variant) => ( ))}",
@@ -8167,10 +8175,10 @@
             "type": null,
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5727
+            "line": 5596
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5901:select",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5770:select",
             "element": "select",
             "role": "select",
             "label": "- State - hover active nth-of-type(2n)",
@@ -8178,10 +8186,10 @@
             "type": null,
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5901
+            "line": 5770
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5919:select",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5788:select",
             "element": "select",
             "role": "select",
             "label": "- Theme Auto - Light Dark",
@@ -8189,10 +8197,10 @@
             "type": null,
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5919
+            "line": 5788
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5988:input",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5857:input",
             "element": "input",
             "role": "input",
             "label": null,
@@ -8200,10 +8208,10 @@
             "type": null,
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 5988
+            "line": 5857
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:6018:textarea",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5887:textarea",
             "element": "textarea",
             "role": "textarea",
             "label": null,
@@ -8211,7 +8219,7 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 6018
+            "line": 5887
           }
         ]
       },
@@ -14536,6 +14544,72 @@
         "line": 62
       },
       {
+        "id": "apps/web/src/components/cms/CmsConfigurationPanel.tsx:34:button",
+        "element": "button",
+        "role": "button",
+        "label": "styles ▤ ♢ styles Styles Variables",
+        "href": null,
+        "type": "button",
+        "disabled": false,
+        "source": "apps/web/src/components/cms/CmsConfigurationPanel.tsx",
+        "line": 34
+      },
+      {
+        "id": "apps/web/src/components/cms/CmsConfigurationPanel.tsx:52:button",
+        "element": "button",
+        "role": "button",
+        "label": "Collapse Base styles",
+        "href": null,
+        "type": "button",
+        "disabled": false,
+        "source": "apps/web/src/components/cms/CmsConfigurationPanel.tsx",
+        "line": 52
+      },
+      {
+        "id": "apps/web/src/components/cms/CmsConfigurationPanel.tsx:61:input",
+        "element": "input",
+        "role": "input",
+        "label": "Search styles",
+        "href": null,
+        "type": "search",
+        "disabled": false,
+        "source": "apps/web/src/components/cms/CmsConfigurationPanel.tsx",
+        "line": 61
+      },
+      {
+        "id": "apps/web/src/components/cms/CmsConfigurationPanel.tsx:69:button",
+        "element": "button",
+        "role": "button",
+        "label": "Clear style search",
+        "href": null,
+        "type": "button",
+        "disabled": true,
+        "source": "apps/web/src/components/cms/CmsConfigurationPanel.tsx",
+        "line": 69
+      },
+      {
+        "id": "apps/web/src/components/cms/CmsConfigurationPanel.tsx:80:button",
+        "element": "button",
+        "role": "button",
+        "label": "Base",
+        "href": null,
+        "type": "button",
+        "disabled": false,
+        "source": "apps/web/src/components/cms/CmsConfigurationPanel.tsx",
+        "line": 80
+      },
+      {
+        "id": "apps/web/src/components/cms/CmsConfigurationPanel.tsx:99:input",
+        "element": "input",
+        "role": "input",
+        "label": "Search variables",
+        "href": null,
+        "type": "search",
+        "disabled": false,
+        "source": "apps/web/src/components/cms/CmsConfigurationPanel.tsx",
+        "line": 99
+      },
+      {
         "id": "apps/web/src/components/cms/CmsMediaManager.tsx:236:input",
         "element": "input",
         "role": "input",
@@ -14668,7 +14742,7 @@
         "line": 398
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:485:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:483:button",
         "element": "button",
         "role": "button",
         "label": "Collapse navigation / Expand navigation",
@@ -14676,10 +14750,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 485
+        "line": 483
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:496:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:494:button",
         "element": "button",
         "role": "button",
         "label": "label",
@@ -14687,10 +14761,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 496
+        "line": 494
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1253:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1251:button",
         "element": "button",
         "role": "button",
         "label": "{expandedIds.has(node.id) ? \"Collapse\" : \"Expand\"} {node.label}",
@@ -14698,10 +14772,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1253
+        "line": 1251
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1269:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1267:button",
         "element": "button",
         "role": "button",
         "label": null,
@@ -14709,10 +14783,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1269
+        "line": 1267
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1345:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1343:button",
         "element": "button",
         "role": "button",
         "label": "Reorder {label}",
@@ -14720,10 +14794,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1345
+        "line": 1343
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1356:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1354:button",
         "element": "button",
         "role": "button",
         "label": null,
@@ -14731,10 +14805,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1356
+        "line": 1354
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1363:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1361:button",
         "element": "button",
         "role": "button",
         "label": "Move {label} up",
@@ -14742,10 +14816,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1363
+        "line": 1361
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1373:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1371:button",
         "element": "button",
         "role": "button",
         "label": "Move {label} down",
@@ -14753,10 +14827,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1373
+        "line": 1371
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1383:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1381:button",
         "element": "button",
         "role": "button",
         "label": "Remove {label}",
@@ -14764,10 +14838,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1383
+        "line": 1381
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1431:input",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1429:input",
         "element": "input",
         "role": "input",
         "label": "auto",
@@ -14775,10 +14849,10 @@
         "type": null,
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1431
+        "line": 1429
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1444:select",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1442:select",
         "element": "select",
         "role": "select",
         "label": "{[ \"div\", \"section\", \"article\", \"header\", \"nav\", \"main\", \"aside\", \"footer\", ].map((tag) => ( ))}",
@@ -14786,10 +14860,10 @@
         "type": null,
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1444
+        "line": 1442
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1474:input",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1472:input",
         "element": "input",
         "role": "input",
         "label": null,
@@ -14797,10 +14871,10 @@
         "type": null,
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1474
+        "line": 1472
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1559:input",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1557:input",
         "element": "input",
         "role": "input",
         "label": null,
@@ -14808,10 +14882,10 @@
         "type": null,
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1559
+        "line": 1557
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1577:input",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1575:input",
         "element": "input",
         "role": "input",
         "label": "https://...",
@@ -14819,10 +14893,10 @@
         "type": null,
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1577
+        "line": 1575
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1593:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1591:button",
         "element": "button",
         "role": "button",
         "label": "Choose from catalog media",
@@ -14830,10 +14904,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1593
+        "line": 1591
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1608:textarea",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1606:textarea",
         "element": "textarea",
         "role": "textarea",
         "label": null,
@@ -14841,10 +14915,10 @@
         "type": null,
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1608
+        "line": 1606
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1631:input",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1629:input",
         "element": "input",
         "role": "input",
         "label": null,
@@ -14852,10 +14926,10 @@
         "type": "checkbox",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1631
+        "line": 1629
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1644:textarea",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1642:textarea",
         "element": "textarea",
         "role": "textarea",
         "label": null,
@@ -14863,10 +14937,10 @@
         "type": null,
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1644
+        "line": 1642
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1668:select",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1666:select",
         "element": "select",
         "role": "select",
         "label": "Image Video",
@@ -14874,10 +14948,10 @@
         "type": null,
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1668
+        "line": 1666
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1683:textarea",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1681:textarea",
         "element": "textarea",
         "role": "textarea",
         "label": null,
@@ -14885,10 +14959,10 @@
         "type": null,
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1683
+        "line": 1681
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1690:input",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1688:input",
         "element": "input",
         "role": "input",
         "label": "Url / href / https:// or /path",
@@ -14896,10 +14970,10 @@
         "type": "heightPx / number / text",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1690
+        "line": 1688
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1712:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1710:button",
         "element": "button",
         "role": "button",
         "label": "Choose from catalog media",
@@ -14907,10 +14981,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1712
+        "line": 1710
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1759:input",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1757:input",
         "element": "input",
         "role": "input",
         "label": null,
@@ -14918,10 +14992,10 @@
         "type": "checkbox",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1759
+        "line": 1757
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1778:select",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1776:select",
         "element": "select",
         "role": "select",
         "label": "{options.map((option) => ( ))}",
@@ -14929,10 +15003,10 @@
         "type": null,
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1778
+        "line": 1776
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1802:textarea",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1800:textarea",
         "element": "textarea",
         "role": "textarea",
         "label": null,
@@ -14940,10 +15014,10 @@
         "type": null,
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1802
+        "line": 1800
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1809:input",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1807:input",
         "element": "input",
         "role": "input",
         "label": null,
@@ -14951,10 +15025,10 @@
         "type": "number / number / url / url / text",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1809
+        "line": 1807
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1824:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1822:button",
         "element": "button",
         "role": "button",
         "label": "Choose from catalog media",
@@ -14962,10 +15036,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1824
+        "line": 1822
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3747:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3745:button",
         "element": "button",
         "role": "button",
         "label": "Close Navigator",
@@ -14973,10 +15047,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 3747
+        "line": 3745
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3794:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3792:button",
         "element": "button",
         "role": "button",
         "label": "Back to admin",
@@ -14984,10 +15058,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 3794
+        "line": 3792
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3803:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3801:button",
         "element": "button",
         "role": "button",
         "label": "Toggle file manager",
@@ -14995,10 +15069,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 3803
+        "line": 3801
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3816:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3814:button",
         "element": "button",
         "role": "button",
         "label": "Toggle left column",
@@ -15006,10 +15080,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 3816
+        "line": 3814
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3827:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3825:button",
         "element": "button",
         "role": "button",
         "label": "Open layout options",
@@ -15017,10 +15091,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 3827
+        "line": 3825
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3864:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3862:button",
         "element": "button",
         "role": "button",
         "label": "Undo",
@@ -15028,10 +15102,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 3864
+        "line": 3862
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3882:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3880:button",
         "element": "button",
         "role": "button",
         "label": "Redo",
@@ -15039,10 +15113,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 3882
+        "line": 3880
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3900:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3898:button",
         "element": "button",
         "role": "button",
         "label": "Open Navigator",
@@ -15050,10 +15124,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 3900
+        "line": 3898
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3946:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3944:button",
         "element": "button",
         "role": "button",
         "label": "Breakpoints",
@@ -15061,10 +15135,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 3946
+        "line": 3944
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3959:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3957:button",
         "element": "button",
         "role": "button",
         "label": "Preview at {label}",
@@ -15072,10 +15146,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 3959
+        "line": 3957
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3978:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3976:button",
         "element": "button",
         "role": "button",
         "label": "Zoom out",
@@ -15083,10 +15157,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 3978
+        "line": 3976
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3990:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3988:button",
         "element": "button",
         "role": "button",
         "label": "Zoom in",
@@ -15094,10 +15168,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 3990
+        "line": 3988
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3999:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:3997:button",
         "element": "button",
         "role": "button",
         "label": "Fullscreen",
@@ -15105,10 +15179,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 3999
+        "line": 3997
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4008:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4006:button",
         "element": "button",
         "role": "button",
         "label": "Toggle color theme",
@@ -15116,10 +15190,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4008
+        "line": 4006
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4023:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4021:button",
         "element": "button",
         "role": "button",
         "label": "Save",
@@ -15127,10 +15201,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4023
+        "line": 4021
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4037:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4035:button",
         "element": "button",
         "role": "button",
         "label": "Code",
@@ -15138,10 +15212,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4037
+        "line": 4035
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4058:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4056:button",
         "element": "button",
         "role": "button",
         "label": "Preview",
@@ -15149,10 +15223,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4058
+        "line": 4056
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4074:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4072:button",
         "element": "button",
         "role": "button",
         "label": "Publish page",
@@ -15160,76 +15234,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4074
+        "line": 4072
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4121:button",
-        "element": "button",
-        "role": "button",
-        "label": "styles ▤ ♢ styles Styles Variables",
-        "href": null,
-        "type": "button",
-        "disabled": false,
-        "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4121
-      },
-      {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4143:button",
-        "element": "button",
-        "role": "button",
-        "label": "Collapse Base styles",
-        "href": null,
-        "type": "button",
-        "disabled": false,
-        "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4143
-      },
-      {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4152:input",
-        "element": "input",
-        "role": "input",
-        "label": "Search styles",
-        "href": null,
-        "type": "search",
-        "disabled": false,
-        "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4152
-      },
-      {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4162:button",
-        "element": "button",
-        "role": "button",
-        "label": "Clear style search",
-        "href": null,
-        "type": "button",
-        "disabled": true,
-        "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4162
-      },
-      {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4173:button",
-        "element": "button",
-        "role": "button",
-        "label": "Base",
-        "href": null,
-        "type": "button",
-        "disabled": false,
-        "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4173
-      },
-      {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4196:input",
-        "element": "input",
-        "role": "input",
-        "label": "Search variables",
-        "href": null,
-        "type": "search",
-        "disabled": false,
-        "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4196
-      },
-      {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4272:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4141:button",
         "element": "button",
         "role": "button",
         "label": "Sessions",
@@ -15237,10 +15245,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4272
+        "line": 4141
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4288:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4157:button",
         "element": "button",
         "role": "button",
         "label": "New session",
@@ -15248,10 +15256,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4288
+        "line": 4157
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4309:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4178:button",
         "element": "button",
         "role": "button",
         "label": "Assistant options",
@@ -15259,10 +15267,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4309
+        "line": 4178
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4349:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4218:button",
         "element": "button",
         "role": "button",
         "label": "label as string",
@@ -15270,10 +15278,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4349
+        "line": 4218
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4373:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4242:button",
         "element": "button",
         "role": "button",
         "label": "Context",
@@ -15281,10 +15289,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4373
+        "line": 4242
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4405:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4274:button",
         "element": "button",
         "role": "button",
         "label": null,
@@ -15292,10 +15300,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4405
+        "line": 4274
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4420:textarea",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4289:textarea",
         "element": "textarea",
         "role": "textarea",
         "label": "Describe what to build or change…",
@@ -15303,10 +15311,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4420
+        "line": 4289
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4428:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4297:button",
         "element": "button",
         "role": "button",
         "label": "Attach file",
@@ -15314,10 +15322,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4428
+        "line": 4297
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4437:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4306:button",
         "element": "button",
         "role": "button",
         "label": "Assistant tools",
@@ -15325,10 +15333,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4437
+        "line": 4306
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4447:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4316:button",
         "element": "button",
         "role": "button",
         "label": "Choose File",
@@ -15336,10 +15344,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4447
+        "line": 4316
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4454:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4323:button",
         "element": "button",
         "role": "button",
         "label": "Voice input",
@@ -15347,10 +15355,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4454
+        "line": 4323
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4498:input",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4367:input",
         "element": "input",
         "role": "input",
         "label": null,
@@ -15358,10 +15366,10 @@
         "type": "file",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4498
+        "line": 4367
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4520:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4389:button",
         "element": "button",
         "role": "button",
         "label": "Send",
@@ -15369,10 +15377,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4520
+        "line": 4389
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4537:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4406:button",
         "element": "button",
         "role": "button",
         "label": "Toggle usage details",
@@ -15380,10 +15388,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4537
+        "line": 4406
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4570:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4439:button",
         "element": "button",
         "role": "button",
         "label": null,
@@ -15391,10 +15399,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4570
+        "line": 4439
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4594:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4463:button",
         "element": "button",
         "role": "button",
         "label": null,
@@ -15402,10 +15410,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4594
+        "line": 4463
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4610:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4479:button",
         "element": "button",
         "role": "button",
         "label": "sections / Collapse section palette / Collapse component palette",
@@ -15413,10 +15421,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4610
+        "line": 4479
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4627:input",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4496:input",
         "element": "input",
         "role": "input",
         "label": "sections / page-sections / Search page sections / Search sections / sections / Search blocks / Search components",
@@ -15424,10 +15432,10 @@
         "type": "search",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4627
+        "line": 4496
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4653:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4522:button",
         "element": "button",
         "role": "button",
         "label": "Clear palette search",
@@ -15435,7 +15443,51 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4653
+        "line": 4522
+      },
+      {
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4541:button",
+        "element": "button",
+        "role": "button",
+        "label": "{collapsedPaletteGroups.has(group) ? \"Expand\" : \"Collapse\"} {group}",
+        "href": null,
+        "type": "button",
+        "disabled": false,
+        "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
+        "line": 4541
+      },
+      {
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4571:button",
+        "element": "button",
+        "role": "button",
+        "label": "· variants",
+        "href": null,
+        "type": "button",
+        "disabled": false,
+        "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
+        "line": 4571
+      },
+      {
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4604:button",
+        "element": "button",
+        "role": "button",
+        "label": "Add {definition.name}",
+        "href": null,
+        "type": "button",
+        "disabled": true,
+        "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
+        "line": 4604
+      },
+      {
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4627:button",
+        "element": "button",
+        "role": "button",
+        "label": null,
+        "href": null,
+        "type": "button",
+        "disabled": false,
+        "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
+        "line": 4627
       },
       {
         "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4672:button",
@@ -15449,51 +15501,7 @@
         "line": 4672
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4702:button",
-        "element": "button",
-        "role": "button",
-        "label": "· variants",
-        "href": null,
-        "type": "button",
-        "disabled": false,
-        "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4702
-      },
-      {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4735:button",
-        "element": "button",
-        "role": "button",
-        "label": "Add {definition.name}",
-        "href": null,
-        "type": "button",
-        "disabled": true,
-        "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4735
-      },
-      {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4758:button",
-        "element": "button",
-        "role": "button",
-        "label": null,
-        "href": null,
-        "type": "button",
-        "disabled": false,
-        "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4758
-      },
-      {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4803:button",
-        "element": "button",
-        "role": "button",
-        "label": "{collapsedPaletteGroups.has(group) ? \"Expand\" : \"Collapse\"} {group}",
-        "href": null,
-        "type": "button",
-        "disabled": false,
-        "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4803
-      },
-      {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4829:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4698:button",
         "element": "button",
         "role": "button",
         "label": null,
@@ -15501,10 +15509,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4829
+        "line": 4698
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4899:select",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4768:select",
         "element": "select",
         "role": "select",
         "label": "Reusable section preset",
@@ -15512,10 +15520,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4899
+        "line": 4768
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4913:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4782:button",
         "element": "button",
         "role": "button",
         "label": "Add reusable section",
@@ -15523,10 +15531,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4913
+        "line": 4782
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4921:input",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4790:input",
         "element": "input",
         "role": "input",
         "label": "New reusable section name",
@@ -15534,10 +15542,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4921
+        "line": 4790
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4928:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4797:button",
         "element": "button",
         "role": "button",
         "label": "Save reusable section",
@@ -15545,10 +15553,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4928
+        "line": 4797
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4942:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4811:button",
         "element": "button",
         "role": "button",
         "label": "Resize page navigator",
@@ -15556,10 +15564,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4942
+        "line": 4811
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4986:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4855:button",
         "element": "button",
         "role": "button",
         "label": "Back to page",
@@ -15567,10 +15575,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 4986
+        "line": 4855
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5035:input",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4904:input",
         "element": "input",
         "role": "input",
         "label": "item.label",
@@ -15578,10 +15586,10 @@
         "type": null,
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5035
+        "line": 4904
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5069:input",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4938:input",
         "element": "input",
         "role": "input",
         "label": null,
@@ -15589,10 +15597,10 @@
         "type": null,
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5069
+        "line": 4938
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5091:input",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:4960:input",
         "element": "input",
         "role": "input",
         "label": null,
@@ -15600,10 +15608,10 @@
         "type": "checkbox",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5091
+        "line": 4960
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5131:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5000:button",
         "element": "button",
         "role": "button",
         "label": null,
@@ -15611,10 +15619,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5131
+        "line": 5000
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5173:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5042:button",
         "element": "button",
         "role": "button",
         "label": "Saving... Save definition",
@@ -15622,10 +15630,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5173
+        "line": 5042
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5181:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5050:button",
         "element": "button",
         "role": "button",
         "label": "published Published Publish version",
@@ -15633,10 +15641,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5181
+        "line": 5050
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5214:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5083:button",
         "element": "button",
         "role": "button",
         "label": null,
@@ -15644,10 +15652,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5214
+        "line": 5083
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5243:textarea",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5112:textarea",
         "element": "textarea",
         "role": "textarea",
         "label": "Component HTML",
@@ -15655,10 +15663,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5243
+        "line": 5112
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5261:textarea",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5130:textarea",
         "element": "textarea",
         "role": "textarea",
         "label": "Component CSS",
@@ -15666,10 +15674,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5261
+        "line": 5130
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5279:textarea",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5148:textarea",
         "element": "textarea",
         "role": "textarea",
         "label": "Main component definition JSON",
@@ -15677,10 +15685,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5279
+        "line": 5148
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5316:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5185:button",
         "element": "button",
         "role": "button",
         "label": "Use on instance Add to page",
@@ -15688,10 +15696,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5316
+        "line": 5185
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5428:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5297:button",
         "element": "button",
         "role": "button",
         "label": "Resize element inspector",
@@ -15699,10 +15707,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5428
+        "line": 5297
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5462:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5331:button",
         "element": "button",
         "role": "button",
         "label": "Content",
@@ -15710,10 +15718,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5462
+        "line": 5331
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5472:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5341:button",
         "element": "button",
         "role": "button",
         "label": "Style",
@@ -15721,10 +15729,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5472
+        "line": 5341
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5482:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5351:button",
         "element": "button",
         "role": "button",
         "label": "Layout",
@@ -15732,10 +15740,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5482
+        "line": 5351
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5492:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5361:button",
         "element": "button",
         "role": "button",
         "label": "Responsive",
@@ -15743,10 +15751,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5492
+        "line": 5361
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5502:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5371:button",
         "element": "button",
         "role": "button",
         "label": "Advanced",
@@ -15754,10 +15762,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5502
+        "line": 5371
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5512:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5381:button",
         "element": "button",
         "role": "button",
         "label": "Page",
@@ -15765,10 +15773,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5512
+        "line": 5381
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5534:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5403:button",
         "element": "button",
         "role": "button",
         "label": "Close inspector",
@@ -15776,10 +15784,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5534
+        "line": 5403
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5559:textarea",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5428:textarea",
         "element": "textarea",
         "role": "textarea",
         "label": "Page body source",
@@ -15787,10 +15795,10 @@
         "type": null,
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5559
+        "line": 5428
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5592:textarea",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5461:textarea",
         "element": "textarea",
         "role": "textarea",
         "label": null,
@@ -15798,10 +15806,10 @@
         "type": null,
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5592
+        "line": 5461
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5608:input",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5477:input",
         "element": "input",
         "role": "input",
         "label": null,
@@ -15809,10 +15817,10 @@
         "type": null,
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5608
+        "line": 5477
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5627:input",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5496:input",
         "element": "input",
         "role": "input",
         "label": null,
@@ -15820,10 +15828,10 @@
         "type": null,
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5627
+        "line": 5496
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5670:input",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5539:input",
         "element": "input",
         "role": "input",
         "label": null,
@@ -15831,10 +15839,10 @@
         "type": null,
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5670
+        "line": 5539
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5698:input",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5567:input",
         "element": "input",
         "role": "input",
         "label": null,
@@ -15842,10 +15850,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5698
+        "line": 5567
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5727:select",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5596:select",
         "element": "select",
         "role": "select",
         "label": "{selectedDefinition.variants.map((variant) => ( ))}",
@@ -15853,10 +15861,10 @@
         "type": null,
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5727
+        "line": 5596
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5901:select",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5770:select",
         "element": "select",
         "role": "select",
         "label": "- State - hover active nth-of-type(2n)",
@@ -15864,10 +15872,10 @@
         "type": null,
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5901
+        "line": 5770
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5919:select",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5788:select",
         "element": "select",
         "role": "select",
         "label": "- Theme Auto - Light Dark",
@@ -15875,10 +15883,10 @@
         "type": null,
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5919
+        "line": 5788
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5988:input",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5857:input",
         "element": "input",
         "role": "input",
         "label": null,
@@ -15886,10 +15894,10 @@
         "type": null,
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 5988
+        "line": 5857
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:6018:textarea",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5887:textarea",
         "element": "textarea",
         "role": "textarea",
         "label": null,
@@ -15897,10 +15905,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 6018
+        "line": 5887
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:6049:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5918:button",
         "element": "button",
         "role": "button",
         "label": "Move selected block left",
@@ -15908,10 +15916,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 6049
+        "line": 5918
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:6063:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5932:button",
         "element": "button",
         "role": "button",
         "label": "Move selected block right",
@@ -15919,10 +15927,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 6063
+        "line": 5932
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:6080:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5949:button",
         "element": "button",
         "role": "button",
         "label": "Remove component",
@@ -15930,10 +15938,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 6080
+        "line": 5949
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:6098:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:5967:button",
         "element": "button",
         "role": "button",
         "label": "Close",
@@ -15941,7 +15949,7 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 6098
+        "line": 5967
       },
       {
         "id": "apps/web/src/components/cms/CmsPagesManager.tsx:335:Button",

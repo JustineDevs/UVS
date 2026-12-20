@@ -31,6 +31,7 @@
     "apps/web/src/components/cms/CmsPageBuilder.tsx",
     "apps/web/src/components/cms/CmsBuilderLayoutDialog.tsx",
     "apps/web/src/components/cms/CmsRevisionMenu.tsx",
+    "apps/web/src/components/cms/CmsConfigurationPanel.tsx",
     "apps/web/src/components/cms/useCmsKeyboardShortcuts.ts",
     "apps/web/src/components/cms/CmsPageSwitcher.tsx",
     "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
