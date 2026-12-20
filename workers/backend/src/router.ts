@@ -979,36 +979,15 @@ export async function handleBackendRequest(
   }
   if (
     adminWorkflowTransitionMatch &&
-    hasConfiguredDatabaseForRole(env, "app") &&
     hasConfiguredDatabaseForRole(env, "app")
   ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          withWorkerDatabase(
-            env as BackendEnv & WorkerDatabaseEnv,
-            (commerceDatabase) =>
-              handleAdminWorkflowTransitionRequest(
-                request,
-                appDatabase,
-                commerceDatabase,
-                env,
-                id,
-              ),
-            "app",
-          ),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("workflow_transition_unavailable", id, 503);
-    }
+    return executeDatabaseRoute(
+      env,
+      origin,
+      id,
+      "workflow_transition_unavailable",
+      (database) => handleAdminWorkflowTransitionRequest(request, database, env, id),
+    );
   }
   if (
     complianceNativeMatch &&
