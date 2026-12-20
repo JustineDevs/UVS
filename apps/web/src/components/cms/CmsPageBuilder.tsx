@@ -4,7 +4,6 @@ import type {
   CmsBlock,
   CmsComponentDefinition,
   CmsComponentInstance,
-  CmsPageBlockPresetRow,
 } from "@universal-music-store/platform-data";
 import {
   getCmsComponentDefinition,
@@ -22,7 +21,6 @@ import {
 } from "@/lib/cms-component-contract";
 import { cmsMutationHeaders } from "@/lib/cms-mutation-headers";
 import { sanitizeTrustedPublicUrl } from "@/lib/platform";
-import { readResponseJson } from "@/lib/read-response-json";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import Image from "next/image";
@@ -117,6 +115,7 @@ import { useCmsPreviewDraftSync } from "./useCmsPreviewDraftSync";
 import { useCmsRevisions } from "./useCmsRevisions";
 import { useCmsPreviewFrameSync } from "./useCmsPreviewFrameSync";
 import { useCmsComponentDefinitions } from "./useCmsComponentDefinitions";
+import { useCmsBlockPresets } from "./useCmsBlockPresets";
 
 const BLOCK_TYPES = listCmsBlockPalette().map((item) => ({
   ...item,
@@ -1929,7 +1928,7 @@ export function CmsPageBuilder({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
   const [history, setHistory] = useState<CmsHistory>(() => createCmsHistory());
-  const [presets, setPresets] = useState<CmsPageBlockPresetRow[]>([]);
+  const presets = useCmsBlockPresets();
   const [presetId, setPresetId] = useState("");
   const [presetName, setPresetName] = useState("");
   const [navigatorOpen, setNavigatorOpen] = useState(true);
@@ -2496,24 +2495,6 @@ export function CmsPageBuilder({
         : "",
     );
   }, [selectedEditorBlock]);
-  useEffect(() => {
-    const controller = new AbortController();
-    void (async () => {
-      try {
-        const response = await fetch("/api/admin/cms/block-presets", {
-          signal: controller.signal,
-        });
-        if (!response.ok) return;
-        const payload = await readResponseJson<{
-          data?: CmsPageBlockPresetRow[];
-        } | null>(response, null);
-        if (payload) setPresets(payload.data ?? []);
-      } catch {
-        // Presets are an enhancement; an unavailable endpoint must not block the editor.
-      }
-    })();
-    return () => controller.abort();
-  }, []);
   const previewOrigin = useMemo(() => {
     if (typeof window === "undefined") return "";
     if (!previewUrl) return window.location.origin;
