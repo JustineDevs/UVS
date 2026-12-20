@@ -367,6 +367,33 @@ async function executeDatabaseRoute(
   }
 }
 
+async function executeDualDatabaseRoute(
+  env: BackendEnv,
+  origin: string | null,
+  requestIdValue: string,
+  unavailableError: string,
+  operation: (
+    appDatabase: WorkerDatabaseClient,
+    commerceDatabase: WorkerDatabaseClient,
+  ) => Promise<Response>,
+): Promise<Response> {
+  try {
+    const response = await withWorkerDatabase(
+      env as BackendEnv & WorkerDatabaseEnv,
+      (appDatabase) =>
+        withWorkerDatabase(
+          env as BackendEnv & WorkerDatabaseEnv,
+          (commerceDatabase) => operation(appDatabase, commerceDatabase),
+          "app",
+        ),
+      "app",
+    );
+    return finalizeWorkerResponse(response, origin, requestIdValue);
+  } catch {
+    return jsonError(unavailableError, requestIdValue, 503);
+  }
+}
+
 function hasConfiguredDatabase(env: BackendEnv): boolean {
   return Boolean(env.APP_HYPERDRIVE?.connectionString || env.APP_DB_URL);
 }
@@ -1003,67 +1030,29 @@ export async function handleBackendRequest(
   }
   if (
     cmsAdminCategorySyncMatch &&
-    hasConfiguredDatabaseForRole(env, "app") &&
     hasConfiguredDatabaseForRole(env, "app")
   ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          withWorkerDatabase(
-            env as BackendEnv & WorkerDatabaseEnv,
-            (commerceDatabase) =>
-              handleCmsAdminCategorySyncRequest(
-                request,
-                appDatabase,
-                commerceDatabase,
-                env,
-              ),
-            "app",
-          ),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("cms_category_sync_unavailable", id, 503);
-    }
+    return executeDualDatabaseRoute(
+      env,
+      origin,
+      id,
+      "cms_category_sync_unavailable",
+      (appDatabase, commerceDatabase) =>
+        handleCmsAdminCategorySyncRequest(request, appDatabase, commerceDatabase, env),
+    );
   }
   if (
     cmsAdminCategoryGapsMatch &&
-    hasConfiguredDatabaseForRole(env, "app") &&
     hasConfiguredDatabaseForRole(env, "app")
   ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          withWorkerDatabase(
-            env as BackendEnv & WorkerDatabaseEnv,
-            (commerceDatabase) =>
-              handleCmsAdminCategoryGapsRequest(
-                request,
-                appDatabase,
-                commerceDatabase,
-                env,
-              ),
-            "app",
-          ),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("cms_category_gaps_unavailable", id, 503);
-    }
+    return executeDualDatabaseRoute(
+      env,
+      origin,
+      id,
+      "cms_category_gaps_unavailable",
+      (appDatabase, commerceDatabase) =>
+        handleCmsAdminCategoryGapsRequest(request, appDatabase, commerceDatabase, env),
+    );
   }
   if (adminReviewsMatch && hasConfiguredDatabaseForRole(env, "app")) {
     const reviewId =
@@ -1378,38 +1367,19 @@ export async function handleBackendRequest(
   }
   if (
     reviewCreateMatch &&
-    hasConfiguredDatabaseForRole(env, "app") &&
     hasConfiguredDatabaseForRole(env, "app")
   ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) =>
-          withWorkerDatabase(
-            env as BackendEnv & WorkerDatabaseEnv,
-            (commerceDatabase) =>
-              handleReviewCreateRequest(
-                request,
-                appDatabase,
-                commerceDatabase,
-                {
-                  secret: env.JWT_SECRET,
-                  supabaseUrl: env.SUPABASE_URL,
-                },
-              ),
-            "app",
-          ),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("reviews_unavailable", id, 503);
-    }
+    return executeDualDatabaseRoute(
+      env,
+      origin,
+      id,
+      "reviews_unavailable",
+      (appDatabase, commerceDatabase) =>
+        handleReviewCreateRequest(request, appDatabase, commerceDatabase, {
+          secret: env.JWT_SECRET,
+          supabaseUrl: env.SUPABASE_URL,
+        }),
+    );
   }
   if (cartMergeMatch) {
     if (!hasConfiguredDatabaseForRole(env, "app"))
