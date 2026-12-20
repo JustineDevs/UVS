@@ -22,6 +22,7 @@ import {
 } from "@/lib/cms-component-contract";
 import { cmsMutationHeaders } from "@/lib/cms-mutation-headers";
 import { sanitizeTrustedPublicUrl } from "@/lib/platform";
+import { readResponseJson } from "@/lib/read-response-json";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import Image from "next/image";
@@ -92,7 +93,6 @@ import {
   UVS_DEFINITIONS,
   type VisualComponentDefinition,
 } from "@/lib/visual-editor/component-definitions";
-import { readResponseJson } from "@/lib/read-response-json";
 import {
   cmsPreviewSandbox,
   cmsPreviewTargetOrigin,
@@ -116,6 +116,7 @@ import { CmsConfigurationPanel } from "./CmsConfigurationPanel";
 import { useCmsPreviewDraftSync } from "./useCmsPreviewDraftSync";
 import { useCmsRevisions } from "./useCmsRevisions";
 import { useCmsPreviewFrameSync } from "./useCmsPreviewFrameSync";
+import { useCmsComponentDefinitions } from "./useCmsComponentDefinitions";
 
 const BLOCK_TYPES = listCmsBlockPalette().map((item) => ({
   ...item,
@@ -1982,12 +1983,13 @@ export function CmsPageBuilder({
     null,
   );
   const [propsDraft, setPropsDraft] = useState("");
-  const [componentDefinitions, setComponentDefinitions] = useState<
-    CmsComponentDefinition[]
-  >(() => listCmsComponentDefinitions());
-  const [componentStatuses, setComponentStatuses] = useState<
-    Record<string, string>
-  >({});
+  const {
+    componentDefinitions,
+    setComponentDefinitions,
+    componentStatuses,
+    setComponentStatuses,
+    componentVersionsRef,
+  } = useCmsComponentDefinitions();
   const [canvasDraft, setCanvasDraft] = useState("");
   const [canvasVariantId, setCanvasVariantId] = useState<string | null>(null);
   const [canvasSavePending, setCanvasSavePending] = useState(false);
@@ -2003,7 +2005,6 @@ export function CmsPageBuilder({
       : null;
   const rawPreviewRef = useRef<PreviewTarget | null>(null);
   const rawHoveredPreviewRef = useRef<PreviewTarget | null>(null);
-  const componentVersionsRef = useRef<Record<string, number>>({});
   const selectedMessageKeyRef = useRef("");
   const selectedComponentIdRef = useRef<string | null>(null);
   const selectionEpochRef = useRef(0);
@@ -2263,39 +2264,6 @@ export function CmsPageBuilder({
         : undefined,
     [componentCanvasId, componentDefinitions],
   );
-  useEffect(() => {
-    const controller = new AbortController();
-    void (async () => {
-      try {
-        const response = await fetch("/api/admin/cms/components", {
-          signal: controller.signal,
-        });
-        if (!response.ok) return;
-        const payload = await readResponseJson<{
-          data?: CmsComponentDefinition[];
-          meta?: {
-            records?: Array<{ id: string; version: number; status?: string }>;
-          };
-        } | null>(response, null);
-        if (!payload?.data?.length) return;
-        setComponentDefinitions(payload.data.map(canonicalCmsBlockDefinition));
-        componentVersionsRef.current = Object.fromEntries(
-          (payload.meta?.records ?? []).map((record) => [record.id, record.version]),
-        );
-        setComponentStatuses(
-          Object.fromEntries(
-            (payload.meta?.records ?? []).map((record) => [
-              record.id,
-              record.status ?? "draft",
-            ]),
-          ),
-        );
-      } catch {
-        // The editor can continue with the local component registry when the CMS API is unavailable.
-      }
-    })();
-    return () => controller.abort();
-  }, []);
   useEffect(() => {
     setCanvasDraft(
       canvasDefinition ? JSON.stringify(canvasDefinition, null, 2) : "",
