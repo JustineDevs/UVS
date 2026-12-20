@@ -4561,9 +4561,13 @@ export function CmsPageBuilder({
                             </button>
                             {!collapsedPaletteGroups.has(group) ? (
                               <div className="space-y-1.5">
-                                {definitions.reduce<React.ReactNode[]>((matches, definition) => {
-                                  if (`${definition.name} ${definition.category}`.toLowerCase().includes(paletteQuery.trim().toLowerCase())) {
-                                    matches.push(
+                                {definitions
+                                  .filter((definition) =>
+                                    `${definition.name} ${definition.category}`
+                                      .toLowerCase()
+                                      .includes(paletteQuery.trim().toLowerCase()),
+                                  )
+                                  .map((definition) => (
                                     <div
                                       key={definition.id}
                                       className="flex items-center gap-1.5 rounded border border-slate-200 bg-white px-2 py-1.5"
@@ -4615,10 +4619,7 @@ export function CmsPageBuilder({
                                         <Plus className="size-3" />
                                       </button>
                                     </div>
-                                    );
-                                  }
-                                  return matches;
-                                }, [])}
+                                  ))}
                                 {sourceDefinitions.map((definition) => (
                                   <div
                                     key={definition.type}
@@ -4692,9 +4693,15 @@ export function CmsPageBuilder({
                         </button>
                         {!collapsedPaletteGroups.has(group) ? (
                           <div className="grid grid-cols-2 gap-1.5">
-                            {items.reduce<React.ReactNode[]>((matches, item) => {
-                              if (!FIXED_COMPONENT_TYPES.has(item.type) && `${item.label} ${group}`.toLowerCase().includes(paletteQuery.trim().toLowerCase())) {
-                                matches.push(
+                            {items
+                              .filter(
+                                (item) =>
+                                  !FIXED_COMPONENT_TYPES.has(item.type) &&
+                                  `${item.label} ${group}`
+                                    .toLowerCase()
+                                    .includes(paletteQuery.trim().toLowerCase()),
+                              )
+                              .map((item) => (
                                 <button
                                   key={item.type}
                                   type="button"
@@ -4716,10 +4723,7 @@ export function CmsPageBuilder({
                                   <Plus className="mb-1 size-3 text-slate-400" />
                                   {item.label}
                                 </button>
-                                );
-                              }
-                              return matches;
-                            }, [])}
+                              ))}
                           </div>
                         ) : null}
                       </div>
