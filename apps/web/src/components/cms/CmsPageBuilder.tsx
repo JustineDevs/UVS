@@ -140,6 +140,37 @@ const FIXED_COMPONENT_TYPES = new Set([
   "cms_page_dom",
 ]);
 
+type CanvasDevice =
+  | "responsive"
+  | "4k"
+  | "laptop-l"
+  | "laptop"
+  | "surface-pro-7"
+  | "ipad-air"
+  | "ipad-mini"
+  | "surface-duo"
+  | "iphone-15-pro-max"
+  | "pixel-8"
+  | "iphone-15-pro"
+  | "galaxy-s24-ultra"
+  | "iphone-se";
+
+const CMS_CANVAS_DEVICES = [
+  ["responsive", "Responsive", "100%", "calc(100dvh - 128px)", Monitor],
+  ["4k", "4K", "3840px", "2160px", Monitor],
+  ["laptop-l", "Laptop L", "1440px", "900px", Laptop],
+  ["laptop", "Laptop", "1366px", "768px", Laptop],
+  ["surface-pro-7", "Surface Pro 7", "912px", "1368px", Tablet],
+  ["ipad-air", "iPad Air", "820px", "1180px", Tablet],
+  ["ipad-mini", "iPad Mini", "768px", "1024px", Tablet],
+  ["surface-duo", "Surface Duo", "540px", "720px", Tablet],
+  ["iphone-15-pro-max", "iPhone 15 Pro Max", "430px", "932px", Smartphone],
+  ["pixel-8", "Pixel 8", "412px", "915px", Smartphone],
+  ["iphone-15-pro", "iPhone 15 Pro", "393px", "852px", Smartphone],
+  ["galaxy-s24-ultra", "Samsung Galaxy S24 Ultra", "412px", "915px", Smartphone],
+  ["iphone-se", "iPhone SE", "375px", "667px", Smartphone],
+] as const satisfies ReadonlyArray<readonly [CanvasDevice, string, string, string, typeof Monitor]>;
+
 export const CMS_PAGE_DOM_BLOCK_ID = "__cms-page-dom__";
 const CMS_PAGE_DOM_BLOCK_TYPE = "cms_page_dom";
 
@@ -1889,20 +1920,6 @@ export function CmsPageBuilder({
   const [selectedComponentId, setSelectedComponentId] = useState<string | null>(
     null,
   );
-  type CanvasDevice =
-    | "responsive"
-    | "4k"
-    | "laptop-l"
-    | "laptop"
-    | "surface-pro-7"
-    | "ipad-air"
-    | "ipad-mini"
-    | "surface-duo"
-    | "iphone-15-pro-max"
-    | "pixel-8"
-    | "iphone-15-pro"
-    | "galaxy-s24-ultra"
-    | "iphone-se";
   const [device, setDevice] = useState<CanvasDevice>("responsive");
   const [leftOpen, setLeftOpen] = useState(false);
   const [rightOpen, setRightOpen] = useState(false);
@@ -3734,22 +3751,7 @@ export function CmsPageBuilder({
       setLeftTab("sections");
     },
   });
-  const canvasDevices = [
-    ["responsive", "Responsive", "100%", "calc(100dvh - 128px)", Monitor],
-    ["4k", "4K", "3840px", "2160px", Monitor],
-    ["laptop-l", "Laptop L", "1440px", "900px", Laptop],
-    ["laptop", "Laptop", "1366px", "768px", Laptop],
-    ["surface-pro-7", "Surface Pro 7", "912px", "1368px", Tablet],
-    ["ipad-air", "iPad Air", "820px", "1180px", Tablet],
-    ["ipad-mini", "iPad Mini", "768px", "1024px", Tablet],
-    ["surface-duo", "Surface Duo", "540px", "720px", Tablet],
-    ["iphone-15-pro-max", "iPhone 15 Pro Max", "430px", "932px", Smartphone],
-    ["pixel-8", "Pixel 8", "412px", "915px", Smartphone],
-    ["iphone-15-pro", "iPhone 15 Pro", "393px", "852px", Smartphone],
-    ["galaxy-s24-ultra", "Samsung Galaxy S24 Ultra", "412px", "915px", Smartphone],
-    ["iphone-se", "iPhone SE", "375px", "667px", Smartphone],
-  ] as const satisfies ReadonlyArray<readonly [CanvasDevice, string, string, string, typeof Monitor]>;
-  const selectedCanvasDevice = canvasDevices.find(([name]) => name === device) ?? canvasDevices[0];
+  const selectedCanvasDevice = CMS_CANVAS_DEVICES.find(([name]) => name === device) ?? CMS_CANVAS_DEVICES[0];
   const canvasWidth = selectedCanvasDevice[2];
   const canvasHeight = selectedCanvasDevice[3];
 
@@ -4276,7 +4278,7 @@ export function CmsPageBuilder({
             </button>
             {breakpointsOpen ? (
               <div className="absolute right-0 top-9 z-50 w-44 rounded border border-slate-200 bg-white p-1 shadow-xl">
-                {canvasDevices.map(([name, label, width, height, Icon]) => (
+                {CMS_CANVAS_DEVICES.map(([name, label, width, height, Icon]) => (
                   <button
                     key={name}
                     type="button"
