@@ -328,6 +328,28 @@ function responseHeaders(source: Headers, origin: string | null): Headers {
   return headers;
 }
 
+async function executeDatabaseRoute(
+  env: BackendEnv,
+  origin: string | null,
+  requestIdValue: string,
+  unavailableError: string,
+  operation: (database: WorkerDatabaseClient) => Promise<Response>,
+  role: WorkerDatabaseRole = "app",
+): Promise<Response> {
+  try {
+    const response = await withWorkerDatabase(
+      env as BackendEnv & WorkerDatabaseEnv,
+      operation,
+      role,
+    );
+    const headers = responseHeaders(response.headers, origin);
+    headers.set("X-Request-ID", requestIdValue);
+    return new Response(response.body, { status: response.status, headers });
+  } catch {
+    return jsonError(unavailableError, requestIdValue, 503);
+  }
+}
+
 function hasConfiguredDatabase(env: BackendEnv): boolean {
   return Boolean(env.APP_HYPERDRIVE?.connectionString || env.APP_DB_URL);
 }
@@ -724,128 +746,93 @@ export async function handleBackendRequest(
     const requestedShopId = decodeURIComponent(pancakeCatalogWebhookMatch[1]);
     if (!env.PANCAKE_SHOP_ID?.trim()) return jsonError("pancake_shop_not_configured", id, 503);
     if (requestedShopId !== env.PANCAKE_SHOP_ID.trim()) return jsonError("pancake_shop_not_allowed", id, 403);
-    try {
-      const response = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) =>
-          handlePancakeCatalogWebhook(
-            request,
-            database,
-            requestedShopId,
-            env.COMMERCE_QUEUE,
-          ),
-        "app",
-      );
-      const headers = responseHeaders(response.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(response.body, { status: response.status, headers });
-    } catch {
-      return jsonError("pancake_catalog_webhook_unavailable", id, 503);
-    }
+    return executeDatabaseRoute(
+      env,
+      origin,
+      id,
+      "pancake_catalog_webhook_unavailable",
+      (database) =>
+        handlePancakeCatalogWebhook(
+          request,
+          database,
+          requestedShopId,
+          env.COMMERCE_QUEUE,
+        ),
+    );
   }
   if (pancakePreviewMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const response = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handlePancakePreviewRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(response.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(response.body, { status: response.status, headers });
-    } catch {
-      return jsonError("pancake_catalog_preview_unavailable", id, 503);
-    }
+    return executeDatabaseRoute(
+      env,
+      origin,
+      id,
+      "pancake_catalog_preview_unavailable",
+      (database) => handlePancakePreviewRequest(request, database, env),
+    );
   }
   if (
     pancakeStorefrontCatalogMatch &&
     hasConfiguredDatabaseForRole(env, "app")
   ) {
-    try {
-      const response = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) =>
-          handlePancakeStorefrontCatalogRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(response.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(response.body, { status: response.status, headers });
-    } catch {
-      return jsonError("pancake_catalog_unavailable", id, 503);
-    }
+    return executeDatabaseRoute(
+      env,
+      origin,
+      id,
+      "pancake_catalog_unavailable",
+      (database) =>
+        handlePancakeStorefrontCatalogRequest(request, database, env),
+    );
   }
   if (
     pancakeStorefrontProductMatch &&
     hasConfiguredDatabaseForRole(env, "app")
   ) {
-    try {
-      const response = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) =>
-          handlePancakeStorefrontProductRequest(
-            request,
-            database,
-            env,
-            pancakeStorefrontProductMatch[1],
-          ),
-        "app",
-      );
-      const headers = responseHeaders(response.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(response.body, { status: response.status, headers });
-    } catch {
-      return jsonError("pancake_product_unavailable", id, 503);
-    }
+    return executeDatabaseRoute(
+      env,
+      origin,
+      id,
+      "pancake_product_unavailable",
+      (database) =>
+        handlePancakeStorefrontProductRequest(
+          request,
+          database,
+          env,
+          pancakeStorefrontProductMatch[1],
+        ),
+    );
   }
   if (
     (pancakeStorefrontCategoriesMatch || pancakeStorefrontFacetsMatch) &&
     hasConfiguredDatabaseForRole(env, "app")
   ) {
-    try {
-      const response = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) =>
-          pancakeStorefrontCategoriesMatch
-            ? handlePancakeStorefrontCategoriesRequest(request, database, env)
-            : handlePancakeStorefrontFacetsRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(response.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(response.body, { status: response.status, headers });
-    } catch {
-      return jsonError("pancake_catalog_metadata_unavailable", id, 503);
-    }
+    return executeDatabaseRoute(
+      env,
+      origin,
+      id,
+      "pancake_catalog_metadata_unavailable",
+      (database) =>
+        pancakeStorefrontCategoriesMatch
+          ? handlePancakeStorefrontCategoriesRequest(request, database, env)
+          : handlePancakeStorefrontFacetsRequest(request, database, env),
+    );
   }
   if (pancakeCheckoutPreviewMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const response = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) =>
-          handlePancakeCheckoutPreviewRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(response.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(response.body, { status: response.status, headers });
-    } catch {
-      return jsonError("pancake_checkout_preview_unavailable", id, 503);
-    }
+    return executeDatabaseRoute(
+      env,
+      origin,
+      id,
+      "pancake_checkout_preview_unavailable",
+      (database) =>
+        handlePancakeCheckoutPreviewRequest(request, database, env),
+    );
   }
   if (pancakeOrderCreateMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const response = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handlePancakeOrderCreateRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(response.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(response.body, { status: response.status, headers });
-    } catch {
-      return jsonError("pancake_order_unavailable", id, 503);
-    }
+    return executeDatabaseRoute(
+      env,
+      origin,
+      id,
+      "pancake_order_unavailable",
+      (database) => handlePancakeOrderCreateRequest(request, database, env),
+    );
   }
   if (stressOrderCancelMatch) {
     const response = handleSimulatedOrderCancelRequest(request, stressOrderCancelMatch[1], env);
