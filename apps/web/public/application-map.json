@@ -9665,7 +9665,7 @@
         "source": "apps/web/src/components/ProductQuickViewModal.tsx",
         "controls": [
           {
-            "id": "apps/web/src/components/ProductQuickViewModal.tsx:178:button",
+            "id": "apps/web/src/components/ProductQuickViewModal.tsx:179:button",
             "element": "button",
             "role": "button",
             "label": "Close quick view",
@@ -9673,10 +9673,10 @@
             "type": "submit",
             "disabled": false,
             "source": "apps/web/src/components/ProductQuickViewModal.tsx",
-            "line": 178
+            "line": 179
           },
           {
-            "id": "apps/web/src/components/ProductQuickViewModal.tsx:304:link",
+            "id": "apps/web/src/components/ProductQuickViewModal.tsx:305:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -9684,7 +9684,7 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/ProductQuickViewModal.tsx",
-            "line": 304
+            "line": 305
           }
         ]
       },
@@ -17097,7 +17097,7 @@
         "line": 168
       },
       {
-        "id": "apps/web/src/components/ProductQuickViewModal.tsx:178:button",
+        "id": "apps/web/src/components/ProductQuickViewModal.tsx:179:button",
         "element": "button",
         "role": "button",
         "label": "Close quick view",
@@ -17105,10 +17105,10 @@
         "type": "submit",
         "disabled": false,
         "source": "apps/web/src/components/ProductQuickViewModal.tsx",
-        "line": 178
+        "line": 179
       },
       {
-        "id": "apps/web/src/components/ProductQuickViewModal.tsx:304:link",
+        "id": "apps/web/src/components/ProductQuickViewModal.tsx:305:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -17116,7 +17116,7 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/ProductQuickViewModal.tsx",
-        "line": 304
+        "line": 305
       },
       {
         "id": "apps/web/src/components/ProductRatingNearTitle.tsx:18:link",
