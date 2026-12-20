@@ -95,7 +95,6 @@ import {
   inspectorInputClass,
   inspectorLabelClass,
   inspectorSelectClass,
-  inspectorTextareaClass,
 } from "./CmsBlockInspectorFields";
 import {
   applyDomMutation,
@@ -110,6 +109,7 @@ import {
 import { CmsBuilderNavigator } from "./CmsBuilderNavigator";
 import { CmsBuilderPalette } from "./CmsBuilderPalette";
 import { CmsInspectorTabs, type CmsInspectorTab } from "./CmsInspectorTabs";
+import { CmsInspectorElementProperties } from "./CmsInspectorElementProperties";
 import {
   CMS_PAGE_DOM_BLOCK_ID,
   isPageDomBlock,
@@ -2619,122 +2619,12 @@ export function CmsPageBuilder({
                 <div className="space-y-4 p-4">
                   {visibleSelectedPreview?.id &&
                   (rightTab === "content" || rightTab === "style") ? (
-                    <div
-                      key={visibleSelectedPreview.id}
-                      className="space-y-4 rounded-xl border border-slate-200 bg-white p-3 shadow-sm"
-                    >
-                      <div>
-                        <p className="text-xs font-semibold text-slate-900">Element properties</p>
-                        <p className="mt-0.5 text-[10px] text-slate-400">
-                          {visibleSelectedPreview.tagName ?? "element"} ·{" "}
-                          {visibleSelectedPreview.id}
-                        </p>
-                      </div>
-                      {rightTab === "content" && visibleSelectedPreview.text ? (
-                        <label className={inspectorLabelClass}>
-                          Content
-                          <textarea
-                            defaultValue={visibleSelectedPreview.text}
-                            className={inspectorTextareaClass}
-                            disabled={disabled}
-                            onChange={(event) =>
-                              sendDomMutation("textContent", event.target.value)
-                            }
-                            onBlur={(event) =>
-                              sendDomMutation("textContent", event.target.value)
-                            }
-                          />
-                        </label>
-                      ) : null}
-                      {rightTab === "content" && visibleSelectedPreview.href ? (
-                        <label className={inspectorLabelClass}>
-                          Link URL
-                          <input
-                            defaultValue={visibleSelectedPreview.href}
-                            className={inspectorInputClass}
-                            disabled={disabled}
-                            onKeyDown={(event) => {
-                              if (event.key === "Enter") {
-                                event.preventDefault();
-                                event.currentTarget.blur();
-                              }
-                            }}
-                            onBlur={(event) =>
-                              sendDomMutation("href", event.target.value)
-                            }
-                          />
-                        </label>
-                      ) : null}
-                      {rightTab === "content" && visibleSelectedPreview.src ? (
-                        <label className={inspectorLabelClass}>
-                          Image URL
-                          <input
-                            defaultValue={visibleSelectedPreview.src}
-                            className={inspectorInputClass}
-                            disabled={disabled}
-                            onKeyDown={(event) => {
-                              if (event.key === "Enter") {
-                                event.preventDefault();
-                                event.currentTarget.blur();
-                              }
-                            }}
-                            onBlur={(event) =>
-                              sendDomMutation("src", event.target.value)
-                            }
-                          />
-                        </label>
-                      ) : null}
-                      {rightTab === "style" ? (
-                        <div className="grid grid-cols-2 gap-2">
-                        {[
-                          "width",
-                          "height",
-                          "min-width",
-                          "max-width",
-                          "margin",
-                          "padding",
-                          "gap",
-                          "display",
-                          "position",
-                          "color",
-                          "background-color",
-                          "background-size",
-                          "background-position",
-                          "font-family",
-                          "font-size",
-                          "font-weight",
-                          "line-height",
-                          "letter-spacing",
-                          "border",
-                          "border-radius",
-                          "box-shadow",
-                        ].map((property) => (
-                          <label key={property} className={inspectorLabelClass}>
-                            {property}
-                            <input
-                              defaultValue={
-                                visibleSelectedPreview.style?.[property] ?? ""
-                              }
-                              className={inspectorInputClass}
-                              disabled={disabled}
-                              onKeyDown={(event) => {
-                                if (event.key === "Enter") {
-                                  event.preventDefault();
-                                  event.currentTarget.blur();
-                                }
-                              }}
-                              onBlur={(event) =>
-                                sendDomMutation(
-                                  `style.${property}`,
-                                  event.target.value,
-                                )
-                              }
-                            />
-                          </label>
-                        ))}
-                        </div>
-                      ) : null}
-                    </div>
+                    <CmsInspectorElementProperties
+                      target={visibleSelectedPreview}
+                      tab={rightTab}
+                      disabled={disabled}
+                      onMutation={sendDomMutation}
+                    />
                   ) : null}
                   <div className={rightTab === "content" ? "" : "hidden"}>
                   <label className={inspectorLabelClass}>
