@@ -67,16 +67,6 @@ async function withPdpDeadline<T>(
   }
 }
 
-export async function generateStaticParams() {
-  const { fetchProductSlugsForSitemap } = await import("@/lib/catalog-fetch");
-  try {
-    const slugs = await fetchProductSlugsForSitemap(500);
-    return slugs.map((slug) => ({ slug }));
-  } catch {
-    return [];
-  }
-}
-
 type Props = {
   params: Promise<{ slug: string }>;
 };
