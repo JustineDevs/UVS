@@ -18,6 +18,11 @@ import {
 import { shouldUnoptimizeImage } from "@/lib/image-helpers";
 import { useCart } from "@/context/CartContext";
 import { StarterKitItems } from "@/components/ProductStarterKit";
+import {
+  cartReconcileLineErrors,
+  cartReconcileRequestLines,
+  parseCartReconcileResponse,
+} from "@/lib/cart-reconcile-state";
 
 function formatCartMoney(amount: number, currencyCode: string): string {
   try {
@@ -96,25 +101,12 @@ export function CartPageClient() {
         headers: { "content-type": "application/json" },
         signal,
         body: JSON.stringify({
-          lines: current.map(({ variantId, quantity }) => ({
-            variantId,
-            quantity,
-          })),
+          lines: cartReconcileRequestLines(current),
         }),
       });
       if (sequence !== reconcileSequenceRef.current) return;
       if (!response.ok) {
-        const payload = (await response.json().catch(() => null)) as {
-          lines?: Array<{ variantId?: string; status?: string }>;
-        } | null;
-        const nextLineErrors: Record<string, string> = {};
-        for (const line of payload?.lines ?? []) {
-          if (typeof line.variantId === "string" && line.status === "error") {
-            nextLineErrors[line.variantId] =
-              "This item could not be refreshed. Try again.";
-          }
-        }
-        setLineErrors(nextLineErrors);
+        setLineErrors(cartReconcileLineErrors(await response.json().catch(() => null)));
         setAuthoritativeTotal(null);
         setReconciledAt(null);
         setReconcileError(
@@ -125,31 +117,13 @@ export function CartPageClient() {
         // snapshot before the recovery action is available.
         return;
       }
-      const payload = (await response.json()) as {
-        lines?: Array<{
-          variantId: string;
-          quantity?: number;
-          slug?: string;
-          name?: string;
-          sku?: string;
-          type?: string;
-          finish?: string;
-          price?: number;
-          thumbnail?: string;
-          availableQuantity?: number | null;
-          currencyCode?: string;
-          status?: string;
-        }>;
-        cartTotal?: number;
-        currency?: string;
-        reconciledAt?: string;
-      };
+      const payload = parseCartReconcileResponse(await response.json());
       if (sequence !== reconcileSequenceRef.current) return;
       if (readCartRevision() !== startingRevision) {
         refresh();
         return;
       }
-      const next = mergeReconciledCartLines(current, payload.lines ?? []);
+      const next = mergeReconciledCartLines(current, payload.lines);
       setLineErrors({});
       // The current page applies the authoritative response immediately via
       // replaceLines. Avoid emitting the same-tab update event here: the cart
@@ -157,18 +131,11 @@ export function CartPageClient() {
       // reconciliation again indefinitely.
       writeCart(next, { sameTab: false });
       replaceLines(next);
-      if (typeof payload.currency === "string" && payload.currency.trim()) {
-        setCurrencyCode(payload.currency.trim().toUpperCase());
+      if (payload.currencyCode) {
+        setCurrencyCode(payload.currencyCode);
       }
-      setAuthoritativeTotal(
-        typeof payload.cartTotal === "number" &&
-          Number.isFinite(payload.cartTotal)
-          ? payload.cartTotal
-          : null,
-      );
-      setReconciledAt(
-        typeof payload.reconciledAt === "string" ? payload.reconciledAt : null,
-      );
+      setAuthoritativeTotal(payload.cartTotal);
+      setReconciledAt(payload.reconciledAt);
       setReconcileError(null);
     } catch {
       if (sequence !== reconcileSequenceRef.current) return;
