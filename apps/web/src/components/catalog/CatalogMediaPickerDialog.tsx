@@ -3,7 +3,7 @@
 import { staffHasPermission } from "@universal-music-store/platform-data";
 import Link from "next/link";
 import { useSession } from "@/lib/auth-client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { CatalogMediaPreview } from "./CatalogMediaPreview";
 
 type MediaRow = {
@@ -107,15 +107,16 @@ export function CatalogMediaPickerDialog({
         if (loadAbortRef.current === controller) setLoading(false);
       });
   }, [mediaApiPath, q]);
+  const loadForEffect = useEffectEvent(load);
 
   useEffect(() => {
     if (!open) return;
-    const t = setTimeout(() => load(), 200);
+    const t = setTimeout(() => loadForEffect(), 200);
     return () => {
       clearTimeout(t);
       loadAbortRef.current?.abort();
     };
-  }, [open, load]);
+  }, [open, q]);
 
   const toggle = useCallback((id: string) => {
     setSelectedIds((prev) => {

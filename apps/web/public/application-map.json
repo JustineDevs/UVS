@@ -6414,7 +6414,7 @@
         "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
         "controls": [
           {
-            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:253:button",
+            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:254:button",
             "element": "button",
             "role": "button",
             "label": "Close catalog media picker",
@@ -6422,10 +6422,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-            "line": 253
+            "line": 254
           },
           {
-            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:291:button",
+            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:292:button",
             "element": "button",
             "role": "button",
             "label": "Close",
@@ -6433,10 +6433,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-            "line": 291
+            "line": 292
           },
           {
-            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:314:button",
+            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:315:button",
             "element": "button",
             "role": "button",
             "label": "Uploading… Upload to library",
@@ -6444,10 +6444,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-            "line": 314
+            "line": 315
           },
           {
-            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:446:button",
+            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:447:button",
             "element": "button",
             "role": "button",
             "label": "Saving… Save",
@@ -6455,10 +6455,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-            "line": 446
+            "line": 447
           },
           {
-            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:454:button",
+            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:455:button",
             "element": "button",
             "role": "button",
             "label": "Cancel",
@@ -6466,10 +6466,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-            "line": 454
+            "line": 455
           },
           {
-            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:464:button",
+            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:465:button",
             "element": "button",
             "role": "button",
             "label": "Edit",
@@ -6477,10 +6477,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-            "line": 464
+            "line": 465
           },
           {
-            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:471:button",
+            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:472:button",
             "element": "button",
             "role": "button",
             "label": "Remove",
@@ -6488,10 +6488,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-            "line": 471
+            "line": 472
           },
           {
-            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:489:button",
+            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:490:button",
             "element": "button",
             "role": "button",
             "label": "Use selected media Add selected to product {n > 0 ? ` ($)` : \"\"}",
@@ -6499,10 +6499,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-            "line": 489
+            "line": 490
           },
           {
-            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:302:input",
+            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:303:input",
             "element": "input",
             "role": "input",
             "label": "Upload file to catalog library",
@@ -6510,10 +6510,10 @@
             "type": "file",
             "disabled": true,
             "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-            "line": 302
+            "line": 303
           },
           {
-            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:339:input",
+            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:340:input",
             "element": "input",
             "role": "input",
             "label": "catalog-add-placement",
@@ -6521,10 +6521,10 @@
             "type": "radio",
             "disabled": false,
             "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-            "line": 339
+            "line": 340
           },
           {
-            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:348:input",
+            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:349:input",
             "element": "input",
             "role": "input",
             "label": "catalog-add-placement",
@@ -6532,10 +6532,10 @@
             "type": "radio",
             "disabled": false,
             "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-            "line": 348
+            "line": 349
           },
           {
-            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:364:input",
+            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:365:input",
             "element": "input",
             "role": "input",
             "label": "Filter by URL",
@@ -6543,10 +6543,10 @@
             "type": "search",
             "disabled": false,
             "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-            "line": 364
+            "line": 365
           },
           {
-            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:403:input",
+            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:404:input",
             "element": "input",
             "role": "input",
             "label": null,
@@ -6554,10 +6554,10 @@
             "type": "checkbox",
             "disabled": false,
             "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-            "line": 403
+            "line": 404
           },
           {
-            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:430:input",
+            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:431:input",
             "element": "input",
             "role": "input",
             "label": null,
@@ -6565,10 +6565,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-            "line": 430
+            "line": 431
           },
           {
-            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:439:input",
+            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:440:input",
             "element": "input",
             "role": "input",
             "label": null,
@@ -6576,10 +6576,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-            "line": 439
+            "line": 440
           },
           {
-            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:281:link",
+            "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:282:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -6587,7 +6587,7 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-            "line": 281
+            "line": 282
           }
         ]
       },
@@ -14258,7 +14258,7 @@
         "line": 50
       },
       {
-        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:253:button",
+        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:254:button",
         "element": "button",
         "role": "button",
         "label": "Close catalog media picker",
@@ -14266,10 +14266,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-        "line": 253
+        "line": 254
       },
       {
-        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:281:link",
+        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:282:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -14277,10 +14277,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-        "line": 281
+        "line": 282
       },
       {
-        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:291:button",
+        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:292:button",
         "element": "button",
         "role": "button",
         "label": "Close",
@@ -14288,10 +14288,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-        "line": 291
+        "line": 292
       },
       {
-        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:302:input",
+        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:303:input",
         "element": "input",
         "role": "input",
         "label": "Upload file to catalog library",
@@ -14299,10 +14299,10 @@
         "type": "file",
         "disabled": true,
         "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-        "line": 302
+        "line": 303
       },
       {
-        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:314:button",
+        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:315:button",
         "element": "button",
         "role": "button",
         "label": "Uploading… Upload to library",
@@ -14310,10 +14310,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-        "line": 314
+        "line": 315
       },
       {
-        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:339:input",
+        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:340:input",
         "element": "input",
         "role": "input",
         "label": "catalog-add-placement",
@@ -14321,10 +14321,10 @@
         "type": "radio",
         "disabled": false,
         "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-        "line": 339
+        "line": 340
       },
       {
-        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:348:input",
+        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:349:input",
         "element": "input",
         "role": "input",
         "label": "catalog-add-placement",
@@ -14332,10 +14332,10 @@
         "type": "radio",
         "disabled": false,
         "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-        "line": 348
+        "line": 349
       },
       {
-        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:364:input",
+        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:365:input",
         "element": "input",
         "role": "input",
         "label": "Filter by URL",
@@ -14343,10 +14343,10 @@
         "type": "search",
         "disabled": false,
         "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-        "line": 364
+        "line": 365
       },
       {
-        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:403:input",
+        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:404:input",
         "element": "input",
         "role": "input",
         "label": null,
@@ -14354,10 +14354,10 @@
         "type": "checkbox",
         "disabled": false,
         "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-        "line": 403
+        "line": 404
       },
       {
-        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:430:input",
+        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:431:input",
         "element": "input",
         "role": "input",
         "label": null,
@@ -14365,10 +14365,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-        "line": 430
+        "line": 431
       },
       {
-        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:439:input",
+        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:440:input",
         "element": "input",
         "role": "input",
         "label": null,
@@ -14376,10 +14376,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-        "line": 439
+        "line": 440
       },
       {
-        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:446:button",
+        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:447:button",
         "element": "button",
         "role": "button",
         "label": "Saving… Save",
@@ -14387,10 +14387,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-        "line": 446
+        "line": 447
       },
       {
-        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:454:button",
+        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:455:button",
         "element": "button",
         "role": "button",
         "label": "Cancel",
@@ -14398,10 +14398,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-        "line": 454
+        "line": 455
       },
       {
-        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:464:button",
+        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:465:button",
         "element": "button",
         "role": "button",
         "label": "Edit",
@@ -14409,10 +14409,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-        "line": 464
+        "line": 465
       },
       {
-        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:471:button",
+        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:472:button",
         "element": "button",
         "role": "button",
         "label": "Remove",
@@ -14420,10 +14420,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-        "line": 471
+        "line": 472
       },
       {
-        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:489:button",
+        "id": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx:490:button",
         "element": "button",
         "role": "button",
         "label": "Use selected media Add selected to product {n > 0 ? ` ($)` : \"\"}",
@@ -14431,7 +14431,7 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/catalog/CatalogMediaPickerDialog.tsx",
-        "line": 489
+        "line": 490
       },
       {
         "id": "apps/web/src/components/CatalogProductCard.tsx:83:link",
