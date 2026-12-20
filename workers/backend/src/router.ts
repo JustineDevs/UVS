@@ -354,6 +354,7 @@ async function executeDatabaseRoute(
   unavailableError: string,
   operation: (database: WorkerDatabaseClient) => Promise<Response>,
   role: WorkerDatabaseRole = "app",
+  options: { cors?: boolean } = {},
 ): Promise<Response> {
   try {
     const response = await withWorkerDatabase(
@@ -361,7 +362,7 @@ async function executeDatabaseRoute(
       operation,
       role,
     );
-    return finalizeWorkerResponse(response, origin, requestIdValue);
+    return finalizeWorkerResponse(response, origin, requestIdValue, options);
   } catch {
     return jsonError(unavailableError, requestIdValue, 503);
   }
@@ -1234,63 +1235,39 @@ export async function handleBackendRequest(
     );
   }
   if (cmsAdminMediaUploadMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handleCmsAdminMediaUploadRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      headers.set("Referrer-Policy", "no-referrer");
-      if (origin) {
-        headers.set("Access-Control-Allow-Origin", origin);
-        headers.set("Access-Control-Allow-Credentials", "true");
-        headers.append("Vary", "Origin");
-      }
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("media_upload_unavailable", id, 503);
-    }
+    return executeDatabaseRoute(
+      env,
+      origin,
+      id,
+      "media_upload_unavailable",
+      (database) => handleCmsAdminMediaUploadRequest(request, database, env),
+      "app",
+      { cors: true },
+    );
   }
   if (cmsAdminMediaDetailMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) =>
-          request.method === "DELETE"
-            ? handleCmsAdminMediaDeleteRequest(
-                request,
-                database,
-                env,
-                decodeURIComponent(cmsAdminMediaDetailMatch![1]),
-              )
-            : handleCmsAdminMediaDetailRequest(
-                request,
-                database,
-                env,
-                decodeURIComponent(cmsAdminMediaDetailMatch![1]),
-              ),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      headers.set("Referrer-Policy", "no-referrer");
-      if (origin) {
-        headers.set("Access-Control-Allow-Origin", origin);
-        headers.set("Access-Control-Allow-Credentials", "true");
-        headers.append("Vary", "Origin");
-      }
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("media_delete_unavailable", id, 503);
-    }
+    return executeDatabaseRoute(
+      env,
+      origin,
+      id,
+      "media_delete_unavailable",
+      (database) =>
+        request.method === "DELETE"
+          ? handleCmsAdminMediaDeleteRequest(
+              request,
+              database,
+              env,
+              decodeURIComponent(cmsAdminMediaDetailMatch![1]),
+            )
+          : handleCmsAdminMediaDetailRequest(
+              request,
+              database,
+              env,
+              decodeURIComponent(cmsAdminMediaDetailMatch![1]),
+            ),
+      "app",
+      { cors: true },
+    );
   }
   if (promotionMatch && hasConfiguredDatabaseForRole(env, "app")) {
     return executeDatabaseRoute(
