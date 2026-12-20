@@ -109,6 +109,7 @@ import {
   SortableSlotItem,
   type ComponentNode,
 } from "./CmsBuilderTree";
+import { CmsBuilderNavigator } from "./CmsBuilderNavigator";
 import {
   CMS_PAGE_DOM_BLOCK_ID,
   isPageDomBlock,
@@ -1465,47 +1466,29 @@ export function CmsPageBuilder({
   const canvasHeight = selectedCanvasDevice[3];
 
   const navigatorPanel = (
-    <div className="min-h-0 flex-1 overflow-y-auto border-t border-slate-200 bg-white p-3">
-      <div className="mb-2 flex items-center justify-between">
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-            Navigator
-          </p>
-          <p className="mt-1 text-[10px] text-slate-400">Page structure</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setNavigatorOpen(false);
-            setLeftOpen(false);
-          }}
-          className="grid size-6 place-items-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-          aria-label="Close Navigator"
-          title="Close Navigator"
-        >
-          <X className="size-3" />
-        </button>
-      </div>
-      <ComponentTree
-        nodes={componentTree}
-        selectedId={selectedComponentId}
-        expandedIds={expandedNodeIds}
-        onToggle={(id) =>
-          setExpandedNodeIds((current) => {
-            const next = new Set(current);
-            if (next.has(id)) next.delete(id);
-            else next.add(id);
-            return next;
-          })
-        }
-        onSelect={(node) => {
-          setSelectedId(node.blockId);
-          setSelectedComponentId(node.id);
-          setRightTab("content");
-          setRightOpen(true);
-        }}
-      />
-    </div>
+    <CmsBuilderNavigator
+      nodes={componentTree}
+      selectedId={selectedComponentId}
+      expandedIds={expandedNodeIds}
+      onToggle={(id) =>
+        setExpandedNodeIds((current) => {
+          const next = new Set(current);
+          if (next.has(id)) next.delete(id);
+          else next.add(id);
+          return next;
+        })
+      }
+      onSelect={(node) => {
+        setSelectedId(node.blockId);
+        setSelectedComponentId(node.id);
+        setRightTab("content");
+        setRightOpen(true);
+      }}
+      onClose={() => {
+        setNavigatorOpen(false);
+        setLeftOpen(false);
+      }}
+    />
   );
 
   const surface = (
