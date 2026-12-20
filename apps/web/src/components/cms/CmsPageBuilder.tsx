@@ -84,7 +84,6 @@ import {
   undoCmsCommand,
   moveCmsInstance,
   type CmsHistory,
-  type CmsMutation,
 } from "@/lib/cms-tree-commands";
 import type { StyleTheme } from "@/lib/visual-editor/style-manager";
 import type { ColorPalette } from "@/lib/visual-editor/color-palette";
@@ -115,6 +114,7 @@ import { CmsBuilderLayoutDialog } from "./CmsBuilderLayoutDialog";
 import { CmsRevisionMenu } from "./CmsRevisionMenu";
 import { CmsConfigurationPanel } from "./CmsConfigurationPanel";
 import { useCmsPreviewDraftSync } from "./useCmsPreviewDraftSync";
+import { useCmsRevisions } from "./useCmsRevisions";
 
 const BLOCK_TYPES = listCmsBlockPalette().map((item) => ({
   ...item,
@@ -350,13 +350,6 @@ type CmsLeftTab =
   | "files"
   | "configuration"
   | "ai";
-type CmsRevisionRow = {
-  id: string;
-  revision: number;
-  sequence: number;
-  mutation: CmsMutation;
-  created_at: string;
-};
 type PreviewTarget = {
   id: string;
   blockId?: string | null;
@@ -1980,8 +1973,10 @@ export function CmsPageBuilder({
   >(() => new Set());
   const [message, setMessage] = useState<string | null>(null);
   const [revisionsOpen, setRevisionsOpen] = useState(false);
-  const [revisionsLoading, setRevisionsLoading] = useState(false);
-  const [revisionRows, setRevisionRows] = useState<CmsRevisionRow[]>([]);
+  const { rows: revisionRows, loading: revisionsLoading } = useCmsRevisions(
+    currentPageId,
+    revisionsOpen,
+  );
   const [mediaPickerTarget, setMediaPickerTarget] = useState<string | null>(
     null,
   );
@@ -2159,33 +2154,6 @@ export function CmsPageBuilder({
         : null,
     [selected, selectedComponent],
   );
-  useEffect(() => {
-    if (!revisionsOpen || !currentPageId) return;
-    let active = true;
-    setRevisionsLoading(true);
-    const controller = new AbortController();
-    void (async () => {
-      try {
-        const response = await fetch(
-          `/api/admin/cms/pages/${encodeURIComponent(currentPageId)}/mutations`,
-          { signal: controller.signal },
-        );
-        if (!response.ok) throw new Error("Unable to load revisions");
-        const payload = await readResponseJson<{
-          data?: CmsRevisionRow[];
-        } | null>(response, null);
-        if (active) setRevisionRows(payload?.data ?? []);
-      } catch {
-        if (active) setRevisionRows([]);
-      } finally {
-        if (active) setRevisionsLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [currentPageId, revisionsOpen]);
   const selectedEditorBlock = useMemo(
     () =>
       selected && selectedInstance
