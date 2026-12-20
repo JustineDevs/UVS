@@ -39,6 +39,7 @@ import {
   isKnownUnavailableExternalImage,
   shouldUnoptimizeImage,
 } from "@/lib/image-helpers";
+import { cartCatalogSyncKey, EMPTY_CHECKOUT_ADDRESS } from "./checkout-state";
 
 function money(value: number, currency: string): string {
   return new Intl.NumberFormat("en-PH", {
@@ -96,18 +97,7 @@ export function CheckoutClient(): React.ReactElement {
     useState<CheckoutPaymentMethod>("cod");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const catalogSyncStarted = useRef(false);
-  const emptyAddress: StorefrontShippingAddress = {
-    fullName: "",
-    phone: "",
-    line1: "",
-    line2: "",
-    barangay: "",
-    city: "",
-    province: "",
-    postalCode: "",
-    country: "PH",
-  };
+  const catalogSyncKeyRef = useRef("");
 
   useEffect(() => {
     const refresh = () => setLines(readCart());
@@ -116,8 +106,9 @@ export function CheckoutClient(): React.ReactElement {
   }, []);
 
   useEffect(() => {
-    if (!lines.length || catalogSyncStarted.current) return;
-    catalogSyncStarted.current = true;
+    const syncKey = cartCatalogSyncKey(lines);
+    if (!lines.length || catalogSyncKeyRef.current === syncKey) return;
+    catalogSyncKeyRef.current = syncKey;
     let active = true;
     void Promise.all(
       lines.map(async (line) => {
@@ -271,7 +262,7 @@ export function CheckoutClient(): React.ReactElement {
         setDeliveryAddress(
           saved
             ? { ...saved, phone: resolvedPhone }
-            : { ...emptyAddress, phone: resolvedPhone },
+            : { ...EMPTY_CHECKOUT_ADDRESS, phone: resolvedPhone },
         );
         setCustomerName(body.profile?.displayName ?? saved?.fullName ?? "");
         setProfileState(body.complete === true ? "ready" : "incomplete");
@@ -281,7 +272,7 @@ export function CheckoutClient(): React.ReactElement {
         // A profile service outage should not prevent a signed-in customer
         // from entering a one-off COD delivery address at checkout.
         setCustomerName("");
-        setDeliveryAddress({ ...emptyAddress });
+        setDeliveryAddress({ ...EMPTY_CHECKOUT_ADDRESS });
         setProfileState("error");
       });
     return () => {
