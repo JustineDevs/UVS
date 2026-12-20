@@ -6,7 +6,7 @@ const { acquire, release } = require("./uvs-runtime-lock.cjs");
 
 const setupCommands = [
   "node scripts/stress-test/tools/check-test-runtime.cjs esbuild",
-  "pnpm --filter @universal-music-store/platform-data build",
+  "node scripts/ensure-workspace-builds.cjs",
 ];
 
 // These stages are isolated processes and do not write shared build artifacts.
