@@ -319,15 +319,16 @@ export function AccountProfilePanel({
         ) : (
           <ul className="mt-4 space-y-4">
         {addresses.map((a, i) => {
-          const addressKey = a.id ?? `address-${i}`;
-          const isDefault = a.isDefault || (addresses.every((address) => address.isDefault !== true) && i === 0);
+          const addressKey = a.id ?? [a.fullName, a.phone, a.line1, a.city, a.province, a.postalCode].join("|");
+          const firstAddressKey = addresses[0]?.id ?? [addresses[0]?.fullName, addresses[0]?.phone, addresses[0]?.line1, addresses[0]?.city, addresses[0]?.province, addresses[0]?.postalCode].join("|");
+          const isDefault = a.isDefault || (addresses.every((address) => address.isDefault !== true) && addressKey === firstAddressKey);
           return (
               <li
-                key={a.id ?? `address-${i}`}
+                key={addressKey}
                 className="rounded-xl border border-outline-variant/20 bg-surface-container-lowest shadow-sm"
               >
                 <details
-                  open={openAddresses[addressKey] ?? i === 0}
+                  open={openAddresses[addressKey] ?? addressKey === firstAddressKey}
                   onToggle={(event) => {
                     const nextOpen = event.currentTarget.open;
                     setOpenAddresses((current) => ({

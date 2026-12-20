@@ -5307,7 +5307,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 400, 401, 403, 429, 503]
-      x-source-sha256: a6fe49b17a4c7079f0a6e82b08a7f3fd55f1da7e754bfdb4246bfd8bbfdb6e6f
+      x-source-sha256: 0b3faaa5d2d1cee4a1e6cd54c5beae626528774b7de2ba31f4db18ad0561604c
       security:
         - CustomerSession: []
         - name: Idempotency-Key
@@ -5364,7 +5364,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 403, 503]
-      x-source-sha256: a1bc2e5b859395c92fca0822d2b15a8fc95c1949a7c8bdc8817678e4e190a8d2
+      x-source-sha256: 078577b608ae7d5d414e139f5d5f1026591b0f289d4195337518f59df97686d5
       security:
         - CartCapability: []
       responses:
@@ -7321,14 +7321,14 @@ components:
       type: object
       additionalProperties: true
       description: "Validated request payload for POST /checkout/pancake-order. Runtime source: apps/web/src/app/api/checkout/pancake-order/route.ts."
-      x-source-sha256: a6fe49b17a4c7079f0a6e82b08a7f3fd55f1da7e754bfdb4246bfd8bbfdb6e6f
+      x-source-sha256: 0b3faaa5d2d1cee4a1e6cd54c5beae626528774b7de2ba31f4db18ad0561604c
       x-contract-inference: runtime-zod
       x-contract-status: executable
     post_checkout_pancake_orderResponse:
       type: object
       additionalProperties: true
       description: "Response contract for POST /checkout/pancake-order. Runtime source: apps/web/src/app/api/checkout/pancake-order/route.ts."
-      x-source-sha256: a6fe49b17a4c7079f0a6e82b08a7f3fd55f1da7e754bfdb4246bfd8bbfdb6e6f
+      x-source-sha256: 0b3faaa5d2d1cee4a1e6cd54c5beae626528774b7de2ba31f4db18ad0561604c
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:
@@ -7336,15 +7336,19 @@ components:
           type: string
         retryAfter:
           type: string
+        upstreamStatus:
+          type: string
     post_checkout_pancake_previewResponse:
       type: object
       additionalProperties: false
       description: "Response contract for POST /checkout/pancake-preview. Runtime source: apps/web/src/app/api/checkout/pancake-preview/route.ts."
-      x-source-sha256: a1bc2e5b859395c92fca0822d2b15a8fc95c1949a7c8bdc8817678e4e190a8d2
+      x-source-sha256: 078577b608ae7d5d414e139f5d5f1026591b0f289d4195337518f59df97686d5
       x-contract-inference: source-regex
       x-contract-status: heuristic
       properties:
         error:
+          type: string
+        upstreamStatus:
           type: string
     post_cms_announcement_trackRequest:
       type: object

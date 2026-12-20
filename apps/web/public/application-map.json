@@ -3149,7 +3149,7 @@
         "methods": [],
         "controls": [
           {
-            "id": "apps/web/src/app/(public)/about/about-video-preview.tsx:110:button",
+            "id": "apps/web/src/app/(public)/about/about-video-preview.tsx:112:button",
             "element": "button",
             "role": "button",
             "label": "ariaLabel",
@@ -3157,10 +3157,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/app/(public)/about/about-video-preview.tsx",
-            "line": 110
+            "line": 112
           },
           {
-            "id": "apps/web/src/app/(public)/about/about-video-preview.tsx:158:button",
+            "id": "apps/web/src/app/(public)/about/about-video-preview.tsx:160:button",
             "element": "button",
             "role": "button",
             "label": "Close fullscreen video",
@@ -3168,7 +3168,7 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/app/(public)/about/about-video-preview.tsx",
-            "line": 158
+            "line": 160
           }
         ]
       },
@@ -5718,7 +5718,7 @@
             "line": 302
           },
           {
-            "id": "apps/web/src/components/AccountProfilePanel.tsx:364:button",
+            "id": "apps/web/src/components/AccountProfilePanel.tsx:365:button",
             "element": "button",
             "role": "button",
             "label": "Make default",
@@ -5726,10 +5726,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/AccountProfilePanel.tsx",
-            "line": 364
+            "line": 365
           },
           {
-            "id": "apps/web/src/components/AccountProfilePanel.tsx:372:button",
+            "id": "apps/web/src/components/AccountProfilePanel.tsx:373:button",
             "element": "button",
             "role": "button",
             "label": "Remove {a.label?.trim() || `Address ${i + 1}`}",
@@ -5737,10 +5737,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/AccountProfilePanel.tsx",
-            "line": 372
+            "line": 373
           },
           {
-            "id": "apps/web/src/components/AccountProfilePanel.tsx:459:button",
+            "id": "apps/web/src/components/AccountProfilePanel.tsx:460:button",
             "element": "button",
             "role": "button",
             "label": "Saving… addresses Save addresses Save changes",
@@ -5748,7 +5748,7 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/AccountProfilePanel.tsx",
-            "line": 459
+            "line": 460
           },
           {
             "id": "apps/web/src/components/AccountProfilePanel.tsx:256:input",
@@ -5773,7 +5773,7 @@
             "line": 270
           },
           {
-            "id": "apps/web/src/components/AccountProfilePanel.tsx:389:input",
+            "id": "apps/web/src/components/AccountProfilePanel.tsx:390:input",
             "element": "input",
             "role": "input",
             "label": "account-address-{i}-full-name",
@@ -5781,10 +5781,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/AccountProfilePanel.tsx",
-            "line": 389
+            "line": 390
           },
           {
-            "id": "apps/web/src/components/AccountProfilePanel.tsx:416:input",
+            "id": "apps/web/src/components/AccountProfilePanel.tsx:417:input",
             "element": "input",
             "role": "input",
             "label": "Home, Office…",
@@ -5792,10 +5792,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/AccountProfilePanel.tsx",
-            "line": 416
+            "line": 417
           },
           {
-            "id": "apps/web/src/components/AccountProfilePanel.tsx:439:select",
+            "id": "apps/web/src/components/AccountProfilePanel.tsx:440:select",
             "element": "select",
             "role": "select",
             "label": "account-address-{i}-country",
@@ -5803,7 +5803,7 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/AccountProfilePanel.tsx",
-            "line": 439
+            "line": 440
           },
           {
             "id": "apps/web/src/components/AccountProfilePanel.tsx:229:link",
@@ -9096,7 +9096,7 @@
         "source": "apps/web/src/components/home/HomeScrollExperience.tsx",
         "controls": [
           {
-            "id": "apps/web/src/components/home/HomeScrollExperience.tsx:764:link",
+            "id": "apps/web/src/components/home/HomeScrollExperience.tsx:761:link",
             "element": "link",
             "role": "link",
             "label": "Visit {partner.name} official site",
@@ -9104,10 +9104,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/home/HomeScrollExperience.tsx",
-            "line": 764
+            "line": 761
           },
           {
-            "id": "apps/web/src/components/home/HomeScrollExperience.tsx:812:link",
+            "id": "apps/web/src/components/home/HomeScrollExperience.tsx:808:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -9115,10 +9115,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/home/HomeScrollExperience.tsx",
-            "line": 812
+            "line": 808
           },
           {
-            "id": "apps/web/src/components/home/HomeScrollExperience.tsx:824:link",
+            "id": "apps/web/src/components/home/HomeScrollExperience.tsx:820:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -9126,7 +9126,7 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/home/HomeScrollExperience.tsx",
-            "line": 824
+            "line": 820
           }
         ]
       },
@@ -12620,7 +12620,7 @@
         "line": 86
       },
       {
-        "id": "apps/web/src/app/(public)/about/about-video-preview.tsx:110:button",
+        "id": "apps/web/src/app/(public)/about/about-video-preview.tsx:112:button",
         "element": "button",
         "role": "button",
         "label": "ariaLabel",
@@ -12628,10 +12628,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/app/(public)/about/about-video-preview.tsx",
-        "line": 110
+        "line": 112
       },
       {
-        "id": "apps/web/src/app/(public)/about/about-video-preview.tsx:158:button",
+        "id": "apps/web/src/app/(public)/about/about-video-preview.tsx:160:button",
         "element": "button",
         "role": "button",
         "label": "Close fullscreen video",
@@ -12639,7 +12639,7 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/app/(public)/about/about-video-preview.tsx",
-        "line": 158
+        "line": 160
       },
       {
         "id": "apps/web/src/app/(public)/about/page.tsx:188:link",
@@ -13786,7 +13786,7 @@
         "line": 302
       },
       {
-        "id": "apps/web/src/components/AccountProfilePanel.tsx:364:button",
+        "id": "apps/web/src/components/AccountProfilePanel.tsx:365:button",
         "element": "button",
         "role": "button",
         "label": "Make default",
@@ -13794,10 +13794,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/AccountProfilePanel.tsx",
-        "line": 364
+        "line": 365
       },
       {
-        "id": "apps/web/src/components/AccountProfilePanel.tsx:372:button",
+        "id": "apps/web/src/components/AccountProfilePanel.tsx:373:button",
         "element": "button",
         "role": "button",
         "label": "Remove {a.label?.trim() || `Address ${i + 1}`}",
@@ -13805,10 +13805,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/AccountProfilePanel.tsx",
-        "line": 372
+        "line": 373
       },
       {
-        "id": "apps/web/src/components/AccountProfilePanel.tsx:389:input",
+        "id": "apps/web/src/components/AccountProfilePanel.tsx:390:input",
         "element": "input",
         "role": "input",
         "label": "account-address-{i}-full-name",
@@ -13816,10 +13816,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/AccountProfilePanel.tsx",
-        "line": 389
+        "line": 390
       },
       {
-        "id": "apps/web/src/components/AccountProfilePanel.tsx:416:input",
+        "id": "apps/web/src/components/AccountProfilePanel.tsx:417:input",
         "element": "input",
         "role": "input",
         "label": "Home, Office…",
@@ -13827,10 +13827,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/AccountProfilePanel.tsx",
-        "line": 416
+        "line": 417
       },
       {
-        "id": "apps/web/src/components/AccountProfilePanel.tsx:439:select",
+        "id": "apps/web/src/components/AccountProfilePanel.tsx:440:select",
         "element": "select",
         "role": "select",
         "label": "account-address-{i}-country",
@@ -13838,10 +13838,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/AccountProfilePanel.tsx",
-        "line": 439
+        "line": 440
       },
       {
-        "id": "apps/web/src/components/AccountProfilePanel.tsx:459:button",
+        "id": "apps/web/src/components/AccountProfilePanel.tsx:460:button",
         "element": "button",
         "role": "button",
         "label": "Saving… addresses Save addresses Save changes",
@@ -13849,7 +13849,7 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/AccountProfilePanel.tsx",
-        "line": 459
+        "line": 460
       },
       {
         "id": "apps/web/src/components/AccountRouteFrame.tsx:22:link",
@@ -16668,7 +16668,7 @@
         "line": 62
       },
       {
-        "id": "apps/web/src/components/home/HomeScrollExperience.tsx:764:link",
+        "id": "apps/web/src/components/home/HomeScrollExperience.tsx:761:link",
         "element": "link",
         "role": "link",
         "label": "Visit {partner.name} official site",
@@ -16676,10 +16676,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/home/HomeScrollExperience.tsx",
-        "line": 764
+        "line": 761
       },
       {
-        "id": "apps/web/src/components/home/HomeScrollExperience.tsx:812:link",
+        "id": "apps/web/src/components/home/HomeScrollExperience.tsx:808:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -16687,10 +16687,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/home/HomeScrollExperience.tsx",
-        "line": 812
+        "line": 808
       },
       {
-        "id": "apps/web/src/components/home/HomeScrollExperience.tsx:824:link",
+        "id": "apps/web/src/components/home/HomeScrollExperience.tsx:820:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -16698,7 +16698,7 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/home/HomeScrollExperience.tsx",
-        "line": 824
+        "line": 820
       },
       {
         "id": "apps/web/src/components/HttpErrorPage.tsx:100:button",

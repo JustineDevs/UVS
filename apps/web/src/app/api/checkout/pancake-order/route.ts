@@ -125,6 +125,12 @@ export async function POST(request: Request): Promise<Response> {
   } catch {
     return Response.json({ error: "Checkout is unavailable." }, { status: 503 });
   }
+  if (!upstream.ok) {
+    return Response.json(
+      { error: "Checkout is unavailable.", upstreamStatus: upstream.status },
+      { status: upstream.status },
+    );
+  }
   const responseBody = await upstream.text();
   return new Response(responseBody, {
     status: upstream.status,

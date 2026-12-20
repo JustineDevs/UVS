@@ -3,7 +3,9 @@
 import {
   createContext,
   useContext,
+  useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -49,11 +51,11 @@ function ExpandableScreen({
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
 
-  const expand = () => {
+  const expand = useCallback(() => {
     previouslyFocusedRef.current = document.activeElement as HTMLElement | null;
     setIsExpanded(true);
-  };
-  const collapse = () => setIsExpanded(false);
+  }, []);
+  const collapse = useCallback(() => setIsExpanded(false), []);
 
   useEffect(() => {
     if (!isExpanded) {
@@ -82,14 +84,14 @@ function ExpandableScreen({
 
   return (
     <ExpandableScreenContext.Provider
-      value={{
+      value={useMemo(() => ({
         isExpanded,
         expand,
         collapse,
         triggerRadius,
         contentRadius,
         animationDuration,
-      }}
+      }), [animationDuration, collapse, contentRadius, expand, isExpanded, triggerRadius])}
     >
       {children}
     </ExpandableScreenContext.Provider>
@@ -231,6 +233,7 @@ export function AboutVideoPreview({
           className="block max-h-[calc(100dvh - 3rem)] w-full object-contain"
           controls
           autoPlay
+          muted
           playsInline
           preload="auto"
           poster={poster}

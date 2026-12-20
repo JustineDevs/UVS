@@ -744,20 +744,17 @@ export function HomeScrollExperience({
                 Official brand partners
               </span>
             </div>
-            <div
+            <ul
               data-cms-id="home-hero-partners"
               data-uvs-id="home-hero-partners"
               data-cms-label="Partner marquee"
-              className="storefront-marquee group relative overflow-hidden py-2 [mask-image:linear-gradient(90deg,transparent,black_6%,black_94%,transparent)]"
-              role="list"
+              className="storefront-marquee storefront-marquee-track group relative flex min-w-max overflow-hidden py-2 motion-safe:animate-[partner-marquee_36s_linear_infinite] motion-reduce:animate-none [mask-image:linear-gradient(90deg,transparent,black_6%,black_94%,transparent)] group-focus-within:[animation-play-state:paused]"
               aria-label="Official brand and logistics partners"
             >
-              <div className="storefront-marquee-track flex min-w-max motion-safe:animate-[partner-marquee_36s_linear_infinite] motion-reduce:animate-none group-focus-within:[animation-play-state:paused]">
-                {[0, 1].map((copyIndex) => (
-                  <div
+              {[0, 1].map((copyIndex) => (
+                  <li
                     key={copyIndex}
                     className={`storefront-marquee-copy flex shrink-0 gap-8 ${copyIndex === 1 ? "storefront-marquee-copy-secondary" : ""}`}
-                    role="listitem"
                     aria-hidden={copyIndex === 1 || undefined}
                   >
                     {PARTNERS.map((partner) => (
@@ -782,10 +779,9 @@ export function HomeScrollExperience({
                         />
                       </a>
                     ))}
-                  </div>
-                ))}
-              </div>
-            </div>
+                  </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>

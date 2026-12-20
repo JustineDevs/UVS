@@ -17,5 +17,11 @@ export async function POST(request: Request): Promise<Response> {
   } catch {
     return Response.json({ error: "Checkout shipping is unavailable." }, { status: 503 });
   }
+  if (!upstream.ok) {
+    return Response.json(
+      { error: "Checkout shipping is unavailable.", upstreamStatus: upstream.status },
+      { status: upstream.status },
+    );
+  }
   return new Response(await upstream.text(), { status: upstream.status, headers: { "Content-Type": upstream.headers.get("Content-Type") ?? "application/json", "Cache-Control": "no-store" } });
 }

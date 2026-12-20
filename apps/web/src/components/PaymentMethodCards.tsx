@@ -63,10 +63,10 @@ export function PaymentMethodCards({ value, onChange, enabled }: Props): React.R
       <legend className="text-sm font-semibold text-primary">Payment method</legend>
       <p className="mt-1 text-xs leading-5 text-on-surface-variant">Choose how you’d like to pay.</p>
       <div className="mt-4 space-y-3">
-        {methods.map(({ id, label, description, brand }, index) => {
+        {methods.map(({ id, label, description, brand }) => {
           const available = enabled?.[id] ?? true;
           const selected = available && value === id;
-          const inputId = `payment-method-${brand}-${index}`;
+          const inputId = `payment-method-${id}`;
           return (
             <label className={`block rounded-xl border p-4 text-left transition-[border-color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] ${selected ? "border-primary bg-surface-container-lowest shadow-[0_8px_20px_rgba(15,23,42,0.07)]" : available ? "cursor-pointer border-outline-variant/40 bg-surface-container-lowest hover:-translate-y-px hover:border-primary/60 hover:shadow-[0_6px_16px_rgba(15,23,42,0.05)]" : "cursor-not-allowed border-outline-variant/25 bg-surface-container-lowest opacity-55"}`} htmlFor={inputId} key={inputId}>
               <span className="flex items-start gap-3">
