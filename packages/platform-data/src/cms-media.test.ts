@@ -5,6 +5,7 @@ import {
   findCmsMediaReferences,
   isCatalogMediaUrlAllowed,
   mediaIdPropKey,
+  resolveCmsMediaUrlsForValues,
   stripResolvedCmsMediaUrls,
 } from "./cms-media";
 
@@ -56,4 +57,41 @@ it("scopes storefront home media references to the requested organization", asyn
     filters.find((filter) => filter.table === "storefront_home_content"),
     { table: "storefront_home_content", column: "organization_id", value: "org-2" },
   );
+});
+
+it("resolves multiple CMS values with one organization-scoped media query", async () => {
+  let mediaQueries = 0;
+  const client = {
+    from(table: string) {
+      assert.equal(table, "cms_media");
+      mediaQueries += 1;
+      const chain = {
+        select() { return chain; },
+        in() { return chain; },
+        is() { return chain; },
+        eq(column: string, value: string) {
+          assert.equal(column, "organization_id");
+          assert.equal(value, "org-2");
+          return chain;
+        },
+        then(resolve: (_value: { data: Array<{ id: string; public_url: string }> }) => unknown) {
+          return Promise.resolve({ data: [{ id: "asset-1", public_url: "https://cdn.example/hero.webp" }] }).then(resolve);
+        },
+      };
+      return chain;
+    },
+  };
+
+  const [first, second] = await resolveCmsMediaUrlsForValues(
+    client as never,
+    [
+      { props: { imageMediaId: "asset-1" } },
+      { props: { imageMediaId: "asset-1" } },
+    ],
+    "org-2",
+  );
+
+  assert.equal(mediaQueries, 1);
+  assert.equal(first.props.imageUrl, "https://cdn.example/hero.webp");
+  assert.equal(second.props.imageUrl, "https://cdn.example/hero.webp");
 });

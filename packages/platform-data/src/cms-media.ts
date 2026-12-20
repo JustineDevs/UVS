@@ -57,18 +57,20 @@ export function applyCmsMediaUrls<T>(value: T, urls: ReadonlyMap<string, string>
   return copy;
 }
 
-export async function resolveCmsMediaUrls<T>(
+export async function resolveCmsMediaUrlsForValues<T>(
   supabase: SupabaseClient,
-  value: T,
+  values: readonly T[],
   organizationId?: string,
-): Promise<T> {
+): Promise<T[]> {
   const ids = new Set<string>();
-  visitMediaProps(value, (props) => {
-    for (const [key, id] of Object.entries(props)) {
-      if (mediaUrlPropKey(key) && typeof id === "string" && id.trim()) ids.add(id);
-    }
-  });
-  if (!ids.size) return value;
+  for (const value of values) {
+    visitMediaProps(value, (props) => {
+      for (const [key, id] of Object.entries(props)) {
+        if (mediaUrlPropKey(key) && typeof id === "string" && id.trim()) ids.add(id);
+      }
+    });
+  }
+  if (!ids.size) return [...values];
   let query = supabase
     .from("cms_media")
     .select("id, public_url")
@@ -78,12 +80,21 @@ export async function resolveCmsMediaUrls<T>(
   const { data, error } = await query;
   if (error) {
     if (!isMissingTableOrSchemaError(error)) console.error("[cms-media] resolve", error.message);
-    return value;
+    return [...values];
   }
   const urls = new Map(
     (data ?? []).map((row) => [String(row.id), String(row.public_url ?? "")]),
   );
-  return applyCmsMediaUrls(value, urls);
+  return values.map((value) => applyCmsMediaUrls(value, urls));
+}
+
+export async function resolveCmsMediaUrls<T>(
+  supabase: SupabaseClient,
+  value: T,
+  organizationId?: string,
+): Promise<T> {
+  const [resolved] = await resolveCmsMediaUrlsForValues(supabase, [value], organizationId);
+  return resolved ?? value;
 }
 
 export function cmsMediaRowIsCatalogProduct(row: CmsMediaRow): boolean {
