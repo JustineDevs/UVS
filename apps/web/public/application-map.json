@@ -2052,7 +2052,7 @@
         "methods": [],
         "controls": [
           {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:270:link",
+            "id": "apps/web/src/app/(public)/shop/page.tsx:276:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -2060,10 +2060,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 270
+            "line": 276
           },
           {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:335:link",
+            "id": "apps/web/src/app/(public)/shop/page.tsx:341:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -2071,10 +2071,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 335
+            "line": 341
           },
           {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:377:link",
+            "id": "apps/web/src/app/(public)/shop/page.tsx:383:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -2082,10 +2082,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 377
+            "line": 383
           },
           {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:409:link",
+            "id": "apps/web/src/app/(public)/shop/page.tsx:415:link",
             "element": "link",
             "role": "link",
             "label": "Previous shop page",
@@ -2093,10 +2093,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 409
+            "line": 415
           },
           {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:419:link",
+            "id": "apps/web/src/app/(public)/shop/page.tsx:425:link",
             "element": "link",
             "role": "link",
             "label": "Next shop page",
@@ -2104,7 +2104,7 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 419
+            "line": 425
           }
         ]
       },
@@ -4275,7 +4275,7 @@
         "methods": [],
         "controls": [
           {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:270:link",
+            "id": "apps/web/src/app/(public)/shop/page.tsx:276:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -4283,10 +4283,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 270
+            "line": 276
           },
           {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:335:link",
+            "id": "apps/web/src/app/(public)/shop/page.tsx:341:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -4294,10 +4294,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 335
+            "line": 341
           },
           {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:377:link",
+            "id": "apps/web/src/app/(public)/shop/page.tsx:383:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -4305,10 +4305,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 377
+            "line": 383
           },
           {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:409:link",
+            "id": "apps/web/src/app/(public)/shop/page.tsx:415:link",
             "element": "link",
             "role": "link",
             "label": "Previous shop page",
@@ -4316,10 +4316,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 409
+            "line": 415
           },
           {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:419:link",
+            "id": "apps/web/src/app/(public)/shop/page.tsx:425:link",
             "element": "link",
             "role": "link",
             "label": "Next shop page",
@@ -4327,7 +4327,7 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 419
+            "line": 425
           }
         ]
       },
@@ -13794,7 +13794,7 @@
         "line": 319
       },
       {
-        "id": "apps/web/src/app/(public)/shop/page.tsx:270:link",
+        "id": "apps/web/src/app/(public)/shop/page.tsx:276:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -13802,10 +13802,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/shop/page.tsx",
-        "line": 270
+        "line": 276
       },
       {
-        "id": "apps/web/src/app/(public)/shop/page.tsx:335:link",
+        "id": "apps/web/src/app/(public)/shop/page.tsx:341:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -13813,10 +13813,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/shop/page.tsx",
-        "line": 335
+        "line": 341
       },
       {
-        "id": "apps/web/src/app/(public)/shop/page.tsx:377:link",
+        "id": "apps/web/src/app/(public)/shop/page.tsx:383:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -13824,10 +13824,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/shop/page.tsx",
-        "line": 377
+        "line": 383
       },
       {
-        "id": "apps/web/src/app/(public)/shop/page.tsx:409:link",
+        "id": "apps/web/src/app/(public)/shop/page.tsx:415:link",
         "element": "link",
         "role": "link",
         "label": "Previous shop page",
@@ -13835,10 +13835,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/shop/page.tsx",
-        "line": 409
+        "line": 415
       },
       {
-        "id": "apps/web/src/app/(public)/shop/page.tsx:419:link",
+        "id": "apps/web/src/app/(public)/shop/page.tsx:425:link",
         "element": "link",
         "role": "link",
         "label": "Next shop page",
@@ -13846,7 +13846,7 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/shop/page.tsx",
-        "line": 419
+        "line": 425
       },
       {
         "id": "apps/web/src/app/(public)/shop/ShopFilters.tsx:64:link",
