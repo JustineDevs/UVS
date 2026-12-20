@@ -1443,26 +1443,18 @@ export async function handleBackendRequest(
     }
   }
   if (cartReconcileMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) =>
-          handleCartReconcileRequest(
-            request,
-            database,
-            env.DEFAULT_ORGANIZATION_ID,
-          ),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("cart_reconciliation_unavailable", id, 503);
-    }
+    return executeDatabaseRoute(
+      env,
+      origin,
+      id,
+      "cart_reconciliation_unavailable",
+      (database) =>
+        handleCartReconcileRequest(
+          request,
+          database,
+          env.DEFAULT_ORGANIZATION_ID,
+        ),
+    );
   }
   if (
     ((request.method === "GET" &&
