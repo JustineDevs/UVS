@@ -6,7 +6,7 @@ import {
   createComponentCanvasPreviewBlock,
   cmsPreviewMutationNodeId,
   sanitizeVisualPropertyValue,
-} from "./CmsPageBuilder";
+} from "./cms-page-builder-preview";
 import type { VisualBuilderProperty } from "@/lib/visual-editor/component-definitions";
 
 const definition: CmsComponentDefinition = {
