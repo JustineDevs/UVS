@@ -23,6 +23,7 @@ tests {
     expect(res.getStatus()).to.be.oneOf([200, 401, 403, 503]);
     expect(res.getBody()).to.be.an("object");
     expect(res.getHeader("x-request-id")).to.be.a("string");
+    expect(res.getHeader("cache-control")).to.equal("no-store");
   });
 
   test("authenticated responses expose callback-aware provider status", function () {

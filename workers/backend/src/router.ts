@@ -1189,34 +1189,26 @@ export async function handleBackendRequest(
       adminEmployeePinMatch) &&
     hasConfiguredDatabaseForRole(env, "app")
   ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) =>
-          adminEmployeePinMatch
-            ? handleAdminEmployeePinRequest(
-                request,
-                database,
-                env,
-                decodeURIComponent(adminEmployeePinMatch[1]),
-              )
-            : handleAdminEmployeesRequest(
-                request,
-                database,
-                env,
-                adminEmployeeDetailMatch?.[1],
-              ),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("employees_unavailable", id, 503);
-    }
+    return executeDatabaseRoute(
+      env,
+      origin,
+      id,
+      "employees_unavailable",
+      (database) =>
+        adminEmployeePinMatch
+          ? handleAdminEmployeePinRequest(
+              request,
+              database,
+              env,
+              decodeURIComponent(adminEmployeePinMatch[1]),
+            )
+          : handleAdminEmployeesRequest(
+              request,
+              database,
+              env,
+              adminEmployeeDetailMatch?.[1],
+            ),
+    );
   }
   if (
     (adminCampaignsMatch ||
@@ -1259,18 +1251,13 @@ export async function handleBackendRequest(
     }
   }
   if (adminSegmentsMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handleAdminSegmentsRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, { status: nativeResponse.status, headers });
-    } catch {
-      return jsonError("segments_unavailable", id, 503);
-    }
+    return executeDatabaseRoute(
+      env,
+      origin,
+      id,
+      "segments_unavailable",
+      (database) => handleAdminSegmentsRequest(request, database, env),
+    );
   }
   if (cmsAdminMediaUploadMatch && hasConfiguredDatabaseForRole(env, "app")) {
     try {
@@ -1332,125 +1319,77 @@ export async function handleBackendRequest(
     }
   }
   if (promotionMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handlePromotionRequest(request, database),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("promotion_unavailable", id, 503);
-    }
+    return executeDatabaseRoute(
+      env,
+      origin,
+      id,
+      "promotion_unavailable",
+      (database) => handlePromotionRequest(request, database),
+    );
   }
   if (
     (newsletterMatch || newsletterConfirmMatch || newsletterUnsubscribeMatch) &&
     hasConfiguredDatabaseForRole(env, "app")
   ) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) =>
-          newsletterMatch
-            ? handleNewsletterRequest(request, database, env)
-            : newsletterConfirmMatch
-              ? handleNewsletterConfirmRequest(request, database)
-              : handleNewsletterUnsubscribeRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("newsletter_unavailable", id, 503);
-    }
+    return executeDatabaseRoute(
+      env,
+      origin,
+      id,
+      "newsletter_unavailable",
+      (database) =>
+        newsletterMatch
+          ? handleNewsletterRequest(request, database, env)
+          : newsletterConfirmMatch
+            ? handleNewsletterConfirmRequest(request, database)
+            : handleNewsletterUnsubscribeRequest(request, database, env),
+    );
   }
   if (backInStockMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (appDatabase) => handleBackInStockRequest(request, appDatabase, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("back_in_stock_unavailable", id, 503);
-    }
+    return executeDatabaseRoute(
+      env,
+      origin,
+      id,
+      "back_in_stock_unavailable",
+      (database) => handleBackInStockRequest(request, database, env),
+    );
   }
   if (reviewListMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handleReviewListRequest(request, database),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("reviews_unavailable", id, 503);
-    }
+    return executeDatabaseRoute(
+      env,
+      origin,
+      id,
+      "reviews_unavailable",
+      (database) => handleReviewListRequest(request, database),
+    );
   }
   if (reviewMutationMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) =>
-          handleReviewMutationRequest(
-            request,
-            database,
-            {
-              secret: env.JWT_SECRET,
-              supabaseUrl: env.SUPABASE_URL,
-              AUTH_SECRET: env.AUTH_SECRET,
-            },
-            reviewMutationMatch[2] as "helpful" | "report",
-            decodeURIComponent(reviewMutationMatch[1]),
-          ),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("review_mutation_unavailable", id, 503);
-    }
+    return executeDatabaseRoute(
+      env,
+      origin,
+      id,
+      "review_mutation_unavailable",
+      (database) =>
+        handleReviewMutationRequest(
+          request,
+          database,
+          {
+            secret: env.JWT_SECRET,
+            supabaseUrl: env.SUPABASE_URL,
+            AUTH_SECRET: env.AUTH_SECRET,
+          },
+          reviewMutationMatch[2] as "helpful" | "report",
+          decodeURIComponent(reviewMutationMatch[1]),
+        ),
+    );
   }
   if (cartAbandonmentMatch && hasConfiguredDatabaseForRole(env, "app")) {
-    try {
-      const nativeResponse = await withWorkerDatabase(
-        env as BackendEnv & WorkerDatabaseEnv,
-        (database) => handleCartAbandonmentRequest(request, database, env),
-        "app",
-      );
-      const headers = responseHeaders(nativeResponse.headers, origin);
-      headers.set("X-Request-ID", id);
-      return new Response(nativeResponse.body, {
-        status: nativeResponse.status,
-        headers,
-      });
-    } catch {
-      return jsonError("cart_abandonment_unavailable", id, 503);
-    }
+    return executeDatabaseRoute(
+      env,
+      origin,
+      id,
+      "cart_abandonment_unavailable",
+      (database) => handleCartAbandonmentRequest(request, database, env),
+    );
   }
   if (
     reviewCreateMatch &&
