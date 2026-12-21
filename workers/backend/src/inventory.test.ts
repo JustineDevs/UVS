@@ -97,5 +97,7 @@ test("reads availability from the tenant-scoped Pancake variation projection", a
   assert.deepEqual(values, ["variation-1", "uvs-preview", "1943092442"]);
   assert.match(sql, /JOIN public\.pancake_catalog_shop_bindings/);
   assert.match(sql, /b\.reconcile_status='completed'/);
+  assert.match(sql, /checkout_inventory_holds/);
+  assert.match(sql, /h\.status='active'/);
   assert.equal(availability?.availableQuantity, 8);
 });

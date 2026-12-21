@@ -45,7 +45,7 @@ export async function getVariantAvailability(
     `SELECT v.pancake_variation_id AS variant_id,
             true AS manage_inventory,
             COALESCE(v.remain_quantity, 0) AS stocked_quantity,
-            0 AS reserved_quantity,
+            COALESCE(checkout_holds.reserved_quantity, 0) AS reserved_quantity,
             0 AS incoming_quantity,
             v.available,
             v.availability
@@ -55,6 +55,14 @@ export async function getVariantAvailability(
       AND b.shop_id=v.shop_id
       AND b.enabled=true
       AND b.reconcile_status='completed'
+     LEFT JOIN LATERAL (
+       SELECT COALESCE(SUM(h.quantity), 0) AS reserved_quantity
+       FROM public.checkout_inventory_holds h
+       WHERE h.organization_id=v.organization_id
+         AND h.variant_id=v.pancake_variation_id
+         AND h.status='active'
+         AND h.expires_at > now()
+     ) checkout_holds ON true
      WHERE ${filters.map((filter) => filter.replaceAll("pancake_variation_id", "v.pancake_variation_id").replaceAll("organization_id", "v.organization_id").replaceAll("shop_id", "v.shop_id")).join(" AND ")}
      ORDER BY v.updated_at DESC
      LIMIT 1`,

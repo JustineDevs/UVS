@@ -53,7 +53,8 @@ tests {
 
 docs {
   Dependency-aware Worker readiness check. The deployment commit is public
-  non-secret provenance used by the release contract. Catalog readiness is
-  required so a healthy Worker cannot promote an empty or unmapped catalog.
+  non-secret provenance used by the release contract. Catalog readiness uses
+  the same freshness predicate as the public catalog route, so a stale POS
+  reconciliation cannot report a healthy Worker.
   Source: workers/backend/src/router.ts
 }

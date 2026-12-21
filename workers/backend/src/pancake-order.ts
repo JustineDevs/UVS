@@ -318,6 +318,8 @@ export async function handlePancakeCheckoutPreviewRequest(
   });
   if (lines.some((line) => !line)) return json({ error: "invalid_lines" }, 400);
   const validLines = lines as Array<{ variantId: string; quantity: number }>;
+  if (new Set(validLines.map((line) => line.variantId)).size !== validLines.length)
+    return json({ error: "duplicate_variant_lines" }, 400);
   const rawAddress = input.shippingAddress;
   if (!rawAddress || typeof rawAddress !== "object" || Array.isArray(rawAddress))
     return json({ error: "shipping_address_required" }, 400);
@@ -332,7 +334,16 @@ export async function handlePancakeCheckoutPreviewRequest(
   if (!serviceability.serviceable)
     return json({ error: "shipping_unavailable", ...serviceability }, 409);
   const rows = await database.query<Record<string, unknown>>(
-    `SELECT v.pancake_product_id,v.pancake_variation_id,v.name,v.price_major,v.price_minor_unit_scale,v.currency_code,v.remain_quantity,v.availability FROM public.pancake_catalog_variation_projection v JOIN public.pancake_catalog_shop_bindings b ON b.organization_id=v.organization_id AND b.shop_id=v.shop_id AND b.enabled=true AND b.reconcile_status='completed' WHERE v.organization_id=$1 AND v.available=true AND v.purchase_mapping='mapped' AND v.pancake_variation_id=ANY($2::text[])`,
+    `SELECT v.pancake_product_id,v.pancake_variation_id,v.name,v.price_major,v.price_minor_unit_scale,v.currency_code,
+            GREATEST(COALESCE(v.remain_quantity, 0) - COALESCE(checkout_holds.reserved_quantity, 0), 0) AS remain_quantity,v.availability
+       FROM public.pancake_catalog_variation_projection v
+       JOIN public.pancake_catalog_shop_bindings b ON b.organization_id=v.organization_id AND b.shop_id=v.shop_id AND b.enabled=true AND b.reconcile_status='completed'
+       LEFT JOIN LATERAL (
+         SELECT COALESCE(SUM(h.quantity), 0) AS reserved_quantity
+         FROM public.checkout_inventory_holds h
+         WHERE h.organization_id=v.organization_id AND h.variant_id=v.pancake_variation_id AND h.status='active' AND h.expires_at > now()
+       ) checkout_holds ON true
+      WHERE v.organization_id=$1 AND v.available=true AND v.purchase_mapping='mapped' AND v.pancake_variation_id=ANY($2::text[])`,
     [organizationId, [...new Set(validLines.map((line) => line.variantId))]],
   );
   const byVariation = new Map(
@@ -491,6 +502,8 @@ export async function handlePancakeOrderCreateRequest(
     });
   if (lines.length !== rawLines.length)
     return json({ error: "invalid_lines" }, 400);
+  if (new Set(lines.map((line) => line.variantId)).size !== lines.length)
+    return json({ error: "duplicate_variant_lines" }, 400);
   const hash = Array.from(
     new Uint8Array(
       await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw)),
@@ -504,7 +517,16 @@ export async function handlePancakeOrderCreateRequest(
     async () => {
       const gatewayMethod = gatewayMethodInput === "qrph" ? "qrph_netbank" : "card_cybersource";
       const rows = await database.query<Record<string, unknown>>(
-        "SELECT v.shop_id,v.pancake_product_id,v.pancake_variation_id,v.name,v.price_major,v.remain_quantity,v.availability FROM public.pancake_catalog_variation_projection v JOIN public.pancake_catalog_shop_bindings b ON b.organization_id=v.organization_id AND b.shop_id=v.shop_id AND b.enabled=true AND b.reconcile_status='completed' WHERE v.organization_id=$1 AND v.available=true AND v.purchase_mapping='mapped' AND v.pancake_variation_id=ANY($2::text[])",
+        `SELECT v.shop_id,v.pancake_product_id,v.pancake_variation_id,v.name,v.price_major,
+                GREATEST(COALESCE(v.remain_quantity, 0) - COALESCE(checkout_holds.reserved_quantity, 0), 0) AS remain_quantity,v.availability
+           FROM public.pancake_catalog_variation_projection v
+           JOIN public.pancake_catalog_shop_bindings b ON b.organization_id=v.organization_id AND b.shop_id=v.shop_id AND b.enabled=true AND b.reconcile_status='completed'
+           LEFT JOIN LATERAL (
+             SELECT COALESCE(SUM(h.quantity), 0) AS reserved_quantity
+             FROM public.checkout_inventory_holds h
+             WHERE h.organization_id=v.organization_id AND h.variant_id=v.pancake_variation_id AND h.status='active' AND h.expires_at > now()
+           ) checkout_holds ON true
+          WHERE v.organization_id=$1 AND v.available=true AND v.purchase_mapping='mapped' AND v.pancake_variation_id=ANY($2::text[])`,
         [organizationId, [...new Set(lines.map((line) => line.variantId))]],
       );
       const byVariation = new Map(

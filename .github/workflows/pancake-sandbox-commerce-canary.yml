@@ -32,6 +32,8 @@ jobs:
       UVS_STRESS_WORKER_ORIGIN: https://uvs-backend-preview-sandbox.pcg0255.workers.dev
       INTERNAL_API_KEY: ${{ secrets.INTERNAL_API_KEY }}
       UVS_STRESS_SANDBOX_PERMIT: ${{ secrets.UVS_STRESS_SANDBOX_PERMIT }}
+      PANCAKE_POS_API_URL: https://pos.pages.fm/api/v1
+      PANCAKE_POS_API_KEY: ${{ secrets.PANCAKE_POS_API_KEY }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0

@@ -131,6 +131,30 @@ test("checkout payment switches default on and honor explicit false values", () 
   assert.deepEqual(checkoutPaymentMethods({ PAYMENT_COD_ENABLED: "false", PAYMENT_CARD_ENABLED: "FALSE" }), { cod: false, qrph: true, card: false });
 });
 
+test("checkout preview rejects duplicate variation lines before quoting", async () => {
+  const response = await handlePancakeCheckoutPreviewRequest(
+    new Request("https://worker.test/store/pancake/checkout/preview", {
+      method: "POST",
+      body: JSON.stringify({
+        lines: [{ variantId: "v1", quantity: 1 }, { variantId: "v1", quantity: 1 }],
+        shippingAddress: input.shippingAddress,
+      }),
+    }),
+    {
+      async query<Row>() {
+        return {
+          rowCount: 1,
+          rows: [{ reconcile_status: "completed", reconcile_completed_at: new Date().toISOString() }] as Row[],
+        };
+      },
+      async end() {},
+    },
+    { DEFAULT_ORGANIZATION_ID: "org-1", PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED: "true", PANCAKE_SHIPPING_ALLOWED_PROVINCES: "Metro Manila" },
+  );
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: "duplicate_variant_lines" });
+});
+
 test("shipping serviceability fails closed until POS rules are verified", () => {
   const address = input.shippingAddress;
   assert.deepEqual(
