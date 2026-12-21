@@ -2,6 +2,7 @@ import type { StorefrontShippingAddress } from "@universal-music-store/validatio
 import { isStorefrontAuthDisabled } from "@/lib/auth";
 import { readResponseJson } from "@/lib/read-response-json";
 import { getStorefrontWorkerAuth } from "@/lib/storefront-worker-auth";
+import { workerApiBaseUrl } from "@/lib/worker-api-url";
 
 export type ServerCustomerProfile = {
   displayName: string | null;
@@ -78,10 +79,6 @@ function isLocalE2eProfileEnabled(): boolean {
     (process.env.UVS_E2E_LOCAL === "1" || isStorefrontAuthDisabled());
 }
 
-function workerBaseUrl() {
-  return process.env.API_URL?.trim().replace(/\/$/, "") || null;
-}
-
 function mapProfile(value: unknown): ServerCustomerProfile | null {
   if (!value || typeof value !== "object") return null;
   const row = value as Record<string, unknown>;
@@ -113,7 +110,7 @@ export async function loadCustomerProfileResult(
   ) {
     return { profile: localE2eProfile, unavailable: false };
   }
-  const baseUrl = workerBaseUrl();
+  const baseUrl = workerApiBaseUrl();
   if (!baseUrl) return { profile: null, unavailable: true };
   try {
     const workerAuth = await getStorefrontWorkerAuth();

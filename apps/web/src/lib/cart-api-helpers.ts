@@ -6,6 +6,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { readResponseJson } from "./read-response-json";
+import { workerApiUrl } from "./worker-api-url";
 
 import { commerceCartIdSchema } from "@universal-music-store/validation";
 
@@ -202,10 +203,10 @@ export function isMissingWorkerCartError(error: unknown): boolean {
 }
 
 async function retrieveWorkerCart(cartId: string): Promise<WorkerCart | null> {
-  const baseUrl = process.env.API_URL?.trim().replace(/\/$/, "");
-  if (!baseUrl) throw new Error("worker_api_not_configured");
+  const url = workerApiUrl(`/store/carts/${encodeURIComponent(cartId)}`);
+  if (!url) throw new Error("worker_api_not_configured");
   const response = await fetch(
-    `${baseUrl}/store/carts/${encodeURIComponent(cartId)}`,
+    url,
     { headers: { Accept: "application/json" }, cache: "no-store" },
   );
   if (response.status === 404) throw new Error("cart_not_found");

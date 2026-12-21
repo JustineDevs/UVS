@@ -1,6 +1,7 @@
 import { catalogMinorToMajor } from "./catalog-money";
 import { createSupabaseServerClient } from "./supabase/server";
 import { readResponseJson } from "./read-response-json";
+import { workerApiBaseUrl } from "./worker-api-url";
 
 export type AccountOrder = {
   id: string;
@@ -110,7 +111,7 @@ async function fetchWorkerCustomerOrders(): Promise<{
   orders: AccountOrder[];
   error: string | null;
 } | null> {
-  const base = process.env.API_URL?.trim().replace(/\/$/, "");
+  const base = workerApiBaseUrl();
   if (!base) return null;
   try {
     const supabase = await createSupabaseServerClient();
@@ -173,7 +174,7 @@ export async function fetchWorkerCustomerOrderDetail(
   | { order: null; error: string }
   | null
 > {
-  const base = process.env.API_URL?.trim().replace(/\/$/, "");
+  const base = workerApiBaseUrl();
   if (!base) return null;
   try {
     const supabase = await createSupabaseServerClient();

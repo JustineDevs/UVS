@@ -1,6 +1,7 @@
 import { getAdminSession } from "./auth";
 import { createInternalWorkerAdminToken } from "./worker-admin-bridge";
 import { readResponseJson } from "./read-response-json";
+import { workerApiBaseUrl } from "./worker-api-url";
 import type { ZodType } from "zod";
 
 const FORWARDED_HEADERS = ["accept", "content-type", "idempotency-key", "x-request-id", "x-admin-step-up", "x-device-id", "x-device-token", "x-forwarded-for"] as const;
@@ -11,7 +12,7 @@ export async function proxyWorkerAdminRoute(
   workerPath: string,
   responseSchema?: ZodType,
 ): Promise<Response> {
-  const base = process.env.API_URL?.trim().replace(/\/$/, "");
+  const base = workerApiBaseUrl();
   if (!base) return Response.json({ error: "worker_api_not_configured" }, { status: 503 });
 
   const session = await getAdminSession();

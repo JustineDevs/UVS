@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import { getAdminSession, type Session } from "./auth";
 import { resolveStaffOrganization } from "./staff-organization";
 import { tryCreateSupabaseClient } from "@universal-music-store/platform-data";
+import { workerApiBaseUrl } from "./worker-api-url";
 function encodeTokenPart(value: unknown): string {
   return Buffer.from(JSON.stringify(value)).toString("base64url");
 }
@@ -78,7 +79,7 @@ export async function createInternalWorkerAdminToken(session: Session): Promise<
 }
 
 async function resolveWorkerAdminContext(): Promise<WorkerAdminContextResult> {
-  const base = process.env.API_URL?.trim().replace(/\/$/, "");
+  const base = workerApiBaseUrl();
   if (!base) return { kind: "unavailable" };
 
   const session = await getAdminSession();
