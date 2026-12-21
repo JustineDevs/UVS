@@ -25,6 +25,7 @@ import {
 } from "@/lib/seo";
 import { getCachedPublicSiteMetadata } from "@/lib/public-site-metadata";
 import { CMS_PREVIEW_SESSION_COOKIE, cmsPreviewOrganizationId, readCmsPreviewSession } from "@/lib/cms-preview-session";
+import { withinPublicReadDeadline } from "@/lib/public-read-deadline";
 
 const getCachedPublicHomeContent = unstable_cache(
   loadStorefrontHomeContentForPublic,
@@ -38,36 +39,26 @@ const HOME_CONTENT_DEADLINE_MS = 3000;
 const HOME_AUXILIARY_READ_DEADLINE_MS = 100;
 
 function loadHomeContentWithinDeadline() {
-  return Promise.race([
+  return withinPublicReadDeadline(
     getCachedPublicHomeContent(),
-    new Promise<typeof DEFAULT_STOREFRONT_HOME_PAYLOAD>((resolve) =>
-      setTimeout(() => resolve(DEFAULT_STOREFRONT_HOME_PAYLOAD), HOME_CONTENT_DEADLINE_MS),
-    ),
-  ]);
+    DEFAULT_STOREFRONT_HOME_PAYLOAD,
+    HOME_CONTENT_DEADLINE_MS,
+  );
 }
 
 function loadHomepageAuxiliaryReadWithinDeadline<T>(read: Promise<T>, fallback: T) {
-  return Promise.race([
-    read,
-    new Promise<T>((resolve) =>
-      setTimeout(() => resolve(fallback), HOME_AUXILIARY_READ_DEADLINE_MS),
-    ),
-  ]);
+  return withinPublicReadDeadline(read, fallback, HOME_AUXILIARY_READ_DEADLINE_MS);
 }
 
 function loadFeaturedProductsWithinDeadline() {
-  return Promise.race([
+  return withinPublicReadDeadline(
     // The published Worker projection is the storefront read source. Avoid
     // forcing a live provider image refresh on the homepage critical path;
     // that provider call can be slow even when the catalog database is healthy.
     fetchFeaturedProducts(4),
-    new Promise<Awaited<ReturnType<typeof fetchFeaturedProducts>>>((resolve) =>
-      setTimeout(
-        () => resolve({ kind: "service_error", message: "Catalog request timed out" }),
-        HOME_CONTENT_DEADLINE_MS,
-      ),
-    ),
-  ]);
+    { kind: "service_error", message: "Catalog request timed out" },
+    HOME_CONTENT_DEADLINE_MS,
+  );
 }
 
 const publicHomeMetadata = buildPageMetadata({
