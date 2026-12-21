@@ -5,6 +5,7 @@
  * documentation or UI-only edits do not pay the cost of the full suite.
  */
 import { execFileSync } from "node:child_process";
+import { classifyChangedFiles, missingApiContract } from "./verify-changed-lib.mjs";
 
 const root = process.cwd();
 const args = new Set(process.argv.slice(2));
@@ -33,17 +34,22 @@ if (files.length === 0) {
   process.exit(0);
 }
 
-const has = (prefix) => files.some((file) => file === prefix || file.startsWith(`${prefix}/`));
-const hasAny = (...prefixes) => prefixes.some(has);
-const workerChanged = has("workers/backend");
-const validationChanged = has("packages/validation");
-const stateMatrixChanged = workerChanged || has("collections/uvs-api/state-matrix");
-const databaseChanged = hasAny("packages/database", "workers/backend/migrations");
-const webChanged = hasAny("apps/web", "packages/ui", "packages/platform-data", "packages/user-preferences");
-const configChanged = files.some((file) =>
-  /(?:^|\/)(package\.json|pnpm-lock\.yaml|turbo\.json|wrangler\.jsonc|vercel\.json|tsconfig[^/]*\.json|eslint\.config\.)$/.test(file),
-);
-const docsOnly = files.every((file) => /^(?:docs\/|README(?:\..*)?$|.*\.md$|\.gitignore$|\.cursorignore$)/.test(file));
+const {
+  workerChanged,
+  validationChanged,
+  stateMatrixChanged,
+  databaseChanged,
+  webChanged,
+  configChanged,
+  docsOnly,
+} = classifyChangedFiles(files);
+
+if (missingApiContract(files)) {
+  console.error(
+    "[verify-changed] Worker route/schema changes require a corresponding collections/uvs-api request update.",
+  );
+  process.exit(1);
+}
 
 run("whitespace and merge-marker check", "git", ["diff", "--check"]);
 
