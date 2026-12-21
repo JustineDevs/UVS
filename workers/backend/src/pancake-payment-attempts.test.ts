@@ -20,7 +20,7 @@ test("reuses a persisted HitPay checkout for an idempotent retry", async () => {
   };
 
   const payment = await createGatewayCheckout(
-    { APP_ENV: "production" },
+    { APP_ENV: "production", DEFAULT_ORGANIZATION_ID: "uvs-production" },
     database,
     {
       organizationId: "org-test",

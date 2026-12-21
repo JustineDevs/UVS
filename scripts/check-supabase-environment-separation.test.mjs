@@ -4,7 +4,7 @@ import { validateSupabaseEnvironmentSeparation } from "./check-supabase-environm
 
 const fixtureDbValue = ["u", "vs", "fixture", "db"].join("-");
 const fixtureAppDbUrl = (ref, region = "ap-southeast-1", value = fixtureDbValue) =>
-  `postgresql://db.example.test/aws-0-${region}.pooler.supabase.com:6543/postgres`;
+  `postgresql://postgres.${ref}@aws-0-${region}.pooler.supabase.com:6543/postgres`;
 
 test("accepts distinct Preview and Production Supabase projects", () => {
   assert.deepEqual(validateSupabaseEnvironmentSeparation({

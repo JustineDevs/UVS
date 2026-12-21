@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 import { gotoFirstCatalogPdp } from "../helpers/storefront";
+import { strictCatalog } from "../fixtures/env";
 
 test.describe("@workflow @local-simulated bounded commerce lifecycle", () => {
   test.skip(
@@ -25,6 +26,11 @@ test.describe("@workflow @local-simulated bounded commerce lifecycle", () => {
     expect((await profile.json()).complete).toBe(true);
 
     const slug = await gotoFirstCatalogPdp(page);
+    if (!slug && strictCatalog()) {
+      throw new Error(
+        "Storefront↔POS proof requires a published preview catalog; the catalog was empty or unavailable.",
+      );
+    }
     test.skip(
       !slug,
       "No published catalog products are available for local simulation.",
@@ -90,6 +96,11 @@ test.describe("@workflow @local-simulated bounded commerce lifecycle", () => {
     expect((await profile.json()).complete).toBe(true);
 
     const slug = await gotoFirstCatalogPdp(page);
+    if (!slug && strictCatalog()) {
+      throw new Error(
+        "Storefront↔POS proof requires a published preview catalog; the catalog was empty or unavailable.",
+      );
+    }
     test.skip(
       !slug,
       "No published catalog products are available for local simulation.",

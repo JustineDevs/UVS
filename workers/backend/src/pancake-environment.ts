@@ -21,6 +21,20 @@ export function configuredPancakeShopId(env: PancakeEnvironmentConfig): string |
   return value ? value : null;
 }
 
+export function assertPancakeOrganization(
+  env: PancakeEnvironmentConfig,
+  requestedOrganizationId: string | undefined | null,
+): { ok: true; organizationId: string } | { ok: false; code: "pancake_organization_not_allowed" | "pancake_organization_environment_mismatch" } {
+  const organizationId = requestedOrganizationId?.trim();
+  if (!organizationId) return { ok: false, code: "pancake_organization_not_allowed" };
+  const expected = expectedEnvironment(env.APP_ENV);
+  if (expected && organizationId !== expected.organizationId) return { ok: false, code: "pancake_organization_environment_mismatch" };
+  if (env.DEFAULT_ORGANIZATION_ID?.trim() && organizationId !== env.DEFAULT_ORGANIZATION_ID.trim()) {
+    return { ok: false, code: "pancake_organization_not_allowed" };
+  }
+  return { ok: true, organizationId };
+}
+
 export function assertConfiguredPancakeShop(
   env: PancakeEnvironmentConfig,
   requestedShopId: string | undefined | null,

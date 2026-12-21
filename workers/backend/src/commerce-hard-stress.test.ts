@@ -133,8 +133,9 @@ test("hard stress: concurrent simulated payment reconciliation stays provider-fr
     created.order!.id,
   )));
   assert.ok(responses.every((response) => response.status === 200));
-  const payloads = await Promise.all(responses.map((response) => response.json() as Promise<{ order: { status: string; payment_status: string } }>));
+  const payloads = await Promise.all(responses.map((response) => response.json() as Promise<{ order: { status: string; payment_status: string; fulfillment_status: string; fulfillments: unknown[] } }>));
   assert.ok(payloads.every((payload) => payload.order.status === "pending_payment" && payload.order.payment_status === "pending"));
+  assert.ok(payloads.every((payload) => payload.order.fulfillment_status === "pending" && payload.order.fulfillments.length === 0));
   assert.equal(fetchCalls, 0);
 });
 

@@ -42,6 +42,7 @@ test("sandbox mutation requires exact organization and shop identity", () => {
   assert.equal(externalMutationBlockReason({ ...base, UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED: "0" }), "logistics_sandbox_not_verified");
   assert.equal(externalMutationBlockReason({ ...base, PANCAKE_SHOP_ID: "production-shop" }), "sandbox_shop_mismatch");
   assert.equal(externalMutationBlockReason({ ...base, DEFAULT_ORGANIZATION_ID: "uvs-preview" }), "sandbox_organization_mismatch");
+  assert.equal(externalMutationBlockReason({ ...base, PANCAKE_POS_API_URL: "https://pos.example.test/api/v1" }), "sandbox_pancake_endpoint_required");
   assert.equal(externalMutationBlockReason({ ...base, UVS_STRESS_SANDBOX_PERMIT: JSON.stringify({ version: 1 }) }), "sandbox_permit_missing_or_invalid");
   assert.equal(externalMutationBlockReason({ ...base, HITPAY_API_BASE_URL: "https://api.hit-pay.com" }, "hitpay"), "sandbox_hitpay_endpoint_required");
 });
@@ -118,6 +119,8 @@ test("production is allowed to use its own configured external integrations", ()
   assert.equal(externalMutationBlockReason({ ...production, UVS_E2E_LOCAL: "1" }), "local_runtime_flag_forbidden_in_production");
   assert.equal(externalMutationBlockReason({ ...production, PANCAKE_POS_API_URL: "https://sandbox.invalid" }), "production_pancake_endpoint_mismatch");
   assert.equal(externalMutationBlockReason({ ...production, HITPAY_API_BASE_URL: "https://api.sandbox.hit-pay.com" }, "hitpay"), "production_hitpay_endpoint_mismatch");
+  assert.equal(externalMutationBlockReason({ ...production, DEFAULT_ORGANIZATION_ID: "uvs-preview" }, "hitpay"), "production_runtime_identity_mismatch");
+  assert.equal(externalMutationBlockReason({ ...production, DEFAULT_ORGANIZATION_ID: "uvs-preview" }, "resend"), "production_runtime_identity_mismatch");
   assert.equal(externalMutationBlockReason({ APP_ENV: "production", UVS_STRESS_PROFILE: "production-preflight" }), "stress_profile_cannot_write_production");
   assert.equal(externalMutationBlockReason({ APP_ENV: "production", UVS_STRESS_PROFILE: "sandbox-mutation" }), "stress_profile_cannot_write_production");
   assert.equal(externalMutationBlockReason({ APP_ENV: "dev", DEFAULT_ORGANIZATION_ID: "uvs-production", PANCAKE_SHOP_ID: "430189493", UVS_STRESS_PROFILE: "sandbox-mutation" }), "production_target_forbidden_from_local_runtime");
@@ -229,5 +232,53 @@ test("the sandbox adapter requires the durable order slot before transport", asy
     ),
     /pancake_sandbox_order_slot_not_claimed/,
   );
+  assert.equal(calls, 0);
+});
+
+test("1,000 concurrent dev attempts cannot reach production POS or payment transports", async () => {
+  let calls = 0;
+  const devTargetingProduction = {
+    APP_ENV: "dev",
+    DEFAULT_ORGANIZATION_ID: "uvs-production",
+    PANCAKE_SHOP_ID: "430189493",
+    PANCAKE_POS_API_URL: "https://pos.pages.fm/api/v1",
+    HITPAY_API_BASE_URL: "https://api.hit-pay.com",
+    PANCAKE_POS_API_KEY: "must-not-be-used",
+    HITPAY_API_KEY: "must-not-be-used",
+    STOREFRONT_PUBLIC_URL: "http://127.0.0.1:3000",
+    fetch: async () => {
+      calls += 1;
+      return new Response("{}", { status: 200 });
+    },
+  };
+  const orderInput = {
+    shopId: "430189493",
+    billFullName: "QA",
+    billPhoneNumber: "09171234567",
+    billEmail: "qa@example.com",
+    items: [{ productId: "p", variationId: "v", quantity: 1, retailPrice: 1, discountEachProduct: 0, isDiscountPercent: false, isBonusProduct: false, isWholesale: false, oneTimeProduct: false }],
+    shippingAddress: { address: "1 Main Street", fullName: "QA", phoneNumber: "09171234567", province: "Metro Manila", district: "Manila", commune: "Ermita", postCode: "1000", countryCode: "PH" },
+    shippingFee: 0,
+    totalDiscount: 0,
+    isFreeShipping: true,
+    status: 0,
+    cash: 0,
+    note: "stress",
+    customId: "UVS-TEST-production-target",
+  };
+  const orderAttempts = await Promise.all(Array.from({ length: 1_000 }, () => createPancakeOrder(devTargetingProduction, orderInput).then(() => null, (error) => error)));
+  const paymentAttempts = await Promise.all(Array.from({ length: 1_000 }, () => createHitPayPaymentRequest(devTargetingProduction, {
+    amountMinor: 100,
+    currency: "PHP",
+    referenceNumber: "UVS-TEST-production-target",
+    email: "qa@example.com",
+    name: "QA",
+    phone: "09171234567",
+    address: { line1: "1 Main Street", city: "Manila", state: "Metro Manila", country: "PH", postal_code: "1000" },
+    purpose: "stress",
+    orderId: "UVS-TEST-production-target",
+  }).then(() => null, (error) => error)));
+  assert.equal(orderAttempts.filter(Boolean).length, 1_000);
+  assert.equal(paymentAttempts.filter(Boolean).length, 1_000);
   assert.equal(calls, 0);
 });

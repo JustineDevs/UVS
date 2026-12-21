@@ -5,17 +5,39 @@ import process from "node:process";
 
 const root = new URL("../", import.meta.url).pathname;
 const envFile = process.argv.includes("--production") ? ".env.production" : ".env.local";
-dotenv.config({ path: `${root}${envFile}`, override: true });
+// Explicit CI/command-line safety variables must win over the local file.
+// A checked-in or shell-provided target may never be silently replaced by a
+// developer machine's .env.local values.
+dotenv.config({ path: `${root}${envFile}`, override: false });
 
 function fail(message, details = {}) {
   console.error(JSON.stringify({ ok: false, error: message, ...details }, null, 2));
   process.exitCode = 1;
 }
 
-function localOrigin(value, name) {
+export function validateInventoryParityRuntime(env) {
+  const target = env.UVS_INVENTORY_PARITY_TARGET || "local";
+  if (!new Set(["local", "preview"]).has(target)) throw new Error("inventory_parity_target_invalid");
+  if (env.APP_ENV !== "dev") throw new Error("inventory_parity_requires_dev_profile");
+  if (target === "local" && env.UVS_E2E_LOCAL !== "1") throw new Error("inventory_parity_requires_local_dev_profile");
+  if (target === "preview" && env.UVS_INVENTORY_PARITY_ALLOW_REMOTE !== "1") throw new Error("inventory_parity_remote_opt_in_required");
+  if (env.PANCAKE_ORDER_CREATION_ENABLED !== "false") throw new Error("inventory_parity_requires_order_creation_disabled");
+  if (env.DEFAULT_ORGANIZATION_ID !== "uvs-preview") throw new Error("inventory_parity_requires_preview_tenant");
+  if (env.PANCAKE_SHOP_ID !== "1943092442") throw new Error("inventory_parity_requires_preview_shop");
+  const providerBase = String(env.PANCAKE_POS_API_URL || "").replace(/\/$/u, "");
+  let providerOrigin;
+  try { providerOrigin = new URL(providerBase).origin; } catch { throw new Error("pancake_provider_origin_invalid"); }
+  if (providerOrigin !== "https://pos.pages.fm") throw new Error("inventory_parity_requires_approved_pancake_origin");
+  return { providerOrigin, shopId: env.PANCAKE_SHOP_ID, organizationId: env.DEFAULT_ORGANIZATION_ID };
+}
+
+export function inventoryParityWorkerOrigin(env) {
+  const target = env.UVS_INVENTORY_PARITY_TARGET || "local";
+  const configured = String(env.UVS_STRESS_WORKER_ORIGIN || (target === "preview" ? "https://uvs-backend-preview.pcg0255.workers.dev" : "http://127.0.0.1:8787"));
   let url;
-  try { url = new URL(value); } catch { throw new Error(`${name}_must_be_absolute`); }
-  if (!url.hostname || !["127.0.0.1", "localhost", "::1"].includes(url.hostname)) throw new Error(`${name}_must_be_local`);
+  try { url = new URL(configured); } catch { throw new Error("worker_origin_must_be_absolute"); }
+  if (target === "local" && !["127.0.0.1", "localhost", "::1"].includes(url.hostname)) throw new Error("worker_origin_must_be_local");
+  if (target === "preview" && url.origin !== "https://uvs-backend-preview.pcg0255.workers.dev") throw new Error("worker_origin_must_be_preview_worker");
   return url.origin;
 }
 
@@ -31,7 +53,12 @@ function sourceVariation(row) {
   const productId = row.product_id ?? row.productId ?? (row.product && typeof row.product === "object" ? row.product.id : row.id);
   const variationId = row.variation_id ?? row.variationId ?? (row.product_id ? row.id : null);
   if (productId == null || variationId == null) return null;
-  return { productId: String(productId), variationId: String(variationId), quantity: row.remain_quantity == null ? null : Number(row.remain_quantity) };
+  const sellable = typeof row.sellable === "boolean"
+    ? row.sellable
+    : typeof row.is_sellable === "boolean"
+      ? row.is_sellable
+      : null;
+  return { productId: String(productId), variationId: String(variationId), quantity: row.remain_quantity == null ? null : Number(row.remain_quantity), available: sellable };
 }
 
 export function compareInventoryParity(sourceRows, storefrontRows) {
@@ -70,11 +97,18 @@ export function compareInventoryParity(sourceRows, storefrontRows) {
       ? [{ variationId: row.variationId, pos: row.productId, storefront: actual.productId }]
       : [];
   });
+  const availabilityMismatches = sourceRows.flatMap((row) => {
+    const actual = storefrontById.get(row.variationId);
+    return actual && typeof row.available === "boolean" && typeof actual.available === "boolean" && row.available !== actual.available
+      ? [{ variationId: row.variationId, pos: row.available, storefront: actual.available }]
+      : [];
+  });
   return {
     ok: missingFromStorefront.length === 0 &&
       extraInStorefront.length === 0 &&
       quantityMismatches.length === 0 &&
       productMismatches.length === 0 &&
+      availabilityMismatches.length === 0 &&
       duplicateVariationIds.pos.length === 0 &&
       duplicateVariationIds.storefront.length === 0 &&
       invalidQuantities.length === 0,
@@ -84,6 +118,7 @@ export function compareInventoryParity(sourceRows, storefrontRows) {
     extraInStorefront,
     quantityMismatches,
     productMismatches,
+    availabilityMismatches,
     duplicateVariationIds,
     invalidQuantities,
   };
@@ -97,13 +132,11 @@ async function getJson(url, label) {
 }
 
 async function main() {
-  if (process.env.APP_ENV !== "dev" || process.env.UVS_E2E_LOCAL !== "1") throw new Error("inventory_parity_requires_local_dev_profile");
-  if (process.env.PANCAKE_ORDER_CREATION_ENABLED !== "false") throw new Error("inventory_parity_requires_order_creation_disabled");
-  if (process.env.PANCAKE_SHOP_ID !== "1943092442") throw new Error("inventory_parity_requires_preview_shop");
+  const runtime = validateInventoryParityRuntime(process.env);
   const providerBase = String(process.env.PANCAKE_POS_API_URL || "").replace(/\/$/u, "");
   const apiKey = String(process.env.PANCAKE_POS_API_KEY || "").trim();
   if (!providerBase || !apiKey) throw new Error("pancake_read_credentials_missing");
-  const workerOrigin = localOrigin(process.env.UVS_STRESS_WORKER_ORIGIN || "http://127.0.0.1:8787", "worker_origin");
+  const workerOrigin = inventoryParityWorkerOrigin(process.env);
 
   const source = [];
   const firstUrl = new URL(`${providerBase}/shops/${encodeURIComponent(process.env.PANCAKE_SHOP_ID)}/products/variations`);
@@ -121,8 +154,8 @@ async function main() {
   const sourceRows = source.map(sourceVariation).filter(Boolean);
   if (!sourceRows.length) {
     fail("pancake_inventory_source_empty", {
-      providerOrigin: new URL(providerBase).origin,
-      shopId: process.env.PANCAKE_SHOP_ID,
+      providerOrigin: runtime.providerOrigin,
+      shopId: runtime.shopId,
       totalPages,
       totalEntries: Number(first?.total_entries ?? first?.totalEntries ?? 0) || 0,
       rawRowCount: source.length,
@@ -136,6 +169,7 @@ async function main() {
       productId: String(variant.product_id ?? product.id),
       variationId: String(variant.id),
       quantity: variant.inventory_quantity == null ? null : Number(variant.inventory_quantity),
+      available: typeof variant.available === "boolean" ? variant.available : null,
     })) : []);
   const result = compareInventoryParity(sourceRows, storefrontRows);
   console.log(JSON.stringify(result, null, 2));

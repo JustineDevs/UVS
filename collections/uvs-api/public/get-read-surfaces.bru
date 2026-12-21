@@ -23,6 +23,11 @@ script:pre-request {
 tests {
   test("public read surface returns the declared contract", function () {
     const expected = Number(bru.runner.iterationData.get("expected_status"));
+    const path = bru.runner.iterationData.get("public_path");
+    if (path === "/readyz") {
+      expect(res.getStatus()).to.be.oneOf([200, 503]);
+      return;
+    }
     expect(res.getStatus()).to.equal(expected);
   });
 

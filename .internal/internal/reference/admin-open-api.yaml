@@ -313,7 +313,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 400, 401, 403, 413, 429, 503]
-      x-source-sha256: aeeb9c9c5a33f3acd18acecccc6232df944c131363ff975429fea8e5bbaec246
+      x-source-sha256: 6af29680d7c44247c023b577fc39a70d8db0432b2e865c98ef51d83124a9e43f
       security:
         - CustomerSession: []
       requestBody:
@@ -363,7 +363,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 401, 429, 502, 503]
-      x-source-sha256: 7ed1f72b05eac05d5f4ed21604a4d1998bf662ce779e4d8a980ec345dac46cd8
+      x-source-sha256: a03d51f22d727787a5e81b229b3e5487a94dc1330477df744d3bebce2163ee85
       security:
         - CustomerSession: []
       responses:
@@ -6538,7 +6538,7 @@ components:
       type: object
       additionalProperties: true
       description: "Response contract for GET /account/privacy/export. Runtime source: apps/web/src/app/api/account/privacy/export/route.ts."
-      x-source-sha256: 7ed1f72b05eac05d5f4ed21604a4d1998bf662ce779e4d8a980ec345dac46cd8
+      x-source-sha256: a03d51f22d727787a5e81b229b3e5487a94dc1330477df744d3bebce2163ee85
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:
@@ -7024,14 +7024,14 @@ components:
       type: object
       additionalProperties: true
       description: "Validated request payload for POST /account/privacy/erasure. Runtime source: apps/web/src/app/api/account/privacy/erasure/route.ts."
-      x-source-sha256: aeeb9c9c5a33f3acd18acecccc6232df944c131363ff975429fea8e5bbaec246
+      x-source-sha256: 6af29680d7c44247c023b577fc39a70d8db0432b2e865c98ef51d83124a9e43f
       x-contract-inference: runtime-zod
       x-contract-status: executable
     post_account_privacy_erasureResponse:
       type: object
       additionalProperties: true
       description: "Response contract for POST /account/privacy/erasure. Runtime source: apps/web/src/app/api/account/privacy/erasure/route.ts."
-      x-source-sha256: aeeb9c9c5a33f3acd18acecccc6232df944c131363ff975429fea8e5bbaec246
+      x-source-sha256: 6af29680d7c44247c023b577fc39a70d8db0432b2e865c98ef51d83124a9e43f
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:

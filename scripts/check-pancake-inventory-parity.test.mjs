@@ -1,12 +1,45 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { compareInventoryParity } from "./check-pancake-inventory-parity.mjs";
+import { compareInventoryParity, inventoryParityWorkerOrigin, validateInventoryParityRuntime } from "./check-pancake-inventory-parity.mjs";
 
 const row = (variationId, quantity) => ({
   productId: "product-1",
   variationId,
   quantity,
+  available: true,
+});
+
+const runtime = {
+  APP_ENV: "dev",
+  UVS_E2E_LOCAL: "1",
+  PANCAKE_ORDER_CREATION_ENABLED: "false",
+  DEFAULT_ORGANIZATION_ID: "uvs-preview",
+  PANCAKE_SHOP_ID: "1943092442",
+  PANCAKE_POS_API_URL: "https://pos.pages.fm/api/v1",
+};
+
+test("inventory parity requires the exact preview tenant, shop, and POS origin", () => {
+  assert.deepEqual(validateInventoryParityRuntime(runtime), {
+    providerOrigin: "https://pos.pages.fm",
+    shopId: "1943092442",
+    organizationId: "uvs-preview",
+  });
+  assert.throws(() => validateInventoryParityRuntime({ ...runtime, DEFAULT_ORGANIZATION_ID: "uvs-production" }), /preview_tenant/);
+  assert.throws(() => validateInventoryParityRuntime({ ...runtime, PANCAKE_SHOP_ID: "430189493" }), /preview_shop/);
+  assert.throws(() => validateInventoryParityRuntime({ ...runtime, PANCAKE_POS_API_URL: "https://evil.example/api/v1" }), /approved_pancake_origin/);
+});
+
+test("inventory parity preview target requires explicit remote opt-in and the canonical preview Worker", () => {
+  const preview = { ...runtime, UVS_E2E_LOCAL: undefined, UVS_INVENTORY_PARITY_TARGET: "preview", UVS_INVENTORY_PARITY_ALLOW_REMOTE: "1" };
+  assert.deepEqual(inventoryParityWorkerOrigin(preview), "https://uvs-backend-preview.pcg0255.workers.dev");
+  assert.deepEqual(validateInventoryParityRuntime(preview), {
+    providerOrigin: "https://pos.pages.fm",
+    shopId: "1943092442",
+    organizationId: "uvs-preview",
+  });
+  assert.throws(() => validateInventoryParityRuntime({ ...preview, UVS_INVENTORY_PARITY_ALLOW_REMOTE: "0" }), /remote_opt_in/);
+  assert.throws(() => inventoryParityWorkerOrigin({ ...preview, UVS_STRESS_WORKER_ORIGIN: "https://uvs-backend-production.pcg0255.workers.dev" }), /preview_worker/);
 });
 
 test("inventory parity accepts exact POS and Storefront variation quantities", () => {
@@ -20,6 +53,7 @@ test("inventory parity accepts exact POS and Storefront variation quantities", (
       extraInStorefront: [],
       quantityMismatches: [],
       productMismatches: [],
+      availabilityMismatches: [],
       duplicateVariationIds: { pos: [], storefront: [] },
       invalidQuantities: [],
     },
@@ -38,6 +72,7 @@ test("inventory parity identifies missing, extra, and quantity-drifted variation
     { variationId: "variation-drift", pos: 4, storefront: 2 },
   ]);
   assert.deepEqual(result.productMismatches, []);
+  assert.deepEqual(result.availabilityMismatches, []);
   assert.deepEqual(result.duplicateVariationIds, { pos: [], storefront: [] });
   assert.deepEqual(result.invalidQuantities, []);
 });
@@ -56,9 +91,21 @@ test("inventory parity fails closed on duplicate IDs, unknown quantities, and pr
   );
   assert.equal(result.ok, false);
   assert.deepEqual(result.productMismatches, [{ variationId: "variation-1", pos: "product-1", storefront: "wrong-product" }]);
+  assert.deepEqual(result.availabilityMismatches, []);
   assert.deepEqual(result.duplicateVariationIds, { pos: ["variation-1"], storefront: [] });
   assert.deepEqual(result.invalidQuantities, [
     { side: "pos", variationId: "variation-1", quantity: null },
     { side: "storefront", variationId: "variation-1", quantity: -1 },
+  ]);
+});
+
+test("inventory parity identifies POS and Storefront availability drift", () => {
+  const result = compareInventoryParity(
+    [{ ...row("variation-1", 4), available: true }],
+    [{ ...row("variation-1", 4), available: false }],
+  );
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.availabilityMismatches, [
+    { variationId: "variation-1", pos: true, storefront: false },
   ]);
 });

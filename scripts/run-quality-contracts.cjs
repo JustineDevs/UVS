@@ -23,6 +23,8 @@ const commands = [
   "pnpm run check:responsive-contract",
   "pnpm run check:cron-workflow",
   "pnpm run check:worker-deploy-workflow",
+  "pnpm run check:inventory-parity-workflow",
+  "pnpm exec node --test scripts/storefront-deployment-boundary.test.cjs",
   "pnpm run check:audit-triage",
 ];
 

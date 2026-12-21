@@ -62,6 +62,16 @@ test("catalog quality diagnostics are staff-scoped, bounded, and actionable", as
   assert.ok(statements[0]?.includes("pancake_catalog_variation_projection"));
 });
 
+test("preview admin reads reject a production organization claim", async () => {
+  const response = await handleAdminPancakeIntegrationRequest(
+    new Request("https://api.test/api/admin/integrations/pancake?resource=shops", { headers: { Authorization: `Bearer ${jwt("admin", [], "uvs-production")}` } }),
+    database,
+    { CMS_ADMIN_JWT_SECRET: "worker-secret", APP_ENV: "dev", DEFAULT_ORGANIZATION_ID: "uvs-preview", PANCAKE_SHOP_ID: "1943092442" },
+  );
+  assert.equal(response.status, 403);
+  assert.equal((await response.json() as { error: string }).error, "pancake_organization_environment_mismatch");
+});
+
 test("local stress profile serves isolated read-only Pancake fixtures", async () => {
   const response = await handleAdminPancakeIntegrationRequest(
     new Request("https://api.test/api/admin/integrations/pancake?resource=shops", { headers: { Authorization: `Bearer ${jwt()}` } }),

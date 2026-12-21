@@ -22,6 +22,7 @@ export function validateWorkerReadiness(payload, status, url, expectedCommit = "
   if (status !== 200) failures.push(`${url} returned HTTP ${status}`);
   if (payload?.status !== 'ok') failures.push(`${url} status is not ok`);
   if (payload?.databaseRoles?.app !== true) failures.push(`${url} app database is not ready`);
+  if (payload?.catalog?.ready !== true) failures.push(`${url} POS catalog binding is not ready`);
   const hasCurrentReadinessContract = Object.hasOwn(payload ?? {}, 'configuration')
     && Object.hasOwn(payload ?? {}, 'missingConfigurationCount');
   if (!hasCurrentReadinessContract) {

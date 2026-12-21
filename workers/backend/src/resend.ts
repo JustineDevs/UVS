@@ -1,7 +1,10 @@
+import { assertExternalMutationAllowed, type ExternalMutationSafetyEnv } from "./external-mutation-safety.ts";
+
 const RESEND_TIMEOUT_MS = 10_000;
 const RESEND_MAX_RESPONSE_BYTES = 64 * 1024;
 
 export type ResendSendInput = {
+  safetyEnv: ExternalMutationSafetyEnv;
   apiKey: string;
   from: string;
   to: string[];
@@ -12,6 +15,7 @@ export type ResendSendInput = {
 };
 
 export async function sendResendEmail(input: ResendSendInput): Promise<{ ok: boolean; status: number }> {
+  assertExternalMutationAllowed(input.safetyEnv, "resend");
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), RESEND_TIMEOUT_MS);
   const headers: Record<string, string> = { Authorization: `Bearer ${input.apiKey.trim()}`, "Content-Type": "application/json", Accept: "application/json" };

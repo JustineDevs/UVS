@@ -51,7 +51,13 @@ export async function POST(req: Request): Promise<Response> {
     return NextResponse.json({ error: "Type DELETE to confirm account erasure" }, { status: 400 });
   }
 
-  const apiUrl = process.env.API_URL?.trim() || "http://localhost:8787";
+  const apiUrl = process.env.API_URL?.trim();
+  if (!apiUrl) {
+    return NextResponse.json(
+      { error: "Account erasure is temporarily unavailable." },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
   const headers: Record<string, string> = { Accept: "application/json", "Content-Type": "application/json" };
   const internalKey = process.env.INTERNAL_API_KEY?.trim();
   if (internalKey) headers["X-Internal-API-Key"] = internalKey;

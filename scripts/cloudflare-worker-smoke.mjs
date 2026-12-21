@@ -72,6 +72,9 @@ async function smoke(base) {
       if (value.databaseRoles?.app !== true) {
         throw new Error("/readyz did not prove the application database is ready");
       }
+      if (value.catalog?.ready !== true) {
+        throw new Error("/readyz did not prove an enabled POS catalog binding is ready");
+      }
       if (!Object.hasOwn(value, "configuration") || !Object.hasOwn(value, "missingConfigurationCount")) {
         throw new Error("/readyz exposes the legacy Worker readiness contract; redeploy the reviewed Worker");
       }

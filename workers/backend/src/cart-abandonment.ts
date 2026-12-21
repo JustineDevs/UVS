@@ -41,7 +41,7 @@ export async function handleCartAbandonmentRequest(request: Request, database: W
     const dedup = await database.query("INSERT INTO public.cart_recovery_send_log (email,window_day) VALUES ($1,$2) ON CONFLICT DO NOTHING", [email, day]);
     if (dedup.rowCount === 1) {
       const cartId = cookie(request, "mcart_id"); const origin = (env.NEXT_PUBLIC_SITE_URL || "https://uvmusicstore.shop").replace(/\/$/, ""); const token = cartId ? await capability(cartId, env.CART_BIND_SECRET) : null; const resumeUrl = token ? `${origin}/checkout?token=${encodeURIComponent(token)}` : `${origin}/checkout`;
-      const sent = await sendResendEmail({ apiKey: env.RESEND_API_KEY, from: env.RESEND_FROM_EMAIL, to: [email], subject: "You left items in your bag", html: `<p>You still have <strong>${lineCount}</strong> line item${lineCount === 1 ? "" : "s"} in your bag.</p><p><a href="${resumeUrl}">Return to checkout</a> when you are ready.</p>`, idempotencyKey: `cart-recovery:${email}:${day}` });
+      const sent = await sendResendEmail({ safetyEnv: env, apiKey: env.RESEND_API_KEY, from: env.RESEND_FROM_EMAIL, to: [email], subject: "You left items in your bag", html: `<p>You still have <strong>${lineCount}</strong> line item${lineCount === 1 ? "" : "s"} in your bag.</p><p><a href="${resumeUrl}">Return to checkout</a> when you are ready.</p>`, idempotencyKey: `cart-recovery:${email}:${day}` });
       if (sent.ok) await database.query("UPDATE public.cart_abandonment_events SET recovery_email_sent_at=now() WHERE id=$1", [inserted.rows[0].id]);
     }
   }

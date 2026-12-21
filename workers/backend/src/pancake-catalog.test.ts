@@ -30,6 +30,8 @@ test("production catalog freshness fails closed while local simulation stays usa
   const stale = new Date(Date.now() - 31 * 60 * 1000).toISOString();
   assert.equal(pancakeCatalogHealthError({ APP_ENV: "production" }, { reconcile_status: "completed", reconcile_completed_at: stale }), "pancake_catalog_stale");
   assert.equal(pancakeCatalogHealthError({ UVS_E2E_LOCAL: "1", UVS_STRESS_PROFILE: "local-simulated" }, { reconcile_status: "completed", reconcile_completed_at: stale }), null);
+  assert.equal(pancakeCatalogHealthError({ APP_ENV: "production" }, { reconcile_status: "completed", reconcile_completed_at: new Date().toISOString(), reconcile_last_fetched_count: 0 }), "pancake_catalog_empty");
+  assert.equal(pancakeCatalogHealthError({ APP_ENV: "production" }, { reconcile_status: "completed", reconcile_completed_at: new Date().toISOString(), reconcile_last_fetched_count: 3 }), null);
 });
 
 test("dev catalog reads refuse the production POS shop before network access", async () => {

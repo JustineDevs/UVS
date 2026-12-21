@@ -6,6 +6,7 @@ import {
   normalizeLocalWorkerTenant,
   nativeDatabaseRole,
   nativeRouteFailureResponse,
+  probeCatalogReadiness,
   probeWorkerDatabaseRoles,
 } from "./router.ts";
 import { matchCmsAdminRoutes } from "./cms-admin-route-matches.ts";
@@ -223,6 +224,20 @@ test("readiness probes the application database role", async () => {
   assert.deepEqual(databaseRoles, { app: true, "app-read": false });
 });
 
+test("readiness requires a completed POS catalog with a mapped variation", async () => {
+  const organizations: string[] = [];
+  const ready = await probeCatalogReadiness(
+    { DEFAULT_ORGANIZATION_ID: "uvs-preview" },
+    async (organizationId) => {
+      organizations.push(organizationId);
+      return true;
+    },
+  );
+  assert.equal(ready, true);
+  assert.deepEqual(organizations, ["uvs-preview"]);
+  assert.equal(await probeCatalogReadiness({ DEFAULT_ORGANIZATION_ID: "" }, async () => true), false);
+});
+
 test("readiness fails closed when production runtime secrets are incomplete", async () => {
   const response = await handleBackendRequest(new Request("https://worker.test/readyz"), {
     APP_HYPERDRIVE: { connectionString: "postgres://app" },
@@ -234,8 +249,9 @@ test("readiness fails closed when production runtime secrets are incomplete", as
     runtime: "cloudflare_worker",
     database: true,
     databaseRoles: { app: false, "app-read": false },
+    catalog: { ready: false },
     configuration: "incomplete",
-    missingConfigurationCount: 16,
+    missingConfigurationCount: 17,
     missingConfiguration: [
       "AUTH_SECRET",
       "CMS_ADMIN_JWT_SECRET",
@@ -253,6 +269,7 @@ test("readiness fails closed when production runtime secrets are incomplete", as
       "HITPAY_SALT",
       "PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED",
       "EXTERNAL_MUTATION_SAFETY",
+      "PANCAKE_CATALOG_DATA",
     ],
     deployment: { commitSha: "unknown" },
     requestId: response.headers.get("X-Request-ID"),

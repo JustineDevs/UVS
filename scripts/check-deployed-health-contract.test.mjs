@@ -6,7 +6,7 @@ const fixtureBypassValue = ['fixture', 'bypass', 'value'].join('-');
 
 test('worker readiness requires the app database role', () => {
   assert.deepEqual(
-    validateWorkerReadiness({ status: 'ok', databaseRoles: { app: true }, configuration: 'ready', missingConfigurationCount: 0 }, 200, 'https://worker/readyz'),
+    validateWorkerReadiness({ status: 'ok', databaseRoles: { app: true }, catalog: { ready: true }, configuration: 'ready', missingConfigurationCount: 0 }, 200, 'https://worker/readyz'),
     [],
   );
   assert.match(
@@ -20,6 +20,7 @@ test('worker readiness requires complete runtime configuration', () => {
     validateWorkerReadiness({
       status: 'ok',
       databaseRoles: { app: true },
+      catalog: { ready: true },
       configuration: 'incomplete',
       missingConfigurationCount: 2,
       missingConfiguration: ['PANCAKE_POS_API_KEY', 'SUPABASE_URL'],
@@ -35,14 +36,14 @@ test('worker readiness identifies a stale Worker using the legacy contract', () 
       200,
       'https://worker/readyz',
     ).join('\n'),
-    'https://worker/readyz exposes the legacy Worker readiness contract; redeploy the reviewed Worker before release',
+    'https://worker/readyz POS catalog binding is not ready\nhttps://worker/readyz exposes the legacy Worker readiness contract; redeploy the reviewed Worker before release',
   );
 });
 
 test('worker readiness rejects a deployment that is not the reviewed commit', () => {
   assert.match(
     validateWorkerReadiness(
-      { status: 'ok', databaseRoles: { app: true }, configuration: 'ready', missingConfigurationCount: 0, deployment: { commitSha: 'old-commit' } },
+      { status: 'ok', databaseRoles: { app: true }, catalog: { ready: true }, configuration: 'ready', missingConfigurationCount: 0, deployment: { commitSha: 'old-commit' } },
       200,
       'https://worker/readyz',
       'reviewed-commit',
@@ -86,8 +87,8 @@ test('catalog readiness requires a configured products array', () => {
 
 test('live check reports endpoint contract failures without requiring real network access', async () => {
   const responses = new Map([
-    ['https://preview/readyz', { status: 200, body: { status: 'ok', databaseRoles: { app: true }, configuration: 'ready', missingConfigurationCount: 0, deployment: { commitSha: 'reviewed-commit' } } }],
-    ['https://production/readyz', { status: 200, body: { status: 'ok', databaseRoles: { app: true }, configuration: 'ready', missingConfigurationCount: 0, deployment: { commitSha: 'reviewed-commit' } } }],
+    ['https://preview/readyz', { status: 200, body: { status: 'ok', databaseRoles: { app: true }, catalog: { ready: true }, configuration: 'ready', missingConfigurationCount: 0, deployment: { commitSha: 'reviewed-commit' } } }],
+    ['https://production/readyz', { status: 200, body: { status: 'ok', databaseRoles: { app: true }, catalog: { ready: true }, configuration: 'ready', missingConfigurationCount: 0, deployment: { commitSha: 'reviewed-commit' } } }],
     ['https://preview/store/pancake/catalog?limit=1', { status: 200, body: { products: [{ id: 'p1' }] } }],
     ['https://production/store/pancake/catalog?limit=1', { status: 200, body: { products: [{ id: 'p1' }] } }],
     ['https://preview-storefront/api/health/sop', { status: 200, body: { status: 'ok', worker: { readyReachable: true }, deployment: { commitSha: 'reviewed-commit' } } }],
@@ -110,7 +111,7 @@ test('live check reports endpoint contract failures without requiring real netwo
 
 test('live check can target only the deployed environment being released', async () => {
   const requested = [];
-  const response = { status: 200, json: async () => ({ status: 'ok', databaseRoles: { app: true }, configuration: 'ready', missingConfigurationCount: 0, worker: { readyReachable: true }, deployment: { commitSha: 'reviewed-commit' }, products: [{ id: 'p1' }] }) };
+  const response = { status: 200, json: async () => ({ status: 'ok', databaseRoles: { app: true }, catalog: { ready: true }, configuration: 'ready', missingConfigurationCount: 0, worker: { readyReachable: true }, deployment: { commitSha: 'reviewed-commit' }, products: [{ id: 'p1' }] }) };
   const failures = await runChecks({
     scope: 'preview',
     workerPreview: 'https://preview',
@@ -131,7 +132,7 @@ test('live check can target only the deployed environment being released', async
 
 test('live check uses the Vercel protection bypass only as a request header', async () => {
   const headersSeen = [];
-  const response = { status: 200, json: async () => ({ status: 'ok', databaseRoles: { app: true }, configuration: 'ready', missingConfigurationCount: 0, worker: { readyReachable: true }, deployment: { commitSha: 'reviewed-commit' }, products: [{ id: 'p1' }] }) };
+  const response = { status: 200, json: async () => ({ status: 'ok', databaseRoles: { app: true }, catalog: { ready: true }, configuration: 'ready', missingConfigurationCount: 0, worker: { readyReachable: true }, deployment: { commitSha: 'reviewed-commit' }, products: [{ id: 'p1' }] }) };
   const failures = await runChecks({
     scope: 'preview',
     workerPreview: 'https://preview',

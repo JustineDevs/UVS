@@ -7,6 +7,8 @@ test("creates a HitPay hosted payment request with server-only authentication", 
   const result = await createHitPayPaymentRequest(
     {
       APP_ENV: "production",
+      DEFAULT_ORGANIZATION_ID: "uvs-production",
+      PANCAKE_SHOP_ID: "430189493",
       HITPAY_API_KEY: "sandbox-key",
       STOREFRONT_PUBLIC_URL: "https://store.example.test",
       HITPAY_API_BASE_URL: "https://api.hit-pay.com",
@@ -36,6 +38,8 @@ test("restricts the hosted checkout to the selected QR Ph method", async () => {
   await createHitPayPaymentRequest(
     {
       APP_ENV: "production",
+      DEFAULT_ORGANIZATION_ID: "uvs-production",
+      PANCAKE_SHOP_ID: "430189493",
       HITPAY_API_KEY: "sandbox-key",
       STOREFRONT_PUBLIC_URL: "https://store.example.test",
       fetch: async (input, init) => {
@@ -52,6 +56,9 @@ test("reads payment status with server-only authentication", async () => {
   let captured: Request | null = null;
   const result = await getHitPayPaymentRequest(
     {
+      APP_ENV: "production",
+      DEFAULT_ORGANIZATION_ID: "uvs-production",
+      PANCAKE_SHOP_ID: "430189493",
       HITPAY_API_KEY: "sandbox-key",
       HITPAY_API_BASE_URL: "https://api.hit-pay.com",
       fetch: async (input, init) => {
@@ -65,6 +72,27 @@ test("reads payment status with server-only authentication", async () => {
   assert.equal(captured?.method, "GET");
   assert.equal(captured?.url, "https://api.hit-pay.com/v1/payment-requests/request-1");
   assert.equal(captured?.headers.get("X-BUSINESS-API-KEY"), "sandbox-key");
+});
+
+test("blocks direct HitPay status reads from local runtimes before transport", async () => {
+  let calls = 0;
+  await assert.rejects(
+    getHitPayPaymentRequest(
+      {
+        APP_ENV: "dev",
+        DEFAULT_ORGANIZATION_ID: "uvs-preview",
+        PANCAKE_SHOP_ID: "1943092442",
+        HITPAY_API_KEY: "stale-local-key",
+        fetch: async () => {
+          calls += 1;
+          return new Response("{}", { status: 200 });
+        },
+      },
+      "synthetic-request",
+    ),
+    /external_mutation_blocked:hitpay:/,
+  );
+  assert.equal(calls, 0);
 });
 
 test("maps HitPay completed webhook payloads to the unified gateway event", () => {

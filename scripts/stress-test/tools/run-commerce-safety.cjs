@@ -42,6 +42,8 @@ const tests = [
   "workers/backend/src/payment-settlement-reconciliation.test.ts",
   "workers/backend/src/cod-cash-reconciliation.test.ts",
   "workers/backend/src/inventory.test.ts",
+  "workers/backend/src/resend.test.ts",
+  "workers/backend/src/cart-abandonment.test.ts",
   "workers/backend/src/stress-commerce.test.ts",
   "workers/backend/src/commerce-hard-stress.test.ts",
 ];

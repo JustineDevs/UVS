@@ -75,6 +75,9 @@ export async function getHitPayPaymentRequest(
   env: HitPayEnv,
   requestId: string,
 ): Promise<HitPayPaymentStatus> {
+  // Provider reads can still leak local synthetic IDs or consume live quotas;
+  // enforce the same environment boundary at the adapter as provider writes.
+  assertExternalMutationAllowed(env, "hitpay");
   const apiKey = required(env.HITPAY_API_KEY, "hitpay_api_key");
   const normalizedId = requestId.trim();
   if (!normalizedId) throw new Error("hitpay_payment_request_id_missing");

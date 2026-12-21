@@ -2,6 +2,7 @@ import { verifyWorkerBearerToken } from "./auth.ts";
 import { getHitPayPaymentRequest } from "./hitpay.ts";
 
 export type StressCommerceEnv = {
+  APP_ENV?: string;
   UVS_E2E_LOCAL?: string;
   UVS_STRESS_PROFILE?: string;
   JWT_SECRET?: string;

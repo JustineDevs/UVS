@@ -10,8 +10,12 @@ try {
 const {
   loadMonorepoRootEnv,
 } = require("../../scripts/load-monorepo-root-env.cjs");
+const {
+  assertStorefrontDeploymentBoundary,
+} = require("../../scripts/storefront-deployment-boundary.cjs");
 // Load the shared root environment for local Worker-backed development.
 loadMonorepoRootEnv(__dirname);
+assertStorefrontDeploymentBoundary();
 
 const isNextDevCommand = process.argv.some(
   (argument) => argument === "dev" || argument.endsWith("/dev"),

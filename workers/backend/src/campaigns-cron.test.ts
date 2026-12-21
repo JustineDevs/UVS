@@ -61,7 +61,7 @@ test("campaign job sends consented tenant recipients with per-execution idempote
     return [];
   });
   const requests: Request[] = [];
-  const result = await runCampaignSweep(app, { APP_ENV: "production", RESEND_API_KEY: "test-key" }, new Date("2026-09-21T13:35:00Z"), async (input, init) => {
+  const result = await runCampaignSweep(app, { APP_ENV: "production", DEFAULT_ORGANIZATION_ID: "uvs-production", RESEND_API_KEY: "test-key" }, new Date("2026-09-21T13:35:00Z"), async (input, init) => {
     requests.push(new Request(input, init));
     return Response.json({ id: "email-1" });
   });
@@ -93,7 +93,7 @@ test("campaign database failure releases the durable job with bounded retry meta
     if (sql.startsWith("UPDATE public.background_jobs SET status='queued'")) updates.push(sql);
     return [];
   });
-  const result = await runCampaignSweep(app, { APP_ENV: "production", RESEND_API_KEY: "test-key" }, new Date(), async () => {
+  const result = await runCampaignSweep(app, { APP_ENV: "production", DEFAULT_ORGANIZATION_ID: "uvs-production", RESEND_API_KEY: "test-key" }, new Date(), async () => {
     throw new Error("must not reach provider after database failure");
   });
   assert.deepEqual(result, { processed: 1, scheduled: 0, sent: 0, retrying: true, failed: false });

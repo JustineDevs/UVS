@@ -51,7 +51,7 @@ test("claims a notification attempt and records the Resend message id", async ()
   };
   const response = await deliverNotification(
     database,
-    { APP_ENV: "production", RESEND_API_KEY: "re_test", RESEND_FROM_EMAIL: "store@example.com" },
+    { APP_ENV: "production", DEFAULT_ORGANIZATION_ID: "uvs-production", RESEND_API_KEY: "re_test", RESEND_FROM_EMAIL: "store@example.com" },
     createCommerceJob("notification-delivery", {
       attemptId: "00000000-0000-4000-8000-000000000004",
       recipient: "Customer@example.com",
@@ -81,7 +81,7 @@ test("records a retry when Resend rejects the notification", async () => {
   await assert.rejects(
     () => deliverNotification(
       database,
-      { APP_ENV: "production", RESEND_API_KEY: "re_test" },
+      { APP_ENV: "production", DEFAULT_ORGANIZATION_ID: "uvs-production", RESEND_API_KEY: "re_test" },
       createCommerceJob("notification-delivery", {
         attemptId: "00000000-0000-4000-8000-000000000005",
         recipient: "customer@example.com",

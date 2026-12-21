@@ -92,6 +92,8 @@ export async function runGatewayPaymentRecovery(
     for (const attempt of pending.rows) {
       try {
         const status = await getHitPayPaymentRequest({
+          APP_ENV: env.APP_ENV,
+          DEFAULT_ORGANIZATION_ID: env.DEFAULT_ORGANIZATION_ID,
           HITPAY_API_KEY: env.HITPAY_API_KEY,
           HITPAY_API_BASE_URL: env.HITPAY_API_BASE_URL,
           fetch: env.fetch,

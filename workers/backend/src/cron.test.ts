@@ -33,7 +33,7 @@ test("payment recovery reconciles an authoritative HitPay completion before time
   });
   const result = await runGatewayPaymentRecovery(app, {
     APP_ENV: "production",
-    DEFAULT_ORGANIZATION_ID: "org-1",
+    DEFAULT_ORGANIZATION_ID: "uvs-production",
     HITPAY_API_KEY: "sandbox-key",
     HITPAY_API_BASE_URL: "https://api.hit-pay.com",
     fetch: async () => new Response(JSON.stringify({ id: "request-1", status: "completed", amount: "2991.00", currency: "PHP", reference_number: "order-1" }), { status: 200 }),
@@ -53,7 +53,7 @@ test("payment recovery includes authorized attempts after a completion callback 
   });
   const result = await runGatewayPaymentRecovery(app, {
     APP_ENV: "production",
-    DEFAULT_ORGANIZATION_ID: "org-1",
+    DEFAULT_ORGANIZATION_ID: "uvs-production",
     HITPAY_API_KEY: "sandbox-key",
     fetch: async () => new Response(JSON.stringify({ id: "request-3", status: "completed", amount: "2991.00", currency: "PHP", reference_number: "order-3" }), { status: 200 }),
   });
@@ -91,7 +91,7 @@ test("payment recovery moves a provider mismatch to review without applying paym
   });
   const result = await runGatewayPaymentRecovery(app, {
     APP_ENV: "production",
-    DEFAULT_ORGANIZATION_ID: "org-1",
+    DEFAULT_ORGANIZATION_ID: "uvs-production",
     HITPAY_API_KEY: "sandbox-key",
     fetch: async () => new Response(JSON.stringify({ id: "request-2", status: "completed", amount: "1.00", currency: "PHP", reference_number: "order-2" }), { status: 200 }),
   });
@@ -168,7 +168,7 @@ test("back-in-stock only sends for the exact published product variant with posi
     return [];
   });
   const requests: Request[] = [];
-  const result = await runBackInStockSweep(app, { APP_ENV: "production", DEFAULT_ORGANIZATION_ID: "org-1", RESEND_API_KEY: "test-key" }, async (input, init) => {
+  const result = await runBackInStockSweep(app, { APP_ENV: "production", DEFAULT_ORGANIZATION_ID: "uvs-production", RESEND_API_KEY: "test-key" }, async (input, init) => {
     requests.push(new Request(input, init));
     return Response.json({ id: "resend-1" });
   });
@@ -193,7 +193,7 @@ test("back-in-stock suppresses unsubscribed recipients without sending", async (
     return [];
   });
   let sends = 0;
-  const result = await runBackInStockSweep(app, { APP_ENV: "production", DEFAULT_ORGANIZATION_ID: "org-1", RESEND_API_KEY: "test-key" }, async () => { sends += 1; return Response.json({ id: "unexpected" }); });
+  const result = await runBackInStockSweep(app, { APP_ENV: "production", DEFAULT_ORGANIZATION_ID: "uvs-production", RESEND_API_KEY: "test-key" }, async () => { sends += 1; return Response.json({ id: "unexpected" }); });
   assert.deepEqual(result, { ok: true, inspected: 1, sent: 0, failed: 0 });
   assert.equal(sends, 0);
 });
@@ -221,8 +221,8 @@ test("overlapping back-in-stock sweeps atomically claim one delivery", async () 
   };
 
   const results = await Promise.all([
-    runBackInStockSweep(app, { APP_ENV: "production", DEFAULT_ORGANIZATION_ID: "org-1", RESEND_API_KEY: "test-key" }, fetcher),
-    runBackInStockSweep(app, { APP_ENV: "production", DEFAULT_ORGANIZATION_ID: "org-1", RESEND_API_KEY: "test-key" }, fetcher),
+    runBackInStockSweep(app, { APP_ENV: "production", DEFAULT_ORGANIZATION_ID: "uvs-production", RESEND_API_KEY: "test-key" }, fetcher),
+    runBackInStockSweep(app, { APP_ENV: "production", DEFAULT_ORGANIZATION_ID: "uvs-production", RESEND_API_KEY: "test-key" }, fetcher),
   ]);
 
   assert.equal(sends, 1);

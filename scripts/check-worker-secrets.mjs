@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 export const REQUIRED_WORKER_SECRETS = [
   "AUTH_SECRET",
   "CMS_ADMIN_JWT_SECRET",
+  "COURIER_TELEMETRY_SECRET",
   "CRON_SECRET",
   "HITPAY_API_KEY",
   "HITPAY_SALT",

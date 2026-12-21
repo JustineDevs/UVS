@@ -5,7 +5,13 @@
 export const adminBase = process.env.PLAYWRIGHT_WEB_URL ?? "http://127.0.0.1:3000";
 
 export function strictCatalog(): boolean {
-  return process.env.CI_STRICT_E2E === "1" || process.env.CI === "true";
+  return (
+    process.env.CI_STRICT_E2E === "1" ||
+    process.env.CI === "true" ||
+    process.env.UVS_E2E_REQUIRE_CATALOG === "1" ||
+    (process.env.UVS_E2E_LOCAL === "1" &&
+      process.env.UVS_STRESS_PROFILE === "local-simulated")
+  );
 }
 
 /**

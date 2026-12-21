@@ -394,6 +394,44 @@ export async function probeWorkerDatabaseRoles(
   return { app, "app-read": appRead };
 }
 
+export async function probeCatalogReadiness(
+  env: BackendEnv,
+  probe: (organizationId: string) => Promise<boolean> = async (organizationId) => {
+    if (!hasConfiguredDatabaseForRole(env, "app-read")) return false;
+    try {
+      return await withWorkerDatabase(
+        env as BackendEnv & WorkerDatabaseEnv,
+        async (database) => {
+          const result = await database.query(
+            `SELECT 1 AS ok
+               FROM public.pancake_catalog_shop_bindings b
+               JOIN public.pancake_catalog_variation_projection v
+                 ON v.organization_id=b.organization_id
+                AND v.shop_id=b.shop_id
+                AND v.binding_id=b.id
+              WHERE b.organization_id=$1
+                AND b.enabled=true
+                AND b.reconcile_status='completed'
+                AND b.reconcile_last_fetched_count > 0
+                AND v.available=true
+                AND v.purchase_mapping='mapped'
+              LIMIT 1`,
+            [organizationId],
+          );
+          return result.rows.length > 0;
+        },
+        "app-read",
+      );
+    } catch {
+      return false;
+    }
+  },
+): Promise<boolean> {
+  const organizationId = env.DEFAULT_ORGANIZATION_ID?.trim();
+  if (!organizationId) return false;
+  return probe(organizationId);
+}
+
 export function nativeDatabaseRole(
   matches: Record<string, unknown>,
 ): WorkerDatabaseRole {
@@ -508,15 +546,23 @@ export async function handleBackendRequest(
     // database roles and is suitable for dependency-aware readiness checks.
     const databaseRoles =
       path === "/readyz" ? await probeWorkerDatabaseRoles(env) : null;
-    const missingSecrets = path === "/readyz" ? missingRuntimeSecrets(env) : [];
+    const catalogReady =
+      path === "/readyz" ? await probeCatalogReadiness(env) : null;
+    const missingSecrets = path === "/readyz"
+      ? [
+        ...missingRuntimeSecrets(env),
+        ...(catalogReady === false ? ["PANCAKE_CATALOG_DATA"] : []),
+      ]
+      : [];
     const ready =
-      path === "/health" || path === "/healthz" || (Boolean(databaseRoles?.app) && missingSecrets.length === 0);
+      path === "/health" || path === "/healthz" || (Boolean(databaseRoles?.app) && missingSecrets.length === 0 && catalogReady === true);
     const body = JSON.stringify({
       status: ready ? "ok" : "not_ready",
       runtime: "cloudflare_worker",
       database: hasConfiguredDatabase(env),
       ...(databaseRoles ? { databaseRoles } : {}),
       ...(path === "/readyz" ? {
+        catalog: { ready: catalogReady === true },
         configuration: missingSecrets.length === 0 ? "ready" : "incomplete",
         missingConfigurationCount: missingSecrets.length,
         // These are configuration names only. Never include secret values in a
