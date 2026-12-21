@@ -143,3 +143,33 @@ test("blocks an out-of-stock Pancake variation instead of silently allowing a ba
   assert.equal(payload.lines[0]?.availableQuantity, 0);
   assert.equal(payload.lines[0]?.status, "over_limit");
 });
+
+test("blocks an out-of-stock Pancake variation instead of silently allowing a backorder", async () => {
+  const response = await handleCartReconcileRequest(
+    new Request("https://api.test/store/cart/reconcile", {
+      method: "POST",
+      body: JSON.stringify({ lines: [{ variantId: "pancake-out-of-stock", quantity: 1 }] }),
+      headers: { "Content-Type": "application/json" },
+    }),
+    {
+      async query<Row>(sql: string, values: readonly unknown[] = []) {
+        if (sql.includes("public.product_variant")) throw new Error("legacy catalog tables unavailable");
+        assert.deepEqual(values, ["org-1", ["pancake-out-of-stock"]]);
+        return {
+          rowCount: 1,
+          rows: [{
+            variant_id: "pancake-out-of-stock", product_handle: "piano-p1", product_title: "Piano",
+            product_thumbnail: null, variant_sku: "PIANO-0", product_metadata: null, currency_code: "PHP",
+            unit_price: "514", available_quantity: 0, allow_backorder: false, price_is_major: true,
+          }] as Row[],
+        };
+      },
+      async end() {},
+    },
+    "org-1",
+  );
+  assert.equal(response.status, 200);
+  const payload = (await response.json()) as { lines: Array<Record<string, unknown>> };
+  assert.equal(payload.lines[0]?.availableQuantity, 0);
+  assert.equal(payload.lines[0]?.status, "over_limit");
+});
