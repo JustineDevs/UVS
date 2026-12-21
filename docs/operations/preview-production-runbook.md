@@ -85,3 +85,41 @@ If preview rendering fails, disable the Preview deployment or remove its DNS ent
 ## Current known gap
 
 This repository currently has a DB-backed custom CMS, not the SaaS CMS adapter topology shown in the reference. The signed preview-session endpoint, cross-origin bootstrap handshake, and authenticated webhook adapter are implemented locally. The remaining work is deployment configuration: keep the two deployment environments' secret stores and access controls separate, and register the CMS lifecycle webhooks. The Worker names, organization IDs, Pancake shop IDs, and HitPay endpoints are declared in `wrangler.jsonc`; do not replace them with values copied from older reports.
+
+## Preview commerce smoke test
+
+The repository includes a manual-only, preview-only lifecycle test:
+
+```text
+.github/workflows/pancake-preview-lifecycle-smoke.yml
+```
+
+It must be dispatched from `dev` using the `preview` GitHub environment. That
+environment must provide `PANCAKE_POS_API_KEY`, `CRON_SECRET`, and the non-secret
+`PANCAKE_PREVIEW_WAREHOUSE_ID` variable. The runner refuses production tenant or
+shop identities, refuses enabled order creation, requires explicit mutation
+opt-in, and preflights the hosted Preview Worker before creating any POS
+fixtures. Each run creates 100 products with 500 variations, edits the products,
+updates all variation inventory to 7, verifies the POS inventory response and
+Storefront projection, then deletes one generated product, hides the remaining
+99 product IDs during cleanup and
+verifies that the fixtures are no longer listed. Hide remains the cleanup
+fallback; the smoke also verifies the provider's product-delete endpoint on
+one generated Preview fixture.
+
+For order-path sandbox testing, the permit is acquired before saga creation or
+inventory reservation. `logisticsMode: "held"` means courier mutation is
+forbidden; only `logisticsMode: "sandbox"` can authorize a future logistics
+adapter to write externally. The current local stress suite keeps logistics
+provider-free and verifies that checkout does not create courier shipments.
+
+If the runner reports `preview_reconcile_preflight_failed` with HTTP 401, no POS
+fixtures were created by that run: the Preview Worker's cron secret does not
+match the GitHub Preview environment. Rotate or synchronize the Preview secret
+outside the repository, then rerun the workflow. Do not bypass the authorization
+check or point the runner at Production.
+
+For local development, set `UVS_PREVIEW_SMOKE_LOCAL_PROJECTION=1` when running
+`pnpm smoke:pancake:preview:lifecycle`. This uses the local Preview database and
+the checked-out Worker projection code, not the hosted cron secret, and still
+requires the same exact dev tenant/shop and explicit mutation opt-in.

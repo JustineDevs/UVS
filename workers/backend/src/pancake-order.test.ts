@@ -659,3 +659,64 @@ test("local simulated gateway checkout never calls HitPay", async () => {
   assert.match(payload.checkoutUrl ?? "", /localPayment=1/u);
   assert.equal(providerCalled, false);
 });
+
+test("sandbox order-slot exhaustion rejects before saga or inventory side effects", async () => {
+  const queries: string[] = [];
+  const database = {
+    async query<T extends Record<string, unknown>>(sql: string) {
+      queries.push(sql);
+      if (sql.includes("INSERT INTO public.worker_idempotency_records") && !sql.includes("sandbox_order_slot_reserved")) {
+        return { rows: [], rowCount: 1 } as unknown as { rows: T[]; rowCount: number };
+      }
+      if (sql.includes("UPDATE public.worker_idempotency_records")) {
+        return { rows: [], rowCount: 1 } as unknown as { rows: T[]; rowCount: number };
+      }
+      if (sql.includes("pancake_catalog_variation_projection")) {
+        return { rows: [{ shop_id: "sandbox-shop", pancake_product_id: "p1", pancake_variation_id: "v1", price_major: "100", remain_quantity: 4, availability: "available" }] as unknown as T[], rowCount: 1 };
+      }
+      if (sql.includes("delivery_logistics_shipments")) {
+        return { rows: [{ failed_delivery_count: 0 }] as unknown as T[], rowCount: 1 };
+      }
+      if (sql.includes("sandbox_order_slot_reserved")) {
+        return { rows: [], rowCount: 0 } as unknown as { rows: T[]; rowCount: number };
+      }
+      return { rows: [], rowCount: 0 } as unknown as { rows: T[]; rowCount: number };
+    },
+  };
+  const quoteFingerprint = await createCheckoutQuoteFingerprint({
+    validLines: [{ variantId: "v1", quantity: 1 }],
+    subtotal: 100,
+    shippingTotal: 0,
+    appliedShippingOptionId: "nationwide",
+    currencyCode: "PHP",
+    shippingAddress: { address: "1 Main Street", fullName: "Jane Doe", phoneNumber: "09171234567", province: "Metro Manila", district: "Manila", commune: "Ermita", postCode: "1000", countryCode: "PH" },
+  });
+  const response = await handlePancakeOrderCreateRequest(
+    new Request("https://worker.test/store/pancake/orders", {
+      method: "POST",
+      headers: { "Idempotency-Key": "sandbox-slot-exhausted", "X-Internal-API-Key": "internal-secret", "Content-Type": "application/json" },
+      body: JSON.stringify({ lines: [{ variantId: "v1", quantity: 1 }], fullName: "Jane Doe", phone: "09171234567", email: "jane@example.com", quoteFingerprint, shippingAddress: { address: "1 Main Street", fullName: "Jane Doe", phoneNumber: "09171234567", province: "Metro Manila", district: "Manila", commune: "Ermita", postCode: "1000", countryCode: "PH" } }),
+    }),
+    database,
+    {
+      APP_ENV: "dev",
+      DEFAULT_ORGANIZATION_ID: "sandbox-org",
+      INTERNAL_API_KEY: "internal-secret",
+      PANCAKE_POS_API_KEY: "sandbox-key",
+      PANCAKE_SHOP_ID: "sandbox-shop",
+      PANCAKE_ORDER_CREATION_ENABLED: "true",
+      PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED: "true",
+      PANCAKE_SHIPPING_ALLOWED_PROVINCES: "Metro Manila",
+      UVS_STRESS_PROFILE: "sandbox-mutation",
+      UVS_STRESS_ALLOW_EXTERNAL_MUTATION: "1",
+      UVS_STRESS_SANDBOX_ORGANIZATION_ID: "sandbox-org",
+      UVS_STRESS_SANDBOX_SHOP_ID: "sandbox-shop",
+      UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED: "1",
+      UVS_STRESS_SANDBOX_PERMIT: JSON.stringify({ version: 1, organizationId: "sandbox-org", shopId: "sandbox-shop", paymentMode: "sandbox", logisticsMode: "held", fulfillmentEnabled: false, orderPrefix: "UVS-TEST-", maxOrders: 1, expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString() }),
+    },
+  );
+  assert.equal(response.status, 409);
+  assert.deepEqual(await response.json(), { error: "sandbox_order_limit_reached" });
+  assert.equal(queries.some((sql) => sql.includes("reserve_checkout_inventory_hold")), false);
+  assert.equal(queries.some((sql) => sql.includes("INSERT INTO public.pancake_order_sagas")), false);
+});

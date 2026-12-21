@@ -189,7 +189,13 @@ export function normalizePancakeProduct(product: Product, currency = "PHP", pric
   const updatedAt = iso(product.updated_at ?? product.updatedAt ?? nested.updated_at);
   const quantity = number(product.remain_quantity ?? nested.remain_quantity);
   const sourcePrice = product.retail_price ?? product.price ?? nested.retail_price ?? nested.price;
-  const sourceSellable = typeof product.sellable === "boolean" ? product.sellable : typeof product.is_sellable === "boolean" ? product.is_sellable : null;
+  const sourceSellable = typeof product.sellable === "boolean"
+    ? product.sellable
+    : typeof product.is_sellable === "boolean"
+      ? product.is_sellable
+      : typeof product.is_hidden === "boolean" || typeof product.is_locked === "boolean"
+        ? product.is_hidden !== true && product.is_locked !== true
+        : null;
   const availability = sourceSellable === true ? "available" : sourceSellable === false ? "blocked" : "unknown";
   const images = [
     ...imageRows(product.images),

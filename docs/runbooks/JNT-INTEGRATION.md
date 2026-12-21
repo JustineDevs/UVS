@@ -30,12 +30,16 @@ The Cloudflare Worker is the integration and read-projection boundary. The web a
 
 Relevant files:
 
-- `workers/backend/src/delivery-admin.ts` owns tenant-scoped shipment ledger reads/writes.
-- `workers/backend/src/router.ts` exposes `/api/admin/delivery-logistics/shipments`.
-- `apps/web/src/app/api/admin/delivery-logistics/shipments/route.ts` forwards staff requests to the Worker.
+- `workers/backend/src/pancake-catalog.ts` owns the Pancake catalog and reconciliation projection.
+- `workers/backend/src/courier-telemetry.ts` validates signed, tenant-bound courier telemetry and writes only for an assigned/in-transit shipment.
+- `workers/backend/src/router.ts` and `workers/backend/src/native-route-dispatch.ts` expose the signed telemetry ingress at `/api/integrations/couriers/telemetry` behind the APP database gate.
 - `apps/web/src/app/api/admin/orders/export-pancake-pos-csv/route.ts` exports from the Worker-owned order data.
 - `apps/web/src/lib/courier-registry.ts` lists supported courier choices.
 - `apps/web/src/app/(public)/account/orders/[orderId]/page.tsx` renders customer order state via the authenticated Worker read model.
+
+There is currently no `delivery-admin.ts`, staff shipment-mutation route, or
+web application proxy for `/api/admin/delivery-logistics/shipments` in this
+repository. The owner CMS therefore must not claim to provide one.
 
 Pancake POS is the logistics integration bridge. Do not add J&T API credentials or
 direct J&T network calls unless the product integration changes explicitly.

@@ -519,6 +519,7 @@ export function nativeDatabaseRole(
     "adminCampaignDetailMatch",
     "adminCampaignExecuteMatch",
     "adminPancakeIntegrationMatch",
+    "courierTelemetryMatch",
   ];
   return "app";
 }
@@ -612,6 +613,7 @@ export async function handleBackendRequest(
     webhookMatch,
     hitPayWebhookMatch,
     pancakeCatalogWebhookMatch,
+    courierTelemetryMatch,
     pancakePreviewMatch,
     pancakeStorefrontCatalogMatch,
     pancakeStorefrontProductMatch,

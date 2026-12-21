@@ -585,6 +585,19 @@ export async function handlePancakeOrderCreateRequest(
       if (Number(codRisk.rows[0]?.failed_delivery_count ?? 0) >= 3) {
         return json({ error: "cod_unavailable", reason: "delivery_risk" }, 409);
       }
+      // Claim the one-order sandbox permit before creating any saga or
+      // inventory-hold rows. Concurrent sandbox attempts must fail without
+      // leaving reservations behind for an order that can never reach POS.
+      const sandboxPermitKey = simulated ? null : await sandboxMutationPermitKey(env);
+      if (sandboxPermitKey) {
+        let claimed = false;
+        try {
+          claimed = await claimSandboxMutationOrderSlot(database, env);
+        } catch {
+          return json({ error: "sandbox_mutation_safety_unavailable" }, 503);
+        }
+        if (!claimed) return json({ error: "sandbox_order_limit_reached" }, 409);
+      }
       await reserveCheckoutInventoryHolds(database, organizationId, key, lines, byVariation as Map<string, Record<string, unknown>>);
       const simulatedOrder = simulated
         ? createSimulatedOrder({
@@ -754,16 +767,6 @@ export async function handlePancakeOrderCreateRequest(
           },
           201,
         );
-      }
-      const sandboxPermitKey = await sandboxMutationPermitKey(env);
-      if (sandboxPermitKey) {
-        let claimed = false;
-        try {
-          claimed = await claimSandboxMutationOrderSlot(database, env);
-        } catch {
-          return json({ error: "sandbox_mutation_safety_unavailable" }, 503);
-        }
-        if (!claimed) return json({ error: "sandbox_order_limit_reached" }, 409);
       }
       const order = await createPancakeOrder(
         sandboxPermitKey

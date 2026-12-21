@@ -102,6 +102,26 @@ test("delivery event projection is monotonic while retaining late events", () =>
   assert.match(migration, /p_occurred_at\s*>\s*current_last_event_at/);
   assert.match(migration, /IF should_project THEN/);
   assert.match(migration, /-- A late event is still recorded/);
+  assert.match(migration, /current_status = 'planned' AND next_status IN \('assigned', 'cancelled'\)/);
+  assert.match(migration, /current_status = 'assigned' AND next_status IN \('in_transit', 'cancelled'\)/);
+  assert.match(migration, /current_status = 'in_transit' AND next_status IN \('delivered', 'returned'\)/);
+  assert.match(migration, /current_status = 'delivered' AND next_status = 'returned'/);
+  assert.match(migration, /WHERE id = p_shipment_id\s+AND organization_id = trim\(p_organization_id\)/);
+  assert.match(migration, /ON CONFLICT \(organization_id, idempotency_key\)/);
+});
+
+test("COD delivery events couple collection and remittance to the tenant-scoped payment", () => {
+  const migration = readFileSync(
+    join(migrationsDirectory, "152_cod_delivery_payment_lifecycle.sql"),
+    "utf8",
+  );
+  assert.match(migration, /payment_method = 'cod'/);
+  assert.match(migration, /collection_state NOT IN \('cod_pending', 'collected'\)/);
+  assert.match(migration, /COD payment must be collected before settlement/);
+  assert.match(migration, /format\('delivery:%s:%s'/);
+  assert.match(migration, /format\('courier-remit:%s'/);
+  assert.match(migration, /CREATE TRIGGER delivery_event_cod_payment_lifecycle/);
+  assert.match(migration, /CREATE TRIGGER courier_remit_cod_payment_lifecycle/);
 });
 
 test("gateway lifecycle acknowledges late terminal events without regression", () => {

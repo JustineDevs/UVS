@@ -1,4 +1,4 @@
-export type ExternalMutationProvider = "pancake" | "hitpay" | "resend";
+export type ExternalMutationProvider = "pancake" | "hitpay" | "logistics" | "resend";
 
 export type ExternalMutationSafetyEnv = {
   APP_ENV?: string;
@@ -156,6 +156,10 @@ export function externalMutationBlockReason(env: ExternalMutationSafetyEnv, prov
     if (truthy(env.UVS_E2E_LOCAL)) return "local_runtime_flag_forbidden_in_production";
     if (profile) return "stress_profile_cannot_write_production";
     if (normalized(env.DEFAULT_ORGANIZATION_ID) !== PRODUCTION_ORGANIZATION_ID) return "production_runtime_identity_mismatch";
+    // Logistics is currently owned by Pancake POS. There is no approved direct
+    // courier adapter in this Worker, so a future caller must not turn the
+    // generic mutation guard into an unreviewed Production shipment writer.
+    if (provider === "logistics") return "production_logistics_adapter_not_approved";
     if (provider === "pancake" && (normalized(env.DEFAULT_ORGANIZATION_ID) !== PRODUCTION_ORGANIZATION_ID || normalized(env.PANCAKE_SHOP_ID) !== PRODUCTION_PANCAKE_SHOP_ID)) return "production_runtime_identity_mismatch";
     if (provider === "pancake" && normalizedOrigin(env.PANCAKE_POS_API_URL, PANCAKE_POS_ORIGIN) !== PANCAKE_POS_ORIGIN) return "production_pancake_endpoint_mismatch";
     if (provider === "hitpay" && normalizedOrigin(env.HITPAY_API_BASE_URL, LIVE_HITPAY_ORIGIN) !== LIVE_HITPAY_ORIGIN) return "production_hitpay_endpoint_mismatch";
@@ -180,6 +184,7 @@ export function externalMutationBlockReason(env: ExternalMutationSafetyEnv, prov
   if (!permit) return "sandbox_permit_missing_or_invalid";
   if (permit.organizationId.trim() !== runtimeOrganization) return "sandbox_permit_organization_mismatch";
   if (permit.shopId.trim() !== runtimeShop) return "sandbox_permit_shop_mismatch";
+  if (provider === "logistics" && permit.logisticsMode !== "sandbox") return "logistics_external_mutation_not_permitted";
   if (provider === "pancake" && normalizedOrigin(env.PANCAKE_POS_API_URL, PANCAKE_POS_ORIGIN) !== PANCAKE_POS_ORIGIN) return "sandbox_pancake_endpoint_required";
   if (provider === "hitpay" && normalizedOrigin(env.HITPAY_API_BASE_URL, LIVE_HITPAY_ORIGIN) !== SANDBOX_HITPAY_ORIGIN) return "sandbox_hitpay_endpoint_required";
   return null;

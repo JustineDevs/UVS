@@ -8,6 +8,17 @@
 
 Scope: Next.js storefront route behavior, proxy selection, authentication and onboarding guards, maintenance/error protocol surfaces, account-order ownership, API boundary protections, stale route inventory, and the existing automated test surface.
 
+## Current verification update — 2026-12-22
+
+The corrected local Preview lifecycle is green at the maximum bounded profile:
+100 POS products and 500 variations were created; all products were edited and
+all variations were set to quantity 7; one product was deleted; the local
+Preview database-backed Storefront projection reconciled to 99 products and 495
+variations; the remaining 99 products were hidden; and cleanup verified zero
+visible generated fixtures. The hosted Preview run remains blocked until the
+Preview GitHub environment has the matching protected cron secret. Production
+was not mutated.
+
 The storefront has a real route-policy layer in `apps/web/src/proxy.ts` with separate storefront and admin policies. Account order reads are customer-scoped, admin mutations use request IDs and idempotency checks, maintenance uses HTTP 503 semantics when enabled, and legacy public tracking is no longer a live route.
 
 The production Supabase, Hyperdrive, Worker, and Pancake catalog paths were
@@ -22,6 +33,32 @@ ledger migration `001_worker_payment_ledger.sql` is applied and schema-verified
 in both Preview and Production.
 
 ## Newly discovered issues
+
+### 13. Preview POS mutation was not sufficient proof of Storefront readiness
+
+- Severity: Critical (end-to-end verification)
+- Why it matters: a POS create/edit/inventory/delete run can pass while the Storefront still serves a stale catalog projection. Treating provider mutation as a green smoke test creates false confidence and can hide queue, cron, database, or tenant-binding failures.
+- Root cause: the first Preview lifecycle runner mutated Pancake and queried the hosted Worker immediately, but did not invoke the protected Preview catalog reconciliation job. The Preview Worker consequently returned only the existing release fixture after the POS run.
+- Files affected: `scripts/pancake-preview-lifecycle-smoke.mjs`, `.github/workflows/pancake-preview-lifecycle-smoke.yml`, `scripts/check-preview-lifecycle-workflow.mjs`, `scripts/pancake-preview-local-projection-smoke.ts`, `package.json`.
+- Fix applied: the bounded runner now requires `UVS_STRESS_CRON_SECRET`, invokes `/internal/cron/pancake-catalog-reconcile`, polls the Storefront projection, and fails with observed product/variation counts when parity is not reached. The workflow defaults to 100 products × 5 variations, performs one real delete, and hides/verifies the remaining generated fixtures. A separate local projection lane directly runs reconciliation against the Preview database without touching Production.
+- Tests added or updated: workflow safety checker; lifecycle syntax and diff checks; local projection cleanup assertion; full typecheck; 30 Worker route/telemetry tests; commerce safety suite.
+- Manual/runtime verification: Preview POS completed 100 product creations, 500 variation updates, 1 deletion, and 99 hidden cleanups with zero visible fixtures remaining. Storefront assertion correctly failed because the hosted Preview projection remained at one release fixture. No Production mutation was performed.
+- Migration or env impact: add the GitHub Preview environment secret `STOREFRONT_PREVIEW_CRON_SECRET` and the existing `PANCAKE_PREVIEW_WAREHOUSE_ID` variable. No schema migration.
+- Rollback plan: disable the manual workflow; code rollback is reversible, but do not remove the reconciliation secret until no Preview lifecycle run depends on it.
+- Origin: user-reported requirement and red-team/runtime audit.
+
+### 14. External sandbox order testing remains permit-gated
+
+- Severity: High (payment/logistics safety)
+- Why it matters: payment and logistics writes can create real financial, fulfillment, or courier side effects. A local or Preview flag alone is not enough authority to exercise those providers.
+- Root cause: the repository has deterministic local hard-stress tests and a one-order sandbox permit contract, but no currently visible repository secret proves that a disposable HitPay/Pancake logistics sandbox is configured for a real order lifecycle.
+- Files affected: `workers/backend/src/external-mutation-safety.ts`, `workers/backend/src/commerce-hard-stress.test.ts`, `workers/backend/src/external-mutation-safety.test.ts`, `scripts/stress-test/tools/stress-profile.cjs`.
+- Fix applied: preserved fail-closed provider guards; local simulated runs prove Storefront/payment/logistics isolation without transport calls. Real sandbox mutation remains blocked unless the exact tenant/shop, held-or-sandbox logistics mode, unexpired one-order permit, and provider sandbox endpoints are present.
+- Tests added or updated: existing 1,000-concurrency commerce stress tests and provider transport refusal tests remain in the commerce safety gate.
+- Manual/runtime verification: local simulated commerce safety passes; no live payment or fulfillment mutation was attempted.
+- Migration or env impact: none; real sandbox execution requires operator-managed, environment-scoped secrets and permit values.
+- Rollback plan: revoke the permit or remove the sandbox secret; no code rollback is required.
+- Origin: strategy-red-team and engineer audit.
 
 ### 0. Stable domain now serves UVS
 
@@ -189,6 +226,11 @@ in both Preview and Production.
 - Origin: Runtime browser audit.
 
 ## Fixed in this pass
+
+- Added a Preview-only POS lifecycle smoke runner with bounded 100 × 5 catalog mutation, edit, inventory, delete, hide-cleanup, reconciliation, and Storefront parity verification.
+- Added a direct local Preview projection smoke lane for deterministic database-backed reconciliation checks.
+- Made the Preview lifecycle contract part of `test:stress-safety`.
+- Wired courier telemetry into the Worker route table and APP database gate, including tenant mismatch and concurrent idempotency coverage.
 
 - Tightened maintenance route matching.
 - Preserved disabled maintenance behavior as a 307 redirect to `/` with `Cache-Control: no-store`.
@@ -367,3 +409,38 @@ The local route and regression evidence is strong, and the public domain routing
 - `refactor(errors): remove retired generic status pages`
 - `test(routes): cover maintenance and legacy route contracts`
 - `docs(architecture): remove retired public tracking and refresh application map`
+
+## 2026-12-21 commerce boundary follow-up
+
+### Fixed in this pass
+
+- Added `scripts/pancake-preview-lifecycle-smoke.mjs`, a preview-only POS lifecycle runner that creates 25 products with 50 variations, edits them, updates inventory, verifies both POS and Storefront projections, and hides every fixture in a `finally` cleanup path.
+- Added `.github/workflows/pancake-preview-lifecycle-smoke.yml`, manual-only and pinned to the `dev` branch, preview GitHub environment, exact Preview tenant/shop, disabled order creation, and canonical Preview Worker.
+- Added `scripts/check-preview-lifecycle-workflow.mjs` to prevent production references, scheduled external mutations, missing opt-in, or missing cleanup from entering the workflow.
+- Pancake `is_hidden` and `is_locked` flags now determine catalog sellability when explicit `sellable` fields are absent.
+- Direct Production logistics mutation now fails closed because Pancake POS is the approved logistics bridge and no direct courier adapter is reviewed.
+- Courier telemetry ingress is capped at 16 KiB before HMAC/database work, and its tenant/courier/shipment tests are part of the mandatory commerce safety suite.
+- Courier telemetry is now wired to the Worker at `/api/integrations/couriers/telemetry`, behind the APP database gate; unsigned, Worker-configured-tenant-mismatched, wrong-courier, inactive-shipment, oversized, and duplicate requests fail closed.
+- Delivery migration contracts now explicitly verify the bounded shipment transition matrix, tenant-scoped event lookup, monotonic late-event handling, event idempotency, and COD collection/remittance coupling.
+- The local runner now validates the real POS → database projection → Storefront response directly through Worker code, including the Storefront `title` field shape, and verifies cleanup returns zero matching products.
+
+### Verification
+
+- Local commerce safety suite passed: 132 tests.
+- External-mutation safety suite passed: 11 tests, including 1,000 concurrent dev attempts with no production POS/payment transport access.
+- Preview lifecycle runner reached the POS and created 25 products with 50 variations, verified quantity 7 on every variation, then hid all 25 products successfully. Hosted reconciliation returned HTTP 401 because the local `CRON_SECRET` is not the Preview Worker secret; no fixture remains visible in the Preview POS.
+- Local projection lifecycle passed with 25 products, 50 variations, quantity 7 on every variation, followed by successful cleanup reconciliation.
+- Inventory parity now passes live against Preview with exact POS/Storefront counts, IDs, quantities, and availability after deriving POS sellability from Pancake hidden/locked/published flags.
+
+### Blocked outside repo
+
+- The Preview Worker secret store must expose the same `CRON_SECRET` used by the protected reconciliation endpoint to the preview GitHub environment. The lifecycle workflow will remain unable to prove hosted POS → Worker → Storefront projection until that deployment configuration is corrected.
+- Preview Worker `/readyz` is healthy and catalog-ready, but the Preview Storefront health endpoint is still Vercel-auth protected (HTTP 401) from this environment.
+- Production Worker responds, but its readiness response still omits the catalog-readiness contract; the production Storefront health endpoint was not reachable from this environment. Full external payment/logistics progression remains intentionally unverified; no production mutation was attempted.
+
+### 2026-12-21 read-only deployment recheck
+
+- Preview Worker `/readyz` returned HTTP 200 with database roles, catalog readiness, and complete configuration.
+- Production Worker `/readyz` returned HTTP 200, but still omits the catalog-readiness and configuration contract required by the release gate.
+- Preview Storefront health redirects to Vercel SSO; the final response is HTML rather than the JSON health contract.
+- Production Storefront health is reachable at `www.uvmusicstore.shop`, but still reports storefront commit `b082dae9d0d231fed83ecc1c0b5539027e02cc9f`, which is older than the hardened worktree. No production mutation was attempted.

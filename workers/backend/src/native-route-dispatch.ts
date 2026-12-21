@@ -30,6 +30,7 @@ import { handleAdminWorkflowEntitiesRequest } from "./workflow-admin.ts";
 import { handleCmsAdminMediaListRequest } from "./media-admin.ts";
 import { isLocalSimulatedCommerce, handleSimulatedCustomerOrderDetailRequest, handleSimulatedCustomerOrdersRequest } from "./stress-commerce.ts";
 import { handlePancakeStorefrontProductRequest } from "./pancake-catalog.ts";
+import { handleCourierTelemetryRequest } from "./courier-telemetry.ts";
 import { matchBackendRoutes } from "./route-matches.ts";
 
 type NativeRouteMatches = Partial<ReturnType<typeof matchBackendRoutes>>;
@@ -122,6 +123,7 @@ export const NATIVE_ROUTE_KEYS = [
   "webhookMatch",
   "hitPayWebhookMatch",
   "pancakeCatalogWebhookMatch",
+  "courierTelemetryMatch",
   "pancakePreviewMatch",
   "pancakeStorefrontCatalogMatch",
   "pancakeStorefrontProductMatch",
@@ -223,7 +225,11 @@ export function dispatchNativeRoute(
     navigationMatch,
     experimentsMatch,
     cmsPageMatch,
+    courierTelemetryMatch,
   } = matches;
+
+  if (courierTelemetryMatch)
+    return handleCourierTelemetryRequest(request, database, env);
 
   if (cmsAdminFormSubmissionsExportMatch)
     return handleCmsAdminFormSubmissionsExportRequest(request, database, env);

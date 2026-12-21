@@ -173,6 +173,22 @@ test("native database gating is derived from the dispatcher route key set", () =
   assert.equal(new Set(NATIVE_ROUTE_KEYS).size, NATIVE_ROUTE_KEYS.length);
 });
 
+test("courier telemetry is an APP-owned route and fails closed without the database", async () => {
+  assert.equal(nativeDatabaseRole({ courierTelemetryMatch: true }), "app");
+  const matches = pickNativeRouteMatches(
+    matchBackendRoutes(
+      new Request("https://worker.test/api/integrations/couriers/telemetry", { method: "POST" }),
+    ),
+  );
+  assert.equal(matches.courierTelemetryMatch, true);
+  const response = await handleBackendRequest(
+    new Request("https://worker.test/api/integrations/couriers/telemetry", { method: "POST", body: "{}" }),
+    { ...env, COURIER_TELEMETRY_SECRET: "telemetry-secret", DEFAULT_ORGANIZATION_ID: "uvs-preview" },
+  );
+  assert.equal(response.status, 503);
+  assert.equal(((await response.json()) as { error: string }).error, "database_not_configured");
+});
+
 test("Pancake provider reads are APP-owned and fail closed without APP Hyperdrive", async () => {
   assert.equal(nativeDatabaseRole({ adminPancakeIntegrationMatch: true }), "app");
   const response = await handleBackendRequest(

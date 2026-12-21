@@ -2,6 +2,11 @@
 
 ## Environment changes
 
+- Preview lifecycle smoke is manual-only and runs only from the `dev` branch against organization `uvs-preview` and Pancake shop `1943092442`.
+- The Preview smoke workflow requires the environment-scoped secret `STOREFRONT_PREVIEW_CRON_SECRET`, variable `PANCAKE_PREVIEW_WAREHOUSE_ID`, and secret `PANCAKE_PREVIEW_API_KEY`.
+- The workflow always sets `PANCAKE_ORDER_CREATION_ENABLED=false`; its POS catalog mutations are generated fixtures only and are deleted/hidden during cleanup.
+- The local projection check is `pnpm smoke:pancake:preview:projection` and requires `.env.local` Preview `APP_DB_URL` and `PANCAKE_POS_API_KEY`. It never targets Production identifiers.
+
 - `NEXT_PUBLIC_MAINTENANCE_MODE=false` keeps the storefront available. Direct `/maintenance` requests redirect to `/`.
 - Set `NEXT_PUBLIC_MAINTENANCE_MODE=true` or `1` only during a real outage or planned maintenance window. The app then serves the maintenance UI with HTTP 503 and `Retry-After: 300`.
 - Do not use public auth bypass flags in production. The auth code already rejects those bypasses when `NODE_ENV=production`.
@@ -15,6 +20,7 @@
 5. Run a test COD order in the approved test environment.
 6. Confirm the order redirects to `/account/orders/[orderId]` and can be loaded by the owning account.
 7. Confirm the order status transition and webhook path.
+8. For Preview lifecycle smoke, configure the three environment-scoped values above, then manually dispatch `.github/workflows/pancake-preview-lifecycle-smoke.yml` from `dev`. Do not dispatch it from `main`.
 
 ## Required infrastructure actions
 
@@ -31,6 +37,16 @@
 - Preview and Production are independently bound to Pancake shops `1943092442` and `430189493` under `uvs-preview` and `uvs-production`, respectively; strict catalog smoke requires reconciled products in each environment.
 
 ## Verification checklist
+
+Preview POS ↔ Storefront lifecycle:
+
+```text
+pnpm check:preview-lifecycle-workflow
+pnpm smoke:pancake:preview:projection
+manual GitHub dispatch -> 100 products × 5 variations -> edit -> inventory=7 -> delete 1 -> reconcile -> Storefront parity -> hide remaining -> zero visible fixtures
+```
+
+The run is not successful if the POS mutation passes but the Storefront projection does not contain the generated prefix. That is an integration failure, not a warning.
 
 ```text
 GET /                         -> 200

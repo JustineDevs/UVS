@@ -157,6 +157,13 @@ test("variation payload preserves product and variation identity for checkout", 
   assert.equal(normalized.purchaseMapping, "mapped");
 });
 
+test("Pancake POS hidden and locked flags determine sellability when explicit sellable is absent", () => {
+  const active = normalizePancakeProduct({ id: "v1", product_id: "p1", name: "Piano", retail_price: "12999", is_hidden: false, is_locked: false });
+  const blocked = normalizePancakeProduct({ id: "v2", product_id: "p1", name: "Piano", retail_price: "12999", is_hidden: true, is_locked: false });
+  assert.equal(active.availability, "available");
+  assert.equal(blocked.availability, "blocked");
+});
+
 test("catalog publication gate blocks incomplete products but reports attributes as a warning", () => {
   const complete = evaluatePancakeCatalogPublication({
     pancakeProductId: "p1",

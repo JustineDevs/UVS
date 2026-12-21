@@ -60,6 +60,9 @@ export function matchBackendRoutes(request: Request) {
       request.method === "POST"
         ? path.match(/^\/webhooks\/pancake-catalog\/([^/]+)$/)
         : null;
+    const courierTelemetryMatch =
+      request.method === "POST" &&
+      path === "/api/integrations/couriers/telemetry";
     const pancakePreviewMatch =
       request.method === "GET" && path === "/api/storefront/pancake-preview";
     const pancakeStorefrontCatalogMatch =
@@ -272,6 +275,7 @@ export function matchBackendRoutes(request: Request) {
     webhookMatch,
     hitPayWebhookMatch,
     pancakeCatalogWebhookMatch,
+    courierTelemetryMatch,
     pancakePreviewMatch,
     pancakeStorefrontCatalogMatch,
     pancakeStorefrontProductMatch,

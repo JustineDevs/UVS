@@ -15,6 +15,18 @@ const required = [
   "run: pnpm exec node scripts/check-pancake-inventory-parity.mjs",
 ];
 const missing = required.filter((fragment) => !workflow.includes(fragment));
+const mutationFragments = [
+  "UVS_STRESS_ALLOW_EXTERNAL_MUTATION",
+  "UVS_PREVIEW_SMOKE_ALLOW_MUTATION",
+  "PANCAKE_ORDER_CREATION_ENABLED: \"true\"",
+  "method: POST",
+  "method: PUT",
+  "method: DELETE",
+  "products/update_hide",
+  "variations/update_quantity",
+];
+const mutationLeaks = mutationFragments.filter((fragment) => workflow.includes(fragment));
+if (mutationLeaks.length) missing.push(`mutation_capability:${mutationLeaks.join(",")}`);
 if (missing.length) {
   console.error(`[inventory-parity-workflow] missing safety fragments: ${missing.join(", ")}`);
   process.exitCode = 1;

@@ -48,16 +48,19 @@ function rowsFrom(body) {
   return [];
 }
 
-function sourceVariation(row) {
+export function sourceVariation(row) {
   if (!row || typeof row !== "object" || Array.isArray(row)) return null;
   const productId = row.product_id ?? row.productId ?? (row.product && typeof row.product === "object" ? row.product.id : row.id);
   const variationId = row.variation_id ?? row.variationId ?? (row.product_id ? row.id : null);
   if (productId == null || variationId == null) return null;
+  const product = row.product && typeof row.product === "object" && !Array.isArray(row.product) ? row.product : null;
   const sellable = typeof row.sellable === "boolean"
     ? row.sellable
     : typeof row.is_sellable === "boolean"
       ? row.is_sellable
-      : null;
+      : typeof row.is_hidden === "boolean" || typeof row.is_locked === "boolean" || typeof product?.is_published === "boolean"
+        ? product?.is_published === false || row.is_hidden === true || row.is_locked === true ? false : true
+        : null;
   return { productId: String(productId), variationId: String(variationId), quantity: row.remain_quantity == null ? null : Number(row.remain_quantity), available: sellable };
 }
 

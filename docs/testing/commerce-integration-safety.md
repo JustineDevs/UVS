@@ -9,7 +9,7 @@ itself an authorization to write to a provider.
 | --- | --- | --- | --- | --- | --- |
 | `local-readonly` | localhost only | blocked | blocked | blocked | catalog, auth, API, and security stress |
 | `local-simulated` | localhost only | simulated in the local commerce path | simulated HitPay state | blocked | full Storefront checkout and lifecycle without provider side effects |
-| `sandbox-mutation` | explicitly named sandbox runtime | allowed only after exact org/shop match and logistics sandbox verification | allowed only after the same sandbox gate | allowed only after the same sandbox gate | one-provider canary and bounded mutation tests |
+| `sandbox-mutation` | explicitly named sandbox runtime | allowed only after exact org/shop match and logistics sandbox verification | allowed only after the same sandbox gate | blocked in local runtimes | one-provider canary and bounded mutation tests |
 | `production-preflight` | production origins | blocked | blocked | blocked | production read-only readiness checks |
 
 ## Hard safety invariants
@@ -39,6 +39,9 @@ itself an authorization to write to a provider.
 - Production is never a valid target for `local-readonly`, `local-simulated`,
   or `sandbox-mutation`; any stress profile is denied write access in
   production.
+- Direct logistics mutation is denied in Production because Pancake POS is the
+  approved logistics bridge and this Worker has no reviewed direct courier
+  adapter. A future adapter must add its own provider contract and canary gate.
 - Inventory reads and reconciliation use a tenant- and shop-scoped projection;
   storefront availability is computed from projected stock and reservations.
 

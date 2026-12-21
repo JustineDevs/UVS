@@ -24,6 +24,9 @@ export function missingDeploymentGuards(source) {
     'Preview Worker deployments must run from dev',
     "- name: Run release gate",
     "run: pnpm release-gate --include-e2e --no-report",
+    "- name: Prime and verify deployed catalog",
+    "/internal/cron/pancake-catalog-reconcile",
+    "Deployed Worker did not become catalog-ready after reconciliation.",
     "EXPECTED_STOREFRONT_COMMIT: ${{ github.sha }}",
     "UVS_EXPECTED_WORKER_COMMIT: ${{ github.sha }}",
   ];

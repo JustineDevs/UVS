@@ -46,6 +46,9 @@ test("Worker deploy workflow contract reports missing deployment guards", () => 
     "Production Worker deployments must run from main",
     "Preview Worker deployments must run from dev",
     "run: pnpm release-gate --include-e2e --no-report",
+    "- name: Prime and verify deployed catalog",
+    "/internal/cron/pancake-catalog-reconcile",
+    "Deployed Worker did not become catalog-ready after reconciliation.",
     "EXPECTED_STOREFRONT_COMMIT: ${{ github.sha }}",
     "UVS_EXPECTED_WORKER_COMMIT: ${{ github.sha }}",
   ]);
