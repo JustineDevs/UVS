@@ -82,7 +82,7 @@
     "quality:contracts": "node scripts/run-quality-contracts.cjs",
     "cms:content:promote": "node scripts/cms-content-promotion.mjs",
     "quality:contracts:local": "pnpm run quality:contracts && pnpm run check:supabase-environment -- --local",
-    "test:stress-safety": "node --test scripts/stress-test/tools/stress-profile.test.cjs scripts/stress-test/tools/lifecycle-state.test.cjs scripts/verify-changed-lib.test.mjs scripts/uvs-runtime-lock.test.cjs && pnpm exec tsx --test workers/backend/src/external-mutation-safety.test.ts && pnpm test:commerce:safety && pnpm run check:cron-workflow && pnpm run backend:worker:config-preflight -- --dev && pnpm run backend:worker:config-preflight",
+    "test:stress-safety": "node --test scripts/stress-test/tools/stress-profile.test.cjs scripts/stress-test/tools/lifecycle-state.test.cjs scripts/verify-changed-lib.test.mjs scripts/uvs-runtime-lock.test.cjs scripts/check-pancake-inventory-parity.test.mjs && pnpm exec tsx --test workers/backend/src/external-mutation-safety.test.ts && pnpm test:commerce:safety && pnpm run check:cron-workflow && pnpm run backend:worker:config-preflight -- --dev && pnpm run backend:worker:config-preflight",
     "stress-test": "pnpm test:stress-safety && node scripts/stress-test/tools/check-test-runtime.cjs esbuild && node scripts/stress-test/tools/stress-test.js",
     "release-gate": "pnpm test:stress-safety && node scripts/stress-test/tools/check-test-runtime.cjs esbuild && node scripts/stress-test/tools/release-gate.js",
     "e2e:ensure-staff": "pnpm --filter @universal-music-store/database e2e:ensure-staff",

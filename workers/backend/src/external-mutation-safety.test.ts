@@ -44,21 +44,25 @@ test("sandbox mutation requires exact organization and shop identity", () => {
 });
 
 test("production is allowed to use its own configured external integrations", () => {
-  assert.equal(externalMutationBlockReason({ APP_ENV: "production", DEFAULT_ORGANIZATION_ID: "uvs-production", PANCAKE_SHOP_ID: "430189493" }), null);
+  const production = { APP_ENV: "production", DEFAULT_ORGANIZATION_ID: "uvs-production", PANCAKE_SHOP_ID: "430189493", PANCAKE_POS_API_URL: "https://pos.pages.fm/api/v1", HITPAY_API_BASE_URL: "https://api.hit-pay.com" };
+  assert.equal(externalMutationBlockReason(production), null);
+  assert.equal(externalMutationBlockReason({ ...production, UVS_E2E_LOCAL: "1" }), "local_runtime_flag_forbidden_in_production");
+  assert.equal(externalMutationBlockReason({ ...production, PANCAKE_POS_API_URL: "https://sandbox.invalid" }), "production_pancake_endpoint_mismatch");
+  assert.equal(externalMutationBlockReason({ ...production, HITPAY_API_BASE_URL: "https://api.sandbox.hit-pay.com" }, "hitpay"), "production_hitpay_endpoint_mismatch");
   assert.equal(externalMutationBlockReason({ APP_ENV: "production", UVS_STRESS_PROFILE: "production-preflight" }), "stress_profile_cannot_write_production");
   assert.equal(externalMutationBlockReason({ APP_ENV: "production", UVS_STRESS_PROFILE: "sandbox-mutation" }), "stress_profile_cannot_write_production");
   assert.equal(externalMutationBlockReason({ APP_ENV: "dev", DEFAULT_ORGANIZATION_ID: "uvs-production", PANCAKE_SHOP_ID: "430189493", UVS_STRESS_PROFILE: "sandbox-mutation" }), "production_target_forbidden_from_local_runtime");
   assert.throws(
-    () => assertExternalMutationAllowed({ APP_ENV: "production", DEFAULT_ORGANIZATION_ID: "uvs-preview", PANCAKE_SHOP_ID: "430189493" }, "pancake"),
+    () => assertExternalMutationAllowed({ ...production, DEFAULT_ORGANIZATION_ID: "uvs-preview" }, "pancake"),
     /production_runtime_identity_mismatch/,
   );
   assert.throws(
-    () => assertExternalMutationAllowed({ APP_ENV: "production", DEFAULT_ORGANIZATION_ID: "uvs-production", PANCAKE_SHOP_ID: "1943092442" }, "pancake"),
+    () => assertExternalMutationAllowed({ ...production, PANCAKE_SHOP_ID: "1943092442" }, "pancake"),
     /preview_shop_forbidden_in_production/,
   );
   assert.throws(
-    () => assertExternalMutationAllowed({ APP_ENV: "production", DEFAULT_ORGANIZATION_ID: "uvs-production", PANCAKE_SHOP_ID: "430189493", HITPAY_API_BASE_URL: "https://api.sandbox.hit-pay.com" }, "hitpay"),
-    /sandbox_hitpay_endpoint_forbidden_in_production/,
+    () => assertExternalMutationAllowed({ ...production, HITPAY_API_BASE_URL: "https://api.sandbox.hit-pay.com" }, "hitpay"),
+    /production_hitpay_endpoint_mismatch/,
   );
 });
 

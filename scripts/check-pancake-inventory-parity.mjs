@@ -34,6 +34,33 @@ function sourceVariation(row) {
   return { productId: String(productId), variationId: String(variationId), quantity: row.remain_quantity == null ? null : Number(row.remain_quantity) };
 }
 
+export function compareInventoryParity(sourceRows, storefrontRows) {
+  const sourceById = new Map(sourceRows.map((row) => [row.variationId, row]));
+  const storefrontById = new Map(storefrontRows.map((row) => [row.variationId, row]));
+  const missingFromStorefront = sourceRows
+    .filter((row) => !storefrontById.has(row.variationId))
+    .map((row) => row.variationId);
+  const extraInStorefront = storefrontRows
+    .filter((row) => !sourceById.has(row.variationId))
+    .map((row) => row.variationId);
+  const quantityMismatches = sourceRows.flatMap((row) => {
+    const actual = storefrontById.get(row.variationId);
+    return actual && row.quantity !== actual.quantity
+      ? [{ variationId: row.variationId, pos: row.quantity, storefront: actual.quantity }]
+      : [];
+  });
+  return {
+    ok: missingFromStorefront.length === 0 &&
+      extraInStorefront.length === 0 &&
+      quantityMismatches.length === 0,
+    sourceCount: sourceRows.length,
+    storefrontCount: storefrontRows.length,
+    missingFromStorefront,
+    extraInStorefront,
+    quantityMismatches,
+  };
+}
+
 async function getJson(url, label) {
   const response = await fetch(url, { headers: { Accept: "application/json" }, redirect: "error", signal: AbortSignal.timeout(15_000) });
   const body = await response.json().catch(() => null);
@@ -64,7 +91,16 @@ async function main() {
     source.push(...rowsFrom(await getJson(pageUrl, "pancake_inventory")));
   }
   const sourceRows = source.map(sourceVariation).filter(Boolean);
-  if (!sourceRows.length) throw new Error("pancake_inventory_source_empty");
+  if (!sourceRows.length) {
+    fail("pancake_inventory_source_empty", {
+      providerOrigin: new URL(providerBase).origin,
+      shopId: process.env.PANCAKE_SHOP_ID,
+      totalPages,
+      totalEntries: Number(first?.total_entries ?? first?.totalEntries ?? 0) || 0,
+      rawRowCount: source.length,
+    });
+    return;
+  }
 
   const storefront = await getJson(`${workerOrigin}/store/pancake/catalog?limit=100`, "storefront_catalog");
   const storefrontRows = (Array.isArray(storefront?.products) ? storefront.products : [])
@@ -73,17 +109,11 @@ async function main() {
       variationId: String(variant.id),
       quantity: variant.inventory_quantity == null ? null : Number(variant.inventory_quantity),
     })) : []);
-  const sourceById = new Map(sourceRows.map((row) => [row.variationId, row]));
-  const storefrontById = new Map(storefrontRows.map((row) => [row.variationId, row]));
-  const missingFromStorefront = sourceRows.filter((row) => !storefrontById.has(row.variationId)).map((row) => row.variationId);
-  const extraInStorefront = storefrontRows.filter((row) => !sourceById.has(row.variationId)).map((row) => row.variationId);
-  const quantityMismatches = sourceRows.flatMap((row) => {
-    const actual = storefrontById.get(row.variationId);
-    return actual && row.quantity !== actual.quantity ? [{ variationId: row.variationId, pos: row.quantity, storefront: actual.quantity }] : [];
-  });
-  const result = { ok: missingFromStorefront.length === 0 && extraInStorefront.length === 0 && quantityMismatches.length === 0, sourceCount: sourceRows.length, storefrontCount: storefrontRows.length, missingFromStorefront, extraInStorefront, quantityMismatches };
+  const result = compareInventoryParity(sourceRows, storefrontRows);
   console.log(JSON.stringify(result, null, 2));
   if (!result.ok) process.exitCode = 1;
 }
 
-main().catch((error) => fail(error instanceof Error ? error.message : String(error)));
+if (process.argv[1] && import.meta.url === new URL(process.argv[1], "file://").href) {
+  main().catch((error) => fail(error instanceof Error ? error.message : String(error)));
+}

@@ -14,7 +14,10 @@ const validConfig = `
         "DEFAULT_ORGANIZATION_ID": "dev-tenant",
         "APP_ENV": "dev",
         "PANCAKE_SHOP_ID": "1943092442",
+        "PANCAKE_POS_API_URL": "https://pos.pages.fm/api/v1",
         "PANCAKE_ORDER_CREATION_ENABLED": "false",
+        "PANCAKE_SHIPPING_ALLOWED_PROVINCES": "",
+        "PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED": "false",
         "HITPAY_API_BASE_URL": "https://api.sandbox.hit-pay.com",
         "PAYMENT_COD_ENABLED": "true",
         "PAYMENT_QRPH_ENABLED": "true",
@@ -34,7 +37,10 @@ const validConfig = `
         "DEFAULT_ORGANIZATION_ID": "prod-tenant",
         "APP_ENV": "production",
         "PANCAKE_SHOP_ID": "430189493",
+        "PANCAKE_POS_API_URL": "https://pos.pages.fm/api/v1",
         "PANCAKE_ORDER_CREATION_ENABLED": "true",
+        "PANCAKE_SHIPPING_ALLOWED_PROVINCES": "",
+        "PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED": "false",
         "HITPAY_API_BASE_URL": "https://api.hit-pay.com",
         "PAYMENT_COD_ENABLED": "true",
         "PAYMENT_QRPH_ENABLED": "false",
@@ -165,7 +171,7 @@ test("rejects preview payment configuration that could reach live providers", ()
     '"HITPAY_API_BASE_URL": "https://api.hit-pay.com"',
   ));
   assert.equal(result.ok, false);
-  assert.match(result.message, /payment environments are misaligned/);
+  assert.match(result.message, /payment\/POS environments are misaligned/);
 });
 
 test("rejects production gateway payment methods when the release contract is COD-only", () => {
