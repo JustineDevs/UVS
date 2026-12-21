@@ -4,6 +4,7 @@ import { parseBoundedJson } from "@/lib/bounded-request-body";
 import { getCorrelationId } from "@/lib/request-correlation";
 import { cartReconcileErrorResponseSchema, cartReconcileRequestSchema, cartReconcileResponseSchema } from "@/lib/admin-api-contracts";
 import { readResponseJson } from "@/lib/read-response-json";
+import { workerApiUrl } from "@/lib/worker-api-url";
 
 export const dynamic = "force-dynamic";
 
@@ -34,15 +35,15 @@ export async function POST(request: Request) {
   if (!parsed.success)
     return Response.json({ error: "Invalid cart lines", requestId: correlationId }, { status: 400, headers: { "x-request-id": correlationId } });
 
-  const workerApiUrl = process.env.API_URL?.trim().replace(/\/$/, "");
-  if (!workerApiUrl) {
+  const reconcileUrl = workerApiUrl("/store/cart/reconcile");
+  if (!reconcileUrl) {
     return Response.json(
       { error: "Catalog reconciliation is temporarily unavailable" },
       { status: 503, headers: { "Cache-Control": "no-store", "x-request-id": correlationId } },
     );
   }
   try {
-    const response = await fetch(`${workerApiUrl}/store/cart/reconcile`, {
+    const response = await fetch(reconcileUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify(parsed.data),

@@ -1,6 +1,7 @@
 import { minorUnitDivisor } from "@/lib/catalog-money";
 import { readResponseJson } from "@/lib/read-response-json";
 import { catalogDefaultVariantResponseSchema } from "@/lib/admin-api-contracts";
+import { workerApiBaseUrl } from "@/lib/worker-api-url";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +45,7 @@ export async function GET(req: Request) {
   }
 
   try {
-    const baseUrl = process.env.API_URL?.trim().replace(/\/$/, "");
+    const baseUrl = workerApiBaseUrl();
     if (!baseUrl) throw new Error("worker_api_not_configured");
     const endpoint = productId
       ? `${baseUrl}/store/pancake/catalog?id=${encodeURIComponent(productId)}&limit=1`

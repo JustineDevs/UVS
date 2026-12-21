@@ -9,6 +9,7 @@ import { extractSessionEmail } from "@/lib/platform";
 import { isSameOriginMutation } from "@/lib/request-origin";
 import { cartEmailMatchesOwner } from "@/lib/cart-session-boundary";
 import { cartAttachCustomerResponseSchema } from "@/lib/admin-api-contracts";
+import { workerApiUrl } from "@/lib/worker-api-url";
 
 /** IP window kept long enough that sequential E2E bursts under load still hit 429 before the window resets. */
 const ATTACH_CUSTOMER_IP_WINDOW_MS = 300_000;
@@ -48,10 +49,10 @@ export async function POST(req: Request) {
   }
 
   try {
-    const baseUrl = process.env.API_URL?.trim().replace(/\/$/, "");
-    if (!baseUrl) throw new Error("worker_api_not_configured");
+    const cartUrl = workerApiUrl(`/store/carts/${encodeURIComponent(cartId)}`);
+    if (!cartUrl) throw new Error("worker_api_not_configured");
     const read = await fetch(
-      `${baseUrl}/store/carts/${encodeURIComponent(cartId)}`,
+      cartUrl,
       { headers: { Accept: "application/json" }, cache: "no-store" },
     );
     if (read.status === 404) {
@@ -66,7 +67,7 @@ export async function POST(req: Request) {
       );
     }
     const update = await fetch(
-      `${baseUrl}/store/carts/${encodeURIComponent(cartId)}`,
+      cartUrl,
       {
         method: "PUT",
         headers: {

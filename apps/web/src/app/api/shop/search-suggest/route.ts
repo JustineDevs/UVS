@@ -9,6 +9,7 @@ import {
 } from "@/lib/search-suggestion-ranking";
 import { searchSuggestionsResponseSchema } from "@/lib/admin-api-contracts";
 import { fetchProductsPage } from "@/lib/catalog-worker-fetch";
+import { workerApiBaseUrl } from "@/lib/worker-api-url";
 
 const SUGGESTION_CACHE_HEADERS = {
   "Cache-Control": "public, max-age=5, s-maxage=60, stale-while-revalidate=300",
@@ -32,7 +33,7 @@ export async function GET(req: Request) {
   if (q.length > 100) {
     return NextResponse.json({ suggestions: [] }, { headers: SUGGESTION_CACHE_HEADERS });
   }
-  if (!process.env.API_URL?.trim()) {
+  if (!workerApiBaseUrl()) {
     return NextResponse.json(
       { suggestions: [], error: "catalog_unavailable" },
       { status: 503 },

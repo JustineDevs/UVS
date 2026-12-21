@@ -8,6 +8,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { parseBoundedJson } from "@/lib/bounded-request-body";
 import { readResponseJson } from "@/lib/read-response-json";
 import { cartMergeResponseSchema } from "@/lib/admin-api-contracts";
+import { workerApiBaseUrl, workerApiUrl } from "@/lib/worker-api-url";
 
 export const dynamic = "force-dynamic";
 const MAX_CART_MERGE_BODY_BYTES = 64 * 1024;
@@ -92,7 +93,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const baseUrl = process.env.API_URL?.trim().replace(/\/$/, "");
+  const baseUrl = workerApiBaseUrl();
   if (!baseUrl) return NextResponse.json({ error: "Cart service is unavailable" }, { status: 503 });
   const mergeKey = parsed.data.mergeKey;
   const staleCartId = await readCartIdFromCookie();
@@ -101,7 +102,9 @@ export async function POST(request: Request) {
   if (!cartId) return NextResponse.json({ error: "Cart service is unavailable" }, { status: 503 });
 
   try {
-    const merge = (targetCartId: string) => fetch(`${baseUrl}/store/cart/merge`, {
+    const mergeUrl = workerApiUrl("/store/cart/merge");
+    if (!mergeUrl) return NextResponse.json({ error: "Cart service is unavailable" }, { status: 503 });
+    const merge = (targetCartId: string) => fetch(mergeUrl, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "Content-Type": "application/json" },
       body: JSON.stringify({ cartId: targetCartId, mergeKey, guestLines }),

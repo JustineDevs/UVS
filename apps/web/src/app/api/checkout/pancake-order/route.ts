@@ -4,14 +4,9 @@ import { getRequestIp, rateLimitFixedWindow } from "@/lib/storefront-api-rate-li
 import { loadCustomerProfile } from "@/lib/server-customer-profile";
 import { profileToPancakeCheckoutAddress } from "@/lib/checkout-address";
 import { storefrontShippingAddressSchema } from "@universal-music-store/validation";
+import { workerApiUrl } from "@/lib/worker-api-url";
 
 export const dynamic = "force-dynamic";
-
-function workerUrl(path: string): string {
-  const base = process.env.API_URL?.trim().replace(/\/$/, "");
-  if (!base) throw new Error("Worker API is not configured.");
-  return `${base}${path}`;
-}
 
 export async function POST(request: Request): Promise<Response> {
   if (!isSameOriginMutation(request)) {
@@ -98,7 +93,9 @@ export async function POST(request: Request): Promise<Response> {
     if (!internalApiKey) {
       return Response.json({ error: "Checkout is unavailable." }, { status: 503 });
     }
-    upstream = await fetch(workerUrl("/store/pancake/orders"), {
+    const orderUrl = workerApiUrl("/store/pancake/orders");
+    if (!orderUrl) return Response.json({ error: "Checkout is unavailable." }, { status: 503 });
+    upstream = await fetch(orderUrl, {
       method: "POST",
       headers: {
         Accept: "application/json",

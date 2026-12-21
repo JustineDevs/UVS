@@ -9,6 +9,7 @@ import { readResponseJson } from "@/lib/read-response-json";
 import { accountProfilePatchResponseSchema } from "@/lib/admin-api-contracts";
 import { getStorefrontSession } from "@/lib/auth";
 import { getE2eSessionEmail } from "@/lib/e2e-session";
+import { workerApiBaseUrl } from "@/lib/worker-api-url";
 import { createHmac } from "node:crypto";
 
 export const dynamic = "force-dynamic";
@@ -44,7 +45,7 @@ function localProfileReauthBypassEnabled(): boolean {
 }
 
 async function patchWorkerProfile(req: Request): Promise<Response> {
-  const baseUrl = process.env.API_URL?.trim().replace(/\/$/, "");
+  const baseUrl = workerApiBaseUrl();
   if (!baseUrl) return Response.json({ error: "Profile service is not configured", code: "WORKER_API_URL_MISSING" }, { status: 503 });
   const supabase = await createSupabaseServerClient();
   const [{ data: userData }, { data: sessionData }] = await Promise.all([

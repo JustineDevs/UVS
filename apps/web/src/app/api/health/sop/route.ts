@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { healthSopResponseSchema } from "@/lib/admin-api-contracts";
+import { workerApiUrl } from "@/lib/worker-api-url";
 
 export const dynamic = "force-dynamic";
 
@@ -9,11 +10,11 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const timestamp = new Date().toISOString();
 
-  const workerBaseUrl = process.env.API_URL?.trim().replace(/\/$/, "") ?? "";
+  const workerBaseUrl = workerApiUrl("/readyz");
   let workerReady = false;
   if (workerBaseUrl) {
     try {
-      const res = await fetch(`${workerBaseUrl}/readyz`, {
+      const res = await fetch(workerBaseUrl, {
         cache: "no-store",
         next: { revalidate: 0 },
       });
