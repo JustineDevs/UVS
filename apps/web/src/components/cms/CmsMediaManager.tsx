@@ -93,30 +93,43 @@ export function CmsMediaManager() {
     setError(null);
 
     const run = async () => {
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
+      let nextIndex = 0;
+      let completed = 0;
+      const uploadOne = (file: File) =>
+        new Promise<void>((resolve, reject) => {
         const fd = new FormData();
         fd.append("file", file);
         fd.append("alt", file.name);
-        await new Promise<void>((resolve, reject) => {
           const xhr = new XMLHttpRequest();
           xhr.open("POST", "/api/admin/cms/media");
           xhr.setRequestHeader("Idempotency-Key", crypto.randomUUID());
-          xhr.upload.onprogress = (ev) => {
-            if (ev.lengthComputable) {
-              const base = (i / files.length) * 100;
-              const part = (ev.loaded / ev.total) * (100 / files.length);
-              setUploadPct(Math.round(base + part));
-            }
+          xhr.upload.onprogress = (event) => {
+            if (!event.lengthComputable) return;
+            const base = (completed / files.length) * 100;
+            const part = (event.loaded / event.total) * (100 / files.length);
+            setUploadPct(Math.round(base + part));
           };
           xhr.onload = () => {
-            if (xhr.status >= 200 && xhr.status < 300) resolve();
-            else reject(new Error(xhr.responseText || xhr.statusText));
+            if (xhr.status >= 200 && xhr.status < 300) {
+              completed += 1;
+              setUploadPct(Math.round((completed / files.length) * 100));
+              resolve();
+            } else {
+              reject(new Error(xhr.responseText || xhr.statusText));
+            }
           };
           xhr.onerror = () => reject(new Error("Network error"));
           xhr.send(fd);
         });
-      }
+      const worker = async () => {
+        while (nextIndex < files.length) {
+          const index = nextIndex++;
+          await uploadOne(files[index]);
+        }
+      };
+      await Promise.all(
+        Array.from({ length: Math.min(3, files.length) }, () => worker()),
+      );
       setUploadPct(null);
       setUploading(false);
       load();

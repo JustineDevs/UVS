@@ -7918,7 +7918,7 @@
         "source": "apps/web/src/components/cms/CmsMediaManager.tsx",
         "controls": [
           {
-            "id": "apps/web/src/components/cms/CmsMediaManager.tsx:329:button",
+            "id": "apps/web/src/components/cms/CmsMediaManager.tsx:342:button",
             "element": "button",
             "role": "button",
             "label": null,
@@ -7926,10 +7926,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsMediaManager.tsx",
-            "line": 329
+            "line": 342
           },
           {
-            "id": "apps/web/src/components/cms/CmsMediaManager.tsx:383:button",
+            "id": "apps/web/src/components/cms/CmsMediaManager.tsx:396:button",
             "element": "button",
             "role": "button",
             "label": "Save meta",
@@ -7937,10 +7937,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsMediaManager.tsx",
-            "line": 383
+            "line": 396
           },
           {
-            "id": "apps/web/src/components/cms/CmsMediaManager.tsx:391:button",
+            "id": "apps/web/src/components/cms/CmsMediaManager.tsx:404:button",
             "element": "button",
             "role": "button",
             "label": "Where used",
@@ -7948,10 +7948,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsMediaManager.tsx",
-            "line": 391
+            "line": 404
           },
           {
-            "id": "apps/web/src/components/cms/CmsMediaManager.tsx:398:button",
+            "id": "apps/web/src/components/cms/CmsMediaManager.tsx:411:button",
             "element": "button",
             "role": "button",
             "label": "Soft-delete",
@@ -7959,10 +7959,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsMediaManager.tsx",
-            "line": 398
+            "line": 411
           },
           {
-            "id": "apps/web/src/components/cms/CmsMediaManager.tsx:236:input",
+            "id": "apps/web/src/components/cms/CmsMediaManager.tsx:249:input",
             "element": "input",
             "role": "input",
             "label": "Search media by name, URL, or alt text",
@@ -7970,10 +7970,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsMediaManager.tsx",
-            "line": 236
+            "line": 249
           },
           {
-            "id": "apps/web/src/components/cms/CmsMediaManager.tsx:246:input",
+            "id": "apps/web/src/components/cms/CmsMediaManager.tsx:259:input",
             "element": "input",
             "role": "input",
             "label": "Filter by MIME type",
@@ -7981,10 +7981,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsMediaManager.tsx",
-            "line": 246
+            "line": 259
           },
           {
-            "id": "apps/web/src/components/cms/CmsMediaManager.tsx:256:input",
+            "id": "apps/web/src/components/cms/CmsMediaManager.tsx:269:input",
             "element": "input",
             "role": "input",
             "label": "Filter by tag",
@@ -7992,10 +7992,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsMediaManager.tsx",
-            "line": 256
+            "line": 269
           },
           {
-            "id": "apps/web/src/components/cms/CmsMediaManager.tsx:266:select",
+            "id": "apps/web/src/components/cms/CmsMediaManager.tsx:279:select",
             "element": "select",
             "role": "select",
             "label": "Sort media",
@@ -8003,10 +8003,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsMediaManager.tsx",
-            "line": 266
+            "line": 279
           },
           {
-            "id": "apps/web/src/components/cms/CmsMediaManager.tsx:303:input",
+            "id": "apps/web/src/components/cms/CmsMediaManager.tsx:316:input",
             "element": "input",
             "role": "input",
             "label": "Upload media files",
@@ -8014,10 +8014,10 @@
             "type": "file",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsMediaManager.tsx",
-            "line": 303
+            "line": 316
           },
           {
-            "id": "apps/web/src/components/cms/CmsMediaManager.tsx:368:input",
+            "id": "apps/web/src/components/cms/CmsMediaManager.tsx:381:input",
             "element": "input",
             "role": "input",
             "label": null,
@@ -8025,10 +8025,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsMediaManager.tsx",
-            "line": 368
+            "line": 381
           },
           {
-            "id": "apps/web/src/components/cms/CmsMediaManager.tsx:376:input",
+            "id": "apps/web/src/components/cms/CmsMediaManager.tsx:389:input",
             "element": "input",
             "role": "input",
             "label": null,
@@ -8036,10 +8036,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsMediaManager.tsx",
-            "line": 376
+            "line": 389
           },
           {
-            "id": "apps/web/src/components/cms/CmsMediaManager.tsx:336:link",
+            "id": "apps/web/src/components/cms/CmsMediaManager.tsx:349:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -8047,7 +8047,7 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsMediaManager.tsx",
-            "line": 336
+            "line": 349
           }
         ]
       },
@@ -16099,7 +16099,7 @@
         "line": 47
       },
       {
-        "id": "apps/web/src/components/cms/CmsMediaManager.tsx:236:input",
+        "id": "apps/web/src/components/cms/CmsMediaManager.tsx:249:input",
         "element": "input",
         "role": "input",
         "label": "Search media by name, URL, or alt text",
@@ -16107,10 +16107,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsMediaManager.tsx",
-        "line": 236
+        "line": 249
       },
       {
-        "id": "apps/web/src/components/cms/CmsMediaManager.tsx:246:input",
+        "id": "apps/web/src/components/cms/CmsMediaManager.tsx:259:input",
         "element": "input",
         "role": "input",
         "label": "Filter by MIME type",
@@ -16118,10 +16118,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsMediaManager.tsx",
-        "line": 246
+        "line": 259
       },
       {
-        "id": "apps/web/src/components/cms/CmsMediaManager.tsx:256:input",
+        "id": "apps/web/src/components/cms/CmsMediaManager.tsx:269:input",
         "element": "input",
         "role": "input",
         "label": "Filter by tag",
@@ -16129,10 +16129,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsMediaManager.tsx",
-        "line": 256
+        "line": 269
       },
       {
-        "id": "apps/web/src/components/cms/CmsMediaManager.tsx:266:select",
+        "id": "apps/web/src/components/cms/CmsMediaManager.tsx:279:select",
         "element": "select",
         "role": "select",
         "label": "Sort media",
@@ -16140,10 +16140,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsMediaManager.tsx",
-        "line": 266
+        "line": 279
       },
       {
-        "id": "apps/web/src/components/cms/CmsMediaManager.tsx:303:input",
+        "id": "apps/web/src/components/cms/CmsMediaManager.tsx:316:input",
         "element": "input",
         "role": "input",
         "label": "Upload media files",
@@ -16151,10 +16151,10 @@
         "type": "file",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsMediaManager.tsx",
-        "line": 303
+        "line": 316
       },
       {
-        "id": "apps/web/src/components/cms/CmsMediaManager.tsx:329:button",
+        "id": "apps/web/src/components/cms/CmsMediaManager.tsx:342:button",
         "element": "button",
         "role": "button",
         "label": null,
@@ -16162,10 +16162,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsMediaManager.tsx",
-        "line": 329
+        "line": 342
       },
       {
-        "id": "apps/web/src/components/cms/CmsMediaManager.tsx:336:link",
+        "id": "apps/web/src/components/cms/CmsMediaManager.tsx:349:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -16173,10 +16173,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsMediaManager.tsx",
-        "line": 336
+        "line": 349
       },
       {
-        "id": "apps/web/src/components/cms/CmsMediaManager.tsx:368:input",
+        "id": "apps/web/src/components/cms/CmsMediaManager.tsx:381:input",
         "element": "input",
         "role": "input",
         "label": null,
@@ -16184,10 +16184,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsMediaManager.tsx",
-        "line": 368
+        "line": 381
       },
       {
-        "id": "apps/web/src/components/cms/CmsMediaManager.tsx:376:input",
+        "id": "apps/web/src/components/cms/CmsMediaManager.tsx:389:input",
         "element": "input",
         "role": "input",
         "label": null,
@@ -16195,10 +16195,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsMediaManager.tsx",
-        "line": 376
+        "line": 389
       },
       {
-        "id": "apps/web/src/components/cms/CmsMediaManager.tsx:383:button",
+        "id": "apps/web/src/components/cms/CmsMediaManager.tsx:396:button",
         "element": "button",
         "role": "button",
         "label": "Save meta",
@@ -16206,10 +16206,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsMediaManager.tsx",
-        "line": 383
+        "line": 396
       },
       {
-        "id": "apps/web/src/components/cms/CmsMediaManager.tsx:391:button",
+        "id": "apps/web/src/components/cms/CmsMediaManager.tsx:404:button",
         "element": "button",
         "role": "button",
         "label": "Where used",
@@ -16217,10 +16217,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsMediaManager.tsx",
-        "line": 391
+        "line": 404
       },
       {
-        "id": "apps/web/src/components/cms/CmsMediaManager.tsx:398:button",
+        "id": "apps/web/src/components/cms/CmsMediaManager.tsx:411:button",
         "element": "button",
         "role": "button",
         "label": "Soft-delete",
@@ -16228,7 +16228,7 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsMediaManager.tsx",
-        "line": 398
+        "line": 411
       },
       {
         "id": "apps/web/src/components/cms/CmsNewPageDialog.tsx:55:Button",
