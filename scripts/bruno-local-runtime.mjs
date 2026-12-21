@@ -108,6 +108,14 @@ async function resolveStateMatrixVariantId(localEnv) {
           AND available=true
           AND purchase_mapping='mapped'
           AND pancake_variation_id IS NOT NULL
+          AND EXISTS (
+            SELECT 1
+              FROM public.pancake_catalog_shop_bindings b
+             WHERE b.organization_id=pancake_catalog_variation_projection.organization_id
+               AND b.shop_id=pancake_catalog_variation_projection.shop_id
+               AND b.enabled=true
+               AND b.reconcile_status='completed'
+          )
         ORDER BY pancake_variation_id
         LIMIT 1`,
       [localEnv.get("DEFAULT_ORGANIZATION_ID")?.trim() || "uvs-preview"],
