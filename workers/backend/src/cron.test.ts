@@ -147,7 +147,7 @@ test("back-in-stock only sends for the exact published product variant with posi
     return [];
   });
   const requests: Request[] = [];
-  const result = await runBackInStockSweep(app, { DEFAULT_ORGANIZATION_ID: "org-1", RESEND_API_KEY: "test-key" }, async (input, init) => {
+  const result = await runBackInStockSweep(app, { APP_ENV: "production", DEFAULT_ORGANIZATION_ID: "org-1", RESEND_API_KEY: "test-key" }, async (input, init) => {
     requests.push(new Request(input, init));
     return Response.json({ id: "resend-1" });
   });
@@ -172,7 +172,7 @@ test("back-in-stock suppresses unsubscribed recipients without sending", async (
     return [];
   });
   let sends = 0;
-  const result = await runBackInStockSweep(app, { DEFAULT_ORGANIZATION_ID: "org-1", RESEND_API_KEY: "test-key" }, async () => { sends += 1; return Response.json({ id: "unexpected" }); });
+  const result = await runBackInStockSweep(app, { APP_ENV: "production", DEFAULT_ORGANIZATION_ID: "org-1", RESEND_API_KEY: "test-key" }, async () => { sends += 1; return Response.json({ id: "unexpected" }); });
   assert.deepEqual(result, { ok: true, inspected: 1, sent: 0, failed: 0 });
   assert.equal(sends, 0);
 });
@@ -200,10 +200,27 @@ test("overlapping back-in-stock sweeps atomically claim one delivery", async () 
   };
 
   const results = await Promise.all([
-    runBackInStockSweep(app, { DEFAULT_ORGANIZATION_ID: "org-1", RESEND_API_KEY: "test-key" }, fetcher),
-    runBackInStockSweep(app, { DEFAULT_ORGANIZATION_ID: "org-1", RESEND_API_KEY: "test-key" }, fetcher),
+    runBackInStockSweep(app, { APP_ENV: "production", DEFAULT_ORGANIZATION_ID: "org-1", RESEND_API_KEY: "test-key" }, fetcher),
+    runBackInStockSweep(app, { APP_ENV: "production", DEFAULT_ORGANIZATION_ID: "org-1", RESEND_API_KEY: "test-key" }, fetcher),
   ]);
 
   assert.equal(sends, 1);
   assert.equal(results.reduce((total, result) => total + result.sent, 0), 1);
+});
+
+test("local simulation blocks back-in-stock delivery before database work or Resend", async () => {
+  let queried = false;
+  let sent = false;
+  const app = database(() => { queried = true; return []; });
+  await assert.rejects(
+    () => runBackInStockSweep(app, {
+      APP_ENV: "dev",
+      UVS_E2E_LOCAL: "1",
+      UVS_STRESS_PROFILE: "local-simulated",
+      RESEND_API_KEY: "test-key",
+    }, async () => { sent = true; return Response.json({ id: "unexpected" }); }),
+    /external_mutation_blocked:resend:/,
+  );
+  assert.equal(queried, false);
+  assert.equal(sent, false);
 });

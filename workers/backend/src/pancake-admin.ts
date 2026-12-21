@@ -9,6 +9,7 @@ type Env = {
   SUPABASE_URL?: string;
   PANCAKE_POS_API_KEY?: string;
   PANCAKE_SHOP_ID?: string;
+  PANCAKE_POS_API_URL?: string;
   UVS_E2E_LOCAL?: string;
   UVS_STRESS_PROFILE?: string;
   fetch?: typeof fetch;
@@ -220,7 +221,7 @@ export async function handleAdminPancakeIntegrationRequest(
   }
   const apiKey = env.PANCAKE_POS_API_KEY?.trim();
   if (!apiKey) return payload(false, [], { message: "Connect Pancake by configuring PANCAKE_POS_API_KEY on the Cloudflare Worker." });
-  const base = new URL(BASE_URL);
+  const base = new URL((env.PANCAKE_POS_API_URL?.trim() || BASE_URL).replace(/\/$/u, ""));
   try {
     if (resource === "shops") {
       const body = await upstreamJson(new URL(`${base.toString()}/shops`), apiKey, fetcher) as { shops?: unknown } | null;

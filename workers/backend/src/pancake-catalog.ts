@@ -15,6 +15,7 @@ export type PancakeCatalogEnv = {
   PANCAKE_SHOP_ID?: string;
   PANCAKE_POS_CURRENCY?: string;
   PANCAKE_POS_PRICE_SCALE?: string;
+  PANCAKE_POS_API_URL?: string;
   CMS_ADMIN_JWT_SECRET?: string;
   SUPABASE_URL?: string;
   DEFAULT_ORGANIZATION_ID?: string;
@@ -52,7 +53,7 @@ function json(value: Record<string, unknown>, status = 200, headers: Record<stri
 function config(env: PancakeCatalogEnv): { key: string; base: URL; fetcher: typeof fetch } {
   const key = env.PANCAKE_POS_API_KEY?.trim();
   if (!key) throw new PancakeApiError("pancake_api_key_missing");
-  return { key, base: new URL(DEFAULT_BASE), fetcher: env.fetch ?? fetch };
+  return { key, base: new URL((env.PANCAKE_POS_API_URL?.trim() || DEFAULT_BASE).replace(/\/$/u, "")), fetcher: env.fetch ?? fetch };
 }
 
 async function readJson(response: Response): Promise<unknown> {

@@ -72,6 +72,18 @@ function resolveStressProfile(input = process.env) {
   if (profile === "sandbox-mutation" && !String(input.UVS_STRESS_SANDBOX_ORGANIZATION_ID || input.UVS_E2E_LOCAL_ORGANIZATION_ID || "").trim()) {
     throw new Error("sandbox-mutation requires UVS_STRESS_SANDBOX_ORGANIZATION_ID");
   }
+  if (profile === "sandbox-mutation" && !String(input.UVS_STRESS_SANDBOX_SHOP_ID || "").trim()) {
+    throw new Error("sandbox-mutation requires UVS_STRESS_SANDBOX_SHOP_ID");
+  }
+  if (profile === "sandbox-mutation" && String(input.DEFAULT_ORGANIZATION_ID || "").trim() !== String(input.UVS_STRESS_SANDBOX_ORGANIZATION_ID || input.UVS_E2E_LOCAL_ORGANIZATION_ID || "").trim()) {
+    throw new Error("sandbox-mutation requires DEFAULT_ORGANIZATION_ID to match UVS_STRESS_SANDBOX_ORGANIZATION_ID");
+  }
+  if (profile === "sandbox-mutation" && String(input.PANCAKE_SHOP_ID || "").trim() !== String(input.UVS_STRESS_SANDBOX_SHOP_ID || "").trim()) {
+    throw new Error("sandbox-mutation requires PANCAKE_SHOP_ID to match UVS_STRESS_SANDBOX_SHOP_ID");
+  }
+  if (profile === "sandbox-mutation" && !truthy(input.UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED)) {
+    throw new Error("sandbox-mutation requires UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED=1");
+  }
 
   return Object.freeze({
     profile,

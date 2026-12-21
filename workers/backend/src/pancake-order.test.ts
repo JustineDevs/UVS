@@ -50,6 +50,7 @@ test("creates a Webcake order with the documented order shape", async () => {
   let request: Request | undefined;
   const result = await createPancakeOrder(
     {
+      APP_ENV: "production",
       PANCAKE_POS_API_KEY: "secret",
       PANCAKE_SHOP_ID: input.shopId,
       fetch: async (input, init) => {
@@ -81,7 +82,7 @@ test("fails closed when the order has no items", async () => {
   await assert.rejects(
     () =>
       createPancakeOrder(
-        { PANCAKE_POS_API_KEY: "secret", PANCAKE_SHOP_ID: input.shopId },
+        { APP_ENV: "production", PANCAKE_POS_API_KEY: "secret", PANCAKE_SHOP_ID: input.shopId },
         { ...input, items: [] },
       ),
     /pancake_order_items_missing/,
@@ -92,6 +93,7 @@ test("does not expose the API key in request headers or body", async () => {
   let request: Request | undefined;
   await createPancakeOrder(
     {
+      APP_ENV: "production",
       PANCAKE_POS_API_KEY: "secret",
       PANCAKE_SHOP_ID: input.shopId,
       fetch: async (input, init) => {
@@ -195,6 +197,7 @@ test("shipping serviceability fails closed until POS rules are verified", () => 
     }),
     database,
     {
+      APP_ENV: "production",
       DEFAULT_ORGANIZATION_ID: "org-a",
       PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED: "true",
       PANCAKE_SHIPPING_ALLOWED_PROVINCES: "Metro Manila",
@@ -315,6 +318,7 @@ test("checkout order creates one Webcake order from the tenant projection", asyn
     }),
     database,
     {
+      APP_ENV: "production",
       DEFAULT_ORGANIZATION_ID: "org-a",
       INTERNAL_API_KEY: "internal-secret",
       PANCAKE_POS_API_KEY: "secret",

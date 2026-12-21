@@ -1,6 +1,15 @@
 import { hasValidShippingProvinceAllowlist } from "./shipping-config.ts";
+import { externalMutationBlockReason } from "./external-mutation-safety.ts";
 
 export type RuntimeReadinessEnv = {
+  APP_ENV?: string;
+  UVS_E2E_LOCAL?: string;
+  UVS_STRESS_PROFILE?: string;
+  UVS_STRESS_ALLOW_EXTERNAL_MUTATION?: string;
+  UVS_STRESS_SANDBOX_ORGANIZATION_ID?: string;
+  UVS_STRESS_SANDBOX_SHOP_ID?: string;
+  UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED?: string;
+  DEFAULT_ORGANIZATION_ID?: string;
   PANCAKE_ORDER_CREATION_ENABLED?: string;
   PAYMENT_QRPH_ENABLED?: string;
   PAYMENT_CARD_ENABLED?: string;
@@ -59,5 +68,7 @@ export function missingRuntimeSecrets(env: RuntimeReadinessEnv): string[] {
   } else if (!hasValidShippingProvinceAllowlist(env.PANCAKE_SHIPPING_ALLOWED_PROVINCES)) {
     missing.push("PANCAKE_SHIPPING_ALLOWED_PROVINCES");
   }
+  const mutationSafetyReason = externalMutationBlockReason(env);
+  if (mutationSafetyReason) missing.push("EXTERNAL_MUTATION_SAFETY");
   return [...new Set(missing)];
 }

@@ -1,4 +1,5 @@
 import { withWorkerTransaction, type WorkerDatabaseClient, type WorkerDatabaseEnv } from "./database.ts";
+import { assertExternalMutationAllowed, type ExternalMutationSafetyEnv } from "./external-mutation-safety.ts";
 
 type ScheduledCampaign = {
   id: string;
@@ -14,7 +15,7 @@ type CampaignJob = {
 };
 
 type CampaignPayload = { campaignId: string; organizationId: string; executionKey: string };
-type CampaignEnv = WorkerDatabaseEnv & {
+type CampaignEnv = WorkerDatabaseEnv & ExternalMutationSafetyEnv & {
   RESEND_API_KEY?: string;
   RESEND_FROM_EMAIL?: string;
   RESEND_FROM?: string;
@@ -196,6 +197,7 @@ async function executeCampaignBatch(
     return { sent: 0, complete: true, skipped: true };
   }
   if (!env.RESEND_API_KEY?.trim()) throw new Error("campaign_delivery_not_configured");
+  assertExternalMutationAllowed(env, "resend");
 
   const recipients = await app.query<{ customer_email: string }>(
     `SELECT DISTINCT lower(trim(member.customer_email)) AS customer_email

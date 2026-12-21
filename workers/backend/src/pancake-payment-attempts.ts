@@ -6,6 +6,7 @@ import {
   type HitPayPaymentRequest,
 } from "./hitpay.ts";
 import { isLocalSimulatedCommerce } from "./stress-commerce.ts";
+import { assertExternalMutationAllowed } from "./external-mutation-safety.ts";
 
 export type PancakePaymentAddress = {
   address: string;
@@ -25,6 +26,10 @@ export type PancakePaymentEnv = {
   STOREFRONT_PUBLIC_URL?: string;
   UVS_E2E_LOCAL?: string;
   UVS_STRESS_PROFILE?: string;
+  APP_ENV?: string;
+  UVS_STRESS_ALLOW_EXTERNAL_MUTATION?: string;
+  UVS_STRESS_SANDBOX_ORGANIZATION_ID?: string;
+  UVS_STRESS_SANDBOX_SHOP_ID?: string;
   fetch?: typeof fetch;
 };
 
@@ -166,6 +171,8 @@ export async function createGatewayCheckout(
   database: PaymentAttemptDatabase,
   input: GatewayCheckoutInput,
 ): Promise<HitPayPaymentRequest> {
+  const simulated = isLocalSimulatedCommerce(env);
+  if (!simulated) assertExternalMutationAllowed(env, "hitpay");
   const existing = await database.query<{
     provider_payment_id: string | null;
     provider_payload: Record<string, unknown> | null;
@@ -196,7 +203,7 @@ export async function createGatewayCheckout(
   }
 
   await recordGatewayPaymentAttempt(database, input);
-  if (isLocalSimulatedCommerce(env)) {
+  if (simulated) {
     const paymentRequest: HitPayPaymentRequest = {
       id: `local-hitpay-${input.orderId}`,
       url: `${(env.STOREFRONT_PUBLIC_URL ?? "http://127.0.0.1:3000").replace(/\/$/u, "")}/checkout?localPayment=1&order=${encodeURIComponent(input.orderId)}`,

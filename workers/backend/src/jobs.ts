@@ -1,5 +1,6 @@
 import { withWorkerDatabase, type WorkerDatabaseClient, type WorkerDatabaseEnv } from "./database.ts";
 import type { CommerceJob } from "./queue.ts";
+import { assertExternalMutationAllowed, type ExternalMutationSafetyEnv } from "./external-mutation-safety.ts";
 
 type ReservationExpiryPayload = {
   tenantId: string;
@@ -52,7 +53,7 @@ type NotificationPayload = {
   html: string;
 };
 
-type NotificationEnv = WorkerDatabaseEnv & {
+type NotificationEnv = WorkerDatabaseEnv & ExternalMutationSafetyEnv & {
   RESEND_API_KEY?: string;
   RESEND_FROM_EMAIL?: string;
   RESEND_FROM?: string;
@@ -86,6 +87,7 @@ export async function deliverNotification(
 ): Promise<string | null> {
   const payload = notificationPayload(job);
   if (!env.RESEND_API_KEY?.trim()) throw new Error("RESEND_API_KEY is not configured");
+  assertExternalMutationAllowed(env, "resend");
   const claimed = await database.query<{ id: string }>(
     `UPDATE public.public_delivery_attempts
      SET status = 'retry', attempts = attempts + 1, last_attempt_at = now()

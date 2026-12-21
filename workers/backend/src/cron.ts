@@ -8,8 +8,9 @@ import { dispatchPendingPancakeOrderSagaEvents } from "./pancake-order-saga.ts";
 import { dispatchPendingPaymentOutboxEvents } from "./payment-outbox.ts";
 import { runCodCashReconciliation } from "./cod-cash-reconciliation.ts";
 import { getHitPayPaymentRequest, type HitPayEnv } from "./hitpay.ts";
+import { assertExternalMutationAllowed, type ExternalMutationSafetyEnv } from "./external-mutation-safety.ts";
 
-export type WorkerCronEnv = WorkerDatabaseEnv & {
+export type WorkerCronEnv = WorkerDatabaseEnv & ExternalMutationSafetyEnv & {
   DEFAULT_ORGANIZATION_ID?: string;
   CRON_SECRET?: string;
   RESEND_API_KEY?: string;
@@ -184,6 +185,7 @@ export async function runBackInStockSweep(
   env: WorkerCronEnv,
   fetcher: typeof fetch = fetch,
 ): Promise<{ ok: true; inspected: number; sent: number; failed: number }> {
+  assertExternalMutationAllowed(env, "resend");
   const subscriptions = await app.query<{ id: string; email: string; product_id: string; product_slug: string; variant_id: string | null }>(
     `SELECT id::text, email, product_id, product_slug, variant_id
      FROM public.back_in_stock_notifications

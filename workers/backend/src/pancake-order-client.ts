@@ -1,6 +1,7 @@
 import { PancakeApiError } from "./pancake-catalog.ts";
 import { CircuitBreaker, CircuitOpenError } from "./circuit-breaker.ts";
 import type { PancakePaymentAddress } from "./pancake-payment-attempts.ts";
+import { assertExternalMutationAllowed, ExternalMutationBlockedError } from "./external-mutation-safety.ts";
 
 const DEFAULT_BASE = "https://pos.pages.fm/api/v1";
 const MAX_RESPONSE_BYTES = 512 * 1024;
@@ -55,6 +56,11 @@ export type PancakeOrderEnv = {
   HITPAY_API_BASE_URL?: string;
   UVS_E2E_LOCAL?: string;
   UVS_STRESS_PROFILE?: string;
+  APP_ENV?: string;
+  UVS_STRESS_ALLOW_EXTERNAL_MUTATION?: string;
+  UVS_STRESS_SANDBOX_ORGANIZATION_ID?: string;
+  UVS_STRESS_SANDBOX_SHOP_ID?: string;
+  PANCAKE_POS_API_URL?: string;
   fetch?: typeof fetch;
 };
 
@@ -124,6 +130,12 @@ export async function createPancakeOrder(
   env: PancakeOrderEnv,
   input: CreatePancakeOrderInput,
 ): Promise<PancakeOrderResult> {
+  try {
+    assertExternalMutationAllowed(env, "pancake");
+  } catch (error) {
+    if (error instanceof ExternalMutationBlockedError) throw new PancakeApiError(error.code, 403);
+    throw error;
+  }
   const configuredShop = env.PANCAKE_SHOP_ID?.trim();
   if (!configuredShop) throw new PancakeApiError("pancake_shop_not_configured", 503);
   if (input.shopId.trim() !== configuredShop) throw new PancakeApiError("pancake_shop_not_allowed", 403);
@@ -135,7 +147,8 @@ export async function createPancakeOrder(
     throw new PancakeApiError("pancake_order_quantity_invalid", 400);
   }
 
-  const url = new URL(`${DEFAULT_BASE}/shops/${encodeURIComponent(shopId)}/orders`);
+  const base = env.PANCAKE_POS_API_URL?.trim() || DEFAULT_BASE;
+  const url = new URL(`${base.replace(/\/$/u, "")}/shops/${encodeURIComponent(shopId)}/orders`);
   url.searchParams.set("api_key", apiKey);
   const body = {
     shop_id: shopId,

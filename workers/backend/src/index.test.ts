@@ -235,7 +235,7 @@ test("readiness fails closed when production runtime secrets are incomplete", as
     database: true,
     databaseRoles: { app: false, "app-read": false },
     configuration: "incomplete",
-    missingConfigurationCount: 15,
+    missingConfigurationCount: 16,
     missingConfiguration: [
       "AUTH_SECRET",
       "CMS_ADMIN_JWT_SECRET",
@@ -252,6 +252,7 @@ test("readiness fails closed when production runtime secrets are incomplete", as
       "HITPAY_API_KEY",
       "HITPAY_SALT",
       "PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED",
+      "EXTERNAL_MUTATION_SAFETY",
     ],
     deployment: { commitSha: "unknown" },
     requestId: response.headers.get("X-Request-ID"),

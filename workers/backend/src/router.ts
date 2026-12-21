@@ -96,12 +96,18 @@ export interface BackendEnv extends WorkerWebhookEnv, OrderReadEnv {
   INTERNAL_API_KEY?: string;
   SUPABASE_URL?: string;
   PANCAKE_POS_API_KEY?: string;
+  PANCAKE_POS_API_URL?: string;
   PANCAKE_SHOP_ID?: string;
   APP_ENV?: string;
   HITPAY_API_KEY?: string;
   HITPAY_SALT?: string;
   HITPAY_API_BASE_URL?: string;
   PANCAKE_ORDER_CREATION_ENABLED?: string;
+  UVS_STRESS_PROFILE?: string;
+  UVS_STRESS_ALLOW_EXTERNAL_MUTATION?: string;
+  UVS_STRESS_SANDBOX_ORGANIZATION_ID?: string;
+  UVS_STRESS_SANDBOX_SHOP_ID?: string;
+  UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED?: string;
   PAYMENT_QRPH_ENABLED?: string;
   PAYMENT_CARD_ENABLED?: string;
   RESEND_API_KEY?: string;

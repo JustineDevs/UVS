@@ -24,7 +24,18 @@ test("production readiness requires commerce, auth, email, storage, and online p
     "HITPAY_API_KEY",
     "HITPAY_SALT",
     "PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED",
+    "EXTERNAL_MUTATION_SAFETY",
   ]);
+});
+
+test("dev readiness rejects a stale provider-write flag in local simulation", () => {
+  const missing = missingRuntimeSecrets({
+    APP_ENV: "dev",
+    UVS_E2E_LOCAL: "1",
+    UVS_STRESS_PROFILE: "local-simulated",
+    PANCAKE_ORDER_CREATION_ENABLED: "true",
+  });
+  assert.equal(missing.includes("EXTERNAL_MUTATION_SAFETY"), true);
 });
 
 test("disabled online payment methods do not require HitPay", () => {
