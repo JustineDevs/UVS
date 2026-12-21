@@ -56,9 +56,12 @@ function loadMonorepoRootEnv(fromConfigDir) {
   const runtimePublicStorefrontUrl = process.env.PUBLIC_STOREFRONT_URL?.trim();
   // Local development must use the checked-in local environment even when a
   // parent shell still exports values from an older or production Worker.
-  // Production hosts retain their injected runtime values, so deployment
-  // secrets and platform-selected endpoints still win there.
-  applyRootEnvFile(envFilePath, process.env.NODE_ENV !== "production");
+  // Vercel can invoke Next's config loader before it sets NODE_ENV to
+  // "production", so deployment-provided values must be authoritative whenever
+  // the platform marker is present. This prevents .env.local from replacing a
+  // Preview/Production Worker URL with localhost during `vercel build`.
+  const isVercelBuild = process.env.VERCEL === "1" || Boolean(process.env.VERCEL_ENV);
+  applyRootEnvFile(envFilePath, !isVercelBuild && process.env.NODE_ENV !== "production");
   if (runtimePublicSiteUrl) {
     process.env.NEXT_PUBLIC_SITE_URL = runtimePublicSiteUrl;
   }
