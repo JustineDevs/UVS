@@ -19,6 +19,7 @@ const tests = collectTests(join(__dirname, "..", "src"))
 
 const tsxCli = require.resolve("tsx/cli", { paths: [join(__dirname, "..")] });
 for (const test of tests) {
+  console.log(`[web-tests] ${relative(process.cwd(), test)}`);
   const result = spawnSync(process.execPath, [tsxCli, "--test", "--test-concurrency=1", test], {
     stdio: "inherit",
     env: process.env,
