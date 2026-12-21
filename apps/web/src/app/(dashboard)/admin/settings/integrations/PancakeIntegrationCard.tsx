@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 import useSWR from "swr";
 import { Button } from "@/components/ui/button";
 
 type Shop = { id: number; name: string; pages: Array<{ id: string; name: string; platform: string | null; autoCreateOrder: boolean | null }> };
 type Response = { configured: boolean; data: unknown; message?: string };
-type CommerceStatus = "checking" | "connected" | "unconfigured" | "unavailable";
 
 const fetcher = async (url: string) => {
   const controller = new AbortController();
@@ -96,7 +95,7 @@ function PancakeIntegrationContent({
   );
 }
 
-export default function PancakeIntegrationCard({ onStatusChange }: { onStatusChange?: (_status: CommerceStatus) => void }) {
+export default function PancakeIntegrationCard() {
   const { data: shopsResponse, error: shopsError, mutate } = useSWR<Response>("/api/admin/integrations/pancake?resource=shops", fetcher, { revalidateOnFocus: false });
   const shops = Array.isArray(shopsResponse?.data) ? shopsResponse.data as Shop[] : [];
   const [shopId, setShopId] = useState("");
@@ -104,9 +103,6 @@ export default function PancakeIntegrationCard({ onStatusChange }: { onStatusCha
   const [action, setAction] = useState<"idle" | "binding" | "reconciling" | "error">("idle");
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const selectedShop = shopId || (shops[0] ? String(shops[0].id) : "");
-  useEffect(() => {
-    onStatusChange?.(shopsError ? "unavailable" : shopsResponse ? (shopsResponse.configured ? "connected" : "unconfigured") : "checking");
-  }, [onStatusChange, shopsError, shopsResponse]);
   const resourceResponse = useSWR<Response>(
     selectedShop ? `/api/admin/integrations/pancake?resource=${resource}&shopId=${selectedShop}&limit=10` : null,
     fetcher,

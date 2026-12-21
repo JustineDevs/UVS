@@ -3,7 +3,6 @@
 import useSWR from "swr";
 import PancakeIntegrationCard from "./PancakeIntegrationCard";
 import type { IntegrationHealthEntry } from "@/app/api/admin/integration-health/route";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AdminPageShell } from "@/components/admin-console";
 
@@ -43,7 +42,6 @@ function IntegrationHealthSkeleton() {
 }
 
 export default function IntegrationHealthPage() {
-  const [commerceStatus, setCommerceStatus] = useState<"checking" | "connected" | "unconfigured" | "unavailable">("checking");
   const { data, error, isLoading, mutate } = useSWR<{ entries: IntegrationHealthEntry[] }>(
     "/api/admin/integration-health",
     async (url: string) => {
@@ -70,6 +68,7 @@ export default function IntegrationHealthPage() {
   const degradedCount = entries.filter((e) => e.status === "degraded").length;
   const downCount = entries.filter((e) => e.status === "down").length;
   const operationalCount = entries.filter((e) => e.status === "healthy").length;
+  const pancakeStatus = entries.find((entry) => entry.provider === "pancake")?.status;
 
   return (
     <AdminPageShell
@@ -84,9 +83,9 @@ export default function IntegrationHealthPage() {
         </div>
         {!isLoading && !error ? (
           <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-800">
-            {commerceStatus === "unavailable"
+            {pancakeStatus === "down"
               ? "Commerce check unavailable"
-              : commerceStatus === "unconfigured"
+              : pancakeStatus === "unconfigured"
                 ? "Commerce not connected"
                 : `${operationalCount} / ${entries.length} provider checks healthy`}
           </span>
@@ -95,7 +94,7 @@ export default function IntegrationHealthPage() {
 
       {isLoading ? <IntegrationHealthSkeleton /> : null}
 
-      {!isLoading && !error ? <PancakeIntegrationCard onStatusChange={setCommerceStatus} /> : null}
+      {!isLoading && !error ? <PancakeIntegrationCard /> : null}
 
       {!isLoading && !error ? <div className="flex justify-end">
         <Button
