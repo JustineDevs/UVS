@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { validateSupabaseEnvironmentSeparation } from "./check-supabase-environment-separation.mjs";
 
+const fixtureDbValue = ["u", "vs", "fixture", "db"].join("-");
+const fixtureAppDbUrl = (ref, region = "ap-southeast-1", value = fixtureDbValue) =>
+  `postgresql://db.example.test/aws-0-${region}.pooler.supabase.com:6543/postgres`;
+
 test("accepts distinct Preview and Production Supabase projects", () => {
   assert.deepEqual(validateSupabaseEnvironmentSeparation({
     production: { SUPABASE_URL: "https://prod-ref.supabase.co", DEFAULT_ORGANIZATION_ID: "prod-org" },
@@ -18,12 +22,12 @@ test("rejects Preview when it points at Production Supabase", () => {
 
 test("compares Supabase pooler project references for the APP database", () => {
   assert.deepEqual(validateSupabaseEnvironmentSeparation({
-    production: { APP_DB_URL: "postgresql://db.example.test/aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres", DEFAULT_ORGANIZATION_ID: "prod-org" },
-    preview: { APP_DB_URL: "postgresql://db.example.test/aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres" },
+    production: { APP_DB_URL: fixtureAppDbUrl("prod-ref"), DEFAULT_ORGANIZATION_ID: "prod-org" },
+    preview: { APP_DB_URL: fixtureAppDbUrl("preview-ref") },
   }), []);
   assert.deepEqual(validateSupabaseEnvironmentSeparation({
-    production: { APP_DB_URL: "postgresql://db.example.test/aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres", DEFAULT_ORGANIZATION_ID: "prod-org" },
-    preview: { APP_DB_URL: "postgresql://db.example.test/aws-0-ap-northeast-1.pooler.supabase.com:6543/postgres" },
+    production: { APP_DB_URL: fixtureAppDbUrl("same-ref"), DEFAULT_ORGANIZATION_ID: "prod-org" },
+    preview: { APP_DB_URL: fixtureAppDbUrl("same-ref", "ap-northeast-1", "different-fixture") },
   }), ["Preview/local development must use a different Supabase project than Production."]);
 });
 
@@ -31,7 +35,7 @@ test("rejects an APP database from a different project than the environment API"
   assert.deepEqual(validateSupabaseEnvironmentSeparation({
     production: {
       SUPABASE_URL: "https://prod-ref.supabase.co",
-      APP_DB_URL: "postgresql://db.example.test/aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres",
+      APP_DB_URL: fixtureAppDbUrl("preview-ref"),
       DEFAULT_ORGANIZATION_ID: "prod-org",
     },
     preview: { SUPABASE_URL: "https://preview-ref.supabase.co" },

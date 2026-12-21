@@ -124,7 +124,7 @@ function safeCmsHref(value: string): string | null {
   if (isInternalHref(href)) return href;
   try {
     const url = new URL(href);
-    if (url.username || url.password: redacted;
+    if (url.username || /:\/\/[^/?#]*@/u.test(href) || url.port === "0") return null;
     return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null;
   } catch {
     return null;
