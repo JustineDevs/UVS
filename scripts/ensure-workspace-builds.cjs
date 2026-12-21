@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 
-const { existsSync, readdirSync, statSync } = require("node:fs");
+const { existsSync, readFileSync, readdirSync, statSync } = require("node:fs");
 const { join, resolve } = require("node:path");
 const { spawnSync } = require("node:child_process");
 
@@ -15,6 +15,7 @@ const requiredPackages = [
       join(root, "packages", "platform-data", "package.json"),
       join(root, "packages", "platform-data", "tsconfig.build.json"),
     ],
+    moduleFormat: "esm",
   },
 ];
 
@@ -31,29 +32,49 @@ function latestInputMtime(path) {
   );
 }
 
-for (const required of requiredPackages) {
+function outputMatchesContract(required) {
+  if (!existsSync(required.output)) return false;
+  if (required.moduleFormat !== "esm") return true;
+
+  const output = readFileSync(required.output, "utf8");
+  return /\bexport\b/.test(output) && !/Object\.defineProperty\(exports/.test(output);
+}
+
+function requiredPackageNeedsBuild(required) {
   const outputMtime = existsSync(required.output)
     ? statSync(required.output).mtimeMs
     : 0;
   const inputMtime = Math.max(...required.inputs.map(latestInputMtime));
-  if (outputMtime > inputMtime) continue;
+  return outputMtime <= inputMtime || !outputMatchesContract(required);
+}
 
-  const reason = outputMtime === 0 ? "missing" : "stale";
-  if (process.env.UVS_READ_ONLY_WORKSPACE === "1") {
-    console.error(
-      `[workspace] Cannot build ${required.name} in read-only workspace mode (${reason} output). ` +
-        "Stop the dev session or refresh the package output before running this command.",
-    );
-    process.exit(1);
+function ensureWorkspaceBuilds(packages = requiredPackages) {
+  for (const required of packages) {
+    if (!requiredPackageNeedsBuild(required)) continue;
+
+    const outputExists = existsSync(required.output);
+    const reason = outputExists ? "stale or incompatible" : "missing";
+    if (process.env.UVS_READ_ONLY_WORKSPACE === "1") {
+      console.error(
+        `[workspace] Cannot build ${required.name} in read-only workspace mode (${reason} output). ` +
+          "Stop the dev session or refresh the package output before running this command.",
+      );
+      return 1;
+    }
+    console.error(`[workspace] Building ${reason} package output: ${required.name}`);
+    const result = spawnSync("pnpm", ["--filter", required.name, "build"], {
+      cwd: root,
+      env: process.env,
+      stdio: "inherit",
+      shell: process.platform === "win32",
+    });
+    if (result.status !== 0) return result.status ?? 1;
   }
-  console.error(`[workspace] Building ${reason} package output: ${required.name}`);
-  const result = spawnSync("pnpm", ["--filter", required.name, "build"], {
-    cwd: root,
-    env: process.env,
-    stdio: "inherit",
-    shell: process.platform === "win32",
-  });
-  if (result.status !== 0) {
-    process.exit(result.status ?? 1);
-  }
+  return 0;
+}
+
+module.exports = { ensureWorkspaceBuilds, outputMatchesContract, requiredPackageNeedsBuild };
+
+if (require.main === module) {
+  process.exit(ensureWorkspaceBuilds());
 }
