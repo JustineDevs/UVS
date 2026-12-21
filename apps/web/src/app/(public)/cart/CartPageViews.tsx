@@ -21,6 +21,160 @@ function formatCartMoney(amount: number, currencyCode: string): string {
   }
 }
 
+function CartLineMedia({ thumbnail }: { thumbnail?: string | null }) {
+  return thumbnail ? (
+    <div className="relative aspect-square w-[4.5rem] flex-shrink-0 overflow-hidden rounded-2xl bg-surface-container-low sm:w-24">
+      <Image
+        src={thumbnail}
+        alt=""
+        fill
+        sizes="(min-width: 640px) 96px, 72px"
+        className="object-cover transition-transform duration-300 ease-out group-hover:scale-105"
+        unoptimized={shouldUnoptimizeImage(thumbnail)}
+      />
+    </div>
+  ) : (
+    <div className="flex aspect-square w-[4.5rem] flex-shrink-0 items-center justify-center rounded-2xl bg-surface-container-low text-on-surface-variant sm:w-24">
+      <ShoppingBag aria-hidden="true" className="size-5" />
+    </div>
+  );
+}
+
+function CartLineQuantityControls({
+  line,
+  quantityDrafts,
+  setQuantityDrafts,
+  quantityErrors,
+  setQuantityErrors,
+  commitQuantity,
+}: {
+  line: CartLine;
+  quantityDrafts: Record<string, string>;
+  setQuantityDrafts: Dispatch<SetStateAction<Record<string, string>>>;
+  quantityErrors: QuantityErrors;
+  setQuantityErrors: Dispatch<SetStateAction<QuantityErrors>>;
+  commitQuantity: (_variantId: string, _quantity: number) => void;
+}) {
+  const commitDraft = (value: string) => {
+    const next = parseCartQuantityInput(value);
+    if (next === null) {
+      setQuantityErrors((errors) => ({
+        ...errors,
+        [line.variantId]: "Enter a whole number, or 0 to remove.",
+      }));
+      return;
+    }
+    commitQuantity(line.variantId, next);
+  };
+
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        className="flex size-10 items-center justify-center rounded-xl bg-surface-container-high text-sm transition-transform hover:opacity-90 active:scale-95"
+        onClick={() => commitQuantity(line.variantId, line.quantity - 1)}
+        aria-label="Decrease quantity"
+      >
+        <Minus aria-hidden="true" className="size-4" />
+      </button>
+      <input
+        type="number"
+        min={0}
+        max={line.availableQuantity ?? undefined}
+        inputMode="numeric"
+        value={quantityDrafts[line.variantId] ?? String(line.quantity)}
+        onFocus={() =>
+          setQuantityDrafts((drafts) => ({
+            ...drafts,
+            [line.variantId]: String(line.quantity),
+          }))
+        }
+        onChange={(event) => {
+          setQuantityDrafts((drafts) => ({
+            ...drafts,
+            [line.variantId]: event.target.value,
+          }));
+          setQuantityErrors((errors) => {
+            const next = { ...errors };
+            delete next[line.variantId];
+            return next;
+          });
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter") return;
+          event.preventDefault();
+          commitDraft(event.currentTarget.value);
+        }}
+        onBlur={(event) => commitDraft(event.currentTarget.value)}
+        className="h-10 w-14 rounded-xl border border-outline-variant/30 bg-surface px-2 text-center text-sm font-bold tabular-nums outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+        aria-label={`Quantity for ${line.name}`}
+        aria-invalid={Boolean(quantityErrors[line.variantId])}
+        aria-describedby={
+          quantityErrors[line.variantId]
+            ? `quantity-error-${line.variantId}`
+            : line.availableQuantity !== null && line.availableQuantity !== undefined
+              ? `quantity-stock-${line.variantId}`
+              : undefined
+        }
+      />
+      <button
+        type="button"
+        className="flex size-10 items-center justify-center rounded-xl bg-surface-container-high text-sm transition-transform hover:opacity-90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+        onClick={() => commitQuantity(line.variantId, line.quantity + 1)}
+        disabled={
+          line.availableQuantity !== null &&
+          line.availableQuantity !== undefined &&
+          line.quantity >= line.availableQuantity
+        }
+        aria-label="Increase quantity"
+      >
+        <Plus aria-hidden="true" className="size-4" />
+      </button>
+      <button
+        type="button"
+        className="ml-1 inline-flex min-h-10 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-on-surface-variant transition-colors hover:bg-destructive/5 hover:text-destructive"
+        onClick={() => commitQuantity(line.variantId, 0)}
+        aria-label={`Remove ${line.name} from bag`}
+      >
+        <Trash2 aria-hidden="true" className="size-3.5" />
+        <span className="sr-only">Remove</span>
+      </button>
+    </div>
+  );
+}
+
+function CartLineFeedback({
+  line,
+  quantityError,
+  lineError,
+}: {
+  line: CartLine;
+  quantityError?: string;
+  lineError?: string;
+}) {
+  return (
+    <>
+      {quantityError ? (
+        <p id={`quantity-error-${line.variantId}`} className="mt-2 text-xs font-medium text-error" role="alert">
+          {quantityError}
+        </p>
+      ) : null}
+      {line.availableQuantity !== null &&
+      line.availableQuantity !== undefined &&
+      line.quantity > line.availableQuantity ? (
+        <p id={`quantity-stock-${line.variantId}`} className="mt-2 text-xs font-medium text-error" role="alert">
+          {cartAvailabilityMessage(line.availableQuantity)}
+        </p>
+      ) : null}
+      {lineError ? (
+        <p className="mt-2 text-xs font-medium text-error" role="alert">
+          {lineError}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 export function CartLineList({
   lines,
   quantityDrafts,
@@ -105,40 +259,9 @@ function CartLineItem({
   currencyCode: string;
   commitQuantity: (_variantId: string, _quantity: number) => void;
 }) {
-  const setInvalidQuantity = () => {
-    setQuantityErrors((errors) => ({
-      ...errors,
-      [line.variantId]: "Enter a whole number, or 0 to remove.",
-    }));
-  };
-
-  const commitDraft = (value: string) => {
-    const next = parseCartQuantityInput(value);
-    if (next === null) {
-      setInvalidQuantity();
-      return;
-    }
-    commitQuantity(line.variantId, next);
-  };
-
   return (
     <li className="group grid grid-cols-[4.5rem_minmax(0,1fr)] gap-4 rounded-3xl border border-outline-variant/15 bg-surface-container-lowest p-3 shadow-sm transition-shadow duration-200 hover:shadow-md sm:grid-cols-[6rem_minmax(0,1fr)_auto] sm:gap-5 sm:p-4">
-      {line.thumbnail ? (
-        <div className="relative aspect-square w-[4.5rem] flex-shrink-0 overflow-hidden rounded-2xl bg-surface-container-low sm:w-24">
-          <Image
-            src={line.thumbnail}
-            alt=""
-            fill
-            sizes="(min-width: 640px) 96px, 72px"
-            className="object-cover transition-transform duration-300 ease-out group-hover:scale-105"
-            unoptimized={shouldUnoptimizeImage(line.thumbnail)}
-          />
-        </div>
-      ) : (
-        <div className="flex aspect-square w-[4.5rem] flex-shrink-0 items-center justify-center rounded-2xl bg-surface-container-low text-on-surface-variant sm:w-24">
-          <ShoppingBag aria-hidden="true" className="size-5" />
-        </div>
-      )}
+      <CartLineMedia thumbnail={line.thumbnail} />
       <div className="min-w-0 sm:pt-1">
         <Link
           href={`/shop/${line.slug}`}
@@ -150,95 +273,19 @@ function CartLineItem({
           {[line.type, line.finish].filter(Boolean).join(" / ") || "Default"}
           {line.sku ? <span className="text-on-surface-variant/70"> · {line.sku}</span> : null}
         </p>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            className="flex size-10 items-center justify-center rounded-xl bg-surface-container-high text-sm transition-transform hover:opacity-90 active:scale-95"
-            onClick={() => commitQuantity(line.variantId, line.quantity - 1)}
-            aria-label="Decrease quantity"
-          >
-            <Minus aria-hidden="true" className="size-4" />
-          </button>
-          <input
-            type="number"
-            min={0}
-            max={line.availableQuantity ?? undefined}
-            inputMode="numeric"
-            value={quantityDrafts[line.variantId] ?? String(line.quantity)}
-            onFocus={() =>
-              setQuantityDrafts((drafts) => ({
-                ...drafts,
-                [line.variantId]: String(line.quantity),
-              }))
-            }
-            onChange={(event) => {
-              setQuantityDrafts((drafts) => ({
-                ...drafts,
-                [line.variantId]: event.target.value,
-              }));
-              setQuantityErrors((errors) => {
-                const next = { ...errors };
-                delete next[line.variantId];
-                return next;
-              });
-            }}
-            onKeyDown={(event) => {
-              if (event.key !== "Enter") return;
-              event.preventDefault();
-              commitDraft(event.currentTarget.value);
-            }}
-            onBlur={(event) => commitDraft(event.currentTarget.value)}
-            className="h-10 w-14 rounded-xl border border-outline-variant/30 bg-surface px-2 text-center text-sm font-bold tabular-nums outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-            aria-label={`Quantity for ${line.name}`}
-            aria-invalid={Boolean(quantityErrors[line.variantId])}
-            aria-describedby={
-              quantityErrors[line.variantId]
-                ? `quantity-error-${line.variantId}`
-                : line.availableQuantity !== null && line.availableQuantity !== undefined
-                  ? `quantity-stock-${line.variantId}`
-                  : undefined
-            }
-          />
-          <button
-            type="button"
-            className="flex size-10 items-center justify-center rounded-xl bg-surface-container-high text-sm transition-transform hover:opacity-90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
-            onClick={() => commitQuantity(line.variantId, line.quantity + 1)}
-            disabled={
-              line.availableQuantity !== null &&
-              line.availableQuantity !== undefined &&
-              line.quantity >= line.availableQuantity
-            }
-            aria-label="Increase quantity"
-          >
-            <Plus aria-hidden="true" className="size-4" />
-          </button>
-          <button
-            type="button"
-            className="ml-1 inline-flex min-h-10 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-on-surface-variant transition-colors hover:bg-destructive/5 hover:text-destructive"
-            onClick={() => commitQuantity(line.variantId, 0)}
-            aria-label={`Remove ${line.name} from bag`}
-          >
-            <Trash2 aria-hidden="true" className="size-3.5" />
-            <span className="sr-only">Remove</span>
-          </button>
-        </div>
-        {quantityErrors[line.variantId] ? (
-          <p id={`quantity-error-${line.variantId}`} className="mt-2 text-xs font-medium text-error" role="alert">
-            {quantityErrors[line.variantId]}
-          </p>
-        ) : null}
-        {line.availableQuantity !== null &&
-        line.availableQuantity !== undefined &&
-        line.quantity > line.availableQuantity ? (
-          <p id={`quantity-stock-${line.variantId}`} className="mt-2 text-xs font-medium text-error" role="alert">
-            {cartAvailabilityMessage(line.availableQuantity)}
-          </p>
-        ) : null}
-        {lineErrors[line.variantId] ? (
-          <p className="mt-2 text-xs font-medium text-error" role="alert">
-            {lineErrors[line.variantId]}
-          </p>
-        ) : null}
+        <CartLineQuantityControls
+          line={line}
+          quantityDrafts={quantityDrafts}
+          setQuantityDrafts={setQuantityDrafts}
+          quantityErrors={quantityErrors}
+          setQuantityErrors={setQuantityErrors}
+          commitQuantity={commitQuantity}
+        />
+        <CartLineFeedback
+          line={line}
+          quantityError={quantityErrors[line.variantId]}
+          lineError={lineErrors[line.variantId]}
+        />
       </div>
       <p
         className={`col-start-2 row-start-1 justify-self-end text-sm font-bold tabular-nums sm:col-start-3 ${
@@ -288,7 +335,7 @@ export function CartSummary({
           </p>
           {authoritativeTotal !== null && reconciledAt ? (
             <p className="mt-1 text-xs text-on-surface-variant" data-testid="cart-last-reconciled">
-              Last checked {new Date(reconciledAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+              Last checked {new Date(reconciledAt).toLocaleTimeString("en-PH", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Manila" })}
             </p>
           ) : null}
         </div>

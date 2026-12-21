@@ -14,7 +14,7 @@
       "endpoints": 96,
       "applicationFiles": 210,
       "components": 214,
-      "controls": 608,
+      "controls": 610,
       "storybookStories": 1
     },
     "storybook": {
@@ -3376,7 +3376,7 @@
         "methods": [],
         "controls": [
           {
-            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:38:SetStateAction",
+            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:53:SetStateAction",
             "element": "SetStateAction",
             "role": "SetStateAction",
             "label": null,
@@ -3384,10 +3384,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
-            "line": 38
+            "line": 53
           },
           {
-            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:40:SetStateAction",
+            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:55:SetStateAction",
             "element": "SetStateAction",
             "role": "SetStateAction",
             "label": null,
@@ -3395,32 +3395,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
-            "line": 40
+            "line": 55
           },
           {
-            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:100:SetStateAction",
-            "element": "SetStateAction",
-            "role": "SetStateAction",
-            "label": null,
-            "href": null,
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
-            "line": 100
-          },
-          {
-            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:102:SetStateAction",
-            "element": "SetStateAction",
-            "role": "SetStateAction",
-            "label": null,
-            "href": null,
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
-            "line": 102
-          },
-          {
-            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:154:button",
+            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:72:button",
             "element": "button",
             "role": "button",
             "label": "Decrease quantity",
@@ -3428,10 +3406,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
-            "line": 154
+            "line": 72
           },
           {
-            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:202:button",
+            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:120:button",
             "element": "button",
             "role": "button",
             "label": "= line.availableQuantity } aria-label=\"Increase quantity\" >",
@@ -3439,10 +3417,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
-            "line": 202
+            "line": 120
           },
           {
-            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:215:button",
+            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:133:button",
             "element": "button",
             "role": "button",
             "label": "Remove {line.name} from bag",
@@ -3450,10 +3428,54 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
-            "line": 215
+            "line": 133
           },
           {
-            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:314:button",
+            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:192:SetStateAction",
+            "element": "SetStateAction",
+            "role": "SetStateAction",
+            "label": null,
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+            "line": 192
+          },
+          {
+            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:194:SetStateAction",
+            "element": "SetStateAction",
+            "role": "SetStateAction",
+            "label": null,
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+            "line": 194
+          },
+          {
+            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:254:SetStateAction",
+            "element": "SetStateAction",
+            "role": "SetStateAction",
+            "label": null,
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+            "line": 254
+          },
+          {
+            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:256:SetStateAction",
+            "element": "SetStateAction",
+            "role": "SetStateAction",
+            "label": null,
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+            "line": 256
+          },
+          {
+            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:361:button",
             "element": "button",
             "role": "button",
             "label": "Refresh bag",
@@ -3461,10 +3483,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
-            "line": 314
+            "line": 361
           },
           {
-            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:325:button",
+            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:372:button",
             "element": "button",
             "role": "button",
             "label": "Refreshing prices… Refresh before checkout Resolve unavailable items",
@@ -3472,10 +3494,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
-            "line": 325
+            "line": 372
           },
           {
-            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:162:input",
+            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:80:input",
             "element": "input",
             "role": "input",
             "label": "Quantity for {line.name}",
@@ -3483,10 +3505,10 @@
             "type": "number",
             "disabled": false,
             "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
-            "line": 162
+            "line": 80
           },
           {
-            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:143:link",
+            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:266:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -3494,10 +3516,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
-            "line": 143
+            "line": 266
           },
           {
-            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:338:link",
+            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:385:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -3505,7 +3527,7 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
-            "line": 338
+            "line": 385
           }
         ]
       },
@@ -13463,7 +13485,7 @@
         "line": 75
       },
       {
-        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:38:SetStateAction",
+        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:53:SetStateAction",
         "element": "SetStateAction",
         "role": "SetStateAction",
         "label": null,
@@ -13471,10 +13493,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
-        "line": 38
+        "line": 53
       },
       {
-        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:40:SetStateAction",
+        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:55:SetStateAction",
         "element": "SetStateAction",
         "role": "SetStateAction",
         "label": null,
@@ -13482,43 +13504,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
-        "line": 40
+        "line": 55
       },
       {
-        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:100:SetStateAction",
-        "element": "SetStateAction",
-        "role": "SetStateAction",
-        "label": null,
-        "href": null,
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
-        "line": 100
-      },
-      {
-        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:102:SetStateAction",
-        "element": "SetStateAction",
-        "role": "SetStateAction",
-        "label": null,
-        "href": null,
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
-        "line": 102
-      },
-      {
-        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:143:link",
-        "element": "link",
-        "role": "link",
-        "label": null,
-        "href": "/shop/{line.slug}",
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
-        "line": 143
-      },
-      {
-        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:154:button",
+        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:72:button",
         "element": "button",
         "role": "button",
         "label": "Decrease quantity",
@@ -13526,10 +13515,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
-        "line": 154
+        "line": 72
       },
       {
-        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:162:input",
+        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:80:input",
         "element": "input",
         "role": "input",
         "label": "Quantity for {line.name}",
@@ -13537,10 +13526,10 @@
         "type": "number",
         "disabled": false,
         "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
-        "line": 162
+        "line": 80
       },
       {
-        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:202:button",
+        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:120:button",
         "element": "button",
         "role": "button",
         "label": "= line.availableQuantity } aria-label=\"Increase quantity\" >",
@@ -13548,10 +13537,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
-        "line": 202
+        "line": 120
       },
       {
-        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:215:button",
+        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:133:button",
         "element": "button",
         "role": "button",
         "label": "Remove {line.name} from bag",
@@ -13559,10 +13548,65 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
-        "line": 215
+        "line": 133
       },
       {
-        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:314:button",
+        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:192:SetStateAction",
+        "element": "SetStateAction",
+        "role": "SetStateAction",
+        "label": null,
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+        "line": 192
+      },
+      {
+        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:194:SetStateAction",
+        "element": "SetStateAction",
+        "role": "SetStateAction",
+        "label": null,
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+        "line": 194
+      },
+      {
+        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:254:SetStateAction",
+        "element": "SetStateAction",
+        "role": "SetStateAction",
+        "label": null,
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+        "line": 254
+      },
+      {
+        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:256:SetStateAction",
+        "element": "SetStateAction",
+        "role": "SetStateAction",
+        "label": null,
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+        "line": 256
+      },
+      {
+        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:266:link",
+        "element": "link",
+        "role": "link",
+        "label": null,
+        "href": "/shop/{line.slug}",
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+        "line": 266
+      },
+      {
+        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:361:button",
         "element": "button",
         "role": "button",
         "label": "Refresh bag",
@@ -13570,10 +13614,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
-        "line": 314
+        "line": 361
       },
       {
-        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:325:button",
+        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:372:button",
         "element": "button",
         "role": "button",
         "label": "Refreshing prices… Refresh before checkout Resolve unavailable items",
@@ -13581,10 +13625,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
-        "line": 325
+        "line": 372
       },
       {
-        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:338:link",
+        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:385:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -13592,7 +13636,7 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
-        "line": 338
+        "line": 385
       },
       {
         "id": "apps/web/src/app/(public)/cart/page.tsx:40:link",
