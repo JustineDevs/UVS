@@ -78,8 +78,10 @@ export function validateCatalogContract(payload, status, url, requireProducts = 
   return failures;
 }
 
-async function getJson(url, fetchImpl = fetch) {
-  const response = await fetchImpl(url, { headers: { accept: 'application/json' } });
+async function getJson(url, fetchImpl = fetch, protectionBypass = '') {
+  const headers = { accept: 'application/json' };
+  if (protectionBypass) headers['x-vercel-protection-bypass'] = protectionBypass;
+  const response = await fetchImpl(url, { headers });
   const contentType = response.headers?.get?.('content-type') ?? '';
   let payload;
   try {
@@ -104,9 +106,9 @@ async function checkWorker(baseUrl, fetchImpl, expectedCommit, requireCatalogPro
   return failures;
 }
 
-async function checkStorefront(baseUrl, fetchImpl, expectedCommit) {
+async function checkStorefront(baseUrl, fetchImpl, expectedCommit, protectionBypass) {
   const url = `${normalizeBaseUrl(baseUrl)}/api/health/sop`;
-  const result = await getJson(url, fetchImpl);
+  const result = await getJson(url, fetchImpl, protectionBypass);
   return validateStorefrontSop(result.payload, result.status, url, result.contentType, expectedCommit);
 }
 
@@ -118,6 +120,7 @@ export async function runChecks({
   expectedStorefrontCommit = process.env.EXPECTED_STOREFRONT_COMMIT ?? process.env.GITHUB_SHA ?? "",
   expectedWorkerCommit = process.env.EXPECTED_WORKER_COMMIT ?? process.env.GITHUB_SHA ?? "",
   requireCatalogProducts = process.env.UVS_REQUIRE_CATALOG_PRODUCTS === "1",
+  vercelProtectionBypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET?.trim() ?? '',
   scope = process.env.UVS_HEALTH_SCOPE ?? 'all',
   fetchImpl = fetch,
 } = {}) {
@@ -134,7 +137,7 @@ export async function runChecks({
   }
   for (const baseUrl of storefronts) {
     try {
-      failures.push(...await checkStorefront(baseUrl, fetchImpl, expectedStorefrontCommit));
+      failures.push(...await checkStorefront(baseUrl, fetchImpl, expectedStorefrontCommit, vercelProtectionBypass));
     } catch (error) {
       failures.push(`${baseUrl}/api/health/sop request failed: ${error.message}`);
     }

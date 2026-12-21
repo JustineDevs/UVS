@@ -126,3 +126,20 @@ test('live check can target only the deployed environment being released', async
     'https://preview-storefront/api/health/sop',
   ]);
 });
+
+test('live check uses the Vercel protection bypass only as a request header', async () => {
+  const headersSeen = [];
+  const response = { status: 200, json: async () => ({ status: 'ok', databaseRoles: { app: true }, configuration: 'ready', missingConfigurationCount: 0, worker: { readyReachable: true }, deployment: { commitSha: 'reviewed-commit' }, products: [{ id: 'p1' }] }) };
+  const failures = await runChecks({
+    scope: 'preview',
+    workerPreview: 'https://preview',
+    storefrontPreview: 'https://preview-storefront',
+    expectedStorefrontCommit: 'reviewed-commit',
+    expectedWorkerCommit: 'reviewed-commit',
+    requireCatalogProducts: true,
+    vercelProtectionBypass: 'secret-not-logged',
+    fetchImpl: async (url, options) => { if (url.includes('storefront')) headersSeen.push(options.headers); return response; },
+  });
+  assert.deepEqual(failures, []);
+  assert.deepEqual(headersSeen, [{ accept: 'application/json', 'x-vercel-protection-bypass': 'secret-not-logged' }]);
+});

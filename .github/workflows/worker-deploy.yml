@@ -127,8 +127,10 @@ jobs:
           --var CMS_ORGANIZATION_ID:$UVS_PRODUCTION_ORGANIZATION_ID
           --var DEFAULT_ORGANIZATION_ID:$UVS_PRODUCTION_ORGANIZATION_ID
       - name: Verify public production topology
-        if: inputs.target == 'production'
         env:
+          UVS_HEALTH_SCOPE: ${{ inputs.target == 'preview' && 'preview' || 'production' }}
+          UVS_REQUIRE_CATALOG_PRODUCTS: "1"
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           EXPECTED_STOREFRONT_COMMIT: ${{ github.sha }}
           EXPECTED_WORKER_COMMIT: ${{ github.sha }}
         run: pnpm exec node scripts/check-deployed-health-contract.mjs
@@ -136,4 +138,6 @@ jobs:
         env:
           UVS_WORKER_SMOKE_URLS: ${{ inputs.target == 'preview' && 'https://uvs-backend-preview.pcg0255.workers.dev' || 'https://uvs-backend-production.pcg0255.workers.dev' }}
           UVS_EXPECTED_WORKER_COMMIT: ${{ github.sha }}
+          UVS_REQUIRE_CATALOG_PRODUCTS: "1"
+          UVS_REQUIRE_CATALOG_BINDING: "1"
         run: pnpm exec node scripts/cloudflare-worker-smoke.mjs --json
