@@ -59,6 +59,31 @@ const KNOWN_QUERY_KEYS = new Set([
   "q",
 ]);
 
+export function canonicalShopSearchParams(
+  searchParams: ShopPageSearchParams,
+  query: ProductListQuery,
+  invalidKeys: string[],
+): string {
+  const canonical = new URLSearchParams();
+  const invalid = new Set(invalidKeys);
+
+  for (const [key, value] of Object.entries(searchParams)) {
+    if (
+      key === "locale" ||
+      (key === "category" && query.category) ||
+      !KNOWN_QUERY_KEYS.has(key) ||
+      invalid.has(key)
+    ) {
+      continue;
+    }
+    if (typeof value === "string" && value.trim()) {
+      canonical.set(key, value);
+    }
+  }
+
+  return canonical.toString();
+}
+
 function buildCandidate(searchParams: ShopPageSearchParams) {
   return {
     limit: SHOP_PRODUCT_PAGE_SIZE,

@@ -21,6 +21,7 @@ import {
   parseShopPageQuery,
   parseShopPageQueryDiagnostics,
   normalizeShopPageSearchParams,
+  canonicalShopSearchParams,
   shopPageShouldNoIndex,
 } from "@/lib/shop-page-query";
 import { ShopSortSelect } from "@/components/ShopSortSelect";
@@ -90,34 +91,8 @@ export default async function ShopPage({
   const diagnostics = parseShopPageQueryDiagnostics(sp);
   const q = diagnostics.query;
   if (diagnostics.invalidKeys.length > 0) {
-    const allowedQueryKeys = new Set([
-      "category",
-      "type",
-      "finish",
-      "brand",
-      "tag",
-      "pickupConfig",
-      "bodyWood",
-      "condition",
-      "minPrice",
-      "maxPrice",
-      "sort",
-      "offset",
-      "q",
-    ]);
-    const canonical = new URLSearchParams();
-    const invalidKeys = new Set(diagnostics.invalidKeys);
-    for (const [key, value] of Object.entries(sp)) {
-      if (
-        key === "locale" ||
-        (key === "category" && q.category) ||
-        !allowedQueryKeys.has(key) ||
-        invalidKeys.has(key)
-      )
-        continue;
-      if (typeof value === "string" && value.trim()) canonical.set(key, value);
-    }
-    redirect(canonical.toString() ? `/shop?${canonical}` : "/shop");
+    const canonical = canonicalShopSearchParams(sp, q, diagnostics.invalidKeys);
+    redirect(canonical ? `/shop?${canonical}` : "/shop");
   }
   const category = q.category?.trim() || DEFAULT_SHOP_CATEGORY;
   const type = q.type?.trim() || undefined;

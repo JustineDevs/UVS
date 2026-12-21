@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  canonicalShopSearchParams,
   normalizeShopPageSearchParams,
   parseShopPageQuery,
   parseShopPageQueryDiagnostics,
@@ -98,6 +99,27 @@ test("parseShopPageQueryDiagnostics flags unknown URL keys for canonicalization"
 
   assert.deepEqual(result.invalidKeys, ["unknown"]);
   assert.equal(result.query.category, "guitars");
+});
+
+test("canonicalShopSearchParams keeps valid filters and drops invalid keys", () => {
+  const searchParams = {
+    category: "guitars",
+    type: "acoustic",
+    locale: "en",
+    unknown: "discard-me",
+    minPrice: "not-a-number",
+  };
+  const query = parseShopPageQuery(searchParams);
+  const diagnostics = parseShopPageQueryDiagnostics(searchParams);
+
+  assert.equal(
+    canonicalShopSearchParams(
+      searchParams,
+      query,
+      diagnostics.invalidKeys,
+    ),
+    "type=acoustic",
+  );
 });
 
 test("shop SEO keeps category landing pages indexable and noindexes filter combinations", () => {
