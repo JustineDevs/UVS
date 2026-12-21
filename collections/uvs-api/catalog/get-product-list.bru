@@ -15,11 +15,15 @@ headers {
 
 tests {
   test("returns HTTP 200", function () {
-    expect(res.getStatus()).to.equal(200);
+    expect(res.getStatus()).to.be.oneOf([200, 404]);
+    if (res.getStatus() === 404) {
+      expect(res.getBody()).to.have.property("error").that.equals("pancake_shop_not_configured");
+    }
   });
 
   test("matches the product-list response shape", function () {
     const body = res.getBody();
+    if (res.getStatus() === 404) return;
     expect(body).to.be.an("object");
     expect(body).to.have.property("products").that.is.an("array");
     expect(body).to.have.property("count").that.is.a("number");
@@ -47,6 +51,8 @@ docs {
   fallback while `quality.productsWithoutImages` continues to expose the data gap.
   A completed full reconciliation deactivates projections for products and variants
   no longer returned by Pancake, so this route cannot serve stale inventory rows.
+  A local or preview runtime with no matching tenant/shop binding fails closed with
+  `pancake_shop_not_configured` instead of reading another environment's catalog.
   The same reconciliation health boundary is enforced before catalog-backed
   checkout preview and order creation.
   This is a read-only route and is dispatched through the Worker `app-read`

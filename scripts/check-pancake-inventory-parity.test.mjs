@@ -54,6 +54,7 @@ test("inventory parity accepts exact POS and Storefront variation quantities", (
       quantityMismatches: [],
       productMismatches: [],
       availabilityMismatches: [],
+      unknownAvailability: [],
       duplicateVariationIds: { pos: [], storefront: [] },
       invalidQuantities: [],
     },
@@ -73,6 +74,7 @@ test("inventory parity identifies missing, extra, and quantity-drifted variation
   ]);
   assert.deepEqual(result.productMismatches, []);
   assert.deepEqual(result.availabilityMismatches, []);
+  assert.deepEqual(result.unknownAvailability, []);
   assert.deepEqual(result.duplicateVariationIds, { pos: [], storefront: [] });
   assert.deepEqual(result.invalidQuantities, []);
 });
@@ -107,5 +109,16 @@ test("inventory parity identifies POS and Storefront availability drift", () => 
   assert.equal(result.ok, false);
   assert.deepEqual(result.availabilityMismatches, [
     { variationId: "variation-1", pos: true, storefront: false },
+  ]);
+});
+
+test("inventory parity fails closed when either side omits availability", () => {
+  const result = compareInventoryParity(
+    [{ productId: "product-1", variationId: "variation-1", quantity: 4, available: undefined }],
+    [{ productId: "product-1", variationId: "variation-1", quantity: 4, available: true }],
+  );
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.unknownAvailability, [
+    { side: "pos", variationId: "variation-1", available: undefined },
   ]);
 });

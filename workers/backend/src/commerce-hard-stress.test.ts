@@ -35,8 +35,10 @@ test("hard stress: concurrent retries create one simulated order per idempotency
 
 test("hard stress: Storefront checkout/payment path stays provider-free under concurrency", async () => {
   let providerCalls = 0;
+  let logisticsWrites = 0;
   const database = {
     async query<T extends Record<string, unknown>>(sql: string) {
+      if (/\b(?:INSERT|UPDATE|DELETE)\b[\s\S]*delivery_logistics/i.test(sql)) logisticsWrites += 1;
       if (sql.includes("pancake_catalog_variation_projection")) {
         return {
           rows: [{
@@ -97,6 +99,7 @@ test("hard stress: Storefront checkout/payment path stays provider-free under co
   assert.ok(payloads.every((payload) => /^stress_/.test(payload.orderId ?? "")));
   assert.ok(payloads.every((payload) => /localPayment=1/u.test(payload.checkoutUrl ?? "")));
   assert.equal(providerCalls, 0);
+  assert.equal(logisticsWrites, 0);
 });
 
 test("hard stress: concurrent simulated payment reconciliation stays provider-free", async () => {

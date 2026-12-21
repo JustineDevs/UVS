@@ -77,6 +77,12 @@ export function compareInventoryParity(sourceRows, storefrontRows) {
       ? []
       : [{ side, variationId: row.variationId, quantity: row.quantity }];
   });
+  const unknownAvailability = [...sourceRows, ...storefrontRows].flatMap((row, index) => {
+    const side = index < sourceRows.length ? "pos" : "storefront";
+    return typeof row.available === "boolean"
+      ? []
+      : [{ side, variationId: row.variationId, available: row.available }];
+  });
   const sourceById = new Map(sourceRows.map((row) => [row.variationId, row]));
   const storefrontById = new Map(storefrontRows.map((row) => [row.variationId, row]));
   const missingFromStorefront = sourceRows
@@ -109,6 +115,7 @@ export function compareInventoryParity(sourceRows, storefrontRows) {
       quantityMismatches.length === 0 &&
       productMismatches.length === 0 &&
       availabilityMismatches.length === 0 &&
+      unknownAvailability.length === 0 &&
       duplicateVariationIds.pos.length === 0 &&
       duplicateVariationIds.storefront.length === 0 &&
       invalidQuantities.length === 0,
@@ -119,6 +126,7 @@ export function compareInventoryParity(sourceRows, storefrontRows) {
     quantityMismatches,
     productMismatches,
     availabilityMismatches,
+    unknownAvailability,
     duplicateVariationIds,
     invalidQuantities,
   };
