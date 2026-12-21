@@ -63,6 +63,7 @@ docs {
   `product.deleted` event retires the product and its variations directly
   without refetching the deleted POS object. Full reconciliation batches each
   POS page into one product upsert and one variation upsert while retaining the
-  monotonic timestamp predicate.
+  monotonic timestamp predicate. Published quantities subtract active,
+  unexpired checkout holds before they are exposed to Storefront or checkout.
   Source: workers/backend/src/router.ts and workers/backend/src/pancake-catalog.ts
 }

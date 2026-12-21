@@ -342,6 +342,8 @@ test("Pancake preview returns persisted product media and warehouse data", async
   assert.deepEqual(body.products[0]?.images, [{ url: "https://cdn.test/piano.jpg" }]);
   assert.deepEqual(body.products[0]?.warehouses, [{ id: "warehouse-a", quantity: 4 }]);
   assert.match(statements[1] ?? "", /p\.images,p\.warehouses/);
+  assert.match(statements[1] ?? "", /checkout_inventory_holds/);
+  assert.match(statements[1] ?? "", /GREATEST\(COALESCE\(v\.remain_quantity,0\)/);
 });
 
 test("dedicated Pancake webhook accepts provider delivery without an API-key header and deduplicates", async () => {
@@ -364,7 +366,9 @@ test("Pancake binding management requires the explicit integration permission", 
 
 test("public storefront catalog returns only mapped Webcake variations", async () => {
   const valuesSeen: readonly unknown[][] = [];
+  let catalogSql = "";
   const database = { async query<T extends Record<string, unknown>>(sql: string, values: readonly unknown[] = []) {
+    if (sql.includes("SELECT v.pancake_product_id")) catalogSql = sql;
     valuesSeen.push(values);
     if (sql.includes("platform_runtime_settings")) return { rows: [{ payload: { featureFlags: { pancakeCatalogReadPreview: true } } }] as unknown as T[], rowCount: 1 };
     if (sql.includes("pancake_catalog_shop_bindings")) return { rows: [{ shop_id: "shop-a", reconcile_status: "completed" }] as unknown as T[], rowCount: 1 };
@@ -375,6 +379,8 @@ test("public storefront catalog returns only mapped Webcake variations", async (
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { products: [{ id: "p1", title: "Piano", handle: "piano-p1", subtitle: null, description: null, thumbnail: "https://cdn.test/piano.jpg", status: "published", metadata: {}, images: [{ url: "https://cdn.test/piano.jpg" }], variants: [{ id: "v1", product_id: "p1", sku: "PIANO-1", title: "Piano", prices: [{ amount: "12999", currency_code: "PHP", price_minor_unit_scale: 0 }], inventory_quantity: 4, available: true, metadata: {} }] }], count: 1, limit: 20, offset: 0, quality: { productsReturned: 1, productsWithoutImages: 0, productsWithoutAttributes: 1, productsWithoutMappedVariants: 0 } });
   assert.deepEqual(valuesSeen[1]?.slice(0, 3), ["org-a", "shop-a", "%Piano%"]);
+  assert.match(catalogSql, /checkout_inventory_holds/);
+  assert.match(catalogSql, /GREATEST\(COALESCE\(v\.remain_quantity,0\)/);
 });
 
 test("public storefront catalog can include shared category and facet metadata", async () => {

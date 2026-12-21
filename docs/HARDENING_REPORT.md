@@ -30,6 +30,17 @@ the catalog endpoint returns 100 products and 500 variations at quantity 7.
 Production remains fail-closed because its deployed Worker has not yet been
 updated to the reviewed readiness contract.
 
+The persistent lifecycle was rerun against the approved Preview POS shop
+`1943092442` using its read-only-discovered warehouse
+`576e2dab-db11-4959-bbfb-7f8759a05b91`: POS now independently reports 100
+fixture products and 500 variations at quantity 7, and the local projection
+smoke returns the same 100/500 shape. The remote inventory-parity check also
+passes with no missing, extra, quantity, product, availability, duplicate, or
+invalid-quantity drift. The payment/logistics canary remains correctly blocked:
+the Preview POS currently reports no configured pages, and the dedicated
+sandbox Worker/permit are not provisioned, so no payment or logistics mutation
+was attempted.
+
 The storefront has a real route-policy layer in `apps/web/src/proxy.ts` with separate storefront and admin policies. Account order reads are customer-scoped, admin mutations use request IDs and idempotency checks, maintenance uses HTTP 503 semantics when enabled, and legacy public tracking is no longer a live route.
 
 The production Supabase, Hyperdrive, Worker, and Pancake catalog paths were
@@ -44,6 +55,18 @@ ledger migration `001_worker_payment_ledger.sql` is applied and schema-verified
 in both Preview and Production.
 
 ## Newly discovered issues
+
+### 20. Storefront availability ignored active checkout holds
+
+- Severity: High (inventory consistency)
+- Why it matters: the reservation boundary could reject a checkout after the Storefront still displayed the held quantity as available.
+- Root cause: active `checkout_inventory_holds` were enforced by the reservation path but were not subtracted by POS inventory reads, cart reconciliation, checkout quote/order reads, or Storefront catalog responses.
+- Files affected: `workers/backend/src/inventory.ts`, `workers/backend/src/cart-reconcile.ts`, `workers/backend/src/pancake-order.ts`, `workers/backend/src/pancake-catalog.ts`.
+- Fix applied: all POS-backed read paths now subtract non-expired active holds and clamp effective quantity at zero, using the same organization/variation/status/expiry scope as reservation admission.
+- Tests added or updated: inventory, cart, catalog, and checkout regression assertions verify the active-hold ledger is present in the SQL read paths; the focused suites and full commerce safety gate pass.
+- Migration or env impact: none; this reads the existing `checkout_inventory_holds` table.
+- Rollback plan: revert the read-path changes only as a coordinated change with an equivalent reservation-aware availability contract.
+- Origin: hard Storefront-to-POS inventory consistency review.
 
 ### 15. Catalog event processing had a stale-write bypass
 

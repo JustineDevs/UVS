@@ -77,6 +77,7 @@ test("does not reintroduce media from the retired catalog storage project", asyn
 });
 
 test("reconciles Pancake variants when the retired local catalog tables are unavailable", async () => {
+  let pancakeSql = "";
   const response = await handleCartReconcileRequest(
     new Request("https://api.test/store/cart/reconcile", {
       method: "POST",
@@ -86,6 +87,7 @@ test("reconciles Pancake variants when the retired local catalog tables are unav
     {
       async query<Row>(sql: string, values: readonly unknown[] = []) {
         if (sql.includes("public.product_variant")) throw new Error("legacy catalog tables unavailable");
+        pancakeSql = sql;
         assert.deepEqual(values, ["org-1", ["pancake-var-1"]]);
         return {
           rowCount: 1,
@@ -108,6 +110,8 @@ test("reconciles Pancake variants when the retired local catalog tables are unav
   assert.equal(payload.currency, "PHP");
   assert.equal(payload.lines[0]?.price, 514);
   assert.equal(payload.lines[0]?.thumbnail, "https://cdn.test/piano.jpg");
+  assert.match(pancakeSql, /checkout_inventory_holds/);
+  assert.match(pancakeSql, /GREATEST\(COALESCE\(v\.remain_quantity, 0\)/);
 });
 
 test("blocks an out-of-stock Pancake variation instead of silently allowing a backorder", async () => {
