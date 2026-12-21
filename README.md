@@ -28,7 +28,7 @@ The commerce catalog, inventory, orders, and fulfillment data come from Pancake 
 
 ## Local development
 
-Requirements: Node.js 20, pnpm 10, and access to the local environment values.
+Requirements: Node.js 22 or newer (below 25), pnpm 10, and access to the local environment values.
 
 ```bash
 pnpm install

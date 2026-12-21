@@ -65,6 +65,29 @@ test("production env preserves injected deployment routing", () => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
+test("local production builds keep the local Worker boundary", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "uvs-env-contract-"));
+  const configDir = path.join(root, "apps", "web");
+  fs.mkdirSync(configDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(root, ".env.local"),
+    "API_URL=http://127.0.0.1:8787\nNEXT_PUBLIC_API_URL=http://127.0.0.1:8787\n",
+  );
+  fs.writeFileSync(
+    path.join(root, ".env.production"),
+    "API_URL=https://uvs-backend-production.pcg0255.workers.dev\n",
+  );
+  withEnvironment(
+    { NODE_ENV: "production", VERCEL: undefined, VERCEL_ENV: undefined },
+    () => {
+      loadMonorepoRootEnv(configDir);
+      assert.equal(process.env.API_URL, "http://127.0.0.1:8787");
+      assert.equal(process.env.NEXT_PUBLIC_API_URL, "http://127.0.0.1:8787");
+    },
+  );
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
 test("Vercel preview preserves injected routing before Next sets NODE_ENV", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "uvs-env-contract-"));
   const configDir = path.join(root, "apps", "web");

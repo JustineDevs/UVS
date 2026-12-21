@@ -43,8 +43,14 @@ function applyRootEnvFile(filePath, overrideExisting) {
 
 function loadMonorepoRootEnv(fromConfigDir) {
   const root = path.resolve(fromConfigDir, "../..");
+  // Next sets NODE_ENV=production for every `next build`, including local
+  // builds. Only Vercel is an actual deployment boundary; a local build/start
+  // must never silently select the production env file or Worker.
+  const isVercelBuild = process.env.VERCEL === "1" || Boolean(process.env.VERCEL_ENV);
   const envFileName =
-    process.env.NODE_ENV === "production" ? ".env.production" : ".env.local";
+    isVercelBuild && process.env.NODE_ENV === "production"
+      ? ".env.production"
+      : ".env.local";
   const envFilePath = path.join(root, envFileName);
   const invalidationKey = "STOREFRONT_INTERNAL_INVALIDATION_SECRET";
   const invalidationBefore = process.env[invalidationKey];
@@ -60,8 +66,7 @@ function loadMonorepoRootEnv(fromConfigDir) {
   // "production", so deployment-provided values must be authoritative whenever
   // the platform marker is present. This prevents .env.local from replacing a
   // Preview/Production Worker URL with localhost during `vercel build`.
-  const isVercelBuild = process.env.VERCEL === "1" || Boolean(process.env.VERCEL_ENV);
-  applyRootEnvFile(envFilePath, !isVercelBuild && process.env.NODE_ENV !== "production");
+  applyRootEnvFile(envFilePath, !isVercelBuild);
   if (runtimePublicSiteUrl) {
     process.env.NEXT_PUBLIC_SITE_URL = runtimePublicSiteUrl;
   }

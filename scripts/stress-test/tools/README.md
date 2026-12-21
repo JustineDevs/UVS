@@ -43,7 +43,7 @@ Then start dev again: `pnpm dev`.
 
 **Purpose:** Pre-ship checks: **lint**, **build** (Turbo), **security:check**, **audit triage**, **test**. Optional **E2E** with a flag.
 
-**Requirements:** **Node 20** (matches `.nvmrc` if present). Wrong Node version exits with an error.
+**Requirements:** **Node 22–24** (matches `.nvmrc` and `.node-version`). Wrong Node version exits with an error.
 
 **When to use:** Before merging or deploying; stricter than “lint only” because it includes `pnpm build`.
 
@@ -72,7 +72,7 @@ node scripts/stress-test/tools/check-test-runtime.cjs esbuild
 node scripts/stress-test/tools/check-test-runtime.cjs swc
 ```
 
-**If it fails:** Switch to **Node 20** and reinstall dependencies inside the current runtime/OS before rerunning tests.
+**If it fails:** Switch to **Node 22–24** and reinstall dependencies inside the current runtime/OS before rerunning tests.
 
 ---
 

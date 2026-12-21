@@ -6,9 +6,9 @@ attach(__filename);
 
 function checkSupportedNode() {
   const major = Number.parseInt(process.versions.node.split(".")[0], 10);
-  if (major < 20 || major > 24) {
+  if (major < 22 || major > 24) {
     throw new Error(
-      `This repo's blocking test and release commands support Node 20 through 24. Current: ${process.version}. Use a supported Node runtime before running stress or release gates.`,
+      `This repo's blocking test and release commands support Node 22 through 24. Current: ${process.version}. Use a supported Node runtime before running stress or release gates.`,
     );
   }
 }

@@ -40,9 +40,9 @@ const noReport = process.argv.includes("--no-report");
 const recordReport = includeE2e && !noReport;
 
 const nodeMajor = parseInt(process.version.slice(1).split(".")[0], 10);
-if (nodeMajor < 20 || nodeMajor > 24) {
+if (nodeMajor < 22 || nodeMajor > 24) {
   console.error(
-    `\n🛑 Release gate supports Node 20 through 24. Current: ${process.version}. Use a supported Node runtime.\n`,
+    `\n🛑 Release gate supports Node 22 through 24. Current: ${process.version}. Use a supported Node runtime.\n`,
   );
   process.exit(1);
 }

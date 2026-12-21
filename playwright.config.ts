@@ -75,6 +75,11 @@ function storefrontServerEnv(): Record<string, string | undefined> {
     API_URL:
       process.env.PLAYWRIGHT_WORKER_URL ??
       `http://127.0.0.1:${workerPort}`,
+    // Keep the browser-visible alias on the exact same Worker origin as the
+    // server-side alias. The deployment boundary rejects divergent values.
+    NEXT_PUBLIC_API_URL:
+      process.env.PLAYWRIGHT_WORKER_URL ??
+      `http://127.0.0.1:${workerPort}`,
     // Allows the built local server to use the repository's deterministic QA
     // identity. This marker is never set by Vercel and is not a production
     // authentication control.

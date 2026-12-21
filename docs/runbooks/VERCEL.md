@@ -61,8 +61,8 @@ Never commit or paste the browser key into the repository or chat. See
 
 ## Node.js Version
 
-The project requires Node 20. Set in Vercel: **Settings → General → Node.js Version → 20.x**.
-The unified web app has `engines.node: "20.x"` and `.nvmrc`; Vercel should pick 20.x. If builds still use Node 24, set it explicitly in the dashboard.
+The project requires Node 22 or newer (below 25). Set in Vercel: **Settings → General → Node.js Version → 22.x**.
+The unified web app declares the same `engines.node` range and `.nvmrc`/`.node-version`; Vercel should pick 22.x. Keep the deployment runtime aligned because the pinned Wrangler release requires Node 22 or newer.
 
 Production customer-facing links should resolve to `https://uvmusicstore.shop` unless a route-specific origin is documented elsewhere. DNS is an external release prerequisite: verify the domain's current records in Vercel and at the registrar before changing them. Do not copy DNS values from this document if Vercel displays different target records. After the registrar points the apex, `www`, and `preview` names to the intended Vercel project, run `vercel domains verify uvmusicstore.shop` and complete the TLS, API, and checkout smoke checks before calling the public release live.
 
