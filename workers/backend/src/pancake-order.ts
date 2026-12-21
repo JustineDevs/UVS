@@ -318,6 +318,8 @@ export async function handlePancakeCheckoutPreviewRequest(
   });
   if (lines.some((line) => !line)) return json({ error: "invalid_lines" }, 400);
   const validLines = lines as Array<{ variantId: string; quantity: number }>;
+  if (new Set(validLines.map((line) => line.variantId)).size !== validLines.length)
+    return json({ error: "duplicate_variant_lines" }, 400);
   const rawAddress = input.shippingAddress;
   if (!rawAddress || typeof rawAddress !== "object" || Array.isArray(rawAddress))
     return json({ error: "shipping_address_required" }, 400);
@@ -491,6 +493,8 @@ export async function handlePancakeOrderCreateRequest(
     });
   if (lines.length !== rawLines.length)
     return json({ error: "invalid_lines" }, 400);
+  if (new Set(lines.map((line) => line.variantId)).size !== lines.length)
+    return json({ error: "duplicate_variant_lines" }, 400);
   const hash = Array.from(
     new Uint8Array(
       await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw)),

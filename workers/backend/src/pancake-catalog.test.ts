@@ -124,6 +124,33 @@ test("Pancake reconciliation writes the complete read projection row", async () 
   assert.ok(statements.some((entry) => entry.sql.includes("UPDATE public.pancake_catalog_variation_projection SET available=false")));
 });
 
+test("hard stress: a 100-row POS page uses one batch upsert per projection", async () => {
+  const statements: Array<{ sql: string; values: readonly unknown[] }> = [];
+  const database = {
+    async query<T extends Record<string, unknown>>(sql: string, values: readonly unknown[] = []) {
+      statements.push({ sql, values });
+      if (sql.startsWith("SELECT currency_code,id::text,reconcile_cursor")) {
+        return { rows: [{ id: "00000000-0000-4000-8000-000000000004", currency_code: "PHP", reconcile_cursor: null, reconcile_updated_since: null }] as unknown as T[], rowCount: 1 };
+      }
+      return { rows: [] as unknown as T[], rowCount: 1 };
+    },
+    async end() {},
+  };
+  const products = Array.from({ length: 100 }, (_, index) => ({ id: `v-${index}`, product_id: `p-${index}`, name: `Fixture ${index}`, retail_price: "12999", remain_quantity: 7, sellable: true, images: ["https://cdn.test/fixture.jpg"] }));
+  const result = await processPancakeCatalogReconcile(
+    { PANCAKE_POS_API_KEY: "server-only", PANCAKE_SHOP_ID: "shop-a", fetch: async () => new Response(JSON.stringify({ data: products, total_pages: 1 }), { status: 200 }) },
+    database,
+    { id: "job-batch", name: "pancake-catalog-reconcile.v1", payload: { organizationId: "org-a", shopId: "shop-a", limit: 100 }, attempt: 0, createdAt: new Date().toISOString() },
+  );
+  const productInsert = statements.filter((entry) => entry.sql.includes("INSERT INTO public.pancake_catalog_read_projection"));
+  const variationInsert = statements.filter((entry) => entry.sql.includes("INSERT INTO public.pancake_catalog_variation_projection"));
+  assert.deepEqual(result, { fetched: 100, applied: 100 });
+  assert.equal(productInsert.length, 1);
+  assert.equal(productInsert[0].values.length, 2_000);
+  assert.equal(variationInsert.length, 1);
+  assert.equal(variationInsert[0].values.length, 1_800);
+});
+
 test("hard stress: 1,000 out-of-order POS catalog events keep the newest projection", async () => {
   let currentUpdatedAt: string | null = null;
   let currentName = "";
@@ -197,6 +224,8 @@ test("product deletion events retire the POS projection without refetching a del
   const variationDelete = statements.find((entry) => entry.sql.includes("pancake_catalog_variation_projection SET available=false"));
   assert.ok(productDelete);
   assert.ok(variationDelete);
+  assert.match(productDelete.sql, /source_updated_at IS NULL OR \(\$4::timestamptz IS NOT NULL AND source_updated_at <= \$4::timestamptz\)/);
+  assert.match(variationDelete.sql, /source_updated_at IS NULL OR \(\$4::timestamptz IS NOT NULL AND source_updated_at <= \$4::timestamptz\)/);
   assert.deepEqual(productDelete.values, ["uvs-preview", "1943092442", "deleted-product", "2026-12-22T00:00:00Z"]);
   assert.ok(statements.some((entry) => entry.sql.includes("SET status='done'")));
   assert.equal(statements.some((entry) => entry.sql.includes("INSERT INTO public.pancake_catalog_read_projection")), false);

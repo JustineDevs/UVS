@@ -6,13 +6,11 @@
 > do not treat an older smoke result as proof that the hosted deployment is
 > current.
 
-> **Superseding live recheck — 2026-12-22.** A direct read of Preview POS
-> currently finds 100 `UVS-SMOKE-FIXTURE-*` products and 500 variations at
-> quantity 7, but the hosted Preview Worker catalog returns HTTP 503
-> `pancake_catalog_stale`. The earlier green projection statement below is
-> historical evidence, not current Storefront proof. The Preview reconciliation
-> endpoint rejected the local credential with HTTP 401, so no hosted projection
-> mutation was attempted from this workspace.
+> **Superseding live recheck — 2026-12-22.** Preview POS and the hosted
+> Preview Worker now agree on 100 `UVS-SMOKE-FIXTURE-*` products and 500
+> variations at quantity 7. The Worker `/readyz` endpoint is HTTP 200 with
+> `catalog.ready=true`; the catalog endpoint is HTTP 200. No Production
+> mutation was performed.
 
 Scope: Next.js storefront route behavior, proxy selection, authentication and onboarding guards, maintenance/error protocol surfaces, account-order ownership, API boundary protections, stale route inventory, and the existing automated test surface.
 
@@ -26,18 +24,11 @@ database-backed Storefront projection reconciled to 100 products and 500
 variations. An independent POS read confirmed the same 100/500 counts and
 quantity 7. Production was not mutated.
 
-The latest hosted read-only check confirms only the legacy Preview Worker
-readiness response (`configuration=ready`, `catalog.ready=true`). The catalog
-endpoint currently returns HTTP 503 `pancake_catalog_stale`, so the hosted
-Storefront cannot be credited with serving the 100 persistent fixture products.
-The direct POS read remains healthy at 100 fixture products and 500 variations,
-all quantity 7. The earlier hosted parity result is historical evidence only.
-
-That paragraph is historical evidence only and is superseded by the live
-recheck above. The deployed `/readyz` response is a legacy readiness shape that
-reports `catalog.ready=true` without the current catalog freshness contract;
-the catalog endpoint is the authoritative failure signal until the reviewed
-Worker is redeployed.
+The latest hosted read-only check confirms the Preview Worker readiness and
+catalog contracts together: `/readyz` is HTTP 200, `catalog.ready=true`, and
+the catalog endpoint returns 100 products and 500 variations at quantity 7.
+Production remains fail-closed because its deployed Worker has not yet been
+updated to the reviewed readiness contract.
 
 The storefront has a real route-policy layer in `apps/web/src/proxy.ts` with separate storefront and admin policies. Account order reads are customer-scoped, admin mutations use request IDs and idempotency checks, maintenance uses HTTP 503 semantics when enabled, and legacy public tracking is no longer a live route.
 
@@ -92,6 +83,43 @@ in both Preview and Production.
 - Rollback plan: revert the event-handler and regression test together only after an equivalent deletion boundary is deployed.
 - Origin: hard lifecycle review of the requested POS add/edit/delete smoke path.
 
+### 18. Worker readiness could contradict the Storefront catalog contract
+
+- Severity: High (deployment verification)
+- Why it matters: `/readyz` could report `catalog.ready=true` after any historical successful reconciliation while the public catalog route correctly rejected the same binding as stale.
+- Root cause: readiness checked `reconcile_status='completed'` and a positive fetched count but did not apply `pancakeCatalogHealthError` or the configured freshness window.
+- Files affected: `workers/backend/src/router.ts`, `workers/backend/src/index.test.ts`.
+- Fix applied: readiness now uses the same freshness predicate as the Storefront catalog route, so stale bindings return `catalog.ready=false` and HTTP 503.
+- Tests added or updated: readiness regression coverage now proves stale bindings are not ready; Worker typecheck and the catalog/index suites pass.
+- Migration or env impact: none; `PANCAKE_CATALOG_MAX_STALENESS_SECONDS` remains an explicit runtime option with the existing default.
+- Rollback plan: revert the readiness helper and regression test together only if the public catalog route and readiness route are deliberately given a different reviewed contract.
+- Origin: live Preview contradiction found during deployment-boundary red-team review.
+
+### 19. Catalog reconciliation timed out on bounded Preview pages
+
+- Severity: High (availability under inventory synchronization)
+- Why it matters: a 100-row POS page previously performed one product upsert
+  and one variation upsert per row inside a single transaction. Under the
+  persistent 100-product × 5-variation Preview fixture, reconciliation could
+  remain `running` at an intermediate cursor and leave the Storefront serving
+  `pancake_catalog_stale` even though POS was healthy.
+- Root cause: sequential database round trips scaled with every variation in a
+  fetched page.
+- Files affected: `workers/backend/src/pancake-catalog.ts`,
+  `workers/backend/src/pancake-catalog.test.ts`.
+- Fix applied: reconciliation now uses one parameterized batch upsert per
+  projection table per POS page while retaining the monotonic source timestamp
+  predicates and the existing transaction boundary.
+- Tests added or updated: a 100-row hard-stress regression asserts exactly one
+  product batch and one variation batch; the local Preview projection smoke
+  now reconciles 100 products and 500 variations successfully.
+- Manual/runtime verification: hosted Preview `/readyz` and catalog both return
+  HTTP 200; hosted catalog parity is 100 products, 500 variations, quantity 7.
+- Migration or env impact: none.
+- Rollback plan: revert the batch helper and regression test together only
+  after a reviewed bounded write strategy is available.
+- Origin: runtime diagnosis after the Preview lifecycle smoke hung at cursor 3.
+
 ### 13. Preview POS mutation was not sufficient proof of Storefront readiness
 
 - Severity: Critical (end-to-end verification)
@@ -100,8 +128,8 @@ in both Preview and Production.
 - Files affected: `scripts/pancake-preview-lifecycle-smoke.mjs`, `.github/workflows/pancake-preview-lifecycle-smoke.yml`, `scripts/check-preview-lifecycle-workflow.mjs`, `scripts/pancake-preview-local-projection-smoke.ts`, `package.json`.
 - Fix applied: the bounded runner now requires `UVS_STRESS_CRON_SECRET`, invokes `/internal/cron/pancake-catalog-reconcile`, polls the Storefront projection, and fails with observed product/variation counts when parity is not reached. The workflow defaults to 100 products × 5 variations, performs one real delete, and hides/verifies the remaining generated fixtures. A separate local projection lane directly runs reconciliation against the Preview database without touching Production.
 - Tests added or updated: workflow safety checker; lifecycle syntax and diff checks; local projection cleanup assertion; full typecheck; 30 Worker route/telemetry tests; commerce safety suite.
-- Manual/runtime verification: Preview POS completed 100 product creations, 500 variation updates, 1 deletion, and 99 hidden cleanups with zero visible fixtures remaining. Storefront assertion correctly failed because the hosted Preview projection remained at one release fixture. No Production mutation was performed.
-- Current persistent fixture verification: the guarded local Preview run created/retained 100 `UVS-SMOKE-FIXTURE-*` products and 500 variations at quantity 7, passed edit and temporary create/delete checks, and reconciled the local Storefront projection to 100 products and 500 variations. An independent POS catalog read matched 100 products, 500 variations, and quantity 7.
+- Manual/runtime verification: Preview POS completed the persistent 100-product/500-variation fixture lifecycle, and the hosted Preview projection now returns the same 100 products and 500 variations after bounded reconciliation. No Production mutation was performed.
+- Current persistent fixture verification: the guarded local Preview run created/retained 100 `UVS-SMOKE-FIXTURE-*` products and 500 variations at quantity 7, passed edit and temporary create/delete checks, reconciled the local Storefront projection to 100 products and 500 variations, and the hosted Preview catalog independently matched 100 products, 500 variations, and quantity 7.
 - Migration or env impact: add the GitHub Preview environment secret `STOREFRONT_PREVIEW_CRON_SECRET` and the existing `PANCAKE_PREVIEW_WAREHOUSE_ID` variable. No schema migration.
 - Rollback plan: disable the manual workflow; code rollback is reversible, but do not remove the reconciliation secret until no Preview lifecycle run depends on it.
 - Origin: user-reported requirement and red-team/runtime audit.
@@ -491,8 +519,11 @@ The local route and regression evidence is strong, and the public domain routing
 - Delivery migration contracts now explicitly verify the bounded shipment transition matrix, tenant-scoped event lookup, monotonic late-event handling, event idempotency, and COD collection/remittance coupling.
 - The local runner now validates the real POS → database projection → Storefront response directly through Worker code, including the Storefront `title` field shape, and verifies cleanup returns zero matching products.
 - Added a separately guarded persistent Preview fixture workflow. It retains exactly 100 `UVS-SMOKE-FIXTURE-*` products with 500 variations for interactive smoke testing while keeping order creation disabled; each run still edits all fixtures, updates inventory, creates/deletes a temporary product, and proves Storefront parity with a prefix-scoped query.
+- Fixed the POS-backed Storefront cart reconciliation path so it cannot silently enable backorders. Pancake projection rows now use `allow_backorder=false`, and a zero-stock regression proves the Storefront returns `over_limit` instead of accepting the line.
+- Checkout quote and order creation now reject duplicate variation IDs before inventory holds, payment orchestration, or POS writes. This prevents repeated lines from collapsing into one unique hold while charging or ordering the summed quantity.
 - Added `pancake-sandbox-commerce-canary.yml` and `pancake-sandbox-commerce-canary.mjs`: a one-order, Preview-only gateway canary that requires a short-lived exact-scope permit and refuses any courier fulfillment. This separates payment-sandbox evidence from the still-unverified real logistics-sandbox boundary.
 - Added a readiness gate before the sandbox canary reads catalog data or creates an order; the canary now requires the dedicated Worker to report `status=ok`, `configuration=ready`, and `catalog.ready=true`.
+- Added a provider-side fulfillment preflight to the sandbox canary. Before the one permitted order, it reads the exact Preview POS shop and requires every configured page to explicitly report `auto_create_order=false`; missing or enabled auto-fulfillment fails closed. Unit tests cover both accepted and rejected settings.
 - Added `.github/workflows/pancake-sandbox-worker-deploy.yml` and `workers/backend/wrangler.preview-sandbox.jsonc`: a manual `dev`-only provisioning path for the isolated canary Worker. It requires a separate sandbox Hyperdrive/database binding, rejects the known Preview/Production bindings, synchronizes the sandbox permit as a Worker secret, and verifies readiness plus catalog readiness after deployment.
 - Added `.github/workflows/github-governance-audit.yml` and `scripts/check-github-branch-protection.mjs`: a daily fail-closed audit of the live `main`/`dev` branch policies. It verifies required conversation resolution, strict status checks, linear history, admin enforcement, no force pushes/deletions, and the `main`-from-`dev` promotion check. A live API read currently passes for both branches.
 - Fixed inventory parity to query each POS product explicitly instead of trusting the Storefront endpoint's first-100-product window. A fresh read-only run matched 501 POS variations to 501 Storefront variations with zero drift.

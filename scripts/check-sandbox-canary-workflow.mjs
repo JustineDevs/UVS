@@ -22,6 +22,8 @@ const requiredWorkflow = [
   "UVS_STRESS_WORKER_ORIGIN: https://uvs-backend-preview-sandbox.pcg0255.workers.dev",
   "secrets.INTERNAL_API_KEY",
   "secrets.UVS_STRESS_SANDBOX_PERMIT",
+  "PANCAKE_POS_API_URL: https://pos.pages.fm/api/v1",
+  "secrets.PANCAKE_POS_API_KEY",
   "run: node scripts/pancake-sandbox-commerce-canary.mjs",
 ];
 const requiredRunner = [
@@ -35,6 +37,9 @@ const requiredRunner = [
   'process.env.UVS_STRESS_WORKER_ORIGIN || ""',
   'worker !== SANDBOX_WORKER',
   'canary_worker_readiness',
+  'verifyProviderFulfillmentHeld',
+  'pancake_provider_auto_fulfillment_not_disabled',
+  'providerFulfillment',
   'readiness?.configuration !== "ready"',
   'readiness?.catalog?.ready !== true',
   'value.logisticsMode !== "held"',

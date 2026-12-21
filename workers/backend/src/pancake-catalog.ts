@@ -628,6 +628,49 @@ function pancakeReconcileJob(job: CommerceJob): { organizationId: string; shopId
   return { organizationId, shopId, limit, updatedSince: text(job.payload.updatedSince) ?? undefined };
 }
 
+async function applyNormalizedProducts(
+  database: WorkerDatabaseClient,
+  organizationId: string,
+  shopId: string,
+  bindingId: string,
+  normalizedRows: Record<string, unknown>[],
+): Promise<void> {
+  if (normalizedRows.length === 0) return;
+  const productValues: unknown[] = [];
+  const variationValues: unknown[] = [];
+  for (const normalized of normalizedRows) {
+    const quality = evaluatePancakeCatalogPublication(normalized);
+    productValues.push(organizationId, shopId, bindingId, normalized.pancakeProductId, normalized.name, normalized.sku, normalized.barcode, normalized.rawPrice, normalized.price, normalized.priceMinorUnitScale, normalized.currency, normalized.stock, normalized.availability, JSON.stringify(normalized.images), JSON.stringify(normalized.warehouses), normalized.updatedAt, JSON.stringify(normalized.sourceFields), JSON.stringify(normalized.metadata), normalized.purchaseMapping, quality.publishable);
+    if (normalized.pancakeProductId && normalized.pancakeVariationId) {
+      variationValues.push(organizationId, shopId, bindingId, normalized.pancakeProductId, normalized.pancakeVariationId, normalized.name, normalized.sku, normalized.barcode, normalized.rawPrice, normalized.price, normalized.priceMinorUnitScale, normalized.currency, normalized.stock, normalized.availability, normalized.updatedAt, JSON.stringify(normalized.metadata), normalized.purchaseMapping, quality.publishable);
+    }
+  }
+  // Keep one statement per projection table per POS page. This preserves the
+  // monotonic source timestamp predicates while avoiding hundreds of sequential
+  // round trips inside one transaction.
+  const productValuesSql = normalizedRows.map((_, index) => {
+    const start = index * 20;
+    const values = Array.from({ length: 20 }, (_, column) => `$${start + column + 1}`);
+    values[2] += "::uuid";
+    values[13] += "::jsonb";
+    values[14] += "::jsonb";
+    values[16] += "::jsonb";
+    values[17] += "::jsonb";
+    return `(${values.join(",")})`;
+  }).join(",");
+  await database.query(`INSERT INTO public.pancake_catalog_read_projection (organization_id,shop_id,binding_id,pancake_product_id,name,sku,barcode,raw_price,price_major,price_minor_unit_scale,currency_code,remain_quantity,availability,images,warehouses,source_updated_at,source_fields,metadata,purchase_mapping,available) VALUES ${productValuesSql} ON CONFLICT (organization_id,shop_id,pancake_product_id) DO UPDATE SET name=EXCLUDED.name,sku=EXCLUDED.sku,barcode=EXCLUDED.barcode,raw_price=EXCLUDED.raw_price,price_major=EXCLUDED.price_major,price_minor_unit_scale=EXCLUDED.price_minor_unit_scale,currency_code=EXCLUDED.currency_code,remain_quantity=EXCLUDED.remain_quantity,availability=EXCLUDED.availability,images=EXCLUDED.images,warehouses=EXCLUDED.warehouses,source_updated_at=EXCLUDED.source_updated_at,source_fields=EXCLUDED.source_fields,metadata=EXCLUDED.metadata,purchase_mapping=EXCLUDED.purchase_mapping,available=EXCLUDED.available,updated_at=now() WHERE public.pancake_catalog_read_projection.source_updated_at IS NULL OR (EXCLUDED.source_updated_at IS NOT NULL AND EXCLUDED.source_updated_at >= public.pancake_catalog_read_projection.source_updated_at)`, productValues);
+  if (variationValues.length > 0) {
+    const variationRowsSql = normalizedRows.flatMap((normalized) => normalized.pancakeProductId && normalized.pancakeVariationId ? [normalized] : []).map((_, index) => {
+      const start = index * 18;
+      const values = Array.from({ length: 18 }, (_, column) => `$${start + column + 1}`);
+      values[2] += "::uuid";
+      values[15] += "::jsonb";
+      return `(${values.join(",")})`;
+    }).join(",");
+    await database.query(`INSERT INTO public.pancake_catalog_variation_projection (organization_id,shop_id,binding_id,pancake_product_id,pancake_variation_id,name,sku,barcode,raw_price,price_major,price_minor_unit_scale,currency_code,remain_quantity,availability,source_updated_at,metadata,purchase_mapping,available) VALUES ${variationRowsSql} ON CONFLICT (organization_id,shop_id,pancake_variation_id) DO UPDATE SET pancake_product_id=EXCLUDED.pancake_product_id,name=EXCLUDED.name,sku=EXCLUDED.sku,barcode=EXCLUDED.barcode,raw_price=EXCLUDED.raw_price,price_major=EXCLUDED.price_major,price_minor_unit_scale=EXCLUDED.price_minor_unit_scale,currency_code=EXCLUDED.currency_code,remain_quantity=EXCLUDED.remain_quantity,availability=EXCLUDED.availability,source_updated_at=EXCLUDED.source_updated_at,metadata=EXCLUDED.metadata,purchase_mapping=EXCLUDED.purchase_mapping,available=EXCLUDED.available,updated_at=now() WHERE public.pancake_catalog_variation_projection.source_updated_at IS NULL OR (EXCLUDED.source_updated_at IS NOT NULL AND EXCLUDED.source_updated_at >= public.pancake_catalog_variation_projection.source_updated_at)`, variationValues);
+  }
+}
+
 async function applyNormalizedProduct(
   database: WorkerDatabaseClient,
   organizationId: string,
@@ -635,11 +678,7 @@ async function applyNormalizedProduct(
   bindingId: string,
   normalized: Record<string, unknown>,
 ): Promise<void> {
-  const quality = evaluatePancakeCatalogPublication(normalized);
-  await database.query(`INSERT INTO public.pancake_catalog_read_projection (organization_id,shop_id,binding_id,pancake_product_id,name,sku,barcode,raw_price,price_major,price_minor_unit_scale,currency_code,remain_quantity,availability,images,warehouses,source_updated_at,source_fields,metadata,purchase_mapping,available) VALUES ($1,$2,$3::uuid,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,$15::jsonb,$16,$17::jsonb,$18::jsonb,$19,$20) ON CONFLICT (organization_id,shop_id,pancake_product_id) DO UPDATE SET name=EXCLUDED.name,sku=EXCLUDED.sku,barcode=EXCLUDED.barcode,raw_price=EXCLUDED.raw_price,price_major=EXCLUDED.price_major,price_minor_unit_scale=EXCLUDED.price_minor_unit_scale,currency_code=EXCLUDED.currency_code,remain_quantity=EXCLUDED.remain_quantity,availability=EXCLUDED.availability,images=EXCLUDED.images,warehouses=EXCLUDED.warehouses,source_updated_at=EXCLUDED.source_updated_at,source_fields=EXCLUDED.source_fields,metadata=EXCLUDED.metadata,purchase_mapping=EXCLUDED.purchase_mapping,available=EXCLUDED.available,updated_at=now() WHERE public.pancake_catalog_read_projection.source_updated_at IS NULL OR (EXCLUDED.source_updated_at IS NOT NULL AND EXCLUDED.source_updated_at >= public.pancake_catalog_read_projection.source_updated_at)`, [organizationId, shopId, bindingId, normalized.pancakeProductId, normalized.name, normalized.sku, normalized.barcode, normalized.rawPrice, normalized.price, normalized.priceMinorUnitScale, normalized.currency, normalized.stock, normalized.availability, JSON.stringify(normalized.images), JSON.stringify(normalized.warehouses), normalized.updatedAt, JSON.stringify(normalized.sourceFields), JSON.stringify(normalized.metadata), normalized.purchaseMapping, quality.publishable]);
-  if (normalized.pancakeProductId && normalized.pancakeVariationId) {
-    await database.query(`INSERT INTO public.pancake_catalog_variation_projection (organization_id,shop_id,binding_id,pancake_product_id,pancake_variation_id,name,sku,barcode,raw_price,price_major,price_minor_unit_scale,currency_code,remain_quantity,availability,source_updated_at,metadata,purchase_mapping,available) VALUES ($1,$2,$3::uuid,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb,$17,$18) ON CONFLICT (organization_id,shop_id,pancake_variation_id) DO UPDATE SET pancake_product_id=EXCLUDED.pancake_product_id,name=EXCLUDED.name,sku=EXCLUDED.sku,barcode=EXCLUDED.barcode,raw_price=EXCLUDED.raw_price,price_major=EXCLUDED.price_major,price_minor_unit_scale=EXCLUDED.price_minor_unit_scale,currency_code=EXCLUDED.currency_code,remain_quantity=EXCLUDED.remain_quantity,availability=EXCLUDED.availability,source_updated_at=EXCLUDED.source_updated_at,metadata=EXCLUDED.metadata,purchase_mapping=EXCLUDED.purchase_mapping,available=EXCLUDED.available,updated_at=now() WHERE public.pancake_catalog_variation_projection.source_updated_at IS NULL OR (EXCLUDED.source_updated_at IS NOT NULL AND EXCLUDED.source_updated_at >= public.pancake_catalog_variation_projection.source_updated_at)`, [organizationId, shopId, bindingId, normalized.pancakeProductId, normalized.pancakeVariationId, normalized.name, normalized.sku, normalized.barcode, normalized.rawPrice, normalized.price, normalized.priceMinorUnitScale, normalized.currency, normalized.stock, normalized.availability, normalized.updatedAt, JSON.stringify(normalized.metadata), normalized.purchaseMapping, quality.publishable]);
-  }
+  await applyNormalizedProducts(database, organizationId, shopId, bindingId, [normalized]);
 }
 
 export async function processPancakeCatalogReconcile(env: PancakeCatalogEnv, database: WorkerDatabaseClient, job: CommerceJob): Promise<{ fetched: number; applied: number }> {
@@ -658,10 +697,9 @@ export async function processPancakeCatalogReconcile(env: PancakeCatalogEnv, dat
   let applied = 0;
   try {
     await withWorkerTransaction(database, async (tx) => {
-      for (const product of products.slice(0, payload.limit)) {
-        await applyNormalizedProduct(tx, payload.organizationId, payload.shopId, state.id, normalizePancakeProduct(product, state.currency_code));
-        applied += 1;
-      }
+      const normalized = products.slice(0, payload.limit).map((product) => normalizePancakeProduct(product, state.currency_code));
+      await applyNormalizedProducts(tx, payload.organizationId, payload.shopId, state.id, normalized);
+      applied = normalized.length;
       const complete = pageResult.page >= pageResult.totalPages;
       if (complete && !updatedSince) {
         await tx.query("UPDATE public.pancake_catalog_read_projection SET available=false,updated_at=now() WHERE organization_id=$1 AND shop_id=$2 AND binding_id=$3::uuid AND available=true AND updated_at < (SELECT reconcile_started_at FROM public.pancake_catalog_shop_bindings WHERE id=$3::uuid)", [payload.organizationId, payload.shopId, state.id]);
@@ -728,7 +766,9 @@ export async function handlePancakeAdminReconcile(request: Request, database: Wo
     const result = await createPancakeCatalogClient(env).listProductsPage(shopId, { limit, updatedSince, page });
     let applied = 0;
     await withWorkerTransaction(database, async (tx) => {
-      for (const product of result.products) { await applyNormalizedProduct(tx, organizationId, shopId, state.id, normalizePancakeProduct(product, state.currency_code)); applied += 1; }
+      const normalized = result.products.map((product) => normalizePancakeProduct(product, state.currency_code));
+      await applyNormalizedProducts(tx, organizationId, shopId, state.id, normalized);
+      applied = normalized.length;
       const complete = result.page >= result.totalPages;
       if (complete && !updatedSince) {
         await tx.query("UPDATE public.pancake_catalog_read_projection SET available=false,updated_at=now() WHERE organization_id=$1 AND shop_id=$2 AND binding_id=$3::uuid AND available=true AND updated_at < (SELECT reconcile_started_at FROM public.pancake_catalog_shop_bindings WHERE id=$3::uuid)", [organizationId, shopId, state.id]);

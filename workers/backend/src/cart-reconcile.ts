@@ -139,7 +139,11 @@ export async function handleCartReconcileRequest(request: Request, database: Wor
               COALESCE(v.sku, v.metadata->>'barcode') AS variant_sku, p.metadata AS product_metadata,
               v.currency_code, v.price_major AS unit_price,
               COALESCE(v.remain_quantity, 0) AS available_quantity,
-              TRUE AS allow_backorder,
+              -- POS inventory is authoritative for this source-backed path.
+              -- Never silently turn an out-of-stock POS variation into a
+              -- Storefront backorder unless a reviewed backorder contract is
+              -- explicitly introduced.
+              FALSE AS allow_backorder,
               TRUE AS price_is_major
          FROM public.pancake_catalog_variation_projection v
          LEFT JOIN public.pancake_catalog_read_projection p
