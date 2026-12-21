@@ -29,4 +29,4 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile --prefer-offline
       - name: Release gate
-        run: UVS_TEST_CONCURRENCY=2 pnpm release-gate --include-e2e --no-report
+        run: UVS_TEST_CONCURRENCY=1 pnpm release-gate --include-e2e --no-report
