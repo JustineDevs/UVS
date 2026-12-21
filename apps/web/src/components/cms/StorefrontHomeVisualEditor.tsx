@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from "react";
 import { DEFAULT_PUBLIC_SITE_ORIGIN } from "@/lib/platform";
 import { cmsMutationHeaders } from "@/lib/cms-mutation-headers";
 import { readResponseJson } from "@/lib/read-response-json";
+import { withinPublicReadDeadline } from "@/lib/public-read-deadline";
 import type { StorefrontCmsPage } from "./storefront-cms-pages";
 
 const StorefrontPublicMetadataEditor = dynamic(
@@ -137,7 +138,7 @@ export function StorefrontHomeVisualEditor({
   useEffect(() => {
     let cancelled = false;
     const controller = new AbortController();
-    void Promise.race([
+    void withinPublicReadDeadline(
       fetch("/api/admin/storefront-home", { signal: controller.signal })
         .then(async (legacyResponse) => ({
           ok: legacyResponse.ok,
@@ -148,18 +149,9 @@ export function StorefrontHomeVisualEditor({
             devMode?: boolean;
           }>(legacyResponse, {}),
         })),
-      new Promise<{
-        ok: boolean;
-        statusText: string;
-        json: { data?: unknown; error?: string; devMode?: boolean };
-      }>((resolve) =>
-        window.setTimeout(() => resolve({
-          ok: true,
-          statusText: "",
-          json: { data: {} },
-        }), 5000),
-      ),
-    ])
+      { ok: true, statusText: "", json: { data: {} } },
+      5000,
+    )
       .then(async ({ ok, statusText, json: legacyJson }) => {
         if (!ok) throw new Error(legacyJson.error ?? statusText);
 
@@ -172,15 +164,14 @@ export function StorefrontHomeVisualEditor({
         setPayload(normalizedPayload);
         setBlocks(toBlocks(normalizedPayload));
 
-        void Promise.race([
+        void withinPublicReadDeadline(
           fetch("/api/admin/cms/pages?locale=en&slug=home", { signal: controller.signal })
             .then(async (response) => response.ok
               ? readResponseJson<{ data?: Array<{ tree?: CmsNode[] }> }>(response, {})
               : { data: [] }),
-          new Promise<{ data: Array<{ tree?: CmsNode[] }> }>((resolve) =>
-            window.setTimeout(() => resolve({ data: [] }), 3000),
-          ),
-        ])
+          { data: [] },
+          3000,
+        )
           .then((canonicalJson) => {
             const canonicalTree = canonicalJson.data?.[0]?.tree;
             if (!cancelled && canonicalTree?.length) {
