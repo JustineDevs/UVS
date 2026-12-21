@@ -5112,7 +5112,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 400, 401, 403, 413, 502, 503]
-      x-source-sha256: e9a1e3b0f8800c1a60e132936eb5d6137fd304440471343265a9aaf6ed20faab
+      x-source-sha256: ff9219fa25dbaf3e71645ee99a43533da6175256b2c7041bdd24f5ed654d9fd5
       security:
         - CustomerSession: []
         - name: Idempotency-Key
@@ -7279,14 +7279,14 @@ components:
       type: object
       additionalProperties: true
       description: "Validated request payload for POST /cart/merge. Runtime source: apps/web/src/app/api/cart/merge/route.ts."
-      x-source-sha256: e9a1e3b0f8800c1a60e132936eb5d6137fd304440471343265a9aaf6ed20faab
+      x-source-sha256: ff9219fa25dbaf3e71645ee99a43533da6175256b2c7041bdd24f5ed654d9fd5
       x-contract-inference: runtime-zod
       x-contract-status: executable
     post_cart_mergeResponse:
       type: object
       additionalProperties: true
       description: "Response contract for POST /cart/merge. Runtime source: apps/web/src/app/api/cart/merge/route.ts."
-      x-source-sha256: e9a1e3b0f8800c1a60e132936eb5d6137fd304440471343265a9aaf6ed20faab
+      x-source-sha256: ff9219fa25dbaf3e71645ee99a43533da6175256b2c7041bdd24f5ed654d9fd5
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:
@@ -7297,6 +7297,24 @@ components:
         cartId:
           type: string
         lines:
+          type: string
+        variantId:
+          type: string
+        quantity:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+        sku:
+          type: string
+        type:
+          type: string
+        finish:
+          type: string
+        price:
+          type: string
+        currencyCode:
           type: string
     post_cart_reconcileRequest:
       type: object
