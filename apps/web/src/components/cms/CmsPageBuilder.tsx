@@ -102,6 +102,10 @@ import { CmsComponentCanvasPanel } from "./CmsComponentCanvasPanel";
 import { CmsBuilderViewportControls } from "./CmsBuilderViewportControls";
 import { CmsBuilderHistoryControls } from "./CmsBuilderHistoryControls";
 import {
+  useCmsBuilderSelectionGuard,
+  useCmsPropsDraft,
+} from "./useCmsBuilderSelectionGuard";
+import {
   CMS_PAGE_DOM_BLOCK_ID,
   createVisualPrimitiveBlock,
   isPageDomBlock,
@@ -385,7 +389,6 @@ export function CmsPageBuilder({
   const [mediaPickerTarget, setMediaPickerTarget] = useState<string | null>(
     null,
   );
-  const [propsDraft, setPropsDraft] = useState("");
   const {
     componentDefinitions,
     setComponentDefinitions,
@@ -660,25 +663,15 @@ export function CmsPageBuilder({
     commitRef.current = commit;
     zoomRef.current = zoom;
   }, [blocks, componentNodes, commit, zoom]);
-  useEffect(() => {
-    if (!selectedId || !blocks.some((b) => b.id === selectedId)) {
-      if (selectedId) setSelectedId(null);
-    }
-    if (
-      selectedComponentId &&
-      !selectedComponentId.startsWith("cms-dom-") &&
-      !componentNodes.some((node) => node.id === selectedComponentId)
-    ) {
-      setSelectedComponentId(null);
-    }
-  }, [blocks, componentNodes, selectedComponentId, selectedId]);
-  useEffect(() => {
-    setPropsDraft(
-      selectedEditorBlock
-        ? JSON.stringify(selectedEditorBlock.props, null, 2)
-        : "",
-    );
-  }, [selectedEditorBlock]);
+  useCmsBuilderSelectionGuard({
+    blocks,
+    componentNodes,
+    selectedId,
+    selectedComponentId,
+    setSelectedId,
+    setSelectedComponentId,
+  });
+  const { propsDraft, setPropsDraft } = useCmsPropsDraft(selectedEditorBlock);
   const previewOrigin = useMemo(() => {
     if (typeof window === "undefined") return "";
     if (!previewUrl) return window.location.origin;
