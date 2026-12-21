@@ -6,6 +6,7 @@
  */
 import { createHash } from "node:crypto";
 import { unstable_cache } from "next/cache";
+import { workerApiBaseUrl, workerApiUrl } from "./worker-api-url";
 import type { Product } from "@universal-music-store/types";
 import { catalogProductFromSourceRaw } from "./catalog-source-mapper";
 import { readResponseJson } from "./read-response-json";
@@ -236,16 +237,6 @@ function matchesCatalogCategory(
   return false;
 }
 
-function workerBaseUrl(): string | null {
-  const base = process.env.API_URL?.trim().replace(/\/$/, "");
-  return base || null;
-}
-
-function workerUrl(path: string): string | null {
-  const base = workerBaseUrl();
-  return base ? `${base}${path}` : null;
-}
-
 const CATALOG_REQUEST_TIMEOUT_MS = 8_000;
 
 type CatalogRequestInit = RequestInit & {
@@ -272,7 +263,7 @@ function catalogServiceError(error: unknown): CommerceFetchFailure {
 
 function cacheFingerprint(): string {
   return createHash("sha256")
-    .update(`worker-v1|${workerBaseUrl() ?? ""}`)
+    .update(`worker-v1|${workerApiBaseUrl() ?? ""}`)
     .digest("hex")
     .slice(0, 12);
 }
@@ -372,7 +363,7 @@ export async function fetchWorkerProducts(
   limit: number,
   options: CatalogQuery,
 ): Promise<ProductsPageResult> {
-  const base = workerUrl("/store/pancake/catalog");
+  const base = workerApiUrl("/store/pancake/catalog");
   if (!base)
     return misconfigured("Set API_URL to the deployed Worker address.");
   const requestedLimit = Math.min(Math.max(Math.trunc(limit), 1), 100);
@@ -524,7 +515,7 @@ export async function fetchProductsPage(
   limit: number,
   options: CatalogQuery = {},
 ): Promise<ProductsPageResult> {
-  if (!workerBaseUrl())
+  if (!workerApiBaseUrl())
     return misconfigured("Set API_URL to the deployed Worker address.");
   const normalized = Object.fromEntries(
     Object.entries(options).map(([key, value]) => [
@@ -611,7 +602,7 @@ async function fetchProductBySlugUncoalesced(
   slug: string,
 ): Promise<ProductBySlugResult> {
   const requestedSlug = slug.trim().toLowerCase();
-  const base = workerUrl("/store/pancake/products");
+  const base = workerApiUrl("/store/pancake/products");
   if (!base)
     return misconfigured("Set API_URL to the deployed Worker address.");
 
@@ -680,7 +671,7 @@ const variantFacetsInFlight = new Map<string, Promise<VariantFacetsResult>>();
 export async function fetchCategorySummaries(
   revalidate = 60,
 ): Promise<CategorySummariesResult> {
-  const base = workerUrl("/store/pancake/catalog/categories");
+  const base = workerApiUrl("/store/pancake/catalog/categories");
   if (!base)
     return misconfigured("Set API_URL to the deployed Worker address.");
   const key = `${base}|${revalidate}`;
@@ -730,7 +721,7 @@ export async function fetchVariantFacets(
   category?: string,
   revalidate = 60,
 ): Promise<VariantFacetsResult> {
-  const base = workerUrl("/store/pancake/catalog/facets");
+  const base = workerApiUrl("/store/pancake/catalog/facets");
   if (!base)
     return misconfigured("Set API_URL to the deployed Worker address.");
   const normalizedCategory = category?.trim() || "";
@@ -798,7 +789,7 @@ export async function fetchVariantFacets(
 export async function fetchProductSlugsForSitemap(
   maxItems?: number,
 ): Promise<string[]> {
-  if (!workerBaseUrl()) return [];
+  if (!workerApiBaseUrl()) return [];
   const slugs: string[] = [];
   const seenSlugs = new Set<string>();
   const pageSize = 100;
