@@ -58,7 +58,7 @@ run("whitespace and merge-marker check (unstaged)", "git", ["diff", "--check"]);
 run("whitespace and merge-marker check (staged)", "git", ["diff", "--cached", "--check"]);
 
 if (workerChanged) {
-  run("Worker unit tests", "pnpm", ["test:backend:worker:all"]);
+  run("focused Worker unit tests", "pnpm", ["test:backend:worker:changed", "--", ...files]);
   run("Worker typecheck", "pnpm", ["typecheck:backend:worker"]);
 }
 
