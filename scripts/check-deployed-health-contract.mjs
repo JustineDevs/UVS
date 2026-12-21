@@ -9,6 +9,7 @@
 const DEFAULTS = {
   workerPreview: 'https://uvs-backend-preview.pcg0255.workers.dev',
   workerProduction: 'https://uvs-backend-production.pcg0255.workers.dev',
+  storefrontPreview: 'https://preview.uvmusicstore.shop',
   storefrontProduction: 'https://uvmusicstore.shop',
 };
 
@@ -63,6 +64,20 @@ export function validateStorefrontSop(payload, status, url, contentType = "", ex
   return failures;
 }
 
+export function validateCatalogContract(payload, status, url, requireProducts = false) {
+  const failures = [];
+  if (status !== 200) failures.push(`${url} returned HTTP ${status}`);
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    failures.push(`${url} did not return a JSON object`);
+    return failures;
+  }
+  if (!Array.isArray(payload.products)) failures.push(`${url} did not return products[]`);
+  if (requireProducts && Array.isArray(payload.products) && payload.products.length === 0) {
+    failures.push(`${url} returned no products while catalog products are required`);
+  }
+  return failures;
+}
+
 async function getJson(url, fetchImpl = fetch) {
   const response = await fetchImpl(url, { headers: { accept: 'application/json' } });
   const contentType = response.headers?.get?.('content-type') ?? '';
@@ -75,10 +90,18 @@ async function getJson(url, fetchImpl = fetch) {
   return { payload, status: response.status, contentType };
 }
 
-async function checkWorker(baseUrl, fetchImpl, expectedCommit) {
+async function checkWorker(baseUrl, fetchImpl, expectedCommit, requireCatalogProducts) {
   const url = `${normalizeBaseUrl(baseUrl)}/readyz`;
   const result = await getJson(url, fetchImpl);
-  return validateWorkerReadiness(result.payload, result.status, url, expectedCommit);
+  const failures = validateWorkerReadiness(result.payload, result.status, url, expectedCommit);
+  const catalogUrl = `${normalizeBaseUrl(baseUrl)}/store/pancake/catalog?limit=1`;
+  try {
+    const catalog = await getJson(catalogUrl, fetchImpl);
+    failures.push(...validateCatalogContract(catalog.payload, catalog.status, catalogUrl, requireCatalogProducts));
+  } catch (error) {
+    failures.push(`${catalogUrl} request failed: ${error.message}`);
+  }
+  return failures;
 }
 
 async function checkStorefront(baseUrl, fetchImpl, expectedCommit) {
@@ -90,23 +113,31 @@ async function checkStorefront(baseUrl, fetchImpl, expectedCommit) {
 export async function runChecks({
   workerPreview = process.env.PUBLIC_WORKER_URL_PREVIEW ?? DEFAULTS.workerPreview,
   workerProduction = process.env.PUBLIC_WORKER_URL_PRODUCTION ?? DEFAULTS.workerProduction,
+  storefrontPreview = process.env.STOREFRONT_URL_PREVIEW ?? DEFAULTS.storefrontPreview,
   storefrontProduction = process.env.STOREFRONT_URL_PRODUCTION ?? DEFAULTS.storefrontProduction,
   expectedStorefrontCommit = process.env.EXPECTED_STOREFRONT_COMMIT ?? process.env.GITHUB_SHA ?? "",
   expectedWorkerCommit = process.env.EXPECTED_WORKER_COMMIT ?? process.env.GITHUB_SHA ?? "",
+  requireCatalogProducts = process.env.UVS_REQUIRE_CATALOG_PRODUCTS === "1",
+  scope = process.env.UVS_HEALTH_SCOPE ?? 'all',
   fetchImpl = fetch,
 } = {}) {
+  if (!['all', 'preview', 'production'].includes(scope)) throw new Error(`UVS_HEALTH_SCOPE must be all, preview, or production: ${scope}`);
   const failures = [];
-  for (const baseUrl of [workerPreview, workerProduction]) {
+  const workers = scope === 'preview' ? [workerPreview] : scope === 'production' ? [workerProduction] : [workerPreview, workerProduction];
+  const storefronts = scope === 'preview' ? [storefrontPreview] : scope === 'production' ? [storefrontProduction] : [storefrontPreview, storefrontProduction];
+  for (const baseUrl of workers) {
     try {
-      failures.push(...await checkWorker(baseUrl, fetchImpl, expectedWorkerCommit));
+      failures.push(...await checkWorker(baseUrl, fetchImpl, expectedWorkerCommit, requireCatalogProducts));
     } catch (error) {
       failures.push(`${baseUrl}/readyz request failed: ${error.message}`);
     }
   }
-  try {
-    failures.push(...await checkStorefront(storefrontProduction, fetchImpl, expectedStorefrontCommit));
-  } catch (error) {
-    failures.push(`${storefrontProduction}/api/health/sop request failed: ${error.message}`);
+  for (const baseUrl of storefronts) {
+    try {
+      failures.push(...await checkStorefront(baseUrl, fetchImpl, expectedStorefrontCommit));
+    } catch (error) {
+      failures.push(`${baseUrl}/api/health/sop request failed: ${error.message}`);
+    }
   }
   return failures;
 }

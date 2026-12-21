@@ -43,7 +43,16 @@ function enabled(value: string | undefined): boolean {
  * deliberately skips this production dependency gate.
  */
 export function missingRuntimeSecrets(env: RuntimeReadinessEnv): string[] {
-  if (env.PANCAKE_ORDER_CREATION_ENABLED?.trim().toLowerCase() !== "true") return [];
+  const appEnv = env.APP_ENV?.trim().toLowerCase();
+  const localSimulation = env.UVS_E2E_LOCAL?.trim() === "1" && env.UVS_STRESS_PROFILE?.trim().toLowerCase() === "local-simulated";
+  const deployedWorker = (appEnv === "dev" || appEnv === "production") && !localSimulation;
+  const missing: string[] = [];
+  if (deployedWorker) {
+    for (const name of ["DEFAULT_ORGANIZATION_ID", "PANCAKE_SHOP_ID", "PANCAKE_POS_API_URL"]) {
+      if (!env[name as keyof RuntimeReadinessEnv]?.trim()) missing.push(name);
+    }
+  }
+  if (env.PANCAKE_ORDER_CREATION_ENABLED?.trim().toLowerCase() !== "true") return missing;
 
   const required = [
     "AUTH_SECRET",
@@ -63,7 +72,7 @@ export function missingRuntimeSecrets(env: RuntimeReadinessEnv): string[] {
     required.push("HITPAY_API_KEY", "HITPAY_SALT");
   }
   if (env.CHANNEL_TENANT_KEY?.trim()) required.push("CHANNEL_WEBHOOK_SECRET");
-  const missing = required.filter((name) => !env[name as keyof RuntimeReadinessEnv]?.trim());
+  missing.push(...required.filter((name) => !env[name as keyof RuntimeReadinessEnv]?.trim()));
   if (env.PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED?.trim().toLowerCase() !== "true") {
     missing.push("PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED");
   } else if (!hasValidShippingProvinceAllowlist(env.PANCAKE_SHIPPING_ALLOWED_PROVINCES)) {

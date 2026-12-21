@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { runChecks, validateStorefrontSop, validateWorkerReadiness } from './check-deployed-health-contract.mjs';
+import { runChecks, validateCatalogContract, validateStorefrontSop, validateWorkerReadiness } from './check-deployed-health-contract.mjs';
 
 test('worker readiness requires the app database role', () => {
   assert.deepEqual(
@@ -76,15 +76,25 @@ test('storefront readiness rejects a deployment that is not the reviewed commit'
   );
 });
 
+test('catalog readiness requires a configured products array', () => {
+  assert.deepEqual(validateCatalogContract({ products: [{ id: 'p1' }] }, 200, 'https://worker/store/pancake/catalog?limit=1'), []);
+  assert.match(validateCatalogContract({ error: 'pancake_catalog_not_configured' }, 503, 'https://worker/store/pancake/catalog?limit=1').join('\n'), /returned HTTP 503|products\[\]/);
+  assert.match(validateCatalogContract({ products: [] }, 200, 'https://worker/store/pancake/catalog?limit=1', true).join('\n'), /no products/);
+});
+
 test('live check reports endpoint contract failures without requiring real network access', async () => {
   const responses = new Map([
     ['https://preview/readyz', { status: 200, body: { status: 'ok', databaseRoles: { app: true }, configuration: 'ready', missingConfigurationCount: 0, deployment: { commitSha: 'reviewed-commit' } } }],
     ['https://production/readyz', { status: 200, body: { status: 'ok', databaseRoles: { app: true }, configuration: 'ready', missingConfigurationCount: 0, deployment: { commitSha: 'reviewed-commit' } } }],
+    ['https://preview/store/pancake/catalog?limit=1', { status: 200, body: { products: [{ id: 'p1' }] } }],
+    ['https://production/store/pancake/catalog?limit=1', { status: 200, body: { products: [{ id: 'p1' }] } }],
+    ['https://preview-storefront/api/health/sop', { status: 200, body: { status: 'ok', worker: { readyReachable: true }, deployment: { commitSha: 'reviewed-commit' } } }],
     ['https://storefront/api/health/sop', { status: 200, body: { status: 'ok', worker: { healthReachable: true }, deployment: { commitSha: 'old-commit' } } }],
   ]);
   const failures = await runChecks({
     workerPreview: 'https://preview',
     workerProduction: 'https://production',
+    storefrontPreview: 'https://preview-storefront',
     storefrontProduction: 'https://storefront',
     expectedStorefrontCommit: 'reviewed-commit',
     expectedWorkerCommit: 'reviewed-commit',
@@ -94,4 +104,25 @@ test('live check reports endpoint contract failures without requiring real netwo
     },
   });
   assert.ok(failures.some((failure) => failure.includes('retired worker.healthReachable')));
+});
+
+test('live check can target only the deployed environment being released', async () => {
+  const requested = [];
+  const response = { status: 200, json: async () => ({ status: 'ok', databaseRoles: { app: true }, configuration: 'ready', missingConfigurationCount: 0, worker: { readyReachable: true }, deployment: { commitSha: 'reviewed-commit' }, products: [{ id: 'p1' }] }) };
+  const failures = await runChecks({
+    scope: 'preview',
+    workerPreview: 'https://preview',
+    workerProduction: 'https://production',
+    storefrontPreview: 'https://preview-storefront',
+    storefrontProduction: 'https://production-storefront',
+    expectedStorefrontCommit: 'reviewed-commit',
+    expectedWorkerCommit: 'reviewed-commit',
+    fetchImpl: async (url) => { requested.push(url); return response; },
+  });
+  assert.deepEqual(failures, []);
+  assert.deepEqual(requested, [
+    'https://preview/readyz',
+    'https://preview/store/pancake/catalog?limit=1',
+    'https://preview-storefront/api/health/sop',
+  ]);
 });

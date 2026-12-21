@@ -6,6 +6,14 @@ test("local simulated mode does not require production integrations", () => {
   assert.deepEqual(missingRuntimeSecrets({ PANCAKE_ORDER_CREATION_ENABLED: "false" }), []);
 });
 
+test("deployed dev readiness requires catalog tenant identity even when order creation is disabled", () => {
+  assert.deepEqual(missingRuntimeSecrets({ APP_ENV: "dev", PANCAKE_ORDER_CREATION_ENABLED: "false" }), [
+    "DEFAULT_ORGANIZATION_ID",
+    "PANCAKE_SHOP_ID",
+    "PANCAKE_POS_API_URL",
+  ]);
+});
+
 test("production readiness requires commerce, auth, email, storage, and online payment secrets", () => {
   const missing = missingRuntimeSecrets({ PANCAKE_ORDER_CREATION_ENABLED: "true" });
   assert.deepEqual(missing, [
