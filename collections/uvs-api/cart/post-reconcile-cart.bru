@@ -38,6 +38,8 @@ tests {
 docs {
   Empty-line reconciliation is a provider-free contract check for the cart
   boundary. It validates the Worker response policy without mutating catalog
-  or order data.
+  or order data. Source-backed availability subtracts active, unexpired
+  checkout holds from the POS quantity, so concurrent checkout attempts cannot
+  be told that a reserved unit is still available.
   Source: workers/backend/src/router.ts and workers/backend/src/cart-reconcile.ts
 }

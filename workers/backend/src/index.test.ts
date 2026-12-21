@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   finalizeWorkerResponse,
   handleBackendRequest,
+  isCatalogBindingReady,
   normalizeLocalWorkerTenant,
   nativeDatabaseRole,
   nativeRouteFailureResponse,
@@ -252,6 +253,20 @@ test("readiness requires a completed POS catalog with a mapped variation", async
   assert.equal(ready, true);
   assert.deepEqual(organizations, ["uvs-preview"]);
   assert.equal(await probeCatalogReadiness({ DEFAULT_ORGANIZATION_ID: "" }, async () => true), false);
+});
+
+test("readiness does not report a stale POS catalog as ready", () => {
+  const stale = new Date(Date.now() - 31 * 60 * 1000).toISOString();
+  assert.equal(isCatalogBindingReady({}, {
+    reconcile_status: "completed",
+    reconcile_completed_at: stale,
+    reconcile_last_fetched_count: 100,
+  }), false);
+  assert.equal(isCatalogBindingReady({}, {
+    reconcile_status: "completed",
+    reconcile_completed_at: new Date().toISOString(),
+    reconcile_last_fetched_count: 100,
+  }), true);
 });
 
 test("readiness fails closed when production runtime secrets are incomplete", async () => {

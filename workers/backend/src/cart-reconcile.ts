@@ -138,12 +138,24 @@ export async function handleCartReconcileRequest(request: Request, database: Wor
               COALESCE(NULLIF((p.images->0->>'url'), ''), NULLIF((p.metadata->>'thumbnail'), '')) AS product_thumbnail,
               COALESCE(v.sku, v.metadata->>'barcode') AS variant_sku, p.metadata AS product_metadata,
               v.currency_code, v.price_major AS unit_price,
-              COALESCE(v.remain_quantity, 0) AS available_quantity,
-              TRUE AS allow_backorder,
+              GREATEST(COALESCE(v.remain_quantity, 0) - COALESCE(checkout_holds.reserved_quantity, 0), 0) AS available_quantity,
+              -- POS inventory is authoritative for this source-backed path.
+              -- Never silently turn an out-of-stock POS variation into a
+              -- Storefront backorder unless a reviewed backorder contract is
+              -- explicitly introduced.
+              FALSE AS allow_backorder,
               TRUE AS price_is_major
          FROM public.pancake_catalog_variation_projection v
          LEFT JOIN public.pancake_catalog_read_projection p
            ON p.organization_id=v.organization_id AND p.shop_id=v.shop_id AND p.pancake_product_id=v.pancake_product_id
+         LEFT JOIN LATERAL (
+           SELECT COALESCE(SUM(h.quantity), 0) AS reserved_quantity
+           FROM public.checkout_inventory_holds h
+           WHERE h.organization_id=v.organization_id
+             AND h.variant_id=v.pancake_variation_id
+             AND h.status='active'
+             AND h.expires_at > now()
+         ) checkout_holds ON true
         WHERE v.organization_id=$1 AND v.available=true AND v.purchase_mapping='mapped'
           AND v.pancake_variation_id=ANY($2::text[])`,
       [organizationId.trim(), variantIds],

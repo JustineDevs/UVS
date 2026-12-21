@@ -55,6 +55,7 @@ import type { WorkerQueue } from "./queue.ts";
 import { handleWorkerCronRequest } from "./cron.ts";
 import {
   handlePancakeCatalogWebhook,
+  pancakeCatalogHealthError,
   handlePancakePreviewRequest,
   handlePancakeStorefrontCatalogRequest,
   handlePancakeStorefrontProductRequest,
@@ -98,6 +99,7 @@ export interface BackendEnv extends WorkerWebhookEnv, OrderReadEnv {
   PANCAKE_POS_API_KEY?: string;
   PANCAKE_POS_API_URL?: string;
   PANCAKE_SHOP_ID?: string;
+  PANCAKE_CATALOG_MAX_STALENESS_SECONDS?: string;
   APP_ENV?: string;
   HITPAY_API_KEY?: string;
   HITPAY_SALT?: string;
@@ -394,6 +396,18 @@ export async function probeWorkerDatabaseRoles(
   return { app, "app-read": appRead };
 }
 
+export function isCatalogBindingReady(
+  env: Pick<BackendEnv, "UVS_E2E_LOCAL" | "UVS_STRESS_PROFILE" | "PANCAKE_CATALOG_MAX_STALENESS_SECONDS">,
+  binding: {
+    reconcile_status?: string | null;
+    reconcile_completed_at?: string | null;
+    reconcile_last_fetched_count?: number | string | null;
+  },
+): boolean {
+  if (pancakeCatalogHealthError(env, binding)) return false;
+  return binding.reconcile_status === "completed" && Number(binding.reconcile_last_fetched_count) > 0;
+}
+
 export async function probeCatalogReadiness(
   env: BackendEnv,
   probe: (organizationId: string) => Promise<boolean> = async (organizationId) => {
@@ -402,6 +416,20 @@ export async function probeCatalogReadiness(
       return await withWorkerDatabase(
         env as BackendEnv & WorkerDatabaseEnv,
         async (database) => {
+          const binding = await database.query<{
+            reconcile_status: string | null;
+            reconcile_completed_at: string | null;
+            reconcile_last_fetched_count: number | string | null;
+          }>(
+            `SELECT reconcile_status,reconcile_completed_at,reconcile_last_fetched_count
+               FROM public.pancake_catalog_shop_bindings
+              WHERE organization_id=$1
+                AND enabled=true
+              ORDER BY shop_id
+              LIMIT 1`,
+            [organizationId],
+          );
+          if (!binding.rows[0] || !isCatalogBindingReady(env, binding.rows[0])) return false;
           const result = await database.query(
             `SELECT 1 AS ok
                FROM public.pancake_catalog_shop_bindings b
@@ -412,7 +440,6 @@ export async function probeCatalogReadiness(
               WHERE b.organization_id=$1
                 AND b.enabled=true
                 AND b.reconcile_status='completed'
-                AND b.reconcile_last_fetched_count > 0
                 AND v.available=true
                 AND v.purchase_mapping='mapped'
               LIMIT 1`,

@@ -15,10 +15,34 @@ function fail(error, details = {}) {
   process.exitCode = 1;
 }
 
-function required(name) {
-  const value = String(process.env[name] || "").trim();
+function required(name, env = process.env) {
+  const value = String(env[name] || "").trim();
   if (!value) throw new Error(`${name.toLowerCase()}_required`);
   return value;
+}
+
+export async function verifyProviderFulfillmentHeld(env = process.env, fetchImpl = fetch) {
+  const base = required("PANCAKE_POS_API_URL", env).replace(/\/$/u, "");
+  const apiKey = required("PANCAKE_POS_API_KEY", env);
+  let url;
+  try {
+    url = new URL(`${base}/shops`);
+  } catch {
+    throw new Error("pancake_provider_url_invalid");
+  }
+  if (url.origin !== "https://pos.pages.fm") throw new Error("pancake_provider_origin_not_approved");
+  url.searchParams.set("api_key", apiKey);
+  const response = await fetchImpl(url, { headers: { Accept: "application/json" }, redirect: "error", signal: AbortSignal.timeout(15_000) });
+  const body = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(`pancake_shop_settings_http_${response.status}`);
+  const shops = Array.isArray(body?.shops) ? body.shops : Array.isArray(body?.data) ? body.data : [];
+  const shop = shops.find((candidate) => String(candidate?.id ?? "") === PREVIEW_SHOP);
+  if (!shop) throw new Error("pancake_preview_shop_settings_missing");
+  const pages = Array.isArray(shop.pages) ? shop.pages : [];
+  if (!pages.length) throw new Error("pancake_preview_shop_pages_missing");
+  const unsafePages = pages.filter((page) => page?.settings?.auto_create_order !== false);
+  if (unsafePages.length) throw new Error("pancake_provider_auto_fulfillment_not_disabled");
+  return { pages: pages.length, autoCreateOrder: false };
 }
 
 function permit() {
@@ -43,7 +67,13 @@ function runtime() {
   if (process.env.PANCAKE_ORDER_CREATION_ENABLED !== "true") throw new Error("canary_requires_order_creation_enabled_on_dedicated_sandbox_worker");
   const worker = String(process.env.UVS_STRESS_WORKER_ORIGIN || "").replace(/\/$/u, "");
   if (worker !== SANDBOX_WORKER) throw new Error("canary_requires_dedicated_sandbox_worker");
-  return { worker, internalKey: required("INTERNAL_API_KEY"), permit: permit() };
+  return {
+    worker,
+    internalKey: required("INTERNAL_API_KEY"),
+    permit: permit(),
+    providerUrl: required("PANCAKE_POS_API_URL"),
+    providerKey: required("PANCAKE_POS_API_KEY"),
+  };
 }
 
 async function requestJson(url, init = {}) {
@@ -60,6 +90,7 @@ async function jsonRequest(url, init = {}, label) {
 
 async function main() {
   const ctx = runtime();
+  const providerFulfillment = await verifyProviderFulfillmentHeld(process.env);
   const readiness = await jsonRequest(`${ctx.worker}/readyz`, {}, "canary_worker_readiness");
   if (readiness?.status !== "ok" || readiness?.configuration !== "ready" || readiness?.catalog?.ready !== true) {
     throw new Error("canary_worker_not_ready");
@@ -116,7 +147,9 @@ async function main() {
   if (changed.response.status !== 409 || changed.body?.error !== "idempotency_key_reused") {
     throw new Error("canary_changed_payload_retry_was_not_rejected");
   }
-  console.log(JSON.stringify({ ok: true, orderId: order.orderId, retry: "same_order_and_checkout", changedRetry: "409_idempotency_key_reused", payment: "sandbox_gateway_checkout_created", logistics: "held_no_external_fulfillment", organizationId: ctx.permit.organizationId, shopId: ctx.permit.shopId }, null, 2));
+  console.log(JSON.stringify({ ok: true, orderId: order.orderId, retry: "same_order_and_checkout", changedRetry: "409_idempotency_key_reused", payment: "sandbox_gateway_checkout_created", logistics: "held_no_external_fulfillment", providerFulfillment, organizationId: ctx.permit.organizationId, shopId: ctx.permit.shopId }, null, 2));
 }
 
-main().catch((error) => fail(error instanceof Error ? error.message : String(error)));
+if (!process.env.NODE_TEST_CONTEXT && process.argv[1] && import.meta.url === new URL(process.argv[1], "file://").href) {
+  main().catch((error) => fail(error instanceof Error ? error.message : String(error)));
+}
