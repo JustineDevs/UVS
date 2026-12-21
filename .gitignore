@@ -6,6 +6,7 @@ node_modules/
 .next/
 .next-production/
 .next-dev/
+apps/web/public/application-map.json
 .wrangler/
 .turbo/
 .cache/

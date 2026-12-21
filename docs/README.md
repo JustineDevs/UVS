@@ -10,6 +10,12 @@ when the local API server is unavailable; the route/schema rule in `AGENTS.md`
 still requires `pnpm test:api` before the change is complete.
 
 This directory contains the operating documentation for Universal Music Store.
+
+The browser-agent application map at `apps/web/public/application-map.json` is
+generated during the web build from the current route and component sources. It
+is intentionally ignored by Git because it is a deployment artifact, not a
+source-of-truth file. Run `pnpm generate:application-map` when you need a local
+copy outside a build.
 Use the documents below as the current contract. Audit reports, product drafts,
 and archived ADRs are evidence or history; they must not override the active
 runtime configuration.
