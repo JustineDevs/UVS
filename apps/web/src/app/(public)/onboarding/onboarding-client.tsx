@@ -38,15 +38,10 @@ export function OnboardingClient({ nextPath }: { nextPath: string }) {
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    if (status === "unauthenticated") {
-      router.replace(`/login?callbackUrl=${encodeURIComponent("/onboarding?next=" + encodeURIComponent(nextPath))}`);
-    }
-  }, [status, router, nextPath]);
-
-  useEffect(() => {
     if (status !== "authenticated") return;
     const controller = new AbortController();
     let disposed = false;
+    setHydrated(false);
     void fetch("/api/account/profile/status", {
       credentials: "same-origin",
       cache: "no-store",
