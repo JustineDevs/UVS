@@ -260,7 +260,7 @@ test("forwards every server-side catalog filter to the Worker", async () => {
   }
 });
 
-test("refreshes featured catalog images in one catalog request", async () => {
+test("uses the published projection for featured catalog reads by default", async () => {
   const previousApiUrl = process.env.API_URL;
   const previousFetch = globalThis.fetch;
   process.env.API_URL = "https://worker.test";
@@ -289,6 +289,42 @@ test("refreshes featured catalog images in one catalog request", async () => {
     const result = await fetchFeaturedProducts(1);
     assert.equal(result.kind, "ok");
     assert.equal(result.products.length, 1);
+    assert.deepEqual(requests, [
+      "https://worker.test/store/pancake/catalog?limit=24&offset=0&sort=newest",
+    ]);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousApiUrl === undefined) delete process.env.API_URL;
+    else process.env.API_URL = previousApiUrl;
+  }
+});
+
+test("refreshes featured catalog images only when explicitly requested", async () => {
+  const previousApiUrl = process.env.API_URL;
+  const previousFetch = globalThis.fetch;
+  process.env.API_URL = "https://worker.test";
+  const requests: string[] = [];
+  globalThis.fetch = async (input) => {
+    requests.push(String(input));
+    return new Response(
+      JSON.stringify({
+        products: [{
+          id: "prod_1",
+          title: "Studio Guitar",
+          handle: "studio-guitar",
+          images: [{ url: "https://cdn.test/fresh.jpg" }],
+          variants: [{ id: "variant_1", calculated_price: { calculated_amount: 129900 } }],
+          metadata: { category: "guitars" },
+        }],
+        count: 1,
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    );
+  };
+
+  try {
+    const result = await fetchFeaturedProducts(1, { fresh: true });
+    assert.equal(result.kind, "ok");
     assert.deepEqual(requests, [
       "https://worker.test/store/pancake/catalog?limit=24&offset=0&sort=newest&fresh=1",
     ]);

@@ -545,11 +545,14 @@ export async function fetchProductsPage(
 
 export async function fetchFeaturedProducts(
   limit = 4,
-  options: Pick<CatalogQuery, "revalidate"> = {},
+  options: Pick<CatalogQuery, "revalidate" | "fresh"> = {},
 ): Promise<FeaturedProductsResult> {
   const result = await fetchProductsPage(Math.max(limit * 6, 24), {
     sort: "newest",
-    fresh: true,
+    // Published projection images are the storefront read source of truth.
+    // Live POS refresh is opt-in because it adds provider latency to every
+    // homepage/promotions request.
+    ...(options.fresh ? { fresh: true } : {}),
     revalidate: options.revalidate,
   });
   if (result.kind !== "ok") return result;
