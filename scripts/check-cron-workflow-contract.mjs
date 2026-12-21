@@ -20,6 +20,10 @@ export function validateCronWorkflowContract(workflow, worker) {
   if (!workflow.includes("BACKEND_WORKER_URL: ${{ vars.BACKEND_WORKER_URL || 'https://uvs-backend-production.pcg0255.workers.dev' }}")) {
     errors.push("workflow must keep the canonical production Worker fallback URL");
   }
+  if (!workflow.includes('CANONICAL_PRODUCTION_WORKER_URL="https://uvs-backend-production.pcg0255.workers.dev"') ||
+      !workflow.includes('[[ "$BACKEND_WORKER_URL" != "$CANONICAL_PRODUCTION_WORKER_URL" ]]')) {
+    errors.push("workflow must refuse scheduled invocations outside the canonical production Worker");
+  }
   if (!workflow.includes("CRON_SECRET: ${{ secrets.STOREFRONT_CRON_SECRET }}")) {
     errors.push("workflow must use the protected STOREFRONT_CRON_SECRET secret");
   }

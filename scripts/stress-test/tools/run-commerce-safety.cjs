@@ -43,6 +43,7 @@ const tests = [
   "workers/backend/src/cod-cash-reconciliation.test.ts",
   "workers/backend/src/inventory.test.ts",
   "workers/backend/src/stress-commerce.test.ts",
+  "workers/backend/src/commerce-hard-stress.test.ts",
 ];
 const result = spawnSync("pnpm", ["exec", "tsx", "--test", ...tests], {
   cwd: root,

@@ -29,8 +29,9 @@ jobs:
           set -euo pipefail
           test -n "$BACKEND_WORKER_URL"
           test -n "$CRON_SECRET"
-          if [[ ! "$BACKEND_WORKER_URL" =~ ^https://[A-Za-z0-9.-]+\.workers\.dev/?$ ]]; then
-            echo "BACKEND_WORKER_URL must be an HTTPS Cloudflare workers.dev origin" >&2
+          CANONICAL_PRODUCTION_WORKER_URL="https://uvs-backend-production.pcg0255.workers.dev"
+          if [[ "$BACKEND_WORKER_URL" != "$CANONICAL_PRODUCTION_WORKER_URL" ]]; then
+            echo "Refusing to invoke scheduled production jobs outside the canonical production Worker" >&2
             exit 1
           fi
           BACKEND_WORKER_URL="${BACKEND_WORKER_URL%/}"
