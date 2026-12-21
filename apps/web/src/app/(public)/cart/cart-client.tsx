@@ -3,26 +3,18 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   readCart,
-  mergeReconciledCartLines,
-  writeCart,
   updateLineQuantity,
-  readCartRevision,
   cartAvailabilityMessage,
   parseCartQuantityInput,
   isCartCheckoutBlocked,
-  subscribeToCartUpdates,
 } from "@/lib/cart";
 import { shouldUnoptimizeImage } from "@/lib/image-helpers";
 import { useCart } from "@/context/CartContext";
 import { StarterKitItems } from "@/components/ProductStarterKit";
-import {
-  cartReconcileLineErrors,
-  cartReconcileRequestLines,
-  parseCartReconcileResponse,
-} from "@/lib/cart-reconcile-state";
+import { useCartReconciliation } from "./useCartReconciliation";
 
 function formatCartMoney(amount: number, currencyCode: string): string {
   try {
@@ -44,146 +36,31 @@ export function CartPageClient() {
     replaceLines,
     setCartId,
   } = useCart();
-  const [mounted, setMounted] = useState(false);
-  const [reconciling, setReconciling] = useState(false);
-  const [reconcileError, setReconcileError] = useState<string | null>(null);
-  const [authoritativeTotal, setAuthoritativeTotal] = useState<number | null>(
-    null,
-  );
-  const [reconciledAt, setReconciledAt] = useState<string | null>(null);
-  const [currencyCode, setCurrencyCode] = useState("PHP");
   const [quantityDrafts, setQuantityDrafts] = useState<Record<string, string>>(
     {},
   );
   const [quantityErrors, setQuantityErrors] = useState<Record<string, string>>(
     {},
   );
-  const [lineErrors, setLineErrors] = useState<Record<string, string>>({});
   const [quantityStatus, setQuantityStatus] = useState("");
-  const reconcileAbortRef = useRef<AbortController | null>(null);
-  const reconcileTimerRef = useRef<number | null>(null);
-  const reconcileSequenceRef = useRef(0);
   const pendingQuantityRef = useRef<
     Record<string, { desired: number; running: boolean }>
   >({});
   const pendingQuantityValidationRef = useRef<Record<string, number>>({});
-
-  const refresh = useCallback(() => {
-    const next = readCart();
-    replaceLines(next);
-    const localCurrency = next.find((line) => line.currencyCode)?.currencyCode;
-    if (localCurrency) setCurrencyCode(localCurrency);
-  }, [replaceLines]);
-
-  const reconcile = useCallback(async () => {
-    reconcileAbortRef.current?.abort();
-    const sequence = ++reconcileSequenceRef.current;
-    const current = readCart();
-    const startingRevision = readCartRevision();
-    if (!current.length) {
-      replaceLines([]);
-      setAuthoritativeTotal(null);
-      setReconciledAt(null);
-      setReconcileError(null);
-      return;
-    }
-    setReconciling(true);
-    setReconcileError(null);
-    const controller = new AbortController();
-    reconcileAbortRef.current = controller;
-    const signal = AbortSignal.any([
-      controller.signal,
-      AbortSignal.timeout(8_000),
-    ]);
-    try {
-      const response = await fetch("/api/cart/reconcile", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        signal,
-        body: JSON.stringify({
-          lines: cartReconcileRequestLines(current),
-        }),
-      });
-      if (sequence !== reconcileSequenceRef.current) return;
-      if (!response.ok) {
-        setLineErrors(cartReconcileLineErrors(await response.json().catch(() => null)));
-        setAuthoritativeTotal(null);
-        setReconciledAt(null);
-        setReconcileError(
-          "Prices and availability could not be refreshed. Refresh before checkout.",
-        );
-        // Keep the local draft visible so the customer can explicitly retry.
-        // Re-hydrating here can replace a valid local bag with an empty server
-        // snapshot before the recovery action is available.
-        return;
-      }
-      const payload = parseCartReconcileResponse(await response.json());
-      if (sequence !== reconcileSequenceRef.current) return;
-      if (readCartRevision() !== startingRevision) {
-        refresh();
-        return;
-      }
-      const next = mergeReconciledCartLines(current, payload.lines);
-      setLineErrors({});
-      // The current page applies the authoritative response immediately via
-      // replaceLines. Avoid emitting the same-tab update event here: the cart
-      // subscription treats that event as an external change and would start
-      // reconciliation again indefinitely.
-      writeCart(next, { sameTab: false });
-      replaceLines(next);
-      if (payload.currencyCode) {
-        setCurrencyCode(payload.currencyCode);
-      }
-      setAuthoritativeTotal(payload.cartTotal);
-      setReconciledAt(payload.reconciledAt);
-      setReconcileError(null);
-    } catch {
-      if (sequence !== reconcileSequenceRef.current) return;
-      setAuthoritativeTotal(null);
-      setReconciledAt(null);
-      setLineErrors({});
-      setReconcileError(
-        "Prices and availability could not be refreshed. Refresh before checkout.",
-      );
-    } finally {
-      if (sequence === reconcileSequenceRef.current) {
-        reconcileAbortRef.current = null;
-        setReconciling(false);
-      }
-    }
-  }, [refresh, replaceLines]);
-
-  const scheduleReconcile = useCallback(() => {
-    if (reconcileTimerRef.current !== null) {
-      window.clearTimeout(reconcileTimerRef.current);
-    }
-    reconcileTimerRef.current = window.setTimeout(() => {
-      reconcileTimerRef.current = null;
-      void reconcile();
-    }, 150);
-  }, [reconcile]);
-
-  useEffect(() => {
-    setMounted(true);
-    if (isHydrating) return;
-    void reconcile();
-    const onCartUpdate = () => {
-      reconcileAbortRef.current?.abort();
-      reconcileSequenceRef.current += 1;
-      // Adopt the persisted envelope before reconciling so another tab cannot
-      // leave the controlled quantity input on the previous local snapshot.
-      refresh();
-      void reconcile();
-    };
-    const unsubscribe = subscribeToCartUpdates(onCartUpdate);
-    return () => {
-      reconcileAbortRef.current?.abort();
-      if (reconcileTimerRef.current !== null) {
-        window.clearTimeout(reconcileTimerRef.current);
-      }
-      unsubscribe();
-    };
-  }, [isHydrating, reconcile, refresh]);
+  const {
+    mounted,
+    reconciling,
+    reconcileError,
+    authoritativeTotal,
+    reconciledAt,
+    currencyCode,
+    lineErrors,
+    setLineErrors,
+    reconcile,
+    refresh,
+    scheduleReconcile,
+    invalidateAuthority,
+  } = useCartReconciliation({ isHydrating, replaceLines });
 
   function commitQuantity(
     variantId: string,
@@ -296,8 +173,7 @@ export function CartPageClient() {
                   ? "Item removed from your bag."
                   : "Quantity updated.",
               );
-              setAuthoritativeTotal(null);
-              setReconciledAt(null);
+              invalidateAuthority();
               setQuantityDrafts((drafts) => {
                 const next = { ...drafts };
                 delete next[variantId];
