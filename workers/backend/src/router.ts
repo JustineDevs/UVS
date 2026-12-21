@@ -182,11 +182,12 @@ export async function coalescePublicRead(
   }
 }
 
-function publicReadKey(request: Request, env: BackendEnv): string | null {
+export function publicReadKey(request: Request, env: BackendEnv): string | null {
   const url = new URL(request.url);
   if (
     url.pathname !== "/store/navigation" &&
     url.pathname !== "/store/announcements" &&
+    url.pathname !== "/store/experiments" &&
     url.pathname !== "/storefront/home" &&
     url.pathname !== "/storefront/public-metadata"
   )
