@@ -7,7 +7,15 @@ import {
   type CmsBlock,
   type CmsMutationRecord,
 } from "@universal-music-store/platform-data";
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+  type SetStateAction,
+} from "react";
 import { CmsNewPageDialog } from "./CmsNewPageDialog";
 import { useCmsSecurePreview } from "./useCmsSecurePreview";
 import { useCmsPageRows, type CmsPageRow } from "./useCmsPageRows";
@@ -39,9 +47,61 @@ export function CmsPagesManager({
   const [editing, setEditing] = useState<CmsPageRow | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const mutationsRef = useRef<CmsMutationRecord[]>([]);
-  const [blocksJson, setBlocksJson] = useState("[]");
-  const [showBlocksAdvancedJson, setShowBlocksAdvancedJson] = useState(false);
-  const [jsonLdText, setJsonLdText] = useState("");
+  const editingDraft = useMemo(() => {
+    const key = editing
+      ? `${editing.id || "new"}:${JSON.stringify(editing.blocks ?? [])}:${JSON.stringify(editing.json_ld ?? null)}`
+      : "none";
+    return {
+      key,
+      blocksJson: editing
+        ? JSON.stringify(editing.blocks ?? [], null, 2)
+        : "[]",
+      jsonLdText: editing?.json_ld == null
+        ? ""
+        : JSON.stringify(editing.json_ld, null, 2),
+    };
+  }, [editing]);
+  const [draftState, setDraftState] = useState<{
+    key: string;
+    blocksJson: string;
+    jsonLdText: string;
+    showBlocksAdvancedJson: boolean;
+  } | null>(null);
+  const draft = draftState?.key === editingDraft.key
+    ? draftState
+    : { ...editingDraft, showBlocksAdvancedJson: false };
+  const updateDraft = useCallback(
+    <K extends keyof Omit<typeof draft, "key">>(
+      field: K,
+      value: SetStateAction<(typeof draft)[K]>,
+    ) => {
+      setDraftState((current) => {
+        const base = current?.key === editingDraft.key
+          ? current
+          : { ...editingDraft, showBlocksAdvancedJson: false };
+        const nextValue = typeof value === "function"
+          ? (value as (_previous: (typeof draft)[K]) => (typeof draft)[K])(base[field])
+          : value;
+        return { ...base, [field]: nextValue };
+      });
+    },
+    [editingDraft],
+  );
+  const blocksJson = draft.blocksJson;
+  const jsonLdText = draft.jsonLdText;
+  const showBlocksAdvancedJson = draft.showBlocksAdvancedJson;
+  const setBlocksJson = useCallback(
+    (value: SetStateAction<string>) => updateDraft("blocksJson", value),
+    [updateDraft],
+  );
+  const setJsonLdText = useCallback(
+    (value: SetStateAction<string>) => updateDraft("jsonLdText", value),
+    [updateDraft],
+  );
+  const setShowBlocksAdvancedJson = useCallback(
+    (value: SetStateAction<boolean>) => updateDraft("showBlocksAdvancedJson", value),
+    [updateDraft],
+  );
   const [slugWhenOpened, setSlugWhenOpened] = useState<string | null>(null);
   const [redirectMessage, setRedirectMessage] = useState<string | null>(null);
   const [showStorefrontHome, setShowStorefrontHome] = useState(
@@ -53,15 +113,6 @@ export function CmsPagesManager({
   const [newPageTemplate, setNewPageTemplate] = useState("");
   const latestBlocksRef = useRef<CmsBlock[] | null>(null);
   const saveRequestRef = useRef<{ fingerprint: string; key: string } | null>(null);
-
-  useEffect(() => {
-    if (!editing) return;
-    setBlocksJson(JSON.stringify(editing.blocks ?? [], null, 2));
-    setShowBlocksAdvancedJson(false);
-    setJsonLdText(
-      editing.json_ld == null ? "" : JSON.stringify(editing.json_ld, null, 2),
-    );
-  }, [editing]);
 
   const previewPageId = editing?.id ?? null;
   const previewSlug = editing?.slug ?? "";
