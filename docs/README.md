@@ -12,6 +12,10 @@ route or validation changes run the Bruno API contract. Pass `--skip-api` only
 when the local API server is unavailable; the route/schema rule in `AGENTS.md`
 still requires `pnpm test:api` before the change is complete.
 
+Changes under `scripts/` use the same rule: a script with a matching test runs
+that test locally, while an untested or shared script conservatively runs the
+full `pnpm test:stress-safety` gate.
+
 This directory contains the operating documentation for Universal Music Store.
 
 The browser-agent application map at `apps/web/public/application-map.json` is

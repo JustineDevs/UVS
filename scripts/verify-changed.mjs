@@ -6,6 +6,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { classifyChangedFiles, missingApiContract } from "./verify-changed-lib.mjs";
+import { resolveScriptTestFiles } from "./run-changed-script-tests.mjs";
 
 const root = process.cwd();
 const args = new Set(process.argv.slice(2));
@@ -84,7 +85,12 @@ if (apiContractChanged || stateMatrixChanged) {
 }
 
 if (files.some((file) => file.startsWith("scripts/"))) {
-  run("stress safety", "pnpm", ["test:stress-safety"]);
+  const focusedScriptTests = resolveScriptTestFiles(files, root);
+  if (focusedScriptTests) {
+    run("focused script tests", "node", ["--test", ...focusedScriptTests]);
+  } else {
+    run("stress safety", "pnpm", ["test:stress-safety"]);
+  }
 }
 
 if (docsOnly) console.log("[verify-changed] documentation-only change; runtime suites intentionally skipped");
