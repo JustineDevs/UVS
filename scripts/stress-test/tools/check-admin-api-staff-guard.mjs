@@ -37,6 +37,12 @@ const workerAdminProxyIsAuthenticated =
   /Authorization:\s*`Bearer \$\{token\}`/.test(workerAdminProxy);
 const workerAdminBridgePath = path.join(root, "apps", "web", "src", "lib", "worker-admin-bridge.ts");
 const workerAdminBridge = fs.readFileSync(workerAdminBridgePath, "utf8");
+const workerAdminContextIsAuthenticated =
+  /async function resolveWorkerAdminContext\(\)/.test(workerAdminBridge) &&
+  /const session = await getAdminSession\(\)/.test(workerAdminBridge) &&
+  /if\s*\(!session\)[\s\S]*?status:\s*401/.test(workerAdminBridge) &&
+  /const token = await createInternalWorkerAdminToken\(session\)/.test(workerAdminBridge) &&
+  /Authorization:\s*`Bearer \$\{resolved\.context\.token\}`/.test(workerAdminBridge);
 function workerAdminBridgeHelper(name) {
   const start = workerAdminBridge.indexOf(`async function ${name}(`);
   if (start < 0) return "";
@@ -49,13 +55,12 @@ const workerAdminBridgeEntryPointsAreAuthenticated = [
   "workerAdminCsvMutation",
 ].every((name) => {
   const helper = workerAdminBridgeHelper(name);
-  return /const session = await getAdminSession\(\)/.test(helper) &&
-    /if\s*\(!session\)[\s\S]*?status:\s*401/.test(helper) &&
-    /createInternalWorkerAdminToken\(session\)/.test(helper) &&
-    /Authorization:\s*`Bearer \$\{token\}`/.test(helper);
+  return /resolveWorkerAdminContext\(\)/.test(helper) &&
+    /Authorization:\s*`Bearer \$\{resolved\.context\.token\}`/.test(workerAdminBridge);
 });
 const workerAdminBridgeIsAuthenticated =
   workerAdminBridgeEntryPointsAreAuthenticated &&
+  workerAdminContextIsAuthenticated &&
   /async function createInternalWorkerAdminToken\(/.test(workerAdminBridge) &&
   /process\.env\.JWT_SECRET\?\.trim\(\)/.test(workerAdminBridge) &&
   /resolveStaffOrganization\(supabase,\s*email\)/.test(workerAdminBridge) &&
@@ -64,8 +69,7 @@ const workerAdminBridgeIsAuthenticated =
   /createHmac\("sha256",\s*secret\)/.test(workerAdminBridge) &&
   /tryCreateSupabaseClient\(\)/.test(workerAdminBridge) &&
   /effectiveOrganization/.test(workerAdminBridge) &&
-  /if\s*\(!email\s*\|\|\s*!userId\)/.test(workerAdminBridge) &&
-  /Authorization:\s*`Bearer \$\{token\}`/.test(workerAdminBridge);
+  /if\s*\(!email\s*\|\|\s*!userId\)/.test(workerAdminBridge);
 const workerAdminBridgeCall = /\b(?:mutate|update|fetch|save|delete|bulkDelete|publish)Worker[A-Z][A-Za-z0-9]*ForAdmin\s*\(/;
 const workerCronProxyPath = path.join(root, "apps", "web", "src", "lib", "worker-cron-proxy.ts");
 const workerCronProxy = fs.readFileSync(workerCronProxyPath, "utf8");
