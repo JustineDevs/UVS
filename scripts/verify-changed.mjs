@@ -51,7 +51,8 @@ if (missingApiContract(files)) {
   process.exit(1);
 }
 
-run("whitespace and merge-marker check", "git", ["diff", "--check"]);
+run("whitespace and merge-marker check (unstaged)", "git", ["diff", "--check"]);
+run("whitespace and merge-marker check (staged)", "git", ["diff", "--cached", "--check"]);
 
 if (workerChanged) {
   run("Worker unit tests", "pnpm", ["test:backend:worker:all"]);

@@ -1,1 +1,7 @@
-pnpm run lint
+#!/usr/bin/env sh
+set -eu
+
+# Verify only the surfaces staged for this commit. Route and validation changes
+# automatically require their Bruno request coverage and managed API checks;
+# docs-only and isolated UI commits stay fast.
+pnpm verify:changed

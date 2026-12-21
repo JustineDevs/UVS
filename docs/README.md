@@ -2,7 +2,8 @@
 
 ## Fast local verification
 
-Run `pnpm verify:changed` before committing. It detects affected surfaces and
+The pre-commit hook runs `pnpm verify:changed` automatically; you can also run
+it before committing. It detects affected surfaces and
 runs only the smallest trustworthy checks: Worker changes run Worker tests and
 typecheck, database changes run the migration boundary and database tests, and
 route or validation changes run the Bruno API contract. Pass `--skip-api` only
