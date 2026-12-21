@@ -57,6 +57,35 @@ it("uses the Worker public metadata contract when API_URL is configured", async 
   }
 });
 
+it("short-circuits repeated local Worker connection refusals during a build", async () => {
+  const previousUrl = process.env.API_URL;
+  const previousFetch = globalThis.fetch;
+  const previousWarn = console.warn;
+  let fetchCalls = 0;
+  let warnings = 0;
+  process.env.API_URL = "http://127.0.0.1:18787";
+  globalThis.fetch = async () => {
+    fetchCalls += 1;
+    throw Object.assign(new TypeError("fetch failed"), {
+      cause: { code: "ECONNREFUSED" },
+    });
+  };
+  console.warn = () => {
+    warnings += 1;
+  };
+  try {
+    assert.deepEqual(await loadStorefrontPublicMetadataForPublic(), EMPTY_STOREFRONT_PUBLIC_METADATA);
+    assert.deepEqual(await loadStorefrontPublicMetadataForPublic(), EMPTY_STOREFRONT_PUBLIC_METADATA);
+    assert.equal(fetchCalls, 1);
+    assert.equal(warnings, 0);
+  } finally {
+    globalThis.fetch = previousFetch;
+    console.warn = previousWarn;
+    if (previousUrl === undefined) delete process.env.API_URL;
+    else process.env.API_URL = previousUrl;
+  }
+});
+
 const ENV_KEYS = [
   "NEXT_PUBLIC_SUPPORT_EMAIL",
   "NEXT_PUBLIC_SUPPORT_PHONE",

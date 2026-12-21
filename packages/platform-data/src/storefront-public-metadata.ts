@@ -81,6 +81,22 @@ export function mergeStorefrontPublicMetadataPayload(
 }
 
 const ROW_ID = "default";
+const unavailableLocalWorkerUrls = new Set<string>();
+
+function isLocalWorkerUrl(workerUrl: string): boolean {
+  try {
+    const hostname = new URL(workerUrl).hostname;
+    return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
+  } catch {
+    return false;
+  }
+}
+
+function isConnectionRefused(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as { code?: unknown; cause?: unknown };
+  return candidate.code === "ECONNREFUSED" || isConnectionRefused(candidate.cause);
+}
 
 export async function getStorefrontPublicMetadata(
   supabase: SupabaseClient,
@@ -183,6 +199,9 @@ export function storefrontSocialLinks(
 export async function loadStorefrontPublicMetadataForPublic(): Promise<StorefrontPublicMetadataPayload> {
   const workerUrl = process.env.API_URL?.trim().replace(/\/$/, "");
   if (workerUrl) {
+    if (unavailableLocalWorkerUrls.has(workerUrl)) {
+      return mergeStorefrontPublicMetadataPayload(null);
+    }
     try {
       const response = await fetch(`${workerUrl}/storefront/public-metadata`, {
         headers: { Accept: "application/json" },
@@ -191,7 +210,11 @@ export async function loadStorefrontPublicMetadataForPublic(): Promise<Storefron
       const body = (await response.json()) as { metadata?: unknown };
       return mergeStorefrontPublicMetadataPayload(body.metadata);
     } catch (e) {
-      console.warn("[storefront-public-metadata] Worker read failed", e);
+      if (isLocalWorkerUrl(workerUrl) && isConnectionRefused(e)) {
+        unavailableLocalWorkerUrls.add(workerUrl);
+      } else {
+        console.warn("[storefront-public-metadata] Worker read failed", e);
+      }
       return mergeStorefrontPublicMetadataPayload(null);
     }
   }
