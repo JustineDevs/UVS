@@ -32,6 +32,7 @@ test("payment recovery reconciles an authoritative HitPay completion before time
     return [];
   });
   const result = await runGatewayPaymentRecovery(app, {
+    APP_ENV: "production",
     DEFAULT_ORGANIZATION_ID: "org-1",
     HITPAY_API_KEY: "sandbox-key",
     HITPAY_API_BASE_URL: "https://api.sandbox.hit-pay.com",
@@ -51,6 +52,7 @@ test("payment recovery includes authorized attempts after a completion callback 
     return [];
   });
   const result = await runGatewayPaymentRecovery(app, {
+    APP_ENV: "production",
     DEFAULT_ORGANIZATION_ID: "org-1",
     HITPAY_API_KEY: "sandbox-key",
     fetch: async () => new Response(JSON.stringify({ id: "request-3", status: "completed", amount: "2991.00", currency: "PHP", reference_number: "order-3" }), { status: 200 }),
@@ -58,6 +60,24 @@ test("payment recovery includes authorized attempts after a completion callback 
   assert.deepEqual(result, { ok: true, reconciled: 1, reviewed: 0, failed: 0 });
   assert.match(statements[0] ?? "", /collection_state IN \('authorizing','authorized'\)/);
   assert.ok(statements.some((sql) => sql.includes("collection_state IN ('authorizing','authorized')")));
+});
+
+test("local payment recovery refuses any HitPay lookup before database access", async () => {
+  let queries = 0;
+  const app = database(() => {
+    queries += 1;
+    return [];
+  });
+  await assert.rejects(
+    runGatewayPaymentRecovery(app, {
+      APP_ENV: "dev",
+      DEFAULT_ORGANIZATION_ID: "uvs-preview",
+      HITPAY_API_KEY: "stale-local-key",
+      fetch: async () => new Response("{}", { status: 200 }),
+    }),
+    /external_mutation_blocked:hitpay:/,
+  );
+  assert.equal(queries, 0);
 });
 
 test("payment recovery moves a provider mismatch to review without applying payment", async () => {
@@ -70,6 +90,7 @@ test("payment recovery moves a provider mismatch to review without applying paym
     return [];
   });
   const result = await runGatewayPaymentRecovery(app, {
+    APP_ENV: "production",
     DEFAULT_ORGANIZATION_ID: "org-1",
     HITPAY_API_KEY: "sandbox-key",
     fetch: async () => new Response(JSON.stringify({ id: "request-2", status: "completed", amount: "1.00", currency: "PHP", reference_number: "order-2" }), { status: 200 }),

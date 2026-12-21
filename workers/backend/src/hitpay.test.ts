@@ -6,6 +6,7 @@ test("creates a HitPay hosted payment request with server-only authentication", 
   let captured: Request | null = null;
   const result = await createHitPayPaymentRequest(
     {
+      APP_ENV: "production",
       HITPAY_API_KEY: "sandbox-key",
       STOREFRONT_PUBLIC_URL: "https://store.example.test",
       HITPAY_API_BASE_URL: "https://api.sandbox.hit-pay.com",
@@ -34,6 +35,7 @@ test("restricts the hosted checkout to the selected QR Ph method", async () => {
   let captured: Request | null = null;
   await createHitPayPaymentRequest(
     {
+      APP_ENV: "production",
       HITPAY_API_KEY: "sandbox-key",
       STOREFRONT_PUBLIC_URL: "https://store.example.test",
       fetch: async (input, init) => {

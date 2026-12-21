@@ -1,9 +1,10 @@
 import { handleGatewayWebhookRequest, type GatewayWebhookAdapter } from "./gateway-webhooks.ts";
 import type { WorkerDatabaseClient } from "./database.ts";
+import { assertExternalMutationAllowed, type ExternalMutationSafetyEnv } from "./external-mutation-safety.ts";
 
 const DEFAULT_HITPAY_API_BASE_URL = "https://api.hit-pay.com";
 
-export type HitPayEnv = {
+export type HitPayEnv = ExternalMutationSafetyEnv & {
   HITPAY_API_KEY?: string;
   HITPAY_SALT?: string;
   HITPAY_API_BASE_URL?: string;
@@ -124,6 +125,7 @@ export async function createHitPayPaymentRequest(
     paymentMethods?: HitPayPaymentMethod[];
   },
 ): Promise<HitPayPaymentRequest> {
+  assertExternalMutationAllowed(env, "hitpay");
   const apiKey = required(env.HITPAY_API_KEY, "hitpay_api_key");
   const storefrontUrl = required(env.STOREFRONT_PUBLIC_URL, "storefront_public_url").replace(/\/$/, "");
   const form = new URLSearchParams();

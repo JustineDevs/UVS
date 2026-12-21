@@ -66,8 +66,9 @@ async function runCheckoutInventoryHoldExpiry(
 
 export async function runGatewayPaymentRecovery(
   app: WorkerDatabaseClient,
-  env: Pick<WorkerCronEnv, "DEFAULT_ORGANIZATION_ID" | "HITPAY_API_KEY" | "HITPAY_API_BASE_URL" | "fetch">,
+  env: Pick<WorkerCronEnv, "APP_ENV" | "DEFAULT_ORGANIZATION_ID" | "HITPAY_API_KEY" | "HITPAY_API_BASE_URL" | "fetch">,
 ): Promise<{ ok: true; reconciled: number; reviewed: number; failed: number }> {
+  assertExternalMutationAllowed(env, "hitpay");
   const pending = await app.query<{
     id: string;
     provider_payment_id: string;

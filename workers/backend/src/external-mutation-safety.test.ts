@@ -6,6 +6,7 @@ import {
   ExternalMutationBlockedError,
 } from "./external-mutation-safety.ts";
 import { createPancakeOrder } from "./pancake-order-client.ts";
+import { createHitPayPaymentRequest } from "./hitpay.ts";
 
 test("local simulation blocks every external mutation even when stale provider flags are enabled", () => {
   const env = {
@@ -83,6 +84,37 @@ test("the Pancake adapter refuses a local write before transport", async () => {
       },
     ),
     /external_mutation_blocked/,
+  );
+  assert.equal(calls, 0);
+});
+
+test("the HitPay adapter refuses a local write before transport", async () => {
+  let calls = 0;
+  await assert.rejects(
+    createHitPayPaymentRequest(
+      {
+        APP_ENV: "dev",
+        UVS_STRESS_PROFILE: "local-simulated",
+        HITPAY_API_KEY: "test-key",
+        STOREFRONT_PUBLIC_URL: "http://127.0.0.1:3000",
+        fetch: async () => {
+          calls += 1;
+          return new Response("{}", { status: 201 });
+        },
+      },
+      {
+        amountMinor: 100,
+        currency: "PHP",
+        referenceNumber: "local-order",
+        email: "qa@example.com",
+        name: "QA",
+        phone: "+639171234567",
+        address: { line1: "1 Main Street", city: "Manila", state: "Metro Manila", country: "PH", postal_code: "1000" },
+        purpose: "Local test",
+        orderId: "local-order",
+      },
+    ),
+    /external_mutation_blocked:hitpay:/,
   );
   assert.equal(calls, 0);
 });
