@@ -62,7 +62,7 @@ export default async function CollectionByHandlePage({ params, searchParams }: P
       category: h,
       sort,
       offset: (currentPage - 1) * pageSize,
-      revalidate: 0,
+      revalidate: 30,
     }),
   ]);
   const category = categories.kind === "ok"

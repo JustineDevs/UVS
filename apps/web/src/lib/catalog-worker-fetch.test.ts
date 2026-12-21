@@ -260,6 +260,30 @@ test("forwards every server-side catalog filter to the Worker", async () => {
   }
 });
 
+test("uses the published projection when a storefront read has bounded revalidation", async () => {
+  const previousApiUrl = process.env.API_URL;
+  const previousFetch = globalThis.fetch;
+  process.env.API_URL = "https://worker.test";
+  let requestUrl = "";
+  globalThis.fetch = async (input) => {
+    requestUrl = String(input);
+    return new Response(JSON.stringify({ products: [], count: 0 }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  };
+
+  try {
+    const result = await fetchWorkerProducts(24, { revalidate: 30 });
+    assert.equal(result.kind, "ok");
+    assert.equal(new URL(requestUrl).searchParams.has("fresh"), false);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousApiUrl === undefined) delete process.env.API_URL;
+    else process.env.API_URL = previousApiUrl;
+  }
+});
+
 test("uses the published projection for featured catalog reads by default", async () => {
   const previousApiUrl = process.env.API_URL;
   const previousFetch = globalThis.fetch;

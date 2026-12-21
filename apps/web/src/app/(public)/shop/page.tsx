@@ -28,8 +28,8 @@ import {
 } from "@/lib/seo";
 import { ShopPageContent } from "./ShopPageContent";
 
-// Read the POS-backed catalog fresh so newly added product images appear as
-// soon as the Worker projection has been updated.
+// Read the published Worker projection. Pancake freshness is maintained by
+// reconciliation/webhooks; customer-facing page loads must not call Pancake.
 export const revalidate = 0;
 
 type ShopSearchParams = Record<string, string | string[] | undefined>;
@@ -116,7 +116,7 @@ export default async function ShopPage({
     sort,
     offset,
     includeMetadata: true,
-    revalidate: 0,
+    revalidate: 30,
   });
 
   const blockingFailure = primaryCommerceFailure(pageRes);
