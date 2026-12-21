@@ -25,8 +25,16 @@ for (const test of tests) {
     env: process.env,
   });
 
-  if (result.error) throw result.error;
-  if ((result.status ?? 1) !== 0) process.exit(result.status ?? 1);
+  if (result.error) {
+    console.error(`[web-tests] spawn failed for ${relative(process.cwd(), test)}: ${result.error.message}`);
+    process.exit(1);
+  }
+  if ((result.status ?? 1) !== 0) {
+    console.error(
+      `[web-tests] failed ${relative(process.cwd(), test)}: status=${result.status ?? "null"} signal=${result.signal ?? "none"}`,
+    );
+    process.exit(result.status ?? 1);
+  }
 }
 
 process.exit(0);
