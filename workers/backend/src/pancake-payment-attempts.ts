@@ -30,6 +30,8 @@ export type PancakePaymentEnv = {
   UVS_STRESS_ALLOW_EXTERNAL_MUTATION?: string;
   UVS_STRESS_SANDBOX_ORGANIZATION_ID?: string;
   UVS_STRESS_SANDBOX_SHOP_ID?: string;
+  UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED?: string;
+  UVS_STRESS_SANDBOX_PERMIT?: string;
   fetch?: typeof fetch;
 };
 

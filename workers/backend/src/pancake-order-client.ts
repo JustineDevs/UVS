@@ -1,7 +1,7 @@
 import { PancakeApiError } from "./pancake-catalog.ts";
 import { CircuitBreaker, CircuitOpenError } from "./circuit-breaker.ts";
 import type { PancakePaymentAddress } from "./pancake-payment-attempts.ts";
-import { assertExternalMutationAllowed, ExternalMutationBlockedError } from "./external-mutation-safety.ts";
+import { assertExternalMutationAllowed, ExternalMutationBlockedError, sandboxOrderPrefix } from "./external-mutation-safety.ts";
 
 const DEFAULT_BASE = "https://pos.pages.fm/api/v1";
 const MAX_RESPONSE_BYTES = 512 * 1024;
@@ -60,6 +60,8 @@ export type PancakeOrderEnv = {
   UVS_STRESS_ALLOW_EXTERNAL_MUTATION?: string;
   UVS_STRESS_SANDBOX_ORGANIZATION_ID?: string;
   UVS_STRESS_SANDBOX_SHOP_ID?: string;
+  UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED?: string;
+  UVS_STRESS_SANDBOX_PERMIT?: string;
   PANCAKE_POS_API_URL?: string;
   fetch?: typeof fetch;
 };
@@ -184,6 +186,10 @@ export async function createPancakeOrder(
     note: input.note,
     custom_id: required(input.customId, "pancake_custom_id"),
   };
+  const sandboxPrefix = sandboxOrderPrefix(env);
+  if (sandboxPrefix && !body.custom_id.startsWith(sandboxPrefix)) {
+    throw new PancakeApiError("pancake_sandbox_order_prefix_invalid", 403);
+  }
 
   let response: Response;
   try {

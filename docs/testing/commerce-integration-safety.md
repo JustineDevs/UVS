@@ -24,6 +24,12 @@ itself an authorization to write to a provider.
 - Sandbox mutation also requires `UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED=1`.
   This is an explicit assertion that fulfillment is held or isolated in a
   disposable logistics sandbox; a POS sandbox alone is not sufficient.
+- Sandbox mutation additionally requires `UVS_STRESS_SANDBOX_PERMIT` as a
+  short-lived JSON permit. It must bind the exact organization and shop, use
+  `paymentMode: "sandbox"`, set `logisticsMode` to `"held"` or `"sandbox"`,
+  set `fulfillmentEnabled: false`, use `orderPrefix: "UVS-TEST-"`, allow only
+  one order, and expire within 24 hours. The checkout adapter enforces the
+  `UVS-TEST-` prefix too.
 - `local-simulated` refuses `PANCAKE_ORDER_CREATION_ENABLED=true` in the stress
   runner. The adapter guard also refuses a direct provider call, so stale env
   values cannot bypass the runner.

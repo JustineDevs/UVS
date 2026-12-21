@@ -16,6 +16,7 @@ import {
 } from "./pancake-order-saga.ts";
 import { hasValidInternalApiKey } from "./internal-api-auth.ts";
 import { parseShippingProvinceAllowlist } from "./shipping-config.ts";
+import { sandboxOrderPrefix } from "./external-mutation-safety.ts";
 import {
   createGatewayCheckout,
   recordCodPaymentAttempt,
@@ -755,7 +756,7 @@ export async function handlePancakeOrderCreateRequest(
         status: 0,
         cash: 0,
         note: typeof input.note === "string" ? input.note.slice(0, 2_000) : "",
-        customId: `uvs-${key}`,
+        customId: `${sandboxOrderPrefix(env) ?? "uvs-"}${key}`,
       });
       await markPancakeOrderExternalCreated(database, {
         organizationId,

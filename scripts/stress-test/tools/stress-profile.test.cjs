@@ -43,6 +43,7 @@ test("sandbox mutation requires explicit opt-in and tenant", () => {
     UVS_STRESS_SANDBOX_SHOP_ID: "sandbox-shop",
     PANCAKE_SHOP_ID: "sandbox-shop",
     UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED: "1",
+    UVS_STRESS_SANDBOX_PERMIT: JSON.stringify({ version: 1, organizationId: "sandbox-org", shopId: "sandbox-shop", paymentMode: "sandbox", logisticsMode: "held", fulfillmentEnabled: false, orderPrefix: "UVS-TEST-", maxOrders: 1, expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString() }),
     PANCAKE_ORDER_CREATION_ENABLED: "true",
     UVS_STRESS_STOREFRONT_ORIGIN: "https://preview.uvmusicstore.shop",
     UVS_STRESS_WORKER_ORIGIN: "https://uvs-backend-preview.pcg0255.workers.dev",
@@ -64,6 +65,20 @@ test("sandbox mutation refuses an unverified logistics boundary", () => {
     UVS_STRESS_STOREFRONT_ORIGIN: "https://preview.uvmusicstore.shop",
     UVS_STRESS_WORKER_ORIGIN: "https://uvs-backend-preview.pcg0255.workers.dev",
   }), /requires UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED=1/);
+});
+
+test("sandbox mutation refuses a missing or expired permit", () => {
+  assert.throws(() => resolveStressProfile({
+    ...local,
+    UVS_STRESS_PROFILE: "sandbox-mutation",
+    UVS_STRESS_ALLOW_EXTERNAL_MUTATION: "1",
+    UVS_STRESS_SANDBOX_ORGANIZATION_ID: "sandbox-org",
+    DEFAULT_ORGANIZATION_ID: "sandbox-org",
+    UVS_STRESS_SANDBOX_SHOP_ID: "sandbox-shop",
+    PANCAKE_SHOP_ID: "sandbox-shop",
+    UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED: "1",
+    PANCAKE_ORDER_CREATION_ENABLED: "true",
+  }), /requires a valid, unexpired, exact-scope/);
 });
 
 test("production preflight is read-only even against production origins", () => {

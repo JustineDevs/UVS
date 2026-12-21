@@ -108,6 +108,7 @@ export interface BackendEnv extends WorkerWebhookEnv, OrderReadEnv {
   UVS_STRESS_SANDBOX_ORGANIZATION_ID?: string;
   UVS_STRESS_SANDBOX_SHOP_ID?: string;
   UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED?: string;
+  UVS_STRESS_SANDBOX_PERMIT?: string;
   PAYMENT_QRPH_ENABLED?: string;
   PAYMENT_CARD_ENABLED?: string;
   RESEND_API_KEY?: string;

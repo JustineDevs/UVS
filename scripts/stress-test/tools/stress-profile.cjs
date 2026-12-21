@@ -35,6 +35,26 @@ function truthy(value) {
   return ["1", "true", "yes"].includes(String(value || "").trim().toLowerCase());
 }
 
+function validSandboxPermit(value, organizationId, shopId) {
+  try {
+    const permit = JSON.parse(String(value || ""));
+    const expiresAt = Date.parse(String(permit.expiresAt || ""));
+    return permit.version === 1 &&
+      permit.organizationId === organizationId &&
+      permit.shopId === shopId &&
+      permit.paymentMode === "sandbox" &&
+      ["held", "sandbox"].includes(permit.logisticsMode) &&
+      permit.fulfillmentEnabled === false &&
+      permit.orderPrefix === "UVS-TEST-" &&
+      permit.maxOrders === 1 &&
+      Number.isFinite(expiresAt) &&
+      expiresAt > Date.now() &&
+      expiresAt <= Date.now() + 24 * 60 * 60 * 1000;
+  } catch {
+    return false;
+  }
+}
+
 function resolveStressProfile(input = process.env) {
   const profile = String(input.UVS_STRESS_PROFILE || "local-readonly").trim();
   if (!PROFILES.has(profile)) {
@@ -83,6 +103,9 @@ function resolveStressProfile(input = process.env) {
   }
   if (profile === "sandbox-mutation" && !truthy(input.UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED)) {
     throw new Error("sandbox-mutation requires UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED=1");
+  }
+  if (profile === "sandbox-mutation" && !validSandboxPermit(input.UVS_STRESS_SANDBOX_PERMIT, String(input.DEFAULT_ORGANIZATION_ID || "").trim(), String(input.PANCAKE_SHOP_ID || "").trim())) {
+    throw new Error("sandbox-mutation requires a valid, unexpired, exact-scope UVS_STRESS_SANDBOX_PERMIT");
   }
 
   return Object.freeze({

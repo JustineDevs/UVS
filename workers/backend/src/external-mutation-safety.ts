@@ -8,6 +8,7 @@ export type ExternalMutationSafetyEnv = {
   UVS_STRESS_SANDBOX_ORGANIZATION_ID?: string;
   UVS_STRESS_SANDBOX_SHOP_ID?: string;
   UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED?: string;
+  UVS_STRESS_SANDBOX_PERMIT?: string;
   DEFAULT_ORGANIZATION_ID?: string;
   PANCAKE_SHOP_ID?: string;
 };
@@ -30,6 +31,36 @@ function normalized(value: string | undefined): string {
   return value?.trim() ?? "";
 }
 
+type SandboxPermit = {
+  version: 1;
+  organizationId: string;
+  shopId: string;
+  paymentMode: "sandbox";
+  logisticsMode: "held" | "sandbox";
+  fulfillmentEnabled: false;
+  orderPrefix: "UVS-TEST-";
+  maxOrders: 1;
+  expiresAt: string;
+};
+
+function parseSandboxPermit(value: string | undefined): SandboxPermit | null {
+  if (!value?.trim()) return null;
+  try {
+    const parsed = JSON.parse(value) as Record<string, unknown>;
+    if (parsed.version !== 1 || typeof parsed.organizationId !== "string" || typeof parsed.shopId !== "string" || parsed.paymentMode !== "sandbox" || (parsed.logisticsMode !== "held" && parsed.logisticsMode !== "sandbox") || parsed.fulfillmentEnabled !== false || parsed.orderPrefix !== "UVS-TEST-" || parsed.maxOrders !== 1 || typeof parsed.expiresAt !== "string") return null;
+    const expiresAt = Date.parse(parsed.expiresAt);
+    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now() || expiresAt > Date.now() + 24 * 60 * 60 * 1000) return null;
+    return parsed as unknown as SandboxPermit;
+  } catch {
+    return null;
+  }
+}
+
+export function sandboxOrderPrefix(env: ExternalMutationSafetyEnv): string | null {
+  if (normalized(env.UVS_STRESS_PROFILE).toLowerCase() !== "sandbox-mutation") return null;
+  return parseSandboxPermit(env.UVS_STRESS_SANDBOX_PERMIT)?.orderPrefix ?? null;
+}
+
 /** External writes are production-only or explicitly sandbox-scoped. */
 export function externalMutationBlockReason(env: ExternalMutationSafetyEnv): string | null {
   const appEnv = normalized(env.APP_ENV).toLowerCase();
@@ -50,6 +81,10 @@ export function externalMutationBlockReason(env: ExternalMutationSafetyEnv): str
   if (!sandboxShop) return "sandbox_shop_missing";
   if (!runtimeShop || runtimeShop !== sandboxShop) return "sandbox_shop_mismatch";
   if (!truthy(env.UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED)) return "logistics_sandbox_not_verified";
+  const permit = parseSandboxPermit(env.UVS_STRESS_SANDBOX_PERMIT);
+  if (!permit) return "sandbox_permit_missing_or_invalid";
+  if (permit.organizationId.trim() !== runtimeOrganization) return "sandbox_permit_organization_mismatch";
+  if (permit.shopId.trim() !== runtimeShop) return "sandbox_permit_shop_mismatch";
   return null;
 }
 

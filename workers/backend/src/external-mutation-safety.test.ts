@@ -22,6 +22,7 @@ test("local simulation blocks every external mutation even when stale provider f
 });
 
 test("sandbox mutation requires exact organization and shop identity", () => {
+  const permit = JSON.stringify({ version: 1, organizationId: "uvs-sandbox", shopId: "sandbox-shop", paymentMode: "sandbox", logisticsMode: "held", fulfillmentEnabled: false, orderPrefix: "UVS-TEST-", maxOrders: 1, expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString() });
   const base = {
     APP_ENV: "dev",
     UVS_STRESS_PROFILE: "sandbox-mutation",
@@ -31,11 +32,13 @@ test("sandbox mutation requires exact organization and shop identity", () => {
     UVS_STRESS_SANDBOX_SHOP_ID: "sandbox-shop",
     PANCAKE_SHOP_ID: "sandbox-shop",
     UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED: "1",
+    UVS_STRESS_SANDBOX_PERMIT: permit,
   };
   assert.equal(externalMutationBlockReason(base), null);
   assert.equal(externalMutationBlockReason({ ...base, UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED: "0" }), "logistics_sandbox_not_verified");
   assert.equal(externalMutationBlockReason({ ...base, PANCAKE_SHOP_ID: "production-shop" }), "sandbox_shop_mismatch");
   assert.equal(externalMutationBlockReason({ ...base, DEFAULT_ORGANIZATION_ID: "uvs-preview" }), "sandbox_organization_mismatch");
+  assert.equal(externalMutationBlockReason({ ...base, UVS_STRESS_SANDBOX_PERMIT: JSON.stringify({ version: 1 }) }), "sandbox_permit_missing_or_invalid");
 });
 
 test("production is allowed to use its own configured external integrations", () => {
@@ -80,6 +83,19 @@ test("the Pancake adapter refuses a local write before transport", async () => {
       },
     ),
     /external_mutation_blocked/,
+  );
+  assert.equal(calls, 0);
+});
+
+test("the sandbox adapter rejects an order without the permit prefix before transport", async () => {
+  let calls = 0;
+  const permit = JSON.stringify({ version: 1, organizationId: "uvs-sandbox", shopId: "sandbox-shop", paymentMode: "sandbox", logisticsMode: "held", fulfillmentEnabled: false, orderPrefix: "UVS-TEST-", maxOrders: 1, expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString() });
+  await assert.rejects(
+    createPancakeOrder(
+      { APP_ENV: "dev", UVS_STRESS_PROFILE: "sandbox-mutation", UVS_STRESS_ALLOW_EXTERNAL_MUTATION: "1", UVS_STRESS_SANDBOX_ORGANIZATION_ID: "uvs-sandbox", DEFAULT_ORGANIZATION_ID: "uvs-sandbox", UVS_STRESS_SANDBOX_SHOP_ID: "sandbox-shop", PANCAKE_SHOP_ID: "sandbox-shop", UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED: "1", UVS_STRESS_SANDBOX_PERMIT: permit, PANCAKE_POS_API_KEY: "test-key", fetch: async () => { calls += 1; return new Response("{}", { status: 200 }); } },
+      { shopId: "sandbox-shop", billFullName: "QA", billPhoneNumber: "09171234567", billEmail: "qa@example.com", items: [{ productId: "p", variationId: "v", quantity: 1, retailPrice: 1, discountEachProduct: 0, isDiscountPercent: false, isBonusProduct: false, isWholesale: false, oneTimeProduct: false }], shippingAddress: { address: "1 Main Street", fullName: "QA", phoneNumber: "09171234567", province: "Metro Manila", district: "Manila", commune: "Ermita", postCode: "1000", countryCode: "PH" }, shippingFee: 0, totalDiscount: 0, isFreeShipping: true, status: 0, cash: 0, note: "test", customId: "uvs-not-a-canary-order" },
+    ),
+    /pancake_sandbox_order_prefix_invalid/,
   );
   assert.equal(calls, 0);
 });
