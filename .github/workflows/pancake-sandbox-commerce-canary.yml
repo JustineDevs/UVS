@@ -1,6 +1,11 @@
 name: pancake-sandbox-commerce-canary
 
 on:
+  workflow_run:
+    workflows:
+      - pancake-sandbox-worker-deploy
+    types:
+      - completed
   workflow_dispatch:
 
 permissions: {}
@@ -13,7 +18,11 @@ concurrency:
 
 jobs:
   sandbox-canary:
-    if: github.ref == 'refs/heads/dev'
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev') ||
+      (github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'dev')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: preview-sandbox
@@ -36,6 +45,8 @@ jobs:
       PANCAKE_POS_API_KEY: ${{ secrets.PANCAKE_POS_API_KEY }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
