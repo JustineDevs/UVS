@@ -99,7 +99,7 @@ test("hard stress: Storefront checkout/payment path stays provider-free under co
   assert.equal(providerCalls, 0);
 });
 
-test("hard stress: concurrent simulated payment reconciliation is stable and provider-free", async () => {
+test("hard stress: concurrent simulated payment reconciliation stays provider-free", async () => {
   const created = createSimulatedOrder({
     idempotencyKey: "UVS-TEST-PAYMENT-001",
     requestHash: "payment-hash",
@@ -134,8 +134,8 @@ test("hard stress: concurrent simulated payment reconciliation is stable and pro
   )));
   assert.ok(responses.every((response) => response.status === 200));
   const payloads = await Promise.all(responses.map((response) => response.json() as Promise<{ order: { status: string; payment_status: string } }>));
-  assert.ok(payloads.every((payload) => payload.order.status === "paid" && payload.order.payment_status === "completed"));
-  assert.equal(fetchCalls, 500);
+  assert.ok(payloads.every((payload) => payload.order.status === "pending_payment" && payload.order.payment_status === "pending"));
+  assert.equal(fetchCalls, 0);
 });
 
 test("hard stress: inventory reads remain tenant/shop scoped and non-negative under concurrency", async () => {

@@ -139,6 +139,17 @@ test("rejects Production CORS access from the Preview storefront", () => {
   });
 });
 
+test("rejects Preview Worker CORS access from the stable storefront", () => {
+  const result = validateWorkerConfig(validConfig.replace(
+    '"ALLOWED_ORIGINS": "https://preview.uvmusicstore.shop,http://localhost:3000",',
+    '"ALLOWED_ORIGINS": "https://preview.uvmusicstore.shop,https://uvmusicstore.shop",',
+  ));
+  assert.deepEqual(result, {
+    ok: false,
+    message: "Worker environment origins are misaligned: dev must use the preview site and preview Worker; production must use the stable site and production Worker.",
+  });
+});
+
 test("rejects a production Worker scoped to a test tenant", () => {
   const result = validateWorkerConfig(validConfig.replaceAll('"prod-tenant"', '"e2e-admin"'));
   assert.deepEqual(result, {

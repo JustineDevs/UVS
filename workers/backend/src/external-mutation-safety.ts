@@ -9,6 +9,7 @@ export type ExternalMutationSafetyEnv = {
   UVS_STRESS_SANDBOX_SHOP_ID?: string;
   UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED?: string;
   UVS_STRESS_SANDBOX_PERMIT?: string;
+  UVS_STRESS_SANDBOX_ORDER_SLOT_CLAIMED?: string;
   DEFAULT_ORGANIZATION_ID?: string;
   PANCAKE_SHOP_ID?: string;
   PANCAKE_POS_API_URL?: string;
@@ -61,6 +62,73 @@ function parseSandboxPermit(value: string | undefined): SandboxPermit | null {
 export function sandboxOrderPrefix(env: ExternalMutationSafetyEnv): string | null {
   if (normalized(env.UVS_STRESS_PROFILE).toLowerCase() !== "sandbox-mutation") return null;
   return parseSandboxPermit(env.UVS_STRESS_SANDBOX_PERMIT)?.orderPrefix ?? null;
+}
+
+type SandboxMutationSlotDatabase = {
+  query<T extends Record<string, unknown>>(
+    text: string,
+    values?: readonly unknown[],
+  ): Promise<{ rows: T[]; rowCount: number | null }>;
+};
+
+/** Derive an exact-scope key for the one-order sandbox permit. */
+export async function sandboxMutationPermitKey(env: ExternalMutationSafetyEnv): Promise<string | null> {
+  const profile = normalized(env.UVS_STRESS_PROFILE).toLowerCase();
+  const permit = parseSandboxPermit(env.UVS_STRESS_SANDBOX_PERMIT);
+  if (profile !== "sandbox-mutation" || !permit) return null;
+  const canonical = JSON.stringify({
+    version: permit.version,
+    organizationId: permit.organizationId.trim(),
+    shopId: permit.shopId.trim(),
+    paymentMode: permit.paymentMode,
+    logisticsMode: permit.logisticsMode,
+    fulfillmentEnabled: permit.fulfillmentEnabled,
+    orderPrefix: permit.orderPrefix,
+    maxOrders: permit.maxOrders,
+    expiresAt: permit.expiresAt,
+  });
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonical));
+  const hex = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `uvs:sandbox-order-slot:v1:${hex}`;
+}
+
+/** Atomically consume the single external-order slot granted by the permit. */
+export async function claimSandboxMutationOrderSlot(
+  database: SandboxMutationSlotDatabase,
+  env: ExternalMutationSafetyEnv,
+): Promise<boolean> {
+  const key = await sandboxMutationPermitKey(env);
+  const permit = parseSandboxPermit(env.UVS_STRESS_SANDBOX_PERMIT);
+  if (!key || !permit) return false;
+  const result = await database.query(
+    `INSERT INTO public.worker_idempotency_records
+       (idempotency_key, request_hash, state, response_status, response_headers, response_body, created_at, expires_at)
+     VALUES ($1, $2, 'completed', 409, '[]'::jsonb, '{"error":"sandbox_order_slot_reserved"}', now(), $3::timestamptz)
+     ON CONFLICT (idempotency_key) DO NOTHING
+     RETURNING idempotency_key`,
+    [key, key, permit.expiresAt],
+  );
+  return result.rowCount === 1 || result.rows.length === 1;
+}
+
+/** Confirm that the current sandbox permit was claimed before another provider write. */
+export async function hasClaimedSandboxMutationOrderSlot(
+  database: SandboxMutationSlotDatabase,
+  env: ExternalMutationSafetyEnv,
+): Promise<boolean> {
+  const key = await sandboxMutationPermitKey(env);
+  if (!key) return true;
+  const result = await database.query<{ idempotency_key: string }>(
+    `SELECT idempotency_key
+       FROM public.worker_idempotency_records
+      WHERE idempotency_key=$1
+        AND state='completed'
+        AND response_status=409
+        AND expires_at > now()
+      LIMIT 1`,
+    [key],
+  );
+  return result.rows.length === 1;
 }
 
 /** External writes are production-only or explicitly sandbox-scoped. */

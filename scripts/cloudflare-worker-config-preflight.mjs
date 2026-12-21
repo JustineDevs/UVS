@@ -83,11 +83,12 @@ export function validateWorkerConfig(config, options = {}) {
   const devSite = /"PUBLIC_SITE_URL"\s*:\s*"https:\/\/preview\.uvmusicstore\.shop"/.test(dev);
   const productionSite = /"PUBLIC_SITE_URL"\s*:\s*"https:\/\/uvmusicstore\.shop"/.test(production);
   const devOrigins = /"ALLOWED_ORIGINS"\s*:\s*"[^"]*preview\.uvmusicstore\.shop/.test(dev);
+  const devAllowsProduction = /"ALLOWED_ORIGINS"\s*:\s*"[^"]*https:\/\/uvmusicstore\.shop(?:,|")/.test(dev);
   const productionOrigins = /"ALLOWED_ORIGINS"\s*:\s*"[^"]*uvmusicstore\.shop/.test(production);
   const productionAllowsPreview = /"ALLOWED_ORIGINS"\s*:\s*"[^"]*preview\.uvmusicstore\.shop/.test(production);
   const devWorker = /"PUBLIC_WORKER_URL"\s*:\s*"https:\/\/uvs-backend-preview\.[^"]+\.workers\.dev"/.test(dev);
   const productionWorker = /"PUBLIC_WORKER_URL"\s*:\s*"https:\/\/uvs-backend-production\.[^"]+\.workers\.dev"/.test(production);
-  if (!devSite || !productionSite || !devOrigins || !productionOrigins || productionAllowsPreview || !devWorker || !productionWorker) {
+  if (!devSite || !productionSite || !devOrigins || devAllowsProduction || !productionOrigins || productionAllowsPreview || !devWorker || !productionWorker) {
     return {
       ok: false,
       message: "Worker environment origins are misaligned: dev must use the preview site and preview Worker; production must use the stable site and production Worker.",

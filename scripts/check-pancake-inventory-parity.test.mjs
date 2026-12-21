@@ -19,6 +19,9 @@ test("inventory parity accepts exact POS and Storefront variation quantities", (
       missingFromStorefront: [],
       extraInStorefront: [],
       quantityMismatches: [],
+      productMismatches: [],
+      duplicateVariationIds: { pos: [], storefront: [] },
+      invalidQuantities: [],
     },
   );
 });
@@ -34,6 +37,9 @@ test("inventory parity identifies missing, extra, and quantity-drifted variation
   assert.deepEqual(result.quantityMismatches, [
     { variationId: "variation-drift", pos: 4, storefront: 2 },
   ]);
+  assert.deepEqual(result.productMismatches, []);
+  assert.deepEqual(result.duplicateVariationIds, { pos: [], storefront: [] });
+  assert.deepEqual(result.invalidQuantities, []);
 });
 
 test("inventory parity treats an empty POS source as a non-match", () => {
@@ -41,4 +47,18 @@ test("inventory parity treats an empty POS source as a non-match", () => {
   assert.equal(result.ok, false);
   assert.deepEqual(result.missingFromStorefront, []);
   assert.deepEqual(result.extraInStorefront, ["variation-extra"]);
+});
+
+test("inventory parity fails closed on duplicate IDs, unknown quantities, and product drift", () => {
+  const result = compareInventoryParity(
+    [row("variation-1", null), row("variation-1", 4)],
+    [{ productId: "wrong-product", variationId: "variation-1", quantity: -1 }],
+  );
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.productMismatches, [{ variationId: "variation-1", pos: "product-1", storefront: "wrong-product" }]);
+  assert.deepEqual(result.duplicateVariationIds, { pos: ["variation-1"], storefront: [] });
+  assert.deepEqual(result.invalidQuantities, [
+    { side: "pos", variationId: "variation-1", quantity: null },
+    { side: "storefront", variationId: "variation-1", quantity: -1 },
+  ]);
 });

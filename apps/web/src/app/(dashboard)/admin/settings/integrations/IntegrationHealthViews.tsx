@@ -46,7 +46,7 @@ export function IntegrationHealthBanner({
   );
 }
 
-export function IntegrationHealthCounts({
+function IntegrationHealthCounts({
   entries,
 }: {
   entries: IntegrationHealthEntry[];
@@ -75,7 +75,7 @@ export function IntegrationHealthCounts({
   );
 }
 
-export function IntegrationHealthTable({
+function IntegrationHealthTable({
   entries,
 }: {
   entries: IntegrationHealthEntry[];

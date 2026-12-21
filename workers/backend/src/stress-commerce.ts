@@ -172,6 +172,10 @@ function simulatedOrderRow(order: SimulatedOrder) {
 
 async function reconcileSimulatedGatewayPayment(order: SimulatedOrder, env: StressCommerceEnv): Promise<void> {
   if (order.paymentMethod !== "gateway" || !order.paymentRequestId || order.paymentStatus === "completed") return;
+  // Synthetic gateway IDs are only local test state. Never resolve them against
+  // HitPay: a local stress run must remain provider-free even when a caller
+  // requests the order detail repeatedly.
+  if (isLocalSimulatedCommerce(env)) return;
   try {
     const status = await getHitPayPaymentRequest(env, order.paymentRequestId);
     const amountMatches = Math.round(Number(status.amount) * 100) === Math.round(order.total * 100);

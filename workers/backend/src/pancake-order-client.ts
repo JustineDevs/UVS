@@ -62,6 +62,7 @@ export type PancakeOrderEnv = {
   UVS_STRESS_SANDBOX_SHOP_ID?: string;
   UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED?: string;
   UVS_STRESS_SANDBOX_PERMIT?: string;
+  UVS_STRESS_SANDBOX_ORDER_SLOT_CLAIMED?: string;
   PANCAKE_POS_API_URL?: string;
   PANCAKE_CATALOG_MAX_STALENESS_SECONDS?: string;
   fetch?: typeof fetch;
@@ -190,6 +191,9 @@ export async function createPancakeOrder(
   const sandboxPrefix = sandboxOrderPrefix(env);
   if (sandboxPrefix && !body.custom_id.startsWith(sandboxPrefix)) {
     throw new PancakeApiError("pancake_sandbox_order_prefix_invalid", 403);
+  }
+  if (sandboxPrefix && env.UVS_STRESS_SANDBOX_ORDER_SLOT_CLAIMED !== "1") {
+    throw new PancakeApiError("pancake_sandbox_order_slot_not_claimed", 403);
   }
 
   let response: Response;

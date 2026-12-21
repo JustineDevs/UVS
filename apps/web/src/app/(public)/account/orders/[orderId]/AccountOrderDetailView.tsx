@@ -13,7 +13,7 @@ export type OrderItemRow = {
   variant?: { sku?: string | null } | null;
 };
 
-export type FulfillmentRow = {
+type FulfillmentRow = {
   id?: string;
   status?: string;
   provider_id?: string;

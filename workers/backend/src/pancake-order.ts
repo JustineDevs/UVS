@@ -16,7 +16,7 @@ import {
 } from "./pancake-order-saga.ts";
 import { hasValidInternalApiKey } from "./internal-api-auth.ts";
 import { parseShippingProvinceAllowlist } from "./shipping-config.ts";
-import { sandboxOrderPrefix } from "./external-mutation-safety.ts";
+import { claimSandboxMutationOrderSlot, sandboxMutationPermitKey, sandboxOrderPrefix } from "./external-mutation-safety.ts";
 import { pancakeCatalogHealthError } from "./pancake-catalog.ts";
 import {
   createGatewayCheckout,
@@ -31,13 +31,6 @@ import {
   type PancakeOrderResult,
 } from "./pancake-order-client.ts";
 
-export type {
-  CreatePancakeOrderInput,
-  PancakeOrderAddress,
-  PancakeOrderEnv,
-  PancakeOrderItem,
-  PancakeOrderResult,
-} from "./pancake-order-client.ts";
 export { createPancakeOrder } from "./pancake-order-client.ts";
 
 async function pancakeCheckoutCatalogHealth(
@@ -762,21 +755,36 @@ export async function handlePancakeOrderCreateRequest(
           201,
         );
       }
-      const order = await createPancakeOrder(env, {
-        shopId,
-        billFullName: fullName,
-        billPhoneNumber: phone,
-        billEmail: email,
-        items,
-        shippingAddress: normalizedAddress,
-        shippingFee: selectedShipping.fee,
-        totalDiscount: 0,
-        isFreeShipping: selectedShipping.fee === 0,
-        status: 0,
-        cash: 0,
-        note: typeof input.note === "string" ? input.note.slice(0, 2_000) : "",
-        customId: `${sandboxOrderPrefix(env) ?? "uvs-"}${key}`,
-      });
+      const sandboxPermitKey = await sandboxMutationPermitKey(env);
+      if (sandboxPermitKey) {
+        let claimed = false;
+        try {
+          claimed = await claimSandboxMutationOrderSlot(database, env);
+        } catch {
+          return json({ error: "sandbox_mutation_safety_unavailable" }, 503);
+        }
+        if (!claimed) return json({ error: "sandbox_order_limit_reached" }, 409);
+      }
+      const order = await createPancakeOrder(
+        sandboxPermitKey
+          ? { ...env, UVS_STRESS_SANDBOX_ORDER_SLOT_CLAIMED: "1" }
+          : env,
+        {
+          shopId,
+          billFullName: fullName,
+          billPhoneNumber: phone,
+          billEmail: email,
+          items,
+          shippingAddress: normalizedAddress,
+          shippingFee: selectedShipping.fee,
+          totalDiscount: 0,
+          isFreeShipping: selectedShipping.fee === 0,
+          status: 0,
+          cash: 0,
+          note: typeof input.note === "string" ? input.note.slice(0, 2_000) : "",
+          customId: `${sandboxOrderPrefix(env) ?? "uvs-"}${key}`,
+        },
+      );
       await markPancakeOrderExternalCreated(database, {
         organizationId,
         sagaId: saga.id,

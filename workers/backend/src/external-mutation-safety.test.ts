@@ -2,11 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   assertExternalMutationAllowed,
+  claimSandboxMutationOrderSlot,
   externalMutationBlockReason,
   ExternalMutationBlockedError,
+  hasClaimedSandboxMutationOrderSlot,
 } from "./external-mutation-safety.ts";
 import { createPancakeOrder } from "./pancake-order-client.ts";
 import { createHitPayPaymentRequest } from "./hitpay.ts";
+import { createGatewayCheckout } from "./pancake-payment-attempts.ts";
 
 test("local simulation blocks every external mutation even when stale provider flags are enabled", () => {
   const env = {
@@ -41,6 +44,72 @@ test("sandbox mutation requires exact organization and shop identity", () => {
   assert.equal(externalMutationBlockReason({ ...base, DEFAULT_ORGANIZATION_ID: "uvs-preview" }), "sandbox_organization_mismatch");
   assert.equal(externalMutationBlockReason({ ...base, UVS_STRESS_SANDBOX_PERMIT: JSON.stringify({ version: 1 }) }), "sandbox_permit_missing_or_invalid");
   assert.equal(externalMutationBlockReason({ ...base, HITPAY_API_BASE_URL: "https://api.hit-pay.com" }, "hitpay"), "sandbox_hitpay_endpoint_required");
+});
+
+test("sandbox order permit is atomically single-use", async () => {
+  const permit = JSON.stringify({ version: 1, organizationId: "uvs-sandbox", shopId: "sandbox-shop", paymentMode: "sandbox", logisticsMode: "held", fulfillmentEnabled: false, orderPrefix: "UVS-TEST-", maxOrders: 1, expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString() });
+  const env = { UVS_STRESS_PROFILE: "sandbox-mutation", UVS_STRESS_SANDBOX_PERMIT: permit };
+  let inserts = 0;
+  const database = { query: async <T extends Record<string, unknown>>() => { inserts += 1; return { rows: (inserts === 1 ? [{ idempotency_key: "slot" }] : []) as T[], rowCount: inserts === 1 ? 1 : 0 }; } };
+  assert.equal(await claimSandboxMutationOrderSlot(database, env), true);
+  assert.equal(await claimSandboxMutationOrderSlot(database, env), false);
+});
+
+test("sandbox payment transport requires the durable order slot", async () => {
+  const permit = JSON.stringify({ version: 1, organizationId: "uvs-sandbox", shopId: "sandbox-shop", paymentMode: "sandbox", logisticsMode: "held", fulfillmentEnabled: false, orderPrefix: "UVS-TEST-", maxOrders: 1, expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString() });
+  let calls = 0;
+  const database = {
+    query: async <T extends Record<string, unknown>>(sql: string) => {
+      if (/payment_attempts/.test(sql)) return { rows: [] as T[], rowCount: 0 };
+      assert.match(sql, /worker_idempotency_records/);
+      return { rows: [] as T[], rowCount: 0 };
+    },
+  };
+  const env = {
+    APP_ENV: "dev",
+    UVS_STRESS_PROFILE: "sandbox-mutation",
+    UVS_STRESS_ALLOW_EXTERNAL_MUTATION: "1",
+    UVS_STRESS_SANDBOX_ORGANIZATION_ID: "uvs-sandbox",
+    DEFAULT_ORGANIZATION_ID: "uvs-sandbox",
+    UVS_STRESS_SANDBOX_SHOP_ID: "sandbox-shop",
+    PANCAKE_SHOP_ID: "sandbox-shop",
+    UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED: "1",
+    UVS_STRESS_SANDBOX_PERMIT: permit,
+    HITPAY_API_BASE_URL: "https://api.sandbox.hit-pay.com",
+    HITPAY_API_KEY: "sandbox-key",
+    STOREFRONT_PUBLIC_URL: "https://preview.uvmusicstore.shop",
+    fetch: async () => {
+      calls += 1;
+      return new Response("{}", { status: 201 });
+    },
+  };
+  assert.equal(await hasClaimedSandboxMutationOrderSlot(database, env), false);
+  await assert.rejects(
+    createGatewayCheckout(env, database, {
+      organizationId: "uvs-sandbox",
+      orderId: "UVS-TEST-order-1",
+      correlationId: "00000000-0000-4000-8000-000000000001",
+      idempotencyKey: "checkout-test",
+      amountMinor: 100,
+      currency: "PHP",
+      email: "qa@example.com",
+      name: "QA",
+      phone: "09171234567",
+      shippingAddress: {
+        address: "1 Main Street",
+        fullName: "QA",
+        phoneNumber: "09171234567",
+        province: "Metro Manila",
+        district: "Manila",
+        commune: "Ermita",
+        postCode: "1000",
+        countryCode: "PH",
+      },
+      paymentMethod: "card_cybersource",
+    }),
+    /sandbox_order_slot_not_claimed/,
+  );
+  assert.equal(calls, 0);
 });
 
 test("production is allowed to use its own configured external integrations", () => {
@@ -146,6 +215,19 @@ test("the sandbox adapter rejects an order without the permit prefix before tran
       { shopId: "sandbox-shop", billFullName: "QA", billPhoneNumber: "09171234567", billEmail: "qa@example.com", items: [{ productId: "p", variationId: "v", quantity: 1, retailPrice: 1, discountEachProduct: 0, isDiscountPercent: false, isBonusProduct: false, isWholesale: false, oneTimeProduct: false }], shippingAddress: { address: "1 Main Street", fullName: "QA", phoneNumber: "09171234567", province: "Metro Manila", district: "Manila", commune: "Ermita", postCode: "1000", countryCode: "PH" }, shippingFee: 0, totalDiscount: 0, isFreeShipping: true, status: 0, cash: 0, note: "test", customId: "uvs-not-a-canary-order" },
     ),
     /pancake_sandbox_order_prefix_invalid/,
+  );
+  assert.equal(calls, 0);
+});
+
+test("the sandbox adapter requires the durable order slot before transport", async () => {
+  let calls = 0;
+  const permit = JSON.stringify({ version: 1, organizationId: "uvs-sandbox", shopId: "sandbox-shop", paymentMode: "sandbox", logisticsMode: "held", fulfillmentEnabled: false, orderPrefix: "UVS-TEST-", maxOrders: 1, expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString() });
+  await assert.rejects(
+    createPancakeOrder(
+      { APP_ENV: "dev", UVS_STRESS_PROFILE: "sandbox-mutation", UVS_STRESS_ALLOW_EXTERNAL_MUTATION: "1", UVS_STRESS_SANDBOX_ORGANIZATION_ID: "uvs-sandbox", DEFAULT_ORGANIZATION_ID: "uvs-sandbox", UVS_STRESS_SANDBOX_SHOP_ID: "sandbox-shop", PANCAKE_SHOP_ID: "sandbox-shop", UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED: "1", UVS_STRESS_SANDBOX_PERMIT: permit, PANCAKE_POS_API_KEY: "test-key", fetch: async () => { calls += 1; return new Response("{}", { status: 200 }); } },
+      { shopId: "sandbox-shop", billFullName: "QA", billPhoneNumber: "09171234567", billEmail: "qa@example.com", items: [{ productId: "p", variationId: "v", quantity: 1, retailPrice: 1, discountEachProduct: 0, isDiscountPercent: false, isBonusProduct: false, isWholesale: false, oneTimeProduct: false }], shippingAddress: { address: "1 Main Street", fullName: "QA", phoneNumber: "09171234567", province: "Metro Manila", district: "Manila", commune: "Ermita", postCode: "1000", countryCode: "PH" }, shippingFee: 0, totalDiscount: 0, isFreeShipping: true, status: 0, cash: 0, note: "test", customId: "UVS-TEST-order-1" },
+    ),
+    /pancake_sandbox_order_slot_not_claimed/,
   );
   assert.equal(calls, 0);
 });

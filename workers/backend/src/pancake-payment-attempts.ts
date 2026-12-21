@@ -6,7 +6,7 @@ import {
   type HitPayPaymentRequest,
 } from "./hitpay.ts";
 import { isLocalSimulatedCommerce } from "./stress-commerce.ts";
-import { assertExternalMutationAllowed } from "./external-mutation-safety.ts";
+import { assertExternalMutationAllowed, hasClaimedSandboxMutationOrderSlot } from "./external-mutation-safety.ts";
 
 export type PancakePaymentAddress = {
   address: string;
@@ -32,6 +32,7 @@ export type PancakePaymentEnv = {
   UVS_STRESS_SANDBOX_SHOP_ID?: string;
   UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED?: string;
   UVS_STRESS_SANDBOX_PERMIT?: string;
+  UVS_STRESS_SANDBOX_ORDER_SLOT_CLAIMED?: string;
   fetch?: typeof fetch;
 };
 
@@ -202,6 +203,10 @@ export async function createGatewayCheckout(
       reference_number: input.orderId,
       status: "pending",
     };
+  }
+
+  if (!simulated && !(await hasClaimedSandboxMutationOrderSlot(database, env))) {
+    throw new Error("sandbox_order_slot_not_claimed");
   }
 
   await recordGatewayPaymentAttempt(database, input);

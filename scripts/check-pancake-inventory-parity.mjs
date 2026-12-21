@@ -35,6 +35,21 @@ function sourceVariation(row) {
 }
 
 export function compareInventoryParity(sourceRows, storefrontRows) {
+  const duplicateIds = (rows) => {
+    const counts = new Map();
+    for (const row of rows) counts.set(row.variationId, (counts.get(row.variationId) || 0) + 1);
+    return [...counts.entries()].filter(([, count]) => count > 1).map(([variationId]) => variationId).sort();
+  };
+  const duplicateVariationIds = {
+    pos: duplicateIds(sourceRows),
+    storefront: duplicateIds(storefrontRows),
+  };
+  const invalidQuantities = [...sourceRows, ...storefrontRows].flatMap((row, index, all) => {
+    const side = index < sourceRows.length ? "pos" : "storefront";
+    return Number.isSafeInteger(row.quantity) && row.quantity >= 0
+      ? []
+      : [{ side, variationId: row.variationId, quantity: row.quantity }];
+  });
   const sourceById = new Map(sourceRows.map((row) => [row.variationId, row]));
   const storefrontById = new Map(storefrontRows.map((row) => [row.variationId, row]));
   const missingFromStorefront = sourceRows
@@ -49,15 +64,28 @@ export function compareInventoryParity(sourceRows, storefrontRows) {
       ? [{ variationId: row.variationId, pos: row.quantity, storefront: actual.quantity }]
       : [];
   });
+  const productMismatches = [...sourceById.values()].flatMap((row) => {
+    const actual = storefrontById.get(row.variationId);
+    return actual && row.productId !== actual.productId
+      ? [{ variationId: row.variationId, pos: row.productId, storefront: actual.productId }]
+      : [];
+  });
   return {
     ok: missingFromStorefront.length === 0 &&
       extraInStorefront.length === 0 &&
-      quantityMismatches.length === 0,
+      quantityMismatches.length === 0 &&
+      productMismatches.length === 0 &&
+      duplicateVariationIds.pos.length === 0 &&
+      duplicateVariationIds.storefront.length === 0 &&
+      invalidQuantities.length === 0,
     sourceCount: sourceRows.length,
     storefrontCount: storefrontRows.length,
     missingFromStorefront,
     extraInStorefront,
     quantityMismatches,
+    productMismatches,
+    duplicateVariationIds,
+    invalidQuantities,
   };
 }
 

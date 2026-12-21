@@ -161,7 +161,7 @@ test("local simulated identity marker is scoped to the local profile", async () 
   assert.equal(productionLike.status, 404);
 });
 
-test("reconciles a local HitPay order only when status, amount, and reference match", async () => {
+test("does not reconcile a local synthetic HitPay order through the provider", async () => {
   const created = createSimulatedOrder({
     idempotencyKey: "local-hitpay-reconcile",
     requestHash: "hash",
@@ -178,19 +178,24 @@ test("reconciles a local HitPay order only when status, amount, and reference ma
   assert.ok(created.order);
   created.order.paymentRequestId = "request-1";
   const token = await workerToken("secret", { sub: "auth-user-1", email: "buyer@example.com" });
+  let providerCalls = 0;
   const response = await handleSimulatedCustomerOrderDetailRequest(
     new Request(`https://worker.test/store/customers/me/orders/${created.order.id}`, { headers: { Authorization: `Bearer ${token}` } }),
     {
       ...env,
       HITPAY_API_KEY: "sandbox-key",
       HITPAY_API_BASE_URL: "https://api.sandbox.hit-pay.com",
-      fetch: async () => new Response(JSON.stringify({ id: "request-1", status: "completed", amount: "2991.00", currency: "PHP", reference_number: created.order?.id }), { status: 200 }),
+      fetch: async () => {
+        providerCalls += 1;
+        return new Response(JSON.stringify({ id: "request-1", status: "completed", amount: "2991.00", currency: "PHP", reference_number: created.order?.id }), { status: 200 });
+      },
     },
     created.order.id,
   );
   const body = (await response.json()) as { order: { status: string; payment_status: string; metadata: Record<string, unknown> } };
-  assert.equal(body.order.status, "paid");
-  assert.equal(body.order.payment_status, "completed");
+  assert.equal(body.order.status, "pending_payment");
+  assert.equal(body.order.payment_status, "pending");
   assert.equal(body.order.metadata.payment_provider, "hitpay");
-  assert.equal(body.order.metadata.gateway_payment_status, "completed");
+  assert.equal(body.order.metadata.gateway_payment_status, "pending");
+  assert.equal(providerCalls, 0);
 });
