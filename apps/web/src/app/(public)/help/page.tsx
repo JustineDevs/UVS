@@ -24,6 +24,7 @@ import {
   StorefrontPageFrame,
 } from "@/components/storefront/StorefrontPagePrimitives";
 import {
+  facebookHref,
   getCachedPublicSiteMetadata,
   supportPhoneHref,
 } from "@/lib/public-site-metadata";
@@ -129,11 +130,12 @@ export default async function HelpPage() {
   const supportPhone = meta.supportPhone?.trim() || undefined;
   const supportPhoneLink = supportPhoneHref(supportPhone) ?? "tel:09063897581";
   const socialLinks = storefrontSocialLinks(meta);
-  const facebookLink = socialLinks.find((link) =>
-    link.href.includes("facebook.com"),
-  ) ?? {
-    href: "https://www.facebook.com/MusicandSportsInterprise",
-    label: "Universal Music Store",
+  const configuredFacebook = socialLinks
+    .map((link) => ({ ...link, href: facebookHref(link.href) }))
+    .find((link) => link.href !== null);
+  const facebookLink = {
+    href: configuredFacebook?.href ?? "https://www.facebook.com/MusicandSportsInterprise",
+    label: configuredFacebook?.label ?? "Universal Music Store",
   };
   const cmsBlocks = cmsPage?.blocks ?? [];
   const faqJsonLd =

@@ -22,6 +22,7 @@ import { CmsEditableStorefrontPage } from "@/components/storefront/CmsEditableSt
 import { AboutStoryCarousel } from "./about-story-carousel";
 import { AboutVideoPreview } from "./about-video-preview";
 import {
+  facebookHref,
   getCachedPublicSiteMetadata,
   supportPhoneHref,
 } from "@/lib/public-site-metadata";
@@ -153,11 +154,12 @@ export default async function AboutPage() {
   const supportPhone = meta.supportPhone?.trim() || "090-638-975-81";
   const supportPhoneLink =
     supportPhoneHref(supportPhone) ?? "tel:09063897581";
-  const facebookLink = storefrontSocialLinks(meta).find((link) =>
-    link.href.includes("facebook.com"),
-  ) ?? {
-    href: "https://www.facebook.com/MusicandSportsInterprise",
-    label: "Universal Music Store",
+  const configuredFacebook = storefrontSocialLinks(meta)
+    .map((link) => ({ ...link, href: facebookHref(link.href) }))
+    .find((link) => link.href !== null);
+  const facebookLink = {
+    href: configuredFacebook?.href ?? "https://www.facebook.com/MusicandSportsInterprise",
+    label: configuredFacebook?.label ?? "Universal Music Store",
   };
   const organizationJsonLd = buildJsonLdOrganization();
 

@@ -18,3 +18,17 @@ export function supportPhoneHref(value: unknown): string | null {
   if (!/^\+?[0-9]{8,15}$/.test(normalized)) return null;
   return `tel:${normalized}`;
 }
+
+/** Accept only parsed HTTPS Facebook URLs from CMS social metadata. */
+export function facebookHref(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol !== "https:" || url.username || url.password) return null;
+    const host = url.hostname.toLowerCase();
+    if (host !== "facebook.com" && host !== "www.facebook.com") return null;
+    return url.href;
+  } catch {
+    return null;
+  }
+}
