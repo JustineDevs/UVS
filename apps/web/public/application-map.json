@@ -6704,18 +6704,7 @@
         "source": "apps/web/src/components/CatalogSearchTypeaheadView.tsx",
         "controls": [
           {
-            "id": "apps/web/src/components/CatalogSearchTypeaheadView.tsx:108:Button",
-            "element": "Button",
-            "role": "button",
-            "label": "Search",
-            "href": null,
-            "type": "submit",
-            "disabled": false,
-            "source": "apps/web/src/components/CatalogSearchTypeaheadView.tsx",
-            "line": 108
-          },
-          {
-            "id": "apps/web/src/components/CatalogSearchTypeaheadView.tsx:158:button",
+            "id": "apps/web/src/components/CatalogSearchTypeaheadView.tsx:112:button",
             "element": "button",
             "role": "button",
             "label": "View all results for &quot;&quot;",
@@ -6723,10 +6712,21 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/CatalogSearchTypeaheadView.tsx",
-            "line": 158
+            "line": 112
           },
           {
-            "id": "apps/web/src/components/CatalogSearchTypeaheadView.tsx:81:input",
+            "id": "apps/web/src/components/CatalogSearchTypeaheadView.tsx:187:Button",
+            "element": "Button",
+            "role": "button",
+            "label": "Search",
+            "href": null,
+            "type": "submit",
+            "disabled": false,
+            "source": "apps/web/src/components/CatalogSearchTypeaheadView.tsx",
+            "line": 187
+          },
+          {
+            "id": "apps/web/src/components/CatalogSearchTypeaheadView.tsx:160:input",
             "element": "input",
             "role": "input",
             "label": "Search products",
@@ -6734,10 +6734,10 @@
             "type": "search",
             "disabled": false,
             "source": "apps/web/src/components/CatalogSearchTypeaheadView.tsx",
-            "line": 81
+            "line": 160
           },
           {
-            "id": "apps/web/src/components/CatalogSearchTypeaheadView.tsx:144:link",
+            "id": "apps/web/src/components/CatalogSearchTypeaheadView.tsx:98:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -6745,7 +6745,7 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/CatalogSearchTypeaheadView.tsx",
-            "line": 144
+            "line": 98
           }
         ]
       },
@@ -15055,29 +15055,7 @@
         "line": 185
       },
       {
-        "id": "apps/web/src/components/CatalogSearchTypeaheadView.tsx:81:input",
-        "element": "input",
-        "role": "input",
-        "label": "Search products",
-        "href": null,
-        "type": "search",
-        "disabled": false,
-        "source": "apps/web/src/components/CatalogSearchTypeaheadView.tsx",
-        "line": 81
-      },
-      {
-        "id": "apps/web/src/components/CatalogSearchTypeaheadView.tsx:108:Button",
-        "element": "Button",
-        "role": "button",
-        "label": "Search",
-        "href": null,
-        "type": "submit",
-        "disabled": false,
-        "source": "apps/web/src/components/CatalogSearchTypeaheadView.tsx",
-        "line": 108
-      },
-      {
-        "id": "apps/web/src/components/CatalogSearchTypeaheadView.tsx:144:link",
+        "id": "apps/web/src/components/CatalogSearchTypeaheadView.tsx:98:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -15085,10 +15063,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/CatalogSearchTypeaheadView.tsx",
-        "line": 144
+        "line": 98
       },
       {
-        "id": "apps/web/src/components/CatalogSearchTypeaheadView.tsx:158:button",
+        "id": "apps/web/src/components/CatalogSearchTypeaheadView.tsx:112:button",
         "element": "button",
         "role": "button",
         "label": "View all results for &quot;&quot;",
@@ -15096,7 +15074,29 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/CatalogSearchTypeaheadView.tsx",
-        "line": 158
+        "line": 112
+      },
+      {
+        "id": "apps/web/src/components/CatalogSearchTypeaheadView.tsx:160:input",
+        "element": "input",
+        "role": "input",
+        "label": "Search products",
+        "href": null,
+        "type": "search",
+        "disabled": false,
+        "source": "apps/web/src/components/CatalogSearchTypeaheadView.tsx",
+        "line": 160
+      },
+      {
+        "id": "apps/web/src/components/CatalogSearchTypeaheadView.tsx:187:Button",
+        "element": "Button",
+        "role": "button",
+        "label": "Search",
+        "href": null,
+        "type": "submit",
+        "disabled": false,
+        "source": "apps/web/src/components/CatalogSearchTypeaheadView.tsx",
+        "line": 187
       },
       {
         "id": "apps/web/src/components/CheckoutTrustBadges.tsx:53:link",

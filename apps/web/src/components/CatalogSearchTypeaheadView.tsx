@@ -42,6 +42,85 @@ function feedbackClass(isHeader: boolean, kind: "loading" | "error" | "empty") {
     : "mt-1 text-xs";
 }
 
+function CatalogSearchFeedback({
+  isHeader,
+  loading,
+  open,
+  suggestionError,
+  query,
+  items,
+}: Pick<Props, "isHeader" | "loading" | "open" | "suggestionError" | "query" | "items">) {
+  if (loading) {
+    return <p className={feedbackClass(isHeader, "loading")}>Searching…</p>;
+  }
+  if (!open) return null;
+  if (suggestionError) {
+    return (
+      <p className={`${feedbackClass(isHeader, "error")} text-error`} role="status">
+        Search suggestions are temporarily unavailable. Press Enter to view catalog results.
+      </p>
+    );
+  }
+  if (query.trim().length >= 2 && items.length === 0) {
+    return (
+      <p className={`${feedbackClass(isHeader, "empty")} text-on-surface-variant`} role="status">
+        No matching products yet. Press Enter to view all catalog results.
+      </p>
+    );
+  }
+  return null;
+}
+
+function CatalogSearchSuggestions({
+  resultsId,
+  items,
+  activeIndex,
+  query,
+  onSuggestionClick,
+  onSuggestionHover,
+  onViewAll,
+}: Pick<Props, "resultsId" | "items" | "activeIndex" | "query" | "onSuggestionClick" | "onSuggestionHover" | "onViewAll">) {
+  if (!items.length) return null;
+
+  return (
+    <ul
+      id={resultsId}
+      className="absolute left-0 top-full z-20 mt-1 max-h-64 w-full overflow-auto rounded-lg border border-outline-variant/20 bg-white py-1 shadow-lg"
+      role="listbox"
+    >
+      {items.map((item, index) => (
+        <li
+          key={item.slug}
+          id={`${resultsId}-suggestion-${index}`}
+          role="option"
+          aria-selected={index === activeIndex}
+        >
+          <Link
+            href={`/shop/${item.slug}`}
+            className={`block px-3 py-2 text-sm text-on-surface hover:bg-surface-container-low ${index === activeIndex ? "bg-surface-container-low" : ""}`}
+            onClick={() => onSuggestionClick(index)}
+            onMouseEnter={() => onSuggestionHover(index)}
+          >
+            <span className="font-medium text-primary">{item.name}</span>
+            <span className="ml-2 text-xs text-on-surface-variant">
+              PHP {item.minPrice.toLocaleString("en-PH")}
+            </span>
+          </Link>
+        </li>
+      ))}
+      <li className="border-t border-outline-variant/15">
+        <button
+          type="button"
+          className="w-full px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-primary hover:bg-surface-container-low"
+          onClick={onViewAll}
+        >
+          View all results for &quot;{query.trim()}&quot;
+        </button>
+      </li>
+    </ul>
+  );
+}
+
 export function CatalogSearchTypeaheadView({
   wrapRef,
   inputId,
@@ -115,55 +194,24 @@ export function CatalogSearchTypeaheadView({
           <Search className="size-5" aria-hidden="true" />
         </Button>
       ) : null}
-      {loading ? (
-        <p className={feedbackClass(isHeader, "loading")}>Searching…</p>
-      ) : null}
-      {!loading && open && suggestionError ? (
-        <p className={`${feedbackClass(isHeader, "error")} ${isHeader ? "text-error" : "text-error"}`} role="status">
-          Search suggestions are temporarily unavailable. Press Enter to view catalog results.
-        </p>
-      ) : null}
-      {!loading && open && !suggestionError && query.trim().length >= 2 && items.length === 0 ? (
-        <p className={`${feedbackClass(isHeader, "empty")} ${isHeader ? "text-on-surface-variant" : "text-on-surface-variant"}`} role="status">
-          No matching products yet. Press Enter to view all catalog results.
-        </p>
-      ) : null}
-      {open && items.length > 0 ? (
-        <ul
-          id={resultsId}
-          className="absolute left-0 top-full z-20 mt-1 max-h-64 w-full overflow-auto rounded-lg border border-outline-variant/20 bg-white py-1 shadow-lg"
-          role="listbox"
-        >
-          {items.map((item, index) => (
-            <li
-              key={item.slug}
-              id={`${resultsId}-suggestion-${index}`}
-              role="option"
-              aria-selected={index === activeIndex}
-            >
-              <Link
-                href={`/shop/${item.slug}`}
-                className={`block px-3 py-2 text-sm text-on-surface hover:bg-surface-container-low ${index === activeIndex ? "bg-surface-container-low" : ""}`}
-                onClick={() => onSuggestionClick(index)}
-                onMouseEnter={() => onSuggestionHover(index)}
-              >
-                <span className="font-medium text-primary">{item.name}</span>
-                <span className="ml-2 text-xs text-on-surface-variant">
-                  PHP {item.minPrice.toLocaleString("en-PH")}
-                </span>
-              </Link>
-            </li>
-          ))}
-          <li className="border-t border-outline-variant/15">
-            <button
-              type="button"
-              className="w-full px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-primary hover:bg-surface-container-low"
-              onClick={onViewAll}
-            >
-              View all results for &quot;{query.trim()}&quot;
-            </button>
-          </li>
-        </ul>
+      <CatalogSearchFeedback
+        isHeader={isHeader}
+        loading={loading}
+        open={open}
+        suggestionError={suggestionError}
+        query={query}
+        items={items}
+      />
+      {open ? (
+        <CatalogSearchSuggestions
+          resultsId={resultsId}
+          items={items}
+          activeIndex={activeIndex}
+          query={query}
+          onSuggestionClick={onSuggestionClick}
+          onSuggestionHover={onSuggestionHover}
+          onViewAll={onViewAll}
+        />
       ) : null}
     </form>
   );
