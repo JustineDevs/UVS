@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { hasExternalCheckBeforeMigration, missingDeploymentGuards, missingWorkflowSecrets } from "./check-worker-deploy-workflow.mjs";
+import {
+  hasExternalCheckBeforeMigration,
+  missingDeploymentGuards,
+  missingWorkflowSecrets,
+} from "./check-worker-deploy-workflow.mjs";
 
 test("Worker deploy workflow maps and synchronizes every runtime secret", () => {
   const source = readFileSync(".github/workflows/worker-deploy.yml", "utf8");
@@ -16,12 +20,22 @@ test("Worker deploy workflow contract reports missing synchronization", () => {
         run: printf '%s' "\${AUTH_SECRET}" | wrangler secret put AUTH_SECRET
       - name: Verify Worker secret inventory
   `;
-  assert.deepEqual(missingWorkflowSecrets(source, ["AUTH_SECRET", "JWT_SECRET"]), ["JWT_SECRET"]);
+  assert.deepEqual(
+    missingWorkflowSecrets(source, ["AUTH_SECRET", "JWT_SECRET"]),
+    ["JWT_SECRET"],
+  );
 });
 
 test("Worker deploy workflow enforces branch and release-gate safety", () => {
   const source = readFileSync(".github/workflows/worker-deploy.yml", "utf8");
   assert.deepEqual(missingDeploymentGuards(source), []);
+});
+
+test("Worker deploy workflow promotes only the protected branches automatically", () => {
+  const source = readFileSync(".github/workflows/worker-deploy.yml", "utf8");
+  assert.match(source, /push:\n\s+branches:\n\s+- dev\n\s+- main/);
+  assert.match(source, /elif \[ \"\$REF_NAME\" = \"main\" \]; then/);
+  assert.match(source, /elif \[ \"\$REF_NAME\" = \"dev\" \]; then/);
 });
 
 test("Worker deploy workflow validates external integrations before migration", () => {
@@ -40,8 +54,16 @@ test("Worker deploy workflow contract detects migration before external validati
 
 test("Worker deploy workflow contract reports missing deployment guards", () => {
   assert.deepEqual(missingDeploymentGuards("- name: Run release gate"), [
+    "  push:\n    branches:\n      - dev\n      - main",
+    "  workflow_dispatch:",
+    "resolve-target:",
+    "EVENT_NAME: ${{ github.event_name }}",
+    'elif [ "$REF_NAME" = "main" ]; then',
+    'elif [ "$REF_NAME" = "dev" ]; then',
+    "needs: resolve-target",
+    "environment: ${{ needs.resolve-target.outputs.target }}",
     "- name: Validate deployment branch",
-    "DEPLOY_TARGET: ${{ inputs.target }}",
+    "DEPLOY_TARGET: ${{ needs.resolve-target.outputs.target }}",
     "REF_NAME: ${{ github.ref_name }}",
     "Production Worker deployments must run from main",
     "Preview Worker deployments must run from dev",
