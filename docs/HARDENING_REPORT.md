@@ -26,11 +26,12 @@ database-backed Storefront projection reconciled to 100 products and 500
 variations. An independent POS read confirmed the same 100/500 counts and
 quantity 7. Production was not mutated.
 
-The latest hosted read-only check now confirms the Preview Worker is healthy
-(`configuration=ready`, `catalog.ready=true`) and serves the same 100 persistent
-fixture products and 500 variations at quantity 7. The inventory parity check
-matched 501 POS variations to 501 hosted Storefront variations with zero missing,
-extra, quantity, product, or availability drift.
+The latest hosted read-only check confirms only the legacy Preview Worker
+readiness response (`configuration=ready`, `catalog.ready=true`). The catalog
+endpoint currently returns HTTP 503 `pancake_catalog_stale`, so the hosted
+Storefront cannot be credited with serving the 100 persistent fixture products.
+The direct POS read remains healthy at 100 fixture products and 500 variations,
+all quantity 7. The earlier hosted parity result is historical evidence only.
 
 That paragraph is historical evidence only and is superseded by the live
 recheck above. The deployed `/readyz` response is a legacy readiness shape that
@@ -60,11 +61,36 @@ in both Preview and Production.
 - Root cause: `applyNormalizedProduct` accepted `force: true`, the event worker used it, and both product and variation upserts allowed a null incoming `source_updated_at` to replace a known timestamp.
 - Files affected: `workers/backend/src/pancake-catalog.ts`, `workers/backend/src/pancake-catalog.test.ts`.
 - Fix applied: removed the force option and event caller bypass; both projection upserts now accept an update only when the existing timestamp is null or the incoming timestamp is non-null and at least as new.
-- Tests added or updated: the reconciliation contract asserts the exact product and variation freshness predicates and corrected parameter counts; the Worker catalog suite and full commerce safety gate pass.
+- Tests added or updated: the reconciliation contract asserts the exact product and variation freshness predicates and corrected parameter counts; a concurrent 1,000-event catalog storm now proves the newest product projection wins; the Worker catalog suite and full commerce safety gate pass.
 - Manual/runtime verification: the live Preview POS read confirmed the expected 100/500 fixture set; the hosted Storefront currently fails closed with `pancake_catalog_stale` rather than serving unverified data.
 - Migration or env impact: none.
 - Rollback plan: revert the code and test changes together only if a reviewed alternative monotonic-write boundary is deployed first.
 - Origin: newly discovered by strategy-red-team audit.
+
+### 16. GitHub Actions had invalid immutable setup-node pins
+
+- Severity: High (release availability)
+- Why it matters: the Worker deployment workflow failed during GitHub job setup, before any repository safety gate or deployment guard could run.
+- Root cause: several workflows used typoed `actions/setup-node` SHAs (`49933da...` or suffixes ending in `0020`/`0024`) that GitHub could not resolve.
+- Files affected: multiple workflows under `.github/workflows/`, including the Worker deploy, Preview fixture, lifecycle, parity, security, and governance lanes.
+- Fix applied: all `actions/setup-node` references now use the verified v4.4.0 SHA `49933ea5288caeca8642d1e84afbd3f7d6820026`; the new `check:github-action-pins` contract scans every workflow.
+- Tests added or updated: `scripts/check-github-action-pins.mjs`, its two-case regression test, and the mandatory `test:stress-safety` gate.
+- Manual/runtime verification: GitHub run `50863108224` was inspected and showed the exact action-resolution failure; the local pin contract now passes across 18 workflow files.
+- Migration or env impact: none.
+- Rollback plan: restore only a verified immutable SHA if a future action update is required; never substitute a guessed hash.
+- Origin: release/CI audit.
+
+### 17. POS delete events retried forever instead of retiring Storefront data
+
+- Severity: High (POS-to-Storefront lifecycle integrity)
+- Why it matters: deleting a product in POS could leave the product published in the Storefront until a later full reconciliation, while the event worker repeatedly attempted to fetch an object that no longer existed.
+- Root cause: `processPancakeCatalogEvent` treated every event as a refetch, including `product.deleted`, and the queued job discarded the event type.
+- Files affected: `workers/backend/src/pancake-catalog.ts`, `workers/backend/src/pancake-catalog.test.ts`.
+- Fix applied: deletion jobs now atomically mark the product and all variations unavailable, acknowledge the inbox event, and apply the same monotonic timestamp guard used by upserts so a delayed delete cannot hide a newer update.
+- Tests added or updated: regression coverage proves a delete does not call the POS API and retires both projection tables; the 1,000-event freshness stress test remains green.
+- Migration or env impact: none.
+- Rollback plan: revert the event-handler and regression test together only after an equivalent deletion boundary is deployed.
+- Origin: hard lifecycle review of the requested POS add/edit/delete smoke path.
 
 ### 13. Preview POS mutation was not sufficient proof of Storefront readiness
 
@@ -346,7 +372,7 @@ smoke, full web suite, and production build listed below.
 
 ## Remaining external verification
 
-- Preview and Production Worker readiness, Hyperdrive database bindings, Pancake shop binding, catalog projection, public metadata, and CMS home responses are proven by live read-only smoke checks.
+- Preview and Production Worker readiness and binding checks have live evidence, but hosted catalog projection is not currently proven: Preview returns `pancake_catalog_stale`, while Production exposes a legacy readiness contract.
 - A real authenticated customer session, non-production Pancake order, webhook delivery, and fulfillment progression still require an explicitly authorized sandbox/provider run.
 - `pnpm check:external-integrations` is the read-only deployment smoke check for Resend and Upstash. The latest explicit local check (`UVS_ENV_FILE=.env.production pnpm check:external-integrations`) rejects the configured Resend credential with HTTP 401; no email was sent and no Redis key was written. Correct or rotate the Resend credential, then rerun the check. This local env-file result does not by itself prove the GitHub deployment environment has the same values.
 - Resend delivery and CDN behavior still require deployment-level smoke tests. Vercel proxy, TLS, redirect, canonical-host, and public-domain API routing passed the latest read-only smoke check above.
@@ -422,7 +448,7 @@ smoke, full web suite, and production build listed below.
 
 - Repository package lint passes; static public SVG assets are not part of the ESLint input set.
 - The repository contains substantial unrelated dirty/deleted files. They were not reverted.
-- Preview edge deployment was smoke-tested successfully, including `/healthz`, `/readyz`, `/storefront/public-metadata`, `/storefront/home`, and the reconciled catalog route under `uvs-preview`.
+- Preview edge deployment has a healthy legacy `/readyz` response, but the current catalog route returns `pancake_catalog_stale`; it is not current Storefront projection proof until the reviewed Worker is redeployed and reconciliation succeeds.
 - Historical production Worker/catalog smoke passed at the time it was recorded: health, readiness, database access, catalog products, public metadata, and home returned successfully. The current deployed-health contract now supersedes that result and currently reports incomplete production Worker configuration until the reviewed deployment is promoted.
 - The last recorded Cloudflare production Worker inventory was incomplete (`AUTH_SECRET`, `CMS_ADMIN_JWT_SECRET`, `CRON_SECRET`, `HITPAY_API_KEY`, `HITPAY_SALT`, and `SUPABASE_SECRET_KEY` were absent at that audit point). The deployment workflow now requires the complete runtime secret set, synchronizes it from the selected GitHub environment through Wrangler, and blocks before migration/deploy when any required value or remote secret name is missing; rerun the inventory step after secrets are updated.
 - The latest local production-env external check fails Resend authentication (HTTP 401). The deployment workflow now runs this read-only check before database migration and blocks until the deployment environment's Resend and Upstash configuration is healthy.
@@ -473,7 +499,7 @@ The local route and regression evidence is strong, and the public domain routing
 
 ### Verification
 
-- Local commerce safety suite passed: 133 tests.
+- Local commerce safety suite passed: 136 tests, including the 1,000-event out-of-order POS catalog projection storm and the POS product-deletion projection regression.
 - External-mutation safety suite passed: 11 tests, including 1,000 concurrent dev attempts with no production POS/payment transport access.
 - Persistent Preview fixtures currently contain 100 products with 500 variations at quantity 7 for interactive smoke testing; a temporary product create/delete cycle also passed. No Production mutation was attempted.
 - Local projection lifecycle passed with the bounded fixture set and successful reconciliation.
@@ -481,7 +507,7 @@ The local route and regression evidence is strong, and the public domain routing
 
 ### Blocked outside repo
 
-- The hosted Preview fixture projection is now reconciled and visible. Future GitHub lifecycle dispatches still require the Preview environment to keep the protected `CRON_SECRET` synchronized with the Preview Worker.
+- The direct Preview POS fixture set is present, but the hosted Preview fixture projection is currently stale and returns `pancake_catalog_stale`. Future GitHub lifecycle dispatches require the Preview environment to keep the protected `CRON_SECRET` synchronized with the Preview Worker; the deployment must also be refreshed before hosted parity can be credited.
 - Preview Worker `/readyz` is healthy and catalog-ready, but the Preview Storefront health endpoint is still Vercel-auth protected (HTTP 401) from this environment.
 - Production Worker responds, but its readiness response still omits the catalog-readiness contract; the production Storefront health endpoint was not reachable from this environment. Full external payment/logistics progression remains intentionally unverified; no production mutation was attempted.
 - The dedicated `uvs-backend-preview-sandbox` Worker currently returns HTTP 404, so the external payment canary cannot run until that isolated Worker and its separate database binding are provisioned.

@@ -614,8 +614,8 @@ export async function handlePancakeCatalogWebhook(request: Request, database: Wo
   return json({ accepted: true, duplicate: !inserted.rows[0] }, 202);
 }
 
-function pancakeEventJob(job: CommerceJob): { inboxId?: string; organizationId: string; shopId: string; productId: string; sourceUpdatedAt?: string } {
-  if (job.name !== "pancake-catalog-event.v1") throw new Error("unsupported_pancake_job"); const p = job.payload; const organizationId = text(p.organizationId); const shopId = text(p.shopId); const productId = text(p.sourceProductId); if (!organizationId || !shopId || !productId) throw new Error("invalid_pancake_event_job"); return { inboxId: text(p.inboxId) ?? undefined, organizationId, shopId, productId, sourceUpdatedAt: text(p.sourceUpdatedAt) ?? undefined };
+function pancakeEventJob(job: CommerceJob): { inboxId?: string; organizationId: string; shopId: string; productId: string; eventType?: string; sourceUpdatedAt?: string } {
+  if (job.name !== "pancake-catalog-event.v1") throw new Error("unsupported_pancake_job"); const p = job.payload; const organizationId = text(p.organizationId); const shopId = text(p.shopId); const productId = text(p.sourceProductId); if (!organizationId || !shopId || !productId) throw new Error("invalid_pancake_event_job"); return { inboxId: text(p.inboxId) ?? undefined, organizationId, shopId, productId, eventType: text(p.eventType) ?? undefined, sourceUpdatedAt: text(p.sourceUpdatedAt) ?? undefined };
 }
 
 function pancakeReconcileJob(job: CommerceJob): { organizationId: string; shopId: string; limit: number; updatedSince?: string } {
@@ -679,7 +679,26 @@ export async function processPancakeCatalogReconcile(env: PancakeCatalogEnv, dat
 export async function processPancakeCatalogEvent(env: PancakeCatalogEnv, database: WorkerDatabaseClient, job: CommerceJob): Promise<void> {
   const payload = pancakeEventJob(job); const claimed = await database.query<{ id: string }>(payload.inboxId ? `UPDATE public.pancake_catalog_event_inbox SET status='processing',lease_owner=$2,lease_until=now()+interval '2 minutes',attempts=attempts+1,updated_at=now() WHERE id=$1 AND organization_id=$3 AND shop_id=$4 AND status IN ('pending','queued') AND (lease_until IS NULL OR lease_until < now()) AND attempts < 8 RETURNING id` : `UPDATE public.pancake_catalog_event_inbox SET status='processing',lease_owner=$4,lease_until=now()+interval '2 minutes',attempts=attempts+1,updated_at=now() WHERE organization_id=$1 AND shop_id=$2 AND source_product_id=$3 AND status IN ('pending','queued') AND (lease_until IS NULL OR lease_until < now()) AND attempts < 8 RETURNING id`, payload.inboxId ? [payload.inboxId, job.id, payload.organizationId, payload.shopId] : [payload.organizationId, payload.shopId, payload.productId, job.id]);
   if (!claimed.rows[0]) return;
-  try { const client = createPancakeCatalogClient(env); const product = await client.getProduct(payload.shopId, payload.productId); const binding = await database.query<{ currency_code: string; id: string }>("SELECT currency_code,id::text FROM public.pancake_catalog_shop_bindings WHERE organization_id=$1 AND shop_id=$2 AND enabled=true", [payload.organizationId, payload.shopId]); const normalized = normalizePancakeProduct(product, binding.rows[0]?.currency_code ?? env.PANCAKE_POS_CURRENCY ?? "PHP", Number(env.PANCAKE_POS_PRICE_SCALE ?? 2)); await withWorkerTransaction(database, async (tx) => { await applyNormalizedProduct(tx, payload.organizationId, payload.shopId, binding.rows[0]?.id ?? "", normalized); await tx.query("UPDATE public.pancake_catalog_event_inbox SET status='done',lease_owner=NULL,lease_until=NULL,last_error=NULL,updated_at=now() WHERE id=$1", [claimed.rows[0].id]); }); } catch (error) { await database.query("UPDATE public.pancake_catalog_event_inbox SET status=CASE WHEN attempts >= 8 THEN 'failed' ELSE 'queued' END,lease_owner=NULL,lease_until=NULL,last_error=$2,updated_at=now() WHERE id=$1", [claimed.rows[0].id, error instanceof PancakeApiError ? error.code : "pancake_catalog_processing_failed"]); throw error; }
+  try {
+    const binding = await database.query<{ currency_code: string; id: string }>("SELECT currency_code,id::text FROM public.pancake_catalog_shop_bindings WHERE organization_id=$1 AND shop_id=$2 AND enabled=true", [payload.organizationId, payload.shopId]);
+    if (!binding.rows[0]) throw new Error("pancake_shop_binding_not_configured");
+    await withWorkerTransaction(database, async (tx) => {
+      if (payload.eventType === "product.deleted") {
+        // A deleted provider object cannot be fetched. Retire its projection
+        // directly, but keep the same monotonic timestamp rule as upserts so a
+        // delayed delete cannot hide a newer product update.
+        const deletionValues = [payload.organizationId, payload.shopId, payload.productId, payload.sourceUpdatedAt ?? null];
+        await tx.query("UPDATE public.pancake_catalog_read_projection SET available=false,updated_at=now() WHERE organization_id=$1 AND shop_id=$2 AND pancake_product_id=$3 AND (source_updated_at IS NULL OR ($4::timestamptz IS NOT NULL AND source_updated_at <= $4::timestamptz))", deletionValues);
+        await tx.query("UPDATE public.pancake_catalog_variation_projection SET available=false,updated_at=now() WHERE organization_id=$1 AND shop_id=$2 AND pancake_product_id=$3 AND (source_updated_at IS NULL OR ($4::timestamptz IS NOT NULL AND source_updated_at <= $4::timestamptz))", deletionValues);
+      } else {
+        const client = createPancakeCatalogClient(env);
+        const product = await client.getProduct(payload.shopId, payload.productId);
+        const normalized = normalizePancakeProduct(product, binding.rows[0].currency_code ?? env.PANCAKE_POS_CURRENCY ?? "PHP", Number(env.PANCAKE_POS_PRICE_SCALE ?? 2));
+        await applyNormalizedProduct(tx, payload.organizationId, payload.shopId, binding.rows[0].id, normalized);
+      }
+      await tx.query("UPDATE public.pancake_catalog_event_inbox SET status='done',lease_owner=NULL,lease_until=NULL,last_error=NULL,updated_at=now() WHERE id=$1", [claimed.rows[0].id]);
+    });
+  } catch (error) { await database.query("UPDATE public.pancake_catalog_event_inbox SET status=CASE WHEN attempts >= 8 THEN 'failed' ELSE 'queued' END,lease_owner=NULL,lease_until=NULL,last_error=$2,updated_at=now() WHERE id=$1", [claimed.rows[0].id, error instanceof PancakeApiError ? error.code : "pancake_catalog_processing_failed"]); throw error; }
 }
 
 export async function sweepPancakeCatalogInbox(database: WorkerDatabaseClient, queue: WorkerQueue): Promise<{ claimed: number; enqueued: number }> {
