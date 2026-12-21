@@ -191,9 +191,25 @@ test("hard stress: Storefront inventory projection stays identical across concur
   assert.ok(payloads.every((payload) => payload.products[0]?.variants[0]?.available === true));
 });
 
-test("hard stress: POS status mapping never marks COD paid before delivery", () => {
-  for (const status of [0, 1, 2, 8, 9, 3, 16, 4, 5, 6, 7, 15, 20]) {
-    const state = mapPancakeOrderStatus(status, "cod");
-    if (state.fulfillmentStatus !== "delivered") assert.notEqual(state.paymentStatus, "paid");
+test("hard stress: POS/payment/logistics lifecycle invariants hold across 1,000 local orders", () => {
+  const lifecycle = [0, 1, 8, 9, 2, 3] as const;
+  const rank = { pending: 0, ready_to_ship: 1, shipped: 2, delivered: 3 } as const;
+
+  for (let order = 0; order < 1_000; order += 1) {
+    let previousRank = -1;
+    for (const status of lifecycle) {
+      const cod = mapPancakeOrderStatus(status, "cod");
+      const gateway = mapPancakeOrderStatus(status, "gateway");
+      assert.ok(cod.fulfillmentStatus in rank);
+      assert.ok(rank[cod.fulfillmentStatus as keyof typeof rank] >= previousRank);
+      previousRank = rank[cod.fulfillmentStatus as keyof typeof rank];
+      if (cod.fulfillmentStatus !== "delivered") assert.notEqual(cod.paymentStatus, "paid");
+      assert.equal(gateway.paymentStatus, status === 3 ? "paid" : status === 0 ? "pending" : "paid");
+    }
+
+    for (const cancelledStatus of [4, 5, 6, 7, 15]) {
+      const cancelled = mapPancakeOrderStatus(cancelledStatus, "cod");
+      assert.deepEqual(cancelled, { storefrontStatus: "cancelled", paymentStatus: "failed", fulfillmentStatus: "cancelled" });
+    }
   }
 });

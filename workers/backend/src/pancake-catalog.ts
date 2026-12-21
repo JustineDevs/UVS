@@ -624,6 +624,10 @@ export async function processPancakeCatalogReconcile(env: PancakeCatalogEnv, dat
   const state = binding.rows[0];
   const page = Math.max(1, Number.parseInt(state.reconcile_cursor ?? "1", 10) || 1);
   const updatedSince = payload.updatedSince ?? state.reconcile_updated_since ?? undefined;
+  const fullReconcileStart = !updatedSince && page === 1;
+  if (fullReconcileStart) {
+    await database.query("UPDATE public.pancake_catalog_shop_bindings SET reconcile_started_at=now(),reconcile_requested_from=now(),reconcile_status='running',reconcile_last_error=NULL,updated_at=now() WHERE id=$1 AND organization_id=$2", [state.id, payload.organizationId]);
+  }
   const pageResult = await createPancakeCatalogClient(env).listProductsPage(payload.shopId, { limit: payload.limit, updatedSince, page });
   const products = pageResult.products;
   let applied = 0;
@@ -634,6 +638,10 @@ export async function processPancakeCatalogReconcile(env: PancakeCatalogEnv, dat
         applied += 1;
       }
       const complete = pageResult.page >= pageResult.totalPages;
+      if (complete && !updatedSince) {
+        await tx.query("UPDATE public.pancake_catalog_read_projection SET available=false,updated_at=now() WHERE organization_id=$1 AND shop_id=$2 AND binding_id=$3::uuid AND available=true AND updated_at < (SELECT reconcile_started_at FROM public.pancake_catalog_shop_bindings WHERE id=$3::uuid)", [payload.organizationId, payload.shopId, state.id]);
+        await tx.query("UPDATE public.pancake_catalog_variation_projection SET available=false,updated_at=now() WHERE organization_id=$1 AND shop_id=$2 AND binding_id=$3::uuid AND available=true AND updated_at < (SELECT reconcile_started_at FROM public.pancake_catalog_shop_bindings WHERE id=$3::uuid)", [payload.organizationId, payload.shopId, state.id]);
+      }
       await tx.query("UPDATE public.pancake_catalog_shop_bindings SET reconcile_status=$1,reconcile_cursor=$2,reconcile_updated_since=$3,reconcile_completed_at=CASE WHEN $4 THEN now() ELSE reconcile_completed_at END,reconcile_fetched_count=reconcile_fetched_count+$5,reconcile_applied_count=reconcile_applied_count+$6,reconcile_skipped_count=reconcile_skipped_count+$7,updated_at=now() WHERE id=$8 AND organization_id=$9", [complete ? "completed" : "running", complete ? null : String(pageResult.page + 1), updatedSince ?? null, complete, products.length, applied, Math.max(0, products.length - applied), state.id, payload.organizationId]);
     });
   } catch (error) {
@@ -671,13 +679,17 @@ export async function handlePancakeAdminReconcile(request: Request, database: Wo
   const binding = await database.query<{ currency_code: string; id: string; reconcile_cursor: string | null; reconcile_updated_since: string | null; reconcile_status: string }>("SELECT id::text,currency_code,reconcile_cursor,reconcile_updated_since,reconcile_status FROM public.pancake_catalog_shop_bindings WHERE organization_id=$1 AND shop_id=$2 AND enabled=true", [organizationId, shopId]);
   if (!binding.rows[0]) return json({ error: "pancake_shop_binding_not_configured" }, 404);
   const state = binding.rows[0]; const page = reset ? 1 : Math.max(1, Number.parseInt(state.reconcile_cursor ?? "1", 10) || 1); const updatedSince = typeof body.updatedSince === "string" ? body.updatedSince : reset ? undefined : state.reconcile_updated_since ?? undefined;
-  await database.query("UPDATE public.pancake_catalog_shop_bindings SET reconcile_status='running',reconcile_started_at=COALESCE(reconcile_started_at,now()),reconcile_requested_from=COALESCE(reconcile_requested_from,now()),reconcile_last_error=NULL,updated_at=now() WHERE id=$1 AND organization_id=$2", [state.id, organizationId]);
+  await database.query("UPDATE public.pancake_catalog_shop_bindings SET reconcile_status='running',reconcile_started_at=now(),reconcile_requested_from=now(),reconcile_last_error=NULL,updated_at=now() WHERE id=$1 AND organization_id=$2", [state.id, organizationId]);
   try {
     const result = await createPancakeCatalogClient(env).listProductsPage(shopId, { limit, updatedSince, page });
     let applied = 0;
     await withWorkerTransaction(database, async (tx) => {
       for (const product of result.products) { await applyNormalizedProduct(tx, organizationId, shopId, state.id, normalizePancakeProduct(product, state.currency_code)); applied += 1; }
       const complete = result.page >= result.totalPages;
+      if (complete && !updatedSince) {
+        await tx.query("UPDATE public.pancake_catalog_read_projection SET available=false,updated_at=now() WHERE organization_id=$1 AND shop_id=$2 AND binding_id=$3::uuid AND available=true AND updated_at < (SELECT reconcile_started_at FROM public.pancake_catalog_shop_bindings WHERE id=$3::uuid)", [organizationId, shopId, state.id]);
+        await tx.query("UPDATE public.pancake_catalog_variation_projection SET available=false,updated_at=now() WHERE organization_id=$1 AND shop_id=$2 AND binding_id=$3::uuid AND available=true AND updated_at < (SELECT reconcile_started_at FROM public.pancake_catalog_shop_bindings WHERE id=$3::uuid)", [organizationId, shopId, state.id]);
+      }
       await tx.query("UPDATE public.pancake_catalog_shop_bindings SET reconcile_status=$1,reconcile_cursor=$2,reconcile_updated_since=$3,reconcile_completed_at=CASE WHEN $4 THEN now() ELSE reconcile_completed_at END,reconcile_fetched_count=reconcile_fetched_count+$5,reconcile_applied_count=reconcile_applied_count+$6,reconcile_skipped_count=reconcile_skipped_count+$7,updated_at=now() WHERE id=$8 AND organization_id=$9", [complete ? "completed" : "running", complete ? null : String(result.page + 1), updatedSince ?? null, complete, result.products.length, applied, Math.max(0, result.products.length - applied), state.id, organizationId]);
     });
     return json({ ok: true, fetched: result.products.length, applied, skipped: Math.max(0, result.products.length - applied), page: result.page, totalPages: result.totalPages, status: result.page >= result.totalPages ? "completed" : "running" });

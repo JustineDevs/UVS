@@ -45,6 +45,8 @@ docs {
   Read the published Pancake-backed product projection through the Worker.
   Products without source media receive the approved `/brand/uvs-logo-mark.png`
   fallback while `quality.productsWithoutImages` continues to expose the data gap.
+  A completed full reconciliation deactivates projections for products and variants
+  no longer returned by Pancake, so this route cannot serve stale inventory rows.
   This is a read-only route and is dispatched through the Worker `app-read`
   database role, falling back to `app` only when no read replica is configured.
   Source: workers/backend/src/router.ts and workers/backend/src/pancake-catalog.ts

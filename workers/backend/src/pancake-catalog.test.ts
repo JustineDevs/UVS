@@ -108,6 +108,30 @@ test("Pancake reconciliation writes the complete read projection row", async () 
   assert.match(insert.sql, /VALUES \(\$1,\$2,\$3::uuid,\$4,\$5,\$6,\$7,\$8,\$9,\$10,\$11,\$12,\$13,\$14::jsonb,\$15::jsonb,\$16,\$17::jsonb,\$18::jsonb,\$19,\$20\)/);
   assert.equal(insert.values.length, 21);
   assert.equal(insert.values[19], false);
+  assert.ok(statements.some((entry) => entry.sql.includes("UPDATE public.pancake_catalog_read_projection SET available=false")));
+  assert.ok(statements.some((entry) => entry.sql.includes("UPDATE public.pancake_catalog_variation_projection SET available=false")));
+});
+
+test("empty full POS reconciliation deactivates stale published inventory", async () => {
+  const statements: string[] = [];
+  const database = {
+    async query<T extends Record<string, unknown>>(sql: string) {
+      statements.push(sql);
+      if (sql.startsWith("SELECT currency_code,id::text,reconcile_cursor")) {
+        return { rows: [{ id: "00000000-0000-4000-8000-000000000002", currency_code: "PHP", reconcile_cursor: null, reconcile_updated_since: null }] as unknown as T[], rowCount: 1 };
+      }
+      return { rows: [] as unknown as T[], rowCount: 1 };
+    },
+    async end() {},
+  };
+  const result = await processPancakeCatalogReconcile(
+    { PANCAKE_POS_API_KEY: "server-only", PANCAKE_SHOP_ID: "shop-a", fetch: async () => new Response(JSON.stringify({ products: [], total_pages: 1 }), { status: 200 }) },
+    database,
+    { id: "job-empty", name: "pancake-catalog-reconcile.v1", payload: { organizationId: "org-a", shopId: "shop-a", limit: 100 }, attempt: 0, createdAt: new Date().toISOString() },
+  );
+  assert.deepEqual(result, { fetched: 0, applied: 0 });
+  assert.ok(statements.some((sql) => sql.includes("pancake_catalog_read_projection SET available=false")));
+  assert.ok(statements.some((sql) => sql.includes("pancake_catalog_variation_projection SET available=false")));
 });
 
 test("PHP money retains declared major-unit scale and unknown sellability", () => {
