@@ -190,6 +190,7 @@ const MIGRATION_FILES = [
   "160_gateway_terminal_event_safety.sql",
   "161_payment_webhook_event_organization_scope.sql",
   "162_pancake_catalog_source_snapshot_safety.sql",
+  "163_pancake_catalog_public_read_indexes.sql",
   "enable_rls.sql",
   "rls_deny_anon_sensitive.sql",
 ] as const;
