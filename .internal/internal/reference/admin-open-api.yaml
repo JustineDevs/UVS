@@ -127,7 +127,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 401, 403, 502, 503]
-      x-source-sha256: a05beb9e8b369b616f7caf1c677c85eba44539c98579866c26e6d29727722a59
+      x-source-sha256: abde8c8082c551a127f7e56f9ac80f23fdca1b5796bff973e8777153aadd2d9b
       security:
         - CustomerSession: []
       responses:
@@ -170,7 +170,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 401, 403, 502, 503]
-      x-source-sha256: a05beb9e8b369b616f7caf1c677c85eba44539c98579866c26e6d29727722a59
+      x-source-sha256: abde8c8082c551a127f7e56f9ac80f23fdca1b5796bff973e8777153aadd2d9b
       security:
         - CustomerSession: []
       requestBody:
@@ -220,7 +220,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 401, 403, 502, 503]
-      x-source-sha256: 90fd6824223621f7fb2c2c3de6fad8190487794cbbe494fe057b32734189d719
+      x-source-sha256: 3c7234f6fe80525b2ee87c55d2c2479618427bf7f1c71500f206c17be7a4967b
       security:
         - CustomerSession: []
       responses:
@@ -263,7 +263,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 401, 403, 502, 503]
-      x-source-sha256: 90fd6824223621f7fb2c2c3de6fad8190487794cbbe494fe057b32734189d719
+      x-source-sha256: 3c7234f6fe80525b2ee87c55d2c2479618427bf7f1c71500f206c17be7a4967b
       security:
         - CustomerSession: []
       requestBody:
@@ -407,7 +407,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 400, 401, 403, 413, 503]
-      x-source-sha256: d00eb6502d02c4b037d70252ee2cf65918703977577af57645a9a1293709e6b7
+      x-source-sha256: 0b0ad759482f55ee45f4a873422b6361c0037f6ba8e189e2efbba504a58892c2
       security:
         - CustomerSession: []
       requestBody:
@@ -457,7 +457,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 503]
-      x-source-sha256: ef635fca414b8d164b4a80a635642fd0ea8f7fab3064bdcda9c646b8f076bf50
+      x-source-sha256: 31ffbb8c3d09e3bb89dd3273953addd9f1a314fdb9a5f748313961a85bc61b3d
       security:
         - CustomerSession: []
       responses:
@@ -4781,7 +4781,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 403, 502, 503]
-      x-source-sha256: 0ee7515a1d99c04dfb07e5103f528bdd18ccce19a235b152ed43377613e971b1
+      x-source-sha256: 60abad659d8542dbf67bbbcaad5e39091a43e60dde8bbb0df5afd219a86e9eb6
       security: []
       responses:
         "200":
@@ -4873,7 +4873,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 401, 403, 503]
-      x-source-sha256: 8e2f8c97f145c61cb61dca484a63a2348101e9765b77e8c57e5ba01d50f009c7
+      x-source-sha256: 534c7029dfdc15089dbfbb0d741ce973b625ee8524e142a301fcbc245678bfc2
       security:
         - CustomerSession: []
         - name: Idempotency-Key
@@ -4924,7 +4924,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 400, 403, 503]
-      x-source-sha256: ffa3adab422d67d50a944d209c487892c39195a7607a3e3b42c98fe72f8b5664
+      x-source-sha256: 76daf6c50c88895333fc4dc3a4a9c9950c7bfc11db71e40cc21f128650fda6f9
       security:
         - CartCapability: []
       responses:
@@ -5011,7 +5011,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 400, 403, 409, 502]
-      x-source-sha256: 698a03f3d3a441e80666464be3f386f69dfc191474e0cd7e1e3471b75d865e40
+      x-source-sha256: 69c9b760b186a62f71554165b900d4d5e99d8189afa5081466df14418438ddbf
       security:
         - CartCapability: []
         - name: Idempotency-Key
@@ -5061,7 +5061,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 400, 403, 409, 502]
-      x-source-sha256: 698a03f3d3a441e80666464be3f386f69dfc191474e0cd7e1e3471b75d865e40
+      x-source-sha256: 69c9b760b186a62f71554165b900d4d5e99d8189afa5081466df14418438ddbf
       security:
         - CartCapability: []
         - name: Idempotency-Key
@@ -5112,7 +5112,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 400, 401, 403, 413, 502, 503]
-      x-source-sha256: 537fbc575825149d6e8ca6e9b126947408c4e4f56e72db60358ef9ecaee4a10e
+      x-source-sha256: e9a1e3b0f8800c1a60e132936eb5d6137fd304440471343265a9aaf6ed20faab
       security:
         - CustomerSession: []
         - name: Idempotency-Key
@@ -5169,7 +5169,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 400, 403, 413, 502, 503]
-      x-source-sha256: 4eea52098003b493783b733d1260d1f091814a3f52bd504f9643db640ed180fa
+      x-source-sha256: 7457c6be1322c56727c922d9df2c8fd0605ffa3d33ca90894f69028fbea3e686
       security:
         - CartCapability: []
       requestBody:
@@ -5219,7 +5219,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 403]
-      x-source-sha256: b4ea12934609d7364282bf0cd56308149bbe7eb13861896c0ef98e7ac4a7431f
+      x-source-sha256: 0d3d90d9e37730ce96aff6da1df983b39fb94fc9cbc7670c4e41438a981fab1c
       security:
         - CartCapability: []
         - CartRecoveryToken: []
@@ -5264,7 +5264,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 400, 404]
-      x-source-sha256: 710c57678b64005352d6df5dc33efb194218374ed57d4390cfa0b9741b9eede9
+      x-source-sha256: bcff6dd4209b904ecef4a4843a2670fadd6e26f44e0b2baabe86c982c9ac8e01
       security: []
       responses:
         "200":
@@ -5307,7 +5307,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 400, 401, 403, 429, 503]
-      x-source-sha256: 0b3faaa5d2d1cee4a1e6cd54c5beae626528774b7de2ba31f4db18ad0561604c
+      x-source-sha256: 79c02e41fef7dd7dc2d7402f42a32b8b7476244a71e654253cd963bd4733473f
       security:
         - CustomerSession: []
         - name: Idempotency-Key
@@ -5364,7 +5364,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 403, 503]
-      x-source-sha256: 078577b608ae7d5d414e139f5d5f1026591b0f289d4195337518f59df97686d5
+      x-source-sha256: 3a9140b85c5bfb5f8e20b5e18e8c47e8e1688c8f3c5ebb912381c2560964d9df
       security:
         - CartCapability: []
       responses:
@@ -5782,7 +5782,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200]
-      x-source-sha256: 647c1322398c27e17baab5ff9ca4b1ea488f7b1ae665ef5e167d2ebd376b0d85
+      x-source-sha256: 31976a0fd056e0ad9741582e219276f2c2472ace363d7e494f49557f668e9d1c
       security: []
       responses:
         "200":
@@ -5919,7 +5919,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 403, 502, 503]
-      x-source-sha256: 5314c0fccf59dee54e0684fe5aae67952f7101f613c9e5ead3e4d3ddeb73e72a
+      x-source-sha256: d61b2ef2159d64f9bb78c44de8c036d61fc7a76199fb0a30d6959781f051d6c2
       security: []
       responses:
         "200":
@@ -5962,7 +5962,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 502, 503]
-      x-source-sha256: 7d0db0d9d4357f81ded995f4fcde002ab9407dd5f21815524d115c81ac1d58ff
+      x-source-sha256: ff834b35431d51a697f7b00911727da006605d3599c5933d3954eec0845eab7c
       security: []
       responses:
         "200":
@@ -6005,7 +6005,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 403, 502, 503]
-      x-source-sha256: a700feea244e5c56cc435c8af495a098e40665506c404cc4e00dad59ce036781
+      x-source-sha256: 8e1f22150607a64c976a56675c0402dd293e72127370b7eec25987c5e919c91b
       security: []
       responses:
         "200":
@@ -6048,7 +6048,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200]
-      x-source-sha256: 5c98d2e69d45553d500cc5cc153af025ccfd2d66a3e1f7746af844c7d629d1c1
+      x-source-sha256: bbf4245ba949b7329b8f1f81a88b23f3ce751bb1b9d291742b45fce215adaa41
       security:
         - CustomerSession: []
       responses:
@@ -6091,7 +6091,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200]
-      x-source-sha256: 5c98d2e69d45553d500cc5cc153af025ccfd2d66a3e1f7746af844c7d629d1c1
+      x-source-sha256: bbf4245ba949b7329b8f1f81a88b23f3ce751bb1b9d291742b45fce215adaa41
       security:
         - CustomerSession: []
       requestBody:
@@ -6325,7 +6325,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 429, 503]
-      x-source-sha256: adeccd9367fec81405bef357df91ea0fa77b1fa0d1ae9b571751815e1718fdac
+      x-source-sha256: ffe3e13eb6e6db43a42d6efddb20d6182733bcaa0fd13ee824d4999ea5a32423
       security: []
       responses:
         "200":
@@ -6504,7 +6504,7 @@ components:
       type: object
       additionalProperties: true
       description: "Response contract for DELETE /cart/line. Runtime source: apps/web/src/app/api/cart/line/route.ts."
-      x-source-sha256: 698a03f3d3a441e80666464be3f386f69dfc191474e0cd7e1e3471b75d865e40
+      x-source-sha256: 69c9b760b186a62f71554165b900d4d5e99d8189afa5081466df14418438ddbf
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:
@@ -6518,7 +6518,7 @@ components:
       type: object
       additionalProperties: true
       description: "Response contract for GET /account/marketing-preferences. Runtime source: apps/web/src/app/api/account/marketing-preferences/route.ts."
-      x-source-sha256: a05beb9e8b369b616f7caf1c677c85eba44539c98579866c26e6d29727722a59
+      x-source-sha256: abde8c8082c551a127f7e56f9ac80f23fdca1b5796bff973e8777153aadd2d9b
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:
@@ -6528,7 +6528,7 @@ components:
       type: object
       additionalProperties: true
       description: "Response contract for GET /account/order-preferences. Runtime source: apps/web/src/app/api/account/order-preferences/route.ts."
-      x-source-sha256: 90fd6824223621f7fb2c2c3de6fad8190487794cbbe494fe057b32734189d719
+      x-source-sha256: 3c7234f6fe80525b2ee87c55d2c2479618427bf7f1c71500f206c17be7a4967b
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:
@@ -6550,7 +6550,7 @@ components:
       type: object
       additionalProperties: true
       description: "Response contract for GET /account/profile/status. Runtime source: apps/web/src/app/api/account/profile/status/route.ts."
-      x-source-sha256: ef635fca414b8d164b4a80a635642fd0ea8f7fab3064bdcda9c646b8f076bf50
+      x-source-sha256: 31ffbb8c3d09e3bb89dd3273953addd9f1a314fdb9a5f748313961a85bc61b3d
       x-contract-inference: runtime-zod
       x-contract-status: executable
     get_admin_campaigns_idResponse:
@@ -6796,7 +6796,7 @@ components:
       type: object
       additionalProperties: true
       description: "Response contract for GET /cart/resume. Runtime source: apps/web/src/app/api/cart/resume/route.ts."
-      x-source-sha256: b4ea12934609d7364282bf0cd56308149bbe7eb13861896c0ef98e7ac4a7431f
+      x-source-sha256: 0d3d90d9e37730ce96aff6da1df983b39fb94fc9cbc7670c4e41438a981fab1c
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:
@@ -6806,7 +6806,7 @@ components:
       type: object
       additionalProperties: true
       description: "Response contract for GET /catalog/product-default-variant. Runtime source: apps/web/src/app/api/catalog/product-default-variant/route.ts."
-      x-source-sha256: 710c57678b64005352d6df5dc33efb194218374ed57d4390cfa0b9741b9eede9
+      x-source-sha256: bcff6dd4209b904ecef4a4843a2670fadd6e26f44e0b2baabe86c982c9ac8e01
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:
@@ -6837,7 +6837,7 @@ components:
       type: object
       additionalProperties: true
       description: "Response contract for GET /health/sop. Runtime source: apps/web/src/app/api/health/sop/route.ts."
-      x-source-sha256: 647c1322398c27e17baab5ff9ca4b1ea488f7b1ae665ef5e167d2ebd376b0d85
+      x-source-sha256: 31976a0fd056e0ad9741582e219276f2c2472ace363d7e494f49557f668e9d1c
       x-contract-inference: runtime-zod
       x-contract-status: executable
     get_healthResponse:
@@ -6861,7 +6861,7 @@ components:
       type: object
       additionalProperties: true
       description: "Response contract for GET /newsletter/confirm. Runtime source: apps/web/src/app/api/newsletter/confirm/route.ts."
-      x-source-sha256: 7d0db0d9d4357f81ded995f4fcde002ab9407dd5f21815524d115c81ac1d58ff
+      x-source-sha256: ff834b35431d51a697f7b00911727da006605d3599c5933d3954eec0845eab7c
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:
@@ -6878,7 +6878,7 @@ components:
       type: object
       additionalProperties: true
       description: "Response contract for GET /reviews. Runtime source: apps/web/src/app/api/reviews/route.ts."
-      x-source-sha256: 5c98d2e69d45553d500cc5cc153af025ccfd2d66a3e1f7746af844c7d629d1c1
+      x-source-sha256: bbf4245ba949b7329b8f1f81a88b23f3ce751bb1b9d291742b45fce215adaa41
       x-contract-inference: runtime-zod
       x-contract-status: executable
     get_shop_productResponse:
@@ -6892,7 +6892,7 @@ components:
       type: object
       additionalProperties: true
       description: "Response contract for GET /shop/search-suggest. Runtime source: apps/web/src/app/api/shop/search-suggest/route.ts."
-      x-source-sha256: adeccd9367fec81405bef357df91ea0fa77b1fa0d1ae9b571751815e1718fdac
+      x-source-sha256: ffe3e13eb6e6db43a42d6efddb20d6182733bcaa0fd13ee824d4999ea5a32423
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:
@@ -6906,14 +6906,14 @@ components:
       type: object
       additionalProperties: true
       description: "Validated request payload for PATCH /account/marketing-preferences. Runtime source: apps/web/src/app/api/account/marketing-preferences/route.ts."
-      x-source-sha256: a05beb9e8b369b616f7caf1c677c85eba44539c98579866c26e6d29727722a59
+      x-source-sha256: abde8c8082c551a127f7e56f9ac80f23fdca1b5796bff973e8777153aadd2d9b
       x-contract-inference: runtime-zod
       x-contract-status: executable
     patch_account_marketing_preferencesResponse:
       type: object
       additionalProperties: true
       description: "Response contract for PATCH /account/marketing-preferences. Runtime source: apps/web/src/app/api/account/marketing-preferences/route.ts."
-      x-source-sha256: a05beb9e8b369b616f7caf1c677c85eba44539c98579866c26e6d29727722a59
+      x-source-sha256: abde8c8082c551a127f7e56f9ac80f23fdca1b5796bff973e8777153aadd2d9b
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:
@@ -6923,14 +6923,14 @@ components:
       type: object
       additionalProperties: true
       description: "Validated request payload for PATCH /account/order-preferences. Runtime source: apps/web/src/app/api/account/order-preferences/route.ts."
-      x-source-sha256: 90fd6824223621f7fb2c2c3de6fad8190487794cbbe494fe057b32734189d719
+      x-source-sha256: 3c7234f6fe80525b2ee87c55d2c2479618427bf7f1c71500f206c17be7a4967b
       x-contract-inference: runtime-zod
       x-contract-status: executable
     patch_account_order_preferencesResponse:
       type: object
       additionalProperties: true
       description: "Response contract for PATCH /account/order-preferences. Runtime source: apps/web/src/app/api/account/order-preferences/route.ts."
-      x-source-sha256: 90fd6824223621f7fb2c2c3de6fad8190487794cbbe494fe057b32734189d719
+      x-source-sha256: 3c7234f6fe80525b2ee87c55d2c2479618427bf7f1c71500f206c17be7a4967b
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:
@@ -6940,14 +6940,14 @@ components:
       type: object
       additionalProperties: true
       description: "Validated request payload for PATCH /account/profile. Runtime source: apps/web/src/app/api/account/profile/route.ts."
-      x-source-sha256: d00eb6502d02c4b037d70252ee2cf65918703977577af57645a9a1293709e6b7
+      x-source-sha256: 0b0ad759482f55ee45f4a873422b6361c0037f6ba8e189e2efbba504a58892c2
       x-contract-inference: runtime-zod
       x-contract-status: executable
     patch_account_profileResponse:
       type: object
       additionalProperties: true
       description: "Response contract for PATCH /account/profile. Runtime source: apps/web/src/app/api/account/profile/route.ts."
-      x-source-sha256: d00eb6502d02c4b037d70252ee2cf65918703977577af57645a9a1293709e6b7
+      x-source-sha256: 0b0ad759482f55ee45f4a873422b6361c0037f6ba8e189e2efbba504a58892c2
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:
@@ -7230,7 +7230,7 @@ components:
       type: object
       additionalProperties: true
       description: "Response contract for POST /back-in-stock. Runtime source: apps/web/src/app/api/back-in-stock/route.ts."
-      x-source-sha256: 0ee7515a1d99c04dfb07e5103f528bdd18ccce19a235b152ed43377613e971b1
+      x-source-sha256: 60abad659d8542dbf67bbbcaad5e39091a43e60dde8bbb0df5afd219a86e9eb6
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:
@@ -7257,7 +7257,7 @@ components:
       type: object
       additionalProperties: true
       description: "Response contract for POST /cart/attach-customer. Runtime source: apps/web/src/app/api/cart/attach-customer/route.ts."
-      x-source-sha256: 8e2f8c97f145c61cb61dca484a63a2348101e9765b77e8c57e5ba01d50f009c7
+      x-source-sha256: 534c7029dfdc15089dbfbb0d741ce973b625ee8524e142a301fcbc245678bfc2
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:
@@ -7269,7 +7269,7 @@ components:
       type: object
       additionalProperties: true
       description: "Response contract for POST /cart/bind. Runtime source: apps/web/src/app/api/cart/bind/route.ts."
-      x-source-sha256: ffa3adab422d67d50a944d209c487892c39195a7607a3e3b42c98fe72f8b5664
+      x-source-sha256: 76daf6c50c88895333fc4dc3a4a9c9950c7bfc11db71e40cc21f128650fda6f9
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:
@@ -7279,14 +7279,14 @@ components:
       type: object
       additionalProperties: true
       description: "Validated request payload for POST /cart/merge. Runtime source: apps/web/src/app/api/cart/merge/route.ts."
-      x-source-sha256: 537fbc575825149d6e8ca6e9b126947408c4e4f56e72db60358ef9ecaee4a10e
+      x-source-sha256: e9a1e3b0f8800c1a60e132936eb5d6137fd304440471343265a9aaf6ed20faab
       x-contract-inference: runtime-zod
       x-contract-status: executable
     post_cart_mergeResponse:
       type: object
       additionalProperties: true
       description: "Response contract for POST /cart/merge. Runtime source: apps/web/src/app/api/cart/merge/route.ts."
-      x-source-sha256: 537fbc575825149d6e8ca6e9b126947408c4e4f56e72db60358ef9ecaee4a10e
+      x-source-sha256: e9a1e3b0f8800c1a60e132936eb5d6137fd304440471343265a9aaf6ed20faab
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:
@@ -7302,14 +7302,14 @@ components:
       type: object
       additionalProperties: true
       description: "Validated request payload for POST /cart/reconcile. Runtime source: apps/web/src/app/api/cart/reconcile/route.ts."
-      x-source-sha256: 4eea52098003b493783b733d1260d1f091814a3f52bd504f9643db640ed180fa
+      x-source-sha256: 7457c6be1322c56727c922d9df2c8fd0605ffa3d33ca90894f69028fbea3e686
       x-contract-inference: runtime-zod
       x-contract-status: executable
     post_cart_reconcileResponse:
       type: object
       additionalProperties: true
       description: "Response contract for POST /cart/reconcile. Runtime source: apps/web/src/app/api/cart/reconcile/route.ts."
-      x-source-sha256: 4eea52098003b493783b733d1260d1f091814a3f52bd504f9643db640ed180fa
+      x-source-sha256: 7457c6be1322c56727c922d9df2c8fd0605ffa3d33ca90894f69028fbea3e686
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:
@@ -7321,14 +7321,14 @@ components:
       type: object
       additionalProperties: true
       description: "Validated request payload for POST /checkout/pancake-order. Runtime source: apps/web/src/app/api/checkout/pancake-order/route.ts."
-      x-source-sha256: 0b3faaa5d2d1cee4a1e6cd54c5beae626528774b7de2ba31f4db18ad0561604c
+      x-source-sha256: 79c02e41fef7dd7dc2d7402f42a32b8b7476244a71e654253cd963bd4733473f
       x-contract-inference: runtime-zod
       x-contract-status: executable
     post_checkout_pancake_orderResponse:
       type: object
       additionalProperties: true
       description: "Response contract for POST /checkout/pancake-order. Runtime source: apps/web/src/app/api/checkout/pancake-order/route.ts."
-      x-source-sha256: 0b3faaa5d2d1cee4a1e6cd54c5beae626528774b7de2ba31f4db18ad0561604c
+      x-source-sha256: 79c02e41fef7dd7dc2d7402f42a32b8b7476244a71e654253cd963bd4733473f
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:
@@ -7342,7 +7342,7 @@ components:
       type: object
       additionalProperties: false
       description: "Response contract for POST /checkout/pancake-preview. Runtime source: apps/web/src/app/api/checkout/pancake-preview/route.ts."
-      x-source-sha256: 078577b608ae7d5d414e139f5d5f1026591b0f289d4195337518f59df97686d5
+      x-source-sha256: 3a9140b85c5bfb5f8e20b5e18e8c47e8e1688c8f3c5ebb912381c2560964d9df
       x-contract-inference: source-regex
       x-contract-status: heuristic
       properties:
@@ -7447,7 +7447,7 @@ components:
       type: object
       additionalProperties: true
       description: "Response contract for POST /newsletter/unsubscribe. Runtime source: apps/web/src/app/api/newsletter/unsubscribe/route.ts."
-      x-source-sha256: a700feea244e5c56cc435c8af495a098e40665506c404cc4e00dad59ce036781
+      x-source-sha256: 8e1f22150607a64c976a56675c0402dd293e72127370b7eec25987c5e919c91b
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:
@@ -7457,7 +7457,7 @@ components:
       type: object
       additionalProperties: true
       description: "Response contract for POST /newsletter. Runtime source: apps/web/src/app/api/newsletter/route.ts."
-      x-source-sha256: 5314c0fccf59dee54e0684fe5aae67952f7101f613c9e5ead3e4d3ddeb73e72a
+      x-source-sha256: d61b2ef2159d64f9bb78c44de8c036d61fc7a76199fb0a30d6959781f051d6c2
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:
@@ -7489,14 +7489,14 @@ components:
       type: object
       additionalProperties: true
       description: "Validated request payload for POST /reviews. Runtime source: apps/web/src/app/api/reviews/route.ts."
-      x-source-sha256: 5c98d2e69d45553d500cc5cc153af025ccfd2d66a3e1f7746af844c7d629d1c1
+      x-source-sha256: bbf4245ba949b7329b8f1f81a88b23f3ce751bb1b9d291742b45fce215adaa41
       x-contract-inference: runtime-zod
       x-contract-status: executable
     post_reviewsResponse:
       type: object
       additionalProperties: true
       description: "Response contract for POST /reviews. Runtime source: apps/web/src/app/api/reviews/route.ts."
-      x-source-sha256: 5c98d2e69d45553d500cc5cc153af025ccfd2d66a3e1f7746af844c7d629d1c1
+      x-source-sha256: bbf4245ba949b7329b8f1f81a88b23f3ce751bb1b9d291742b45fce215adaa41
       x-contract-inference: runtime-zod
       x-contract-status: executable
     post_webhooks_cmsResponse:
@@ -7645,7 +7645,7 @@ components:
       type: object
       additionalProperties: true
       description: "Response contract for PUT /cart/line. Runtime source: apps/web/src/app/api/cart/line/route.ts."
-      x-source-sha256: 698a03f3d3a441e80666464be3f386f69dfc191474e0cd7e1e3471b75d865e40
+      x-source-sha256: 69c9b760b186a62f71554165b900d4d5e99d8189afa5081466df14418438ddbf
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:

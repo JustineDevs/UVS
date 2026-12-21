@@ -75,7 +75,7 @@ const workerCronProxyPath = path.join(root, "apps", "web", "src", "lib", "worker
 const workerCronProxy = fs.readFileSync(workerCronProxyPath, "utf8");
 const workerCronProxyIsAuthenticated =
   /if\s*\(!authorization\s*&&\s*!cronSecret\)[\s\S]*?status:\s*401/.test(workerCronProxy) &&
-  /process\.env\.API_URL/.test(workerCronProxy) &&
+  /(?:process\.env\.API_URL|workerApiUrl\()/.test(workerCronProxy) &&
   /\/internal\/cron\/\$\{encodeURIComponent\(task\)\}/.test(workerCronProxy) &&
   /Authorization:\s*authorization/.test(workerCronProxy) &&
   /"x-cron-secret":\s*cronSecret/.test(workerCronProxy);
