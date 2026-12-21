@@ -22,12 +22,14 @@ const REQUIRED_SECRETS = [
   "UVS_STRESS_SANDBOX_PERMIT",
 ];
 
-export function validateSandboxEnvironment(environment, secrets, variables) {
+export function validateSandboxEnvironment(environment, secrets, variables, branchPolicies) {
   const failures = [];
   if (!environment) failures.push("preview-sandbox environment is missing");
   if (environment?.can_admins_bypass !== false) failures.push("preview-sandbox administrator bypass must be disabled");
-  if (environment?.deployment_branch_policy?.protected_branches !== true) failures.push("preview-sandbox must allow only protected branches");
-  if (environment?.deployment_branch_policy?.custom_branch_policies === true) failures.push("preview-sandbox custom branch policies are not allowed");
+  if (environment?.deployment_branch_policy?.protected_branches === true) failures.push("preview-sandbox must not allow every protected branch");
+  if (environment?.deployment_branch_policy?.custom_branch_policies !== true) failures.push("preview-sandbox must use an explicit custom branch policy");
+  const devPolicy = (branchPolicies?.branch_policies || []).find((policy) => policy?.name === "dev" && policy?.type === "branch");
+  if (!devPolicy) failures.push("preview-sandbox must allow only the dev branch");
   const secretNames = new Set((secrets?.secrets || []).map((secret) => secret?.name).filter(Boolean));
   const missingSecrets = REQUIRED_SECRETS.filter((name) => !secretNames.has(name));
   if (missingSecrets.length) failures.push(`preview-sandbox secrets are missing: ${missingSecrets.join(", ")}`);
@@ -54,12 +56,13 @@ async function getJson(url, token, fetchImpl = fetch) {
 export async function auditSandboxEnvironment({ repository, token, fetchImpl = fetch }) {
   if (!repository || !token) throw new Error("github_sandbox_environment_credentials_missing");
   const base = `https://api.github.com/repos/${repository}/environments/preview-sandbox`;
-  const [environment, secrets, variables] = await Promise.all([
+  const [environment, secrets, variables, branchPolicies] = await Promise.all([
     getJson(base, token, fetchImpl),
     getJson(`${base}/secrets`, token, fetchImpl),
     getJson(`${base}/variables`, token, fetchImpl),
+    getJson(`${base}/deployment-branch-policies`, token, fetchImpl),
   ]);
-  return validateSandboxEnvironment(environment, secrets, variables);
+  return validateSandboxEnvironment(environment, secrets, variables, branchPolicies);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

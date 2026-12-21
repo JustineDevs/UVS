@@ -11,17 +11,19 @@ const secretNames = [
 
 const validEnvironment = () => ({
   can_admins_bypass: false,
-  deployment_branch_policy: { protected_branches: true, custom_branch_policies: false },
+  deployment_branch_policy: { protected_branches: false, custom_branch_policies: true },
 });
 
 test("accepts a protected sandbox environment with all isolated inputs", () => {
-  assert.deepEqual(validateSandboxEnvironment(validEnvironment(), { secrets: secretNames }, { variables: [{ name: "UVS_SANDBOX_DB_HOST" }] }), []);
+  assert.deepEqual(validateSandboxEnvironment(validEnvironment(), { secrets: secretNames }, { variables: [{ name: "UVS_SANDBOX_DB_HOST" }] }, { branch_policies: [{ name: "dev", type: "branch" }] }), []);
 });
 
 test("rejects sandbox environment drift and reports missing inputs", () => {
-  const failures = validateSandboxEnvironment({ can_admins_bypass: true, deployment_branch_policy: { protected_branches: false, custom_branch_policies: true } }, { secrets: [] }, { variables: [] });
+  const failures = validateSandboxEnvironment({ can_admins_bypass: true, deployment_branch_policy: { protected_branches: true, custom_branch_policies: false } }, { secrets: [] }, { variables: [] }, { branch_policies: [] });
   assert.match(failures.join("\n"), /administrator bypass/);
-  assert.match(failures.join("\n"), /protected branches/);
+  assert.match(failures.join("\n"), /every protected branch/);
+  assert.match(failures.join("\n"), /explicit custom branch policy/);
+  assert.match(failures.join("\n"), /only the dev branch/);
   assert.match(failures.join("\n"), /secrets are missing/);
   assert.match(failures.join("\n"), /UVS_SANDBOX_DB_HOST/);
 });
