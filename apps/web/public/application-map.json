@@ -2421,73 +2421,7 @@
         "methods": [],
         "controls": [
           {
-            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:254:Button",
-            "element": "Button",
-            "role": "button",
-            "label": "Add User",
-            "href": null,
-            "type": "button",
-            "disabled": false,
-            "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-            "line": 254
-          },
-          {
-            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:298:Button",
-            "element": "Button",
-            "role": "button",
-            "label": "Edit",
-            "href": null,
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-            "line": 298
-          },
-          {
-            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:299:Button",
-            "element": "Button",
-            "role": "button",
-            "label": "Deactivate Activate",
-            "href": null,
-            "type": null,
-            "disabled": true,
-            "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-            "line": 299
-          },
-          {
-            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:302:Button",
-            "element": "Button",
-            "role": "button",
-            "label": "Set PIN",
-            "href": null,
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-            "line": 302
-          },
-          {
-            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:305:Button",
-            "element": "Button",
-            "role": "button",
-            "label": "Delete",
-            "href": null,
-            "type": "button",
-            "disabled": false,
-            "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-            "line": 305
-          },
-          {
-            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:321:Button",
-            "element": "Button",
-            "role": "button",
-            "label": "Add user",
-            "href": null,
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-            "line": 321
-          },
-          {
-            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:377:Button",
+            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:110:Button",
             "element": "Button",
             "role": "button",
             "label": "Cancel",
@@ -2495,10 +2429,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-            "line": 377
+            "line": 110
           },
           {
-            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:378:Button",
+            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:111:Button",
             "element": "Button",
             "role": "button",
             "label": "Saving... Update Create",
@@ -2506,10 +2440,10 @@
             "type": "submit",
             "disabled": true,
             "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-            "line": 378
+            "line": 111
           },
           {
-            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:404:Button",
+            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:144:Button",
             "element": "Button",
             "role": "button",
             "label": "Cancel",
@@ -2517,10 +2451,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-            "line": 404
+            "line": 144
           },
           {
-            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:415:Button",
+            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:145:Button",
             "element": "Button",
             "role": "button",
             "label": "Deleting… Delete",
@@ -2528,10 +2462,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-            "line": 415
+            "line": 145
           },
           {
-            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:449:Button",
+            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:178:Button",
             "element": "Button",
             "role": "button",
             "label": "Cancel",
@@ -2539,10 +2473,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-            "line": 449
+            "line": 178
           },
           {
-            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:450:Button",
+            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:179:Button",
             "element": "Button",
             "role": "button",
             "label": "Saving… Save PIN",
@@ -2550,10 +2484,76 @@
             "type": "submit",
             "disabled": true,
             "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-            "line": 450
+            "line": 179
           },
           {
-            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:349:input",
+            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:393:Button",
+            "element": "Button",
+            "role": "button",
+            "label": "Add User",
+            "href": null,
+            "type": "button",
+            "disabled": false,
+            "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
+            "line": 393
+          },
+          {
+            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:437:Button",
+            "element": "Button",
+            "role": "button",
+            "label": "Edit",
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
+            "line": 437
+          },
+          {
+            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:438:Button",
+            "element": "Button",
+            "role": "button",
+            "label": "Deactivate Activate",
+            "href": null,
+            "type": null,
+            "disabled": true,
+            "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
+            "line": 438
+          },
+          {
+            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:441:Button",
+            "element": "Button",
+            "role": "button",
+            "label": "Set PIN",
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
+            "line": 441
+          },
+          {
+            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:444:Button",
+            "element": "Button",
+            "role": "button",
+            "label": "Delete",
+            "href": null,
+            "type": "button",
+            "disabled": false,
+            "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
+            "line": 444
+          },
+          {
+            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:460:Button",
+            "element": "Button",
+            "role": "button",
+            "label": "Add user",
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
+            "line": 460
+          },
+          {
+            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:82:input",
             "element": "input",
             "role": "input",
             "label": "employee-full-name",
@@ -2561,10 +2561,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-            "line": 349
+            "line": 82
           },
           {
-            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:354:input",
+            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:87:input",
             "element": "input",
             "role": "input",
             "label": "employee-email",
@@ -2572,10 +2572,10 @@
             "type": "email",
             "disabled": false,
             "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-            "line": 354
+            "line": 87
           },
           {
-            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:358:input",
+            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:91:input",
             "element": "input",
             "role": "input",
             "label": "employee-phone",
@@ -2583,10 +2583,10 @@
             "type": "tel",
             "disabled": false,
             "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-            "line": 358
+            "line": 91
           },
           {
-            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:364:select",
+            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:97:select",
             "element": "select",
             "role": "select",
             "label": "employee-role",
@@ -2594,10 +2594,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-            "line": 364
+            "line": 97
           },
           {
-            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:373:input",
+            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:106:input",
             "element": "input",
             "role": "input",
             "label": "employee-hired-date",
@@ -2605,10 +2605,10 @@
             "type": "date",
             "disabled": false,
             "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-            "line": 373
+            "line": 106
           },
           {
-            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:435:input",
+            "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:176:input",
             "element": "input",
             "role": "input",
             "label": "POS PIN",
@@ -2616,7 +2616,7 @@
             "type": "password",
             "disabled": false,
             "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-            "line": 435
+            "line": 176
           }
         ]
       },
@@ -12778,73 +12778,7 @@
         "line": 365
       },
       {
-        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:254:Button",
-        "element": "Button",
-        "role": "button",
-        "label": "Add User",
-        "href": null,
-        "type": "button",
-        "disabled": false,
-        "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-        "line": 254
-      },
-      {
-        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:298:Button",
-        "element": "Button",
-        "role": "button",
-        "label": "Edit",
-        "href": null,
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-        "line": 298
-      },
-      {
-        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:299:Button",
-        "element": "Button",
-        "role": "button",
-        "label": "Deactivate Activate",
-        "href": null,
-        "type": null,
-        "disabled": true,
-        "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-        "line": 299
-      },
-      {
-        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:302:Button",
-        "element": "Button",
-        "role": "button",
-        "label": "Set PIN",
-        "href": null,
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-        "line": 302
-      },
-      {
-        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:305:Button",
-        "element": "Button",
-        "role": "button",
-        "label": "Delete",
-        "href": null,
-        "type": "button",
-        "disabled": false,
-        "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-        "line": 305
-      },
-      {
-        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:321:Button",
-        "element": "Button",
-        "role": "button",
-        "label": "Add user",
-        "href": null,
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-        "line": 321
-      },
-      {
-        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:349:input",
+        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:82:input",
         "element": "input",
         "role": "input",
         "label": "employee-full-name",
@@ -12852,10 +12786,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-        "line": 349
+        "line": 82
       },
       {
-        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:354:input",
+        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:87:input",
         "element": "input",
         "role": "input",
         "label": "employee-email",
@@ -12863,10 +12797,10 @@
         "type": "email",
         "disabled": false,
         "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-        "line": 354
+        "line": 87
       },
       {
-        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:358:input",
+        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:91:input",
         "element": "input",
         "role": "input",
         "label": "employee-phone",
@@ -12874,10 +12808,10 @@
         "type": "tel",
         "disabled": false,
         "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-        "line": 358
+        "line": 91
       },
       {
-        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:364:select",
+        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:97:select",
         "element": "select",
         "role": "select",
         "label": "employee-role",
@@ -12885,10 +12819,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-        "line": 364
+        "line": 97
       },
       {
-        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:373:input",
+        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:106:input",
         "element": "input",
         "role": "input",
         "label": "employee-hired-date",
@@ -12896,10 +12830,10 @@
         "type": "date",
         "disabled": false,
         "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-        "line": 373
+        "line": 106
       },
       {
-        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:377:Button",
+        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:110:Button",
         "element": "Button",
         "role": "button",
         "label": "Cancel",
@@ -12907,10 +12841,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-        "line": 377
+        "line": 110
       },
       {
-        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:378:Button",
+        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:111:Button",
         "element": "Button",
         "role": "button",
         "label": "Saving... Update Create",
@@ -12918,10 +12852,10 @@
         "type": "submit",
         "disabled": true,
         "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-        "line": 378
+        "line": 111
       },
       {
-        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:404:Button",
+        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:144:Button",
         "element": "Button",
         "role": "button",
         "label": "Cancel",
@@ -12929,10 +12863,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-        "line": 404
+        "line": 144
       },
       {
-        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:415:Button",
+        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:145:Button",
         "element": "Button",
         "role": "button",
         "label": "Deleting… Delete",
@@ -12940,10 +12874,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-        "line": 415
+        "line": 145
       },
       {
-        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:435:input",
+        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:176:input",
         "element": "input",
         "role": "input",
         "label": "POS PIN",
@@ -12951,10 +12885,10 @@
         "type": "password",
         "disabled": false,
         "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-        "line": 435
+        "line": 176
       },
       {
-        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:449:Button",
+        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:178:Button",
         "element": "Button",
         "role": "button",
         "label": "Cancel",
@@ -12962,10 +12896,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-        "line": 449
+        "line": 178
       },
       {
-        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:450:Button",
+        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:179:Button",
         "element": "Button",
         "role": "button",
         "label": "Saving… Save PIN",
@@ -12973,7 +12907,73 @@
         "type": "submit",
         "disabled": true,
         "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
-        "line": 450
+        "line": 179
+      },
+      {
+        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:393:Button",
+        "element": "Button",
+        "role": "button",
+        "label": "Add User",
+        "href": null,
+        "type": "button",
+        "disabled": false,
+        "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
+        "line": 393
+      },
+      {
+        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:437:Button",
+        "element": "Button",
+        "role": "button",
+        "label": "Edit",
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
+        "line": 437
+      },
+      {
+        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:438:Button",
+        "element": "Button",
+        "role": "button",
+        "label": "Deactivate Activate",
+        "href": null,
+        "type": null,
+        "disabled": true,
+        "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
+        "line": 438
+      },
+      {
+        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:441:Button",
+        "element": "Button",
+        "role": "button",
+        "label": "Set PIN",
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
+        "line": 441
+      },
+      {
+        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:444:Button",
+        "element": "Button",
+        "role": "button",
+        "label": "Delete",
+        "href": null,
+        "type": "button",
+        "disabled": false,
+        "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
+        "line": 444
+      },
+      {
+        "id": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx:460:Button",
+        "element": "Button",
+        "role": "button",
+        "label": "Add user",
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(dashboard)/admin/employees/employees-client.tsx",
+        "line": 460
       },
       {
         "id": "apps/web/src/app/(dashboard)/admin/page.tsx:126:link",

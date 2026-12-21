@@ -45,6 +45,145 @@ function ModalPortal({ children }: { children: React.ReactNode }) {
   return typeof document === "undefined" ? null : createPortal(children, document.body);
 }
 
+function EmployeeFormDialog({
+  editId,
+  form,
+  saving,
+  formError,
+  onChange,
+  onClose,
+  onSubmit,
+}: {
+  editId: string | null;
+  form: FormData;
+  saving: boolean;
+  formError: string | null;
+  onChange: (_field: keyof FormData, _value: string) => void;
+  onClose: () => void;
+  onSubmit: (_event: React.FormEvent<HTMLFormElement>) => void;
+}) {
+  return (
+    <ModalPortal>
+      <dialog
+        open
+        tabIndex={-1}
+        aria-labelledby="user-form-title"
+        aria-describedby="user-form-description"
+        className="fixed inset-0 z-[100] m-0 flex h-dvh w-dvw max-w-none items-center justify-center overflow-y-auto border-0 bg-black/50 p-4 sm:p-6"
+      >
+        <form onSubmit={onSubmit} className="my-auto flex max-h-[calc(100dvh_-_2rem)] w-full max-w-lg flex-col gap-5 overflow-y-auto rounded-xl border border-border bg-background p-5 text-foreground shadow-2xl sm:p-7">
+          <div className="space-y-1">
+            <h2 id="user-form-title" className="font-headline text-xl font-bold">{editId ? "Edit User" : "Add User"}</h2>
+            <p id="user-form-description" className="text-sm text-muted-foreground">Create a staff account and assign its access level.</p>
+          </div>
+          {formError ? <p className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">{formError}</p> : null}
+          <div className="space-y-2">
+            <label htmlFor="employee-full-name" className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Full Name</label>
+            <input id="employee-full-name" required autoFocus autoComplete="name" value={form.full_name} onChange={(event) => onChange("full_name", event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none transition focus:border-ring focus:ring-2 focus:ring-ring/30" />
+          </div>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div className="space-y-2">
+              <label htmlFor="employee-email" className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Email</label>
+              <input id="employee-email" type="email" autoComplete="email" value={form.email} onChange={(event) => onChange("email", event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none transition focus:border-ring focus:ring-2 focus:ring-ring/30" />
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="employee-phone" className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Phone</label>
+              <input id="employee-phone" type="tel" autoComplete="tel" value={form.phone} onChange={(event) => onChange("phone", event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none transition focus:border-ring focus:ring-2 focus:ring-ring/30" />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div className="space-y-2">
+              <label htmlFor="employee-role" className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Role</label>
+              <select id="employee-role" value={form.role} onChange={(event) => onChange("role", event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none transition focus:border-ring focus:ring-2 focus:ring-ring/30">
+                <option value="staff">Staff</option>
+                <option value="cashier">Cashier</option>
+                <option value="manager">Manager</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="employee-hired-date" className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Hired Date</label>
+              <input id="employee-hired-date" type="date" value={form.hired_at} onChange={(event) => onChange("hired_at", event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none transition focus:border-ring focus:ring-2 focus:ring-ring/30" />
+            </div>
+          </div>
+          <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
+            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+            <Button type="submit" disabled={saving} className="sm:min-w-24">
+              {saving ? "Saving..." : editId ? "Update" : "Create"}
+            </Button>
+          </div>
+        </form>
+      </dialog>
+    </ModalPortal>
+  );
+}
+
+function DeleteEmployeeDialog({
+  employee,
+  deleting,
+  error,
+  onCancel,
+  onConfirm,
+}: {
+  employee: { id: string; name: string };
+  deleting: boolean;
+  error: string | null;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <ModalPortal>
+      <dialog open aria-labelledby="delete-user-title" className="fixed inset-0 z-[100] m-0 flex h-dvh w-dvw max-w-none items-center justify-center overflow-y-auto border-0 bg-black/40 p-4 sm:p-6">
+        <div className="my-auto max-h-[calc(100dvh_-_2rem)] w-full max-w-md overflow-y-auto rounded-xl bg-white p-5 shadow-2xl sm:p-8">
+          <h2 id="delete-user-title" className="font-headline text-lg font-bold">Delete user</h2>
+          <p className="text-sm text-on-surface-variant">
+            Remove <span className="font-semibold text-on-surface">{employee.name}</span> from the directory? This cannot be undone. Related POS history may keep references by id; only remove if you are sure.
+          </p>
+          {error ? <p className="text-sm text-red-700" role="alert">{error}</p> : null}
+          <div className="flex justify-end gap-3 pt-2">
+            <Button variant="outline" type="button" disabled={deleting} onClick={onCancel}>Cancel</Button>
+            <Button variant="destructive" type="button" disabled={deleting} onClick={onConfirm}>
+              {deleting ? "Deleting…" : "Delete"}
+            </Button>
+          </div>
+        </div>
+      </dialog>
+    </ModalPortal>
+  );
+}
+
+function PinDialog({
+  employee,
+  value,
+  saving,
+  onChange,
+  onCancel,
+  onSubmit,
+}: {
+  employee: { id: string; name: string };
+  value: string;
+  saving: boolean;
+  onChange: (_value: string) => void;
+  onCancel: () => void;
+  onSubmit: (_event: React.FormEvent<HTMLFormElement>) => void;
+}) {
+  return (
+    <ModalPortal>
+      <dialog open aria-labelledby="set-pin-title" className="fixed inset-0 z-[100] m-0 flex h-dvh w-dvw max-w-none items-center justify-center overflow-y-auto border-0 bg-black/40 p-4 sm:p-6">
+        <form onSubmit={onSubmit} className="my-auto max-h-[calc(100dvh_-_2rem)] w-full max-w-sm overflow-y-auto rounded-xl bg-white p-5 shadow-2xl sm:p-8">
+          <h2 id="set-pin-title" className="font-headline text-lg font-bold">Set PIN for {employee.name}</h2>
+          <p className="text-sm text-on-surface-variant">Enter a 4-8 digit PIN for POS operations.</p>
+          <input aria-label="POS PIN" required type="password" minLength={4} maxLength={8} pattern="[0-9]*" value={value} onChange={(event) => onChange(event.target.value.replace(/\D/g, ""))} className="w-full rounded border border-outline-variant/20 px-3 py-3 text-center text-2xl tracking-[0.5em] focus:ring-1 focus:ring-primary/40" placeholder="----" autoFocus />
+          <div className="flex justify-end gap-3 pt-2">
+            <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+            <Button type="submit" disabled={saving}>{saving ? "Saving…" : "Save PIN"}</Button>
+          </div>
+        </form>
+      </dialog>
+    </ModalPortal>
+  );
+}
+
 export function UsersPageClient() {
   const pinMutationRef = useRef(false);
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -326,134 +465,42 @@ export function UsersPageClient() {
       )}
 
       {showForm && (
-        <ModalPortal>
-        <dialog
-          open
-          tabIndex={-1}
-          aria-labelledby="user-form-title"
-          aria-describedby="user-form-description"
-          className="fixed inset-0 z-[100] m-0 flex h-dvh w-dvw max-w-none items-center justify-center overflow-y-auto border-0 bg-black/50 p-4 sm:p-6"
-          onMouseDown={(event) => {
-            if (!saving && event.target === event.currentTarget) setShowForm(false);
-          }}
-          onKeyDown={(event) => { if (event.key === "Escape") setShowForm(false); }}
-        >
-          <form onSubmit={handleSubmit} className="my-auto flex max-h-[calc(100dvh_-_2rem)] w-full max-w-lg flex-col gap-5 overflow-y-auto rounded-xl border border-border bg-background p-5 text-foreground shadow-2xl sm:p-7">
-            <div className="space-y-1">
-              <h2 id="user-form-title" className="text-xl font-bold font-headline">{editId ? "Edit User" : "Add User"}</h2>
-              <p id="user-form-description" className="text-sm text-muted-foreground">Create a staff account and assign its access level.</p>
-            </div>
-            {formError ? <p className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">{formError}</p> : null}
-            <div className="space-y-2">
-              <label htmlFor="employee-full-name" className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Full Name</label>
-              <input id="employee-full-name" required autoFocus autoComplete="name" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none transition focus:border-ring focus:ring-2 focus:ring-ring/30" />
-            </div>
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-              <div className="space-y-2">
-                <label htmlFor="employee-email" className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Email</label>
-                <input id="employee-email" type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none transition focus:border-ring focus:ring-2 focus:ring-ring/30" />
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="employee-phone" className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Phone</label>
-                <input id="employee-phone" type="tel" autoComplete="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none transition focus:border-ring focus:ring-2 focus:ring-ring/30" />
-              </div>
-            </div>
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-              <div className="space-y-2">
-                <label htmlFor="employee-role" className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Role</label>
-                <select id="employee-role" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none transition focus:border-ring focus:ring-2 focus:ring-ring/30">
-                  <option value="staff">Staff</option>
-                  <option value="cashier">Cashier</option>
-                  <option value="manager">Manager</option>
-                  <option value="admin">Admin</option>
-                </select>
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="employee-hired-date" className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Hired Date</label>
-                <input id="employee-hired-date" type="date" value={form.hired_at} onChange={(e) => setForm({ ...form, hired_at: e.target.value })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none transition focus:border-ring focus:ring-2 focus:ring-ring/30" />
-              </div>
-            </div>
-            <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
-              <Button type="button" variant="outline" onClick={() => setShowForm(false)}>Cancel</Button>
-              <Button type="submit" disabled={saving} className="sm:min-w-24">
-                {saving ? "Saving..." : editId ? "Update" : "Create"}
-              </Button>
-            </div>
-          </form>
-        </dialog>
-        </ModalPortal>
+        <EmployeeFormDialog
+          editId={editId}
+          form={form}
+          saving={saving}
+          formError={formError}
+          onChange={(field, value) => setForm((current) => ({ ...current, [field]: value }))}
+          onClose={() => setShowForm(false)}
+          onSubmit={handleSubmit}
+        />
       )}
 
       {deleteModal && (
-        <ModalPortal>
-        <dialog open aria-labelledby="delete-user-title" className="fixed inset-0 z-[100] m-0 flex h-dvh w-dvw max-w-none items-center justify-center overflow-y-auto border-0 bg-black/40 p-4 sm:p-6">
-          <div className="my-auto max-h-[calc(100dvh_-_2rem)] w-full max-w-md overflow-y-auto rounded-xl bg-white p-5 shadow-2xl sm:p-8">
-            <h2 id="delete-user-title" className="text-lg font-bold font-headline">Delete user</h2>
-            <p className="text-sm text-on-surface-variant">
-              Remove{" "}
-              <span className="font-semibold text-on-surface">{deleteModal.name}</span>{" "}
-              from the directory? This cannot be undone. Related POS history may keep references
-              by id; only remove if you are sure.
-            </p>
-            {deleteError ? (
-              <p className="text-sm text-red-700" role="alert">
-                {deleteError}
-              </p>
-            ) : null}
-            <div className="flex gap-3 justify-end pt-2">
-              <Button
-                variant="outline"
-                type="button"
-                disabled={deleting}
-                onClick={() => {
-                  setDeleteModal(null);
-                  setDeleteError(null);
-                }}
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="destructive"
-                type="button"
-                disabled={deleting}
-                onClick={() => void confirmDeleteEmployee()}
-              >
-                {deleting ? "Deleting…" : "Delete"}
-              </Button>
-            </div>
-          </div>
-        </dialog>
-        </ModalPortal>
+        <DeleteEmployeeDialog
+          employee={deleteModal}
+          deleting={deleting}
+          error={deleteError}
+          onCancel={() => {
+            setDeleteModal(null);
+            setDeleteError(null);
+          }}
+          onConfirm={() => void confirmDeleteEmployee()}
+        />
       )}
 
       {pinModal && (
-        <ModalPortal>
-        <dialog open aria-labelledby="set-pin-title" className="fixed inset-0 z-[100] m-0 flex h-dvh w-dvw max-w-none items-center justify-center overflow-y-auto border-0 bg-black/40 p-4 sm:p-6">
-          <form onSubmit={handleSetPin} className="my-auto max-h-[calc(100dvh_-_2rem)] w-full max-w-sm overflow-y-auto rounded-xl bg-white p-5 shadow-2xl sm:p-8">
-            <h2 id="set-pin-title" className="text-lg font-bold font-headline">Set PIN for {pinModal.name}</h2>
-            <p className="text-sm text-on-surface-variant">Enter a 4-8 digit PIN for POS operations.</p>
-            <input
-              aria-label="POS PIN"
-              required
-              type="password"
-              minLength={4}
-              maxLength={8}
-              pattern="[0-9]*"
-              value={pinValue}
-              onChange={(e) => setPinValue(e.target.value.replace(/\D/g, ""))}
-              className="w-full border border-outline-variant/20 rounded px-3 py-3 text-center text-2xl tracking-[0.5em] focus:ring-1 focus:ring-primary/40"
-              placeholder="----"
-              autoFocus
-            />
-            <div className="flex gap-3 justify-end pt-2">
-              <Button type="button" variant="outline" onClick={() => { setPinModal(null); setPinValue(""); }}>Cancel</Button>
-              <Button type="submit" disabled={actionKey !== null}>
-                {actionKey ? "Saving…" : "Save PIN"}
-              </Button>
-            </div>
-          </form>
-        </dialog>
-        </ModalPortal>
+        <PinDialog
+          employee={pinModal}
+          value={pinValue}
+          saving={actionKey !== null}
+          onChange={setPinValue}
+          onCancel={() => {
+            setPinModal(null);
+            setPinValue("");
+          }}
+          onSubmit={handleSetPin}
+        />
       )}
     </AdminPageShell>
   );
