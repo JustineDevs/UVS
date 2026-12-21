@@ -29,4 +29,8 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile --prefer-offline
       - name: Release gate
-        run: UVS_TEST_CONCURRENCY=1 pnpm release-gate --include-e2e --no-report
+        # This workflow has no database credentials by design. Keep branch/PR
+        # validation deterministic and non-mutating; the Worker promotion
+        # workflow runs the database-backed critical E2E gate after injecting
+        # the target environment's APP_DB_URL.
+        run: UVS_TEST_CONCURRENCY=1 pnpm release-gate --no-report
