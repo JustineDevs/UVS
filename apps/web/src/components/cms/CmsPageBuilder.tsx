@@ -22,11 +22,10 @@ import {
   Menu,
   Paintbrush,
   Sparkles,
-  X,
   MousePointer2,
 } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties, DragEvent, ReactNode } from "react";
+import type { DragEvent, ReactNode } from "react";
 import {
   createCmsHistory,
   applyCmsMutation,
@@ -53,12 +52,6 @@ import { useCmsPreviewFrameSync } from "./useCmsPreviewFrameSync";
 import { useCmsComponentDefinitions } from "./useCmsComponentDefinitions";
 import { useCmsBlockPresets } from "./useCmsBlockPresets";
 import { useCmsCanvasDefinition } from "./useCmsCanvasDefinition";
-import { LayoutFields } from "./CmsBlockInspectorFields";
-import {
-  inspectorInputClass,
-  inspectorLabelClass,
-  inspectorSelectClass,
-} from "./CmsBlockInspectorConfig";
 import {
   applyDomMutation,
   type CmsPreviewTarget,
@@ -67,12 +60,8 @@ import {
 import { type ComponentNode } from "./CmsBuilderTree";
 import { CmsBuilderNavigator } from "./CmsBuilderNavigator";
 import { CmsBuilderSidebar } from "./CmsBuilderSidebar";
-import { CmsInspectorSlotsPanel } from "./CmsInspectorSlotsPanel";
-import { CmsInspectorContentPanel } from "./CmsInspectorContentPanel";
-import { CmsInspectorStructurePanel } from "./CmsInspectorStructurePanel";
-import { CmsInspectorTabs, type CmsInspectorTab } from "./CmsInspectorTabs";
-import { CmsInspectorElementProperties } from "./CmsInspectorElementProperties";
-import { CmsInspectorAdvancedPanel } from "./CmsInspectorAdvancedPanel";
+import { CmsInspectorPanel } from "./CmsInspectorPanel";
+import type { CmsInspectorTab } from "./CmsInspectorTabs";
 import { CmsComponentCanvasPanel } from "./CmsComponentCanvasPanel";
 import { CmsBuilderToolbar } from "./CmsBuilderToolbar";
 import {
@@ -1658,347 +1647,101 @@ export function CmsPageBuilder({
           ) : null}
         </main>
         {rightOpen ? (
-          <>
-            <button
-              type="button"
-              className="group z-20 hidden w-1.5 shrink-0 cursor-col-resize touch-none items-center justify-center border-l border-slate-200 bg-slate-100 hover:bg-blue-50 focus-visible:bg-blue-50 focus-visible:outline-none sm:flex"
-              aria-label="Resize element inspector"
-              title="Drag to resize element inspector"
-              onPointerDown={(event) => {
+          <CmsInspectorPanel
+            rightPaneWidth={rightPaneWidth}
+            onResizeStart={(event) => {
+              event.preventDefault();
+              setResizingPane("right");
+            }}
+            onResizeKeyDown={(event) => {
+              if (event.key === "ArrowLeft") {
                 event.preventDefault();
-                setResizingPane("right");
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "ArrowLeft") {
-                  event.preventDefault();
-                  setRightPaneWidth((width) => Math.min(480, width + 16));
-                }
-                if (event.key === "ArrowRight") {
-                  event.preventDefault();
-                  setRightPaneWidth((width) => Math.max(260, width - 16));
-                }
-              }}
-            >
-              <span className="h-8 w-px bg-slate-300 transition-colors group-hover:bg-blue-400" />
-            </button>
-            <aside
-              className="z-30 flex min-h-0 w-[var(--cms-pane-width)] shrink-0 flex-col overflow-hidden border-l border-slate-200 bg-slate-50/80 max-sm:absolute max-sm:right-0 max-sm:top-14 max-sm:bottom-0 max-sm:w-[min(310px,max(0px,calc(100vw_-_44px)))] max-sm:shadow-xl"
-              style={{ "--cms-pane-width": `${rightPaneWidth}px` } as CSSProperties}
-            >
-            <CmsInspectorTabs value={rightTab} onChange={setRightTab} />
-            <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50/70">
-              {selected ? (
-                <div className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-semibold text-slate-900">
-                      {visibleSelectedPreview?.label ?? selectedComponent?.label ?? LABELS[selected.type]}
-                    </p>
-                    <p className="mt-0.5 truncate text-[10px] text-slate-400">
-                      {visibleSelectedPreview?.tagName ?? selected.type} · press Esc to close
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={clearSelection}
-                    className="grid size-7 shrink-0 place-items-center rounded-md border border-slate-200 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
-                    aria-label="Close inspector"
-                    title="Close inspector (Esc)"
-                  >
-                    <X className="size-3.5" />
-                  </button>
-                </div>
-              ) : null}
-              {rightTab === "settings" ? (
-                <div className="p-4">{settings}</div>
-              ) : rightTab === "code" ? (
-                <div className="space-y-3 p-4">
-                  <div>
-                    <p className="text-xs font-medium text-slate-700">
-                      Page body
-                    </p>
-                    <p className="mt-1 text-[11px] leading-4 text-slate-500">
-                      This source is sanitized before storefront rendering. Save
-                      after editing to publish the page body.
-                    </p>
-                  </div>
-                  {onPageBodyChange ? (
-                    <textarea
-                      className="min-h-[420px] w-full rounded border border-slate-200 bg-slate-950 p-3 font-mono text-[11px] leading-5 text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 focus:border-blue-500"
-                      value={pageBody ?? ""}
-                      onChange={(event) => onPageBodyChange(event.target.value)}
-                      disabled={disabled}
-                      spellCheck={false}
-                      aria-label="Page body source"
-                    />
-                  ) : (
-                    <p className="rounded border border-slate-200 bg-slate-50 p-3 text-[11px] leading-4 text-slate-500">
-                      Homepage content is managed by structured components and
-                      has no raw page body.
-                    </p>
-                  )}
-                </div>
-              ) : selected ? (
-                <div className="space-y-4 p-4">
-                  {visibleSelectedPreview?.id &&
-                  (rightTab === "content" || rightTab === "style") ? (
-                    <CmsInspectorElementProperties
-                      target={visibleSelectedPreview}
-                      tab={rightTab}
-                      disabled={disabled}
-                      onMutation={sendDomMutation}
-                    />
-                  ) : null}
-                  <div className={rightTab === "content" ? "" : "hidden"}>
-                  <label className={inspectorLabelClass}>
-                    Element
-                    <input
-                      className={inspectorInputClass}
-                      value={selectedComponent?.label ?? LABELS[selected.type]}
-                      readOnly
-                    />
-                  </label>
-                  {selectedInstance ? (
-                    <p className="rounded bg-slate-50 px-2.5 py-2 text-[11px] leading-4 text-slate-500">
-                      Editing an instance inside {LABELS[selected.type]}.
-                      Structure and style remain owned by the main component.
-                    </p>
-                  ) : null}
-                  {selectedDefinition ? (
-                    <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-                      <div className="flex items-center justify-between gap-2">
-                        <div>
-                          <p className="text-xs font-semibold text-slate-900">
-                            Component settings
-                          </p>
-                          <p className="mt-0.5 text-[10px] text-slate-400">
-                            {selectedDefinition.name}
-                          </p>
-                        </div>
-                        <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-medium text-slate-500">
-                          Instance
-                        </span>
-                      </div>
-                      <label className={inspectorLabelClass}>
-                        Variant
-                        <select
-                          className={inspectorSelectClass}
-                          value={
-                            selectedEditorBlock?.variantId ??
-                            selectedDefinition.defaultVariantId ??
-                            ""
-                          }
-                          onChange={(event) =>
-                            updateSelectedVariant(event.target.value)
-                          }
-                          disabled={
-                            disabled ||
-                            Boolean(
-                              selectedComponent?.fixed && !selectedInstance,
-                            )
-                          }
-                        >
-                          {selectedDefinition.variants.map((variant) => (
-                            <option key={variant.id} value={variant.id}>
-                              {variant.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <CmsInspectorSlotsPanel
-                        selected={selected}
-                        selectedDefinition={selectedDefinition}
-                        selectedEditorBlock={selectedEditorBlock}
-                        selectedComponentId={selectedComponentId}
-                        componentDefinitions={componentDefinitions}
-                        disabled={disabled}
-                        sensors={slotSensors}
-                        onDropSlot={onDropSlot}
-                        onMoveInstance={moveInstanceInSlot}
-                        onRemoveInstance={removeInstanceFromSlot}
-                        onSelectInstance={(id) => {
-                          setSelectedId(selected.id);
-                          setSelectedComponentId(id);
-                          setRightTab("content");
-                        }}
-                      />
-                      <p className="rounded-lg bg-slate-50 px-2.5 py-2 text-[10px] leading-4 text-slate-500">
-                        Structure and style tokens are owned by the main
-                        component. This instance can change props, slots, and
-                        its selected variant.
-                      </p>
-                    </div>
-                  ) : null}
-                  </div>
-                  {rightTab === "content" ? (
-                    <CmsInspectorContentPanel
-                      selected={selected}
-                      selectedEditorBlock={selectedEditorBlock}
-                      selectedDefinition={selectedDefinition}
-                      selectedVisualDefinition={selectedVisualDefinition}
-                      focus={selectedComponent ?? selectedPreviewFocus}
-                      disabled={disabled}
-                      onPickMedia={pickMediaForSelected}
-                      onChange={(key, value) => {
-                        if (selectedVisualDefinition && selectedEditorBlock) {
-                          const markup = visualMarkupWithProperty(
-                            text(
-                              selectedEditorBlock.props.markup,
-                              selectedVisualDefinition.markup,
-                            ),
-                            selectedVisualDefinition,
-                            key,
-                            String(value),
-                          );
-                          updateSelected({
-                            ...selectedEditorBlock.props,
-                            [key]: value,
-                            markup,
-                          });
-                          setMessage("VisualEditor property updated.");
-                          return;
-                        }
-                        updateSelected({
-                          ...(selectedEditorBlock?.props ?? {}),
-                          [key]: value,
-                        });
-                        setMessage("Property updated.");
-                      }}
-                    />
-                  ) : null}
-                  {rightTab === "layout" ||
-                  rightTab === "style" ||
-                  rightTab === "responsive" ? (
-                    <>
-                      {rightTab === "style" ? (
-                        <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-                          <div className="mb-3">
-                            <p className="text-xs font-semibold text-slate-900">Appearance</p>
-                            <p className="mt-0.5 text-[10px] text-slate-400">Choose where these styles apply.</p>
-                          </div>
-                          <div className="grid grid-cols-2 gap-2">
-                            <label className={inspectorLabelClass}>
-                              State
-                              <select
-                                className={inspectorSelectClass}
-                                value={styleState}
-                                onChange={(event) =>
-                                  setStyleState(event.target.value)
-                                }
-                                disabled={disabled}
-                              >
-                                <option value="">- State -</option>
-                                <option value="hover">hover</option>
-                                <option value="active">active</option>
-                                <option value="nth-of-type(2n)">
-                                  nth-of-type(2n)
-                                </option>
-                              </select>
-                            </label>
-                            <label className={inspectorLabelClass}>
-                              Theme
-                              <select
-                                className={inspectorSelectClass}
-                                value={styleTheme ?? ""}
-                                onChange={(event) =>
-                                  setStyleTheme(
-                                    (event.target.value || null) as StyleTheme,
-                                  )
-                                }
-                                disabled={disabled}
-                              >
-                                <option value="">- Theme Auto -</option>
-                                <option value="light">Light</option>
-                                <option value="dark">Dark</option>
-                              </select>
-                            </label>
-                          </div>
-                        </div>
-                      ) : null}
-                      <LayoutFields
-                        block={selectedEditorBlock ?? selected}
-                        disabled={
-                          disabled ||
-                          Boolean(selectedComponent?.fixed && !selectedInstance)
-                        }
-                        onChange={(layout) =>
-                          updateSelected({
-                            ...(selectedEditorBlock?.props ?? {}),
-                            layout: {
-                              ...(selectedEditorBlock?.props.layout &&
-                              typeof selectedEditorBlock.props.layout ===
-                                "object"
-                                ? selectedEditorBlock.props.layout
-                                : {}),
-                              ...layout,
-                            },
-                          })
-                        }
-                        onAccessibilityChange={(accessibility) =>
-                          updateSelected({
-                            ...(selectedEditorBlock?.props ?? {}),
-                            accessibility,
-                          })
-                        }
-                      />
-                    </>
-                  ) : null}
-                  {rightTab === "advanced" ? (
-                    <CmsInspectorAdvancedPanel
-                      target={visibleSelectedPreview}
-                      propsDraft={propsDraft}
-                      disabled={disabled}
-                      onPropsDraftChange={setPropsDraft}
-                      onUpdateAttribute={(attribute, value) =>
-                        sendDomMutation(`attribute.${attribute}`, value)
-                      }
-                      onUpdateProperties={updateSelected}
-                      onMessage={setMessage}
-                    />
-                  ) : null}
-                  <CmsInspectorStructurePanel
-                    selected={selected}
-                    selectedInstance={selectedInstance}
-                    disabled={disabled}
-                    isFixed={FIXED_COMPONENT_TYPES.has(selected.type)}
-                    index={blocks.findIndex((block) => block.id === selected.id)}
-                    blockCount={blocks.length}
-                    onMove={move}
-                    onRemove={removeSelected}
-                  />
-                </div>
-              ) : (
-                <div
-                  className="m-3 flex items-start gap-2 rounded border border-slate-200 bg-slate-50 p-3 text-xs leading-5 text-slate-500"
-                  role="alert"
-                >
-                  <button
-                    type="button"
-                    className="grid size-6 shrink-0 place-items-center rounded hover:bg-white"
-                    aria-label="Close"
-                    title="Close"
-                    onClick={clearSelection}
-                  >
-                    <X className="size-3.5" />
-                  </button>
-                  <span>
-                    <strong className="font-semibold text-slate-700">
-                      No selected element!
-                    </strong>{" "}
-                    Click on an element to edit.
-                  </span>
-                </div>
-              )}
-              {message ? (
-                <p
-                  className="mx-4 rounded bg-slate-100 px-2.5 py-2 text-[11px] text-slate-500"
-                  role="status"
-                >
-                  {message}
-                </p>
-              ) : null}
-            </div>
-            </aside>
-          </>
+                setRightPaneWidth((width) => Math.min(480, width + 16));
+              }
+              if (event.key === "ArrowRight") {
+                event.preventDefault();
+                setRightPaneWidth((width) => Math.max(260, width - 16));
+              }
+            }}
+            rightTab={rightTab}
+            onTabChange={setRightTab}
+            selected={selected}
+            selectedComponent={selectedComponent}
+            selectedInstance={selectedInstance}
+            visibleSelectedPreview={visibleSelectedPreview}
+            selectedEditorBlock={selectedEditorBlock}
+            selectedDefinition={selectedDefinition}
+            selectedVisualDefinition={selectedVisualDefinition}
+            selectedComponentId={selectedComponentId}
+            selectedFocus={selectedComponent ?? selectedPreviewFocus}
+            componentDefinitions={componentDefinitions}
+            disabled={disabled}
+            labels={LABELS}
+            isSelectedFixed={Boolean(selected && FIXED_COMPONENT_TYPES.has(selected.type))}
+            selectedIndex={selected ? blocks.findIndex((block) => block.id === selected.id) : -1}
+            blockCount={blocks.length}
+            settings={settings}
+            pageBody={pageBody}
+            onPageBodyChange={onPageBodyChange}
+            clearSelection={clearSelection}
+            propsDraft={propsDraft}
+            onPropsDraftChange={setPropsDraft}
+            onDomMutation={sendDomMutation}
+            onPropertyChange={(key, value) => {
+              if (selectedVisualDefinition && selectedEditorBlock) {
+                const markup = visualMarkupWithProperty(
+                  text(selectedEditorBlock.props.markup, selectedVisualDefinition.markup),
+                  selectedVisualDefinition,
+                  key,
+                  String(value),
+                );
+                updateSelected({ ...selectedEditorBlock.props, [key]: value, markup });
+                setMessage("VisualEditor property updated.");
+                return;
+              }
+              updateSelected({ ...(selectedEditorBlock?.props ?? {}), [key]: value });
+              setMessage("Property updated.");
+            }}
+            onVariantChange={updateSelectedVariant}
+            sensors={slotSensors}
+            onDropSlot={onDropSlot}
+            onMoveInstance={moveInstanceInSlot}
+            onRemoveInstance={removeInstanceFromSlot}
+            onSelectInstance={(id) => {
+              if (!selected) return;
+              setSelectedId(selected.id);
+              setSelectedComponentId(id);
+              setRightTab("content");
+            }}
+            onPickMedia={pickMediaForSelected}
+            onLayoutChange={(layout) =>
+              updateSelected({
+                ...(selectedEditorBlock?.props ?? {}),
+                layout: {
+                  ...(selectedEditorBlock?.props.layout &&
+                  typeof selectedEditorBlock.props.layout === "object"
+                    ? selectedEditorBlock.props.layout
+                    : {}),
+                  ...layout,
+                },
+              })
+            }
+            onAccessibilityChange={(accessibility) =>
+              updateSelected({ ...(selectedEditorBlock?.props ?? {}), accessibility })
+            }
+            styleState={styleState}
+            onStyleStateChange={setStyleState}
+            styleTheme={styleTheme}
+            onStyleThemeChange={setStyleTheme}
+            onAdvancedAttribute={(attribute, value) =>
+              sendDomMutation(`attribute.${attribute}`, value)
+            }
+            onAdvancedProperties={updateSelected}
+            onMessage={setMessage}
+            onMove={move}
+            onRemove={removeSelected}
+            message={message}
+          />
         ) : null}
         <CatalogMediaPickerDialog
           open={mediaPickerTarget !== null}
