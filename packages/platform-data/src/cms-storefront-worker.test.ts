@@ -17,7 +17,9 @@ test("public CMS reads use the Worker response contracts when API_URL is configu
   const previousApiUrl = process.env.API_URL;
   const previousFetch = globalThis.fetch;
   process.env.API_URL = "https://api.example.test";
-  globalThis.fetch = async (input) => {
+  let workerFetchInit: { next?: { revalidate?: number; tags?: string[] } } | undefined;
+  globalThis.fetch = async (input, init) => {
+    workerFetchInit = init as typeof workerFetchInit;
     const url = String(input);
     const body = url.includes("/store/navigation")
       ? { navigation: { headerLinks: [{ href: "/shop", label: "Shop" }], headerLinksMobile: [], footerColumns: [], footerBottomLinks: [], socialLinks: [] } }
@@ -41,6 +43,7 @@ test("public CMS reads use the Worker response contracts when API_URL is configu
 
   try {
     assert.equal((await loadCmsNavigationPublic()).headerLinks[0]?.label, "Shop");
+    assert.deepEqual(workerFetchInit?.next, { revalidate: 30, tags: ["storefront:cms"] });
     assert.equal((await loadCmsAbExperimentsActivePublic())[0]?.target_component_key, "hero");
     assert.equal((await loadCmsAnnouncementsPublic())[0]?.body, "Sale");
     assert.equal((await loadCmsPagePublic("about"))?.version, 2);

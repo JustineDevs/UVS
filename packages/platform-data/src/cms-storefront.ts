@@ -29,6 +29,11 @@ function workerBaseUrl(): string | null {
 }
 
 const CMS_WORKER_READ_TIMEOUT_MS = 5_000;
+const CMS_WORKER_CACHE_REVALIDATE_SECONDS = 30;
+
+type NextWorkerRequestInit = RequestInit & {
+  next?: { revalidate?: number; tags?: string[] };
+};
 
 async function workerGet<T>(path: string): Promise<T | null> {
   const base = workerBaseUrl();
@@ -36,10 +41,15 @@ async function workerGet<T>(path: string): Promise<T | null> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), CMS_WORKER_READ_TIMEOUT_MS);
   try {
-    const response = await fetch(`${base}${path}`, {
+    const requestInit: NextWorkerRequestInit = {
       headers: { Accept: "application/json" },
       signal: controller.signal,
-    });
+      next: {
+        revalidate: CMS_WORKER_CACHE_REVALIDATE_SECONDS,
+        tags: ["storefront:cms"],
+      },
+    };
+    const response = await fetch(`${base}${path}`, requestInit);
     if (!response.ok) return null;
     return (await response.json()) as T;
   } catch {
