@@ -12,7 +12,7 @@
     "counts": {
       "routes": 154,
       "endpoints": 96,
-      "applicationFiles": 209,
+      "applicationFiles": 210,
       "components": 212,
       "controls": 604,
       "storybookStories": 1
@@ -561,7 +561,7 @@
         "methods": [],
         "controls": [
           {
-            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx:100:Button",
+            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx:65:Button",
             "element": "Button",
             "role": "button",
             "label": "Checking… Check again",
@@ -569,10 +569,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx",
-            "line": 100
+            "line": 65
           },
           {
-            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx:117:Button",
+            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx:82:Button",
             "element": "Button",
             "role": "button",
             "label": "Check again",
@@ -580,7 +580,7 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx",
-            "line": 117
+            "line": 82
           }
         ]
       },
@@ -2705,6 +2705,13 @@
         ]
       },
       {
+        "kind": "module",
+        "path": "/admin/settings/integrations",
+        "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/IntegrationHealthViews.tsx",
+        "methods": [],
+        "controls": []
+      },
+      {
         "kind": "layout",
         "path": "/admin/settings/integrations",
         "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/layout.tsx",
@@ -2718,7 +2725,7 @@
         "methods": [],
         "controls": [
           {
-            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx:100:Button",
+            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx:65:Button",
             "element": "Button",
             "role": "button",
             "label": "Checking… Check again",
@@ -2726,10 +2733,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx",
-            "line": 100
+            "line": 65
           },
           {
-            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx:117:Button",
+            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx:82:Button",
             "element": "Button",
             "role": "button",
             "label": "Check again",
@@ -2737,7 +2744,7 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx",
-            "line": 117
+            "line": 82
           }
         ]
       },
@@ -13002,7 +13009,7 @@
         "line": 42
       },
       {
-        "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx:100:Button",
+        "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx:65:Button",
         "element": "Button",
         "role": "button",
         "label": "Checking… Check again",
@@ -13010,10 +13017,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx",
-        "line": 100
+        "line": 65
       },
       {
-        "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx:117:Button",
+        "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx:82:Button",
         "element": "Button",
         "role": "button",
         "label": "Check again",
@@ -13021,7 +13028,7 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx",
-        "line": 117
+        "line": 82
       },
       {
         "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:30:SetStateAction",
