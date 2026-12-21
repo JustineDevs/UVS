@@ -24,6 +24,7 @@ tests {
     expect(body.status).to.equal("ok");
     expect(body.runtime).to.equal("cloudflare_worker");
     expect(body.databaseRoles.app).to.equal(true);
+    expect(body.catalog.ready).to.be.a("boolean");
     expect(body.configuration).to.equal("ready");
     expect(body.missingConfigurationCount).to.equal(0);
     expect(body.deployment.commitSha).to.be.a("string");

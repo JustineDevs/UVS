@@ -6,3 +6,15 @@ import { cache } from "react";
  * Deduplicates when layout and pages both need contact/social data.
  */
 export const getCachedPublicSiteMetadata = cache(loadStorefrontPublicMetadataResolvedForPublic);
+
+/**
+ * Build a telephone URL only from a bounded phone-number character set.
+ * Metadata is CMS-controlled input, so it must not be interpolated into a
+ * navigable URL after only whitespace removal.
+ */
+export function supportPhoneHref(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const normalized = value.trim().replace(/[\s().-]/g, "");
+  if (!/^\+?[0-9]{8,15}$/.test(normalized)) return null;
+  return `tel:${normalized}`;
+}

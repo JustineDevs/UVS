@@ -23,7 +23,10 @@ import {
   StorefrontCard,
   StorefrontPageFrame,
 } from "@/components/storefront/StorefrontPagePrimitives";
-import { getCachedPublicSiteMetadata } from "@/lib/public-site-metadata";
+import {
+  getCachedPublicSiteMetadata,
+  supportPhoneHref,
+} from "@/lib/public-site-metadata";
 import {
   buildJsonLdFaq,
   buildPageMetadata,
@@ -124,6 +127,7 @@ export default async function HelpPage() {
     loadCmsPagePublic("faq", "en").catch(() => null),
   ]);
   const supportPhone = meta.supportPhone?.trim() || undefined;
+  const supportPhoneLink = supportPhoneHref(supportPhone) ?? "tel:09063897581";
   const socialLinks = storefrontSocialLinks(meta);
   const facebookLink = socialLinks.find((link) =>
     link.href.includes("facebook.com"),
@@ -198,11 +202,7 @@ export default async function HelpPage() {
             </p>
             <div className="mt-8 divide-y divide-outline-variant/20 border-y border-outline-variant/20">
               <a
-                href={
-                  supportPhone
-                    ? `tel:${supportPhone.replace(/\s/g, "")}`
-                    : "tel:09063897581"
-                }
+                href={supportPhoneLink}
                 className="group flex min-h-16 items-center gap-3 text-sm font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
               >
                 <PhoneCall className="size-5 shrink-0" aria-hidden="true" />

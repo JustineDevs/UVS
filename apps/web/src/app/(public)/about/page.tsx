@@ -21,7 +21,10 @@ import {
 import { CmsEditableStorefrontPage } from "@/components/storefront/CmsEditableStorefrontPage";
 import { AboutStoryCarousel } from "./about-story-carousel";
 import { AboutVideoPreview } from "./about-video-preview";
-import { getCachedPublicSiteMetadata } from "@/lib/public-site-metadata";
+import {
+  getCachedPublicSiteMetadata,
+  supportPhoneHref,
+} from "@/lib/public-site-metadata";
 import {
   buildJsonLdOrganization,
   buildPageMetadata,
@@ -148,6 +151,8 @@ const productVideos = [
 export default async function AboutPage() {
   const meta = await getCachedPublicSiteMetadata();
   const supportPhone = meta.supportPhone?.trim() || "090-638-975-81";
+  const supportPhoneLink =
+    supportPhoneHref(supportPhone) ?? "tel:09063897581";
   const facebookLink = storefrontSocialLinks(meta).find((link) =>
     link.href.includes("facebook.com"),
   ) ?? {
@@ -186,7 +191,7 @@ export default async function AboutPage() {
               </p>
               <div className="mt-4 divide-y divide-outline-variant/20 border-y border-outline-variant/20">
                 <a
-                  href={`tel:${supportPhone.replace(/\s/g, "")}`}
+                  href={supportPhoneLink}
                   className="group flex min-h-16 items-center gap-3 text-sm font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                 >
                   <PhoneCall className="size-5 shrink-0" aria-hidden="true" />
