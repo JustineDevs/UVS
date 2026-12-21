@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import process from "node:process";
 import { config as loadDotenv } from "dotenv";
 import { createRequire } from "node:module";
+import { requireLocalDatabaseUrl } from "./dev-environment-contract.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const runtimeDir = join(root, ".uvs-dev-runtime");
@@ -100,7 +101,7 @@ function localWorkerEnv() {
     DEFAULT_ORGANIZATION_ID: localCmsOrganization,
     ...(cliToken ? { PANCAKE_POS_API_KEY: cliToken } : {}),
     CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_APP_HYPERDRIVE:
-      process.env.APP_DB_URL ?? "",
+      requireLocalDatabaseUrl(process.env),
   };
 }
 
@@ -174,6 +175,16 @@ async function shutdown(code = 0) {
   }
   releaseLock();
   if (code !== 0) process.exitCode = code;
+}
+
+try {
+  // Validate before spawning either child. Without this preflight, Next starts,
+  // Wrangler fails with a provider-specific Hyperdrive error, and the
+  // supervisor then terminates a partially started storefront.
+  requireLocalDatabaseUrl(process.env);
+} catch (error) {
+  console.error(`[dev] ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
 }
 
 acquireLock();
