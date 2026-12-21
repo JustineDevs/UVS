@@ -30,5 +30,6 @@ jobs:
           EXPECTED_STOREFRONT_COMMIT: ""
           EXPECTED_WORKER_COMMIT: ""
           UVS_REQUIRE_CATALOG_PRODUCTS: "1"
+          UVS_HEALTH_INCLUDE_SANDBOX: "1"
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: node scripts/check-deployed-health-contract.mjs
