@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useSession } from "@/lib/auth-client";
@@ -18,34 +17,17 @@ import {
   StorefrontPageHeader,
 } from "@/components/storefront/StorefrontPagePrimitives";
 import { CheckoutTrustBadges } from "@/components/CheckoutTrustBadges";
-import { normalizeCurrencyCode } from "@/lib/catalog-money";
 import {
   storefrontShippingAddressSchema,
 } from "@universal-music-store/validation";
-import {
-  PaymentMethodCards,
-  type CheckoutPaymentMethod,
-} from "@/components/PaymentMethodCards";
-import { StarterKitItems } from "@/components/ProductStarterKit";
-import {
-  isKnownUnavailableExternalImage,
-  shouldUnoptimizeImage,
-} from "@/lib/image-helpers";
+import type { CheckoutPaymentMethod } from "@/components/PaymentMethodCards";
 import { CheckoutDeliveryAddress } from "./CheckoutDeliveryAddress";
-import {
-  checkoutAddressValidationMessage,
-  checkoutDeliveryEstimate,
-} from "./checkout-state";
+import { CheckoutLineItems } from "./CheckoutLineItems";
+import { CheckoutOrderSummary } from "./CheckoutOrderSummary";
+import { checkoutAddressValidationMessage } from "./checkout-state";
 import { useCheckoutProfile } from "./useCheckoutProfile";
 import { useCheckoutQuote } from "./useCheckoutQuote";
 import { useCheckoutCartLines } from "./useCheckoutCartLines";
-
-function money(value: number, currency: string): string {
-  return new Intl.NumberFormat("en-PH", {
-    style: "currency",
-    currency: normalizeCurrencyCode(currency),
-  }).format(value);
-}
 
 export function CheckoutClient(): React.ReactElement {
   const router = useRouter();
@@ -172,92 +154,11 @@ export function CheckoutClient(): React.ReactElement {
           <p className="mt-1 text-sm text-on-surface-variant">
             Review what you’re ordering, then tell us where to deliver it.
           </p>
-          <div className="mt-5 divide-y divide-outline-variant/20">
-            {lines.map((line) => {
-              const thumbnail = line.thumbnail?.trim();
-              const showThumbnail = Boolean(
-                thumbnail && !isKnownUnavailableExternalImage(thumbnail),
-              );
-              return (
-                <div
-                  className="flex items-center justify-between gap-4 rounded-2xl border border-outline-variant/15 bg-surface-container-lowest px-3 py-3"
-                  key={line.variantId}
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <div className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-surface-container-low">
-                      {showThumbnail ? (
-                        <Image
-                          alt=""
-                          className="object-cover"
-                          fill
-                          sizes="64px"
-                          src={thumbnail!}
-                          unoptimized={shouldUnoptimizeImage(thumbnail)}
-                        />
-                      ) : (
-                        <div className="flex size-full items-center justify-center text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
-                          Item
-                        </div>
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-primary">
-                        {line.name || line.variantId}
-                      </p>
-                      <p className="text-sm text-on-surface-variant">
-                        {money(line.price, line.currencyCode ?? "PHP")}
-                      </p>
-                    </div>
-                  </div>
-                  <input
-                    aria-label={`Quantity for ${line.name || line.variantId}`}
-                    className="w-20 rounded border border-outline-variant/30 px-3 py-2"
-                    min={1}
-                    max={99}
-                    type="number"
-                    value={line.quantity}
-                    onChange={(event) => {
-                      const nextQuantity = event.currentTarget.valueAsNumber;
-                      if (!Number.isFinite(nextQuantity)) return;
-                      updateLineQuantity(
-                        line.variantId,
-                        Math.max(1, Math.min(99, Math.floor(nextQuantity))),
-                      );
-                    }}
-                  />
-                </div>
-              );
-            })}
-          </div>
-          {includedItems.length ? (
-            <section
-              className="mt-5 rounded-2xl bg-surface-container-low p-4"
-              aria-labelledby="checkout-starter-kit"
-            >
-              <div className="flex items-baseline justify-between gap-3">
-                <h2
-                  id="checkout-starter-kit"
-                  className="text-sm font-bold text-primary"
-                >
-                  Your starter kit is included
-                </h2>
-                <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-on-surface-variant">
-                  Confirmed
-                </span>
-              </div>
-              <p className="mt-1 text-xs text-on-surface-variant">
-                The essentials to help you start playing right away.
-              </p>
-              <div className="mt-3">
-                <StarterKitItems items={includedItems} />
-              </div>
-            </section>
-          ) : null}
-          {!lines.length ? (
-            <p className="py-6 text-sm text-on-surface-variant">
-              Your bag is empty.
-            </p>
-          ) : null}
+          <CheckoutLineItems
+            lines={lines}
+            includedItems={includedItems}
+            onQuantityChange={updateLineQuantity}
+          />
           {quoteError ? (
             <p
               className="mt-4 rounded bg-error/10 p-3 text-sm text-error"
@@ -302,97 +203,20 @@ export function CheckoutClient(): React.ReactElement {
           <CheckoutTrustBadges embedded />
         </StorefrontCard>
         <StorefrontCard>
-          <h2 className="font-headline text-xl font-bold text-primary">
-            Order summary
-          </h2>
-          <PaymentMethodCards
-            value={paymentMethod}
-            onChange={setPaymentMethod}
-            enabled={quote?.paymentMethods}
+          <CheckoutOrderSummary
+            quote={quote}
+            localTotal={localTotal}
+            deliveryAddress={deliveryAddress}
+            paymentMethod={paymentMethod}
+            onPaymentMethodChange={setPaymentMethod}
+            termsAccepted={termsAccepted}
+            onTermsAcceptedChange={setTermsAccepted}
+            loading={loading}
+            addressReady={addressReady}
+            linesLength={lines.length}
+            error={error}
+            onSubmit={() => void submit()}
           />
-          <div className="mt-4 border-t border-outline-variant/20 pt-3 text-xs">
-            <div className="flex items-center justify-between gap-3">
-              <span className="font-semibold text-primary">
-                {quote?.shippingOptions?.find((option) => option.id === quote.appliedShippingOptionId)?.label ?? "Delivery"}
-              </span>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-                Delivery estimate
-              </span>
-            </div>
-            <p className="mt-1 leading-5 text-on-surface-variant">
-              {checkoutDeliveryEstimate(deliveryAddress)}
-            </p>
-          </div>
-          <dl className="mt-5 space-y-3 text-sm">
-            <div className="flex justify-between">
-              <dt>Subtotal</dt>
-              <dd>
-                {money(
-                  quote?.subtotal ?? localTotal,
-                  quote?.currencyCode ?? "PHP",
-                )}
-              </dd>
-            </div>
-            <div className="flex justify-between">
-              <dt>Shipping</dt>
-              <dd>
-                {money(quote?.shippingTotal ?? 0, quote?.currencyCode ?? "PHP")}
-              </dd>
-            </div>
-            <div className="flex justify-between border-t border-outline-variant/20 pt-3 text-lg font-bold">
-              <dt>Total</dt>
-              <dd>
-                {money(
-                  quote?.total ?? localTotal,
-                  quote?.currencyCode ?? "PHP",
-                )}
-              </dd>
-            </div>
-          </dl>
-          <label className="mt-6 flex gap-3 text-sm">
-            <input
-              checked={termsAccepted}
-              data-testid="checkout-terms-checkbox"
-              onChange={(event) => setTermsAccepted(event.target.checked)}
-              type="checkbox"
-            />
-            <span>
-              I agree to the{" "}
-              <Link className="underline" href="/terms">
-                Terms
-              </Link>{" "}
-              and{" "}
-              <Link className="underline" href="/privacy">
-                Privacy Policy
-              </Link>
-              .
-            </span>
-          </label>
-          <button
-            className="mt-6 w-full rounded bg-primary px-5 py-3 text-sm font-bold text-on-primary disabled:cursor-not-allowed disabled:opacity-40"
-            data-testid="checkout-submit-pay"
-            disabled={
-              loading ||
-              !["cod", "card", "qrph"].includes(paymentMethod) ||
-              !lines.length ||
-              !quote ||
-              !termsAccepted ||
-              !addressReady
-            }
-            onClick={() => void submit()}
-            type="button"
-          >
-            {loading
-              ? "Placing order…"
-              : paymentMethod !== "cod"
-                ? `Continue to secure payment${quote ? ` (${money(quote.total, quote.currencyCode)})` : ""}`
-                : `Place order${quote ? ` (${money(quote.total, quote.currencyCode)})` : ""}`}
-          </button>
-          {error ? (
-            <p className="mt-4 text-sm text-error" role="alert">
-              {error}
-            </p>
-          ) : null}
         </StorefrontCard>
       </div>
     </StorefrontPageFrame>
