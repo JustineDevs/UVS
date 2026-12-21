@@ -12,9 +12,9 @@
     "counts": {
       "routes": 154,
       "endpoints": 96,
-      "applicationFiles": 207,
+      "applicationFiles": 209,
       "components": 209,
-      "controls": 599,
+      "controls": 602,
       "storybookStories": 1
     },
     "storybook": {
@@ -265,74 +265,7 @@
         "kind": "page",
         "source": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx",
         "methods": [],
-        "controls": [
-          {
-            "id": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx:224:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "/account/profile",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx",
-            "line": 224
-          },
-          {
-            "id": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx:234:link",
-            "element": "link",
-            "role": "link",
-            "label": "Back to orders",
-            "href": "/account/orders",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx",
-            "line": 234
-          },
-          {
-            "id": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx:454:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "/help",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx",
-            "line": 454
-          },
-          {
-            "id": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx:522:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "/account/orders/{order.id}",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx",
-            "line": 522
-          },
-          {
-            "id": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx:538:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "/returns",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx",
-            "line": 538
-          },
-          {
-            "id": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx:544:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "/help",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx",
-            "line": 544
-          }
-        ]
+        "controls": []
       },
       {
         "path": "/account/password",
@@ -3191,78 +3124,85 @@
         ]
       },
       {
-        "kind": "page",
+        "kind": "module",
         "path": "/account/orders/:orderId",
-        "source": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx",
+        "source": "apps/web/src/app/(public)/account/orders/[orderId]/AccountOrderDetailView.tsx",
         "methods": [],
         "controls": [
           {
-            "id": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx:224:link",
+            "id": "apps/web/src/app/(public)/account/orders/[orderId]/AccountOrderDetailView.tsx:122:link",
             "element": "link",
             "role": "link",
             "label": null,
             "href": "/account/profile",
             "type": null,
             "disabled": false,
-            "source": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx",
-            "line": 224
+            "source": "apps/web/src/app/(public)/account/orders/[orderId]/AccountOrderDetailView.tsx",
+            "line": 122
           },
           {
-            "id": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx:234:link",
+            "id": "apps/web/src/app/(public)/account/orders/[orderId]/AccountOrderDetailView.tsx:126:link",
             "element": "link",
             "role": "link",
             "label": "Back to orders",
             "href": "/account/orders",
             "type": null,
             "disabled": false,
-            "source": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx",
-            "line": 234
+            "source": "apps/web/src/app/(public)/account/orders/[orderId]/AccountOrderDetailView.tsx",
+            "line": 126
           },
           {
-            "id": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx:454:link",
+            "id": "apps/web/src/app/(public)/account/orders/[orderId]/AccountOrderDetailView.tsx:219:link",
             "element": "link",
             "role": "link",
             "label": null,
             "href": "/help",
             "type": null,
             "disabled": false,
-            "source": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx",
-            "line": 454
+            "source": "apps/web/src/app/(public)/account/orders/[orderId]/AccountOrderDetailView.tsx",
+            "line": 219
           },
           {
-            "id": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx:522:link",
+            "id": "apps/web/src/app/(public)/account/orders/[orderId]/AccountOrderDetailView.tsx:235:link",
             "element": "link",
             "role": "link",
             "label": null,
             "href": "/account/orders/{order.id}",
             "type": null,
             "disabled": false,
-            "source": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx",
-            "line": 522
+            "source": "apps/web/src/app/(public)/account/orders/[orderId]/AccountOrderDetailView.tsx",
+            "line": 235
           },
           {
-            "id": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx:538:link",
+            "id": "apps/web/src/app/(public)/account/orders/[orderId]/AccountOrderDetailView.tsx:243:link",
             "element": "link",
             "role": "link",
             "label": null,
             "href": "/returns",
             "type": null,
             "disabled": false,
-            "source": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx",
-            "line": 538
+            "source": "apps/web/src/app/(public)/account/orders/[orderId]/AccountOrderDetailView.tsx",
+            "line": 243
           },
           {
-            "id": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx:544:link",
+            "id": "apps/web/src/app/(public)/account/orders/[orderId]/AccountOrderDetailView.tsx:243:link",
             "element": "link",
             "role": "link",
             "label": null,
             "href": "/help",
             "type": null,
             "disabled": false,
-            "source": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx",
-            "line": 544
+            "source": "apps/web/src/app/(public)/account/orders/[orderId]/AccountOrderDetailView.tsx",
+            "line": 243
           }
         ]
+      },
+      {
+        "kind": "page",
+        "path": "/account/orders/:orderId",
+        "source": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx",
+        "methods": [],
+        "controls": []
       },
       {
         "kind": "page",
@@ -3410,73 +3350,7 @@
         "methods": [],
         "controls": [
           {
-            "id": "apps/web/src/app/(public)/cart/cart-client.tsx:172:button",
-            "element": "button",
-            "role": "button",
-            "label": "Decrease quantity",
-            "href": null,
-            "type": "button",
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-            "line": 172
-          },
-          {
-            "id": "apps/web/src/app/(public)/cart/cart-client.tsx:247:button",
-            "element": "button",
-            "role": "button",
-            "label": "= l.availableQuantity } aria-label=\"Increase quantity\" >",
-            "href": null,
-            "type": "button",
-            "disabled": true,
-            "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-            "line": 247
-          },
-          {
-            "id": "apps/web/src/app/(public)/cart/cart-client.tsx:262:button",
-            "element": "button",
-            "role": "button",
-            "label": "Remove {l.name} from bag",
-            "href": null,
-            "type": "button",
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-            "line": 262
-          },
-          {
-            "id": "apps/web/src/app/(public)/cart/cart-client.tsx:406:button",
-            "element": "button",
-            "role": "button",
-            "label": "Refresh bag",
-            "href": null,
-            "type": "button",
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-            "line": 406
-          },
-          {
-            "id": "apps/web/src/app/(public)/cart/cart-client.tsx:417:button",
-            "element": "button",
-            "role": "button",
-            "label": "Refreshing prices… Refresh before checkout Resolve unavailable items",
-            "href": null,
-            "type": "button",
-            "disabled": true,
-            "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-            "line": 417
-          },
-          {
-            "id": "apps/web/src/app/(public)/cart/cart-client.tsx:182:input",
-            "element": "input",
-            "role": "input",
-            "label": "Quantity for {l.name}",
-            "href": null,
-            "type": "number",
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-            "line": 182
-          },
-          {
-            "id": "apps/web/src/app/(public)/cart/cart-client.tsx:93:link",
+            "id": "apps/web/src/app/(public)/cart/cart-client.tsx:75:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -3484,29 +3358,147 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-            "line": 93
+            "line": 75
+          }
+        ]
+      },
+      {
+        "kind": "module",
+        "path": "/cart",
+        "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+        "methods": [],
+        "controls": [
+          {
+            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:38:SetStateAction",
+            "element": "SetStateAction",
+            "role": "SetStateAction",
+            "label": null,
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+            "line": 38
           },
           {
-            "id": "apps/web/src/app/(public)/cart/cart-client.tsx:156:link",
+            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:40:SetStateAction",
+            "element": "SetStateAction",
+            "role": "SetStateAction",
+            "label": null,
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+            "line": 40
+          },
+          {
+            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:100:SetStateAction",
+            "element": "SetStateAction",
+            "role": "SetStateAction",
+            "label": null,
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+            "line": 100
+          },
+          {
+            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:102:SetStateAction",
+            "element": "SetStateAction",
+            "role": "SetStateAction",
+            "label": null,
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+            "line": 102
+          },
+          {
+            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:154:button",
+            "element": "button",
+            "role": "button",
+            "label": "Decrease quantity",
+            "href": null,
+            "type": "button",
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+            "line": 154
+          },
+          {
+            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:202:button",
+            "element": "button",
+            "role": "button",
+            "label": "= line.availableQuantity } aria-label=\"Increase quantity\" >",
+            "href": null,
+            "type": "button",
+            "disabled": true,
+            "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+            "line": 202
+          },
+          {
+            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:215:button",
+            "element": "button",
+            "role": "button",
+            "label": "Remove {line.name} from bag",
+            "href": null,
+            "type": "button",
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+            "line": 215
+          },
+          {
+            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:314:button",
+            "element": "button",
+            "role": "button",
+            "label": "Refresh bag",
+            "href": null,
+            "type": "button",
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+            "line": 314
+          },
+          {
+            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:325:button",
+            "element": "button",
+            "role": "button",
+            "label": "Refreshing prices… Refresh before checkout Resolve unavailable items",
+            "href": null,
+            "type": "button",
+            "disabled": true,
+            "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+            "line": 325
+          },
+          {
+            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:162:input",
+            "element": "input",
+            "role": "input",
+            "label": "Quantity for {line.name}",
+            "href": null,
+            "type": "number",
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+            "line": 162
+          },
+          {
+            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:143:link",
             "element": "link",
             "role": "link",
             "label": null,
-            "href": "/shop/{l.slug}",
+            "href": "/shop/{line.slug}",
             "type": null,
             "disabled": false,
-            "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-            "line": 156
+            "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+            "line": 143
           },
           {
-            "id": "apps/web/src/app/(public)/cart/cart-client.tsx:430:link",
+            "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:338:link",
             "element": "link",
             "role": "link",
             "label": null,
             "href": "/checkout",
             "type": null,
             "disabled": false,
-            "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-            "line": 430
+            "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+            "line": 338
           }
         ]
       },
@@ -13227,70 +13219,59 @@
         "line": 40
       },
       {
-        "id": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx:224:link",
+        "id": "apps/web/src/app/(public)/account/orders/[orderId]/AccountOrderDetailView.tsx:122:link",
         "element": "link",
         "role": "link",
         "label": null,
         "href": "/account/profile",
         "type": null,
         "disabled": false,
-        "source": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx",
-        "line": 224
+        "source": "apps/web/src/app/(public)/account/orders/[orderId]/AccountOrderDetailView.tsx",
+        "line": 122
       },
       {
-        "id": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx:234:link",
+        "id": "apps/web/src/app/(public)/account/orders/[orderId]/AccountOrderDetailView.tsx:126:link",
         "element": "link",
         "role": "link",
         "label": "Back to orders",
         "href": "/account/orders",
         "type": null,
         "disabled": false,
-        "source": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx",
-        "line": 234
+        "source": "apps/web/src/app/(public)/account/orders/[orderId]/AccountOrderDetailView.tsx",
+        "line": 126
       },
       {
-        "id": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx:454:link",
+        "id": "apps/web/src/app/(public)/account/orders/[orderId]/AccountOrderDetailView.tsx:219:link",
         "element": "link",
         "role": "link",
         "label": null,
         "href": "/help",
         "type": null,
         "disabled": false,
-        "source": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx",
-        "line": 454
+        "source": "apps/web/src/app/(public)/account/orders/[orderId]/AccountOrderDetailView.tsx",
+        "line": 219
       },
       {
-        "id": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx:522:link",
+        "id": "apps/web/src/app/(public)/account/orders/[orderId]/AccountOrderDetailView.tsx:235:link",
         "element": "link",
         "role": "link",
         "label": null,
         "href": "/account/orders/{order.id}",
         "type": null,
         "disabled": false,
-        "source": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx",
-        "line": 522
+        "source": "apps/web/src/app/(public)/account/orders/[orderId]/AccountOrderDetailView.tsx",
+        "line": 235
       },
       {
-        "id": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx:538:link",
-        "element": "link",
-        "role": "link",
-        "label": null,
-        "href": "/returns",
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx",
-        "line": 538
-      },
-      {
-        "id": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx:544:link",
+        "id": "apps/web/src/app/(public)/account/orders/[orderId]/AccountOrderDetailView.tsx:243:link",
         "element": "link",
         "role": "link",
         "label": null,
         "href": "/help",
         "type": null,
         "disabled": false,
-        "source": "apps/web/src/app/(public)/account/orders/[orderId]/page.tsx",
-        "line": 544
+        "source": "apps/web/src/app/(public)/account/orders/[orderId]/AccountOrderDetailView.tsx",
+        "line": 243
       },
       {
         "id": "apps/web/src/app/(public)/account/orders/page.tsx:39:link",
@@ -13359,7 +13340,7 @@
         "line": 26
       },
       {
-        "id": "apps/web/src/app/(public)/cart/cart-client.tsx:93:link",
+        "id": "apps/web/src/app/(public)/cart/cart-client.tsx:75:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -13367,95 +13348,139 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-        "line": 93
+        "line": 75
       },
       {
-        "id": "apps/web/src/app/(public)/cart/cart-client.tsx:156:link",
+        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:38:SetStateAction",
+        "element": "SetStateAction",
+        "role": "SetStateAction",
+        "label": null,
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+        "line": 38
+      },
+      {
+        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:40:SetStateAction",
+        "element": "SetStateAction",
+        "role": "SetStateAction",
+        "label": null,
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+        "line": 40
+      },
+      {
+        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:100:SetStateAction",
+        "element": "SetStateAction",
+        "role": "SetStateAction",
+        "label": null,
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+        "line": 100
+      },
+      {
+        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:102:SetStateAction",
+        "element": "SetStateAction",
+        "role": "SetStateAction",
+        "label": null,
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+        "line": 102
+      },
+      {
+        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:143:link",
         "element": "link",
         "role": "link",
         "label": null,
-        "href": "/shop/{l.slug}",
+        "href": "/shop/{line.slug}",
         "type": null,
         "disabled": false,
-        "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-        "line": 156
+        "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+        "line": 143
       },
       {
-        "id": "apps/web/src/app/(public)/cart/cart-client.tsx:172:button",
+        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:154:button",
         "element": "button",
         "role": "button",
         "label": "Decrease quantity",
         "href": null,
         "type": "button",
         "disabled": false,
-        "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-        "line": 172
+        "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+        "line": 154
       },
       {
-        "id": "apps/web/src/app/(public)/cart/cart-client.tsx:182:input",
+        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:162:input",
         "element": "input",
         "role": "input",
-        "label": "Quantity for {l.name}",
+        "label": "Quantity for {line.name}",
         "href": null,
         "type": "number",
         "disabled": false,
-        "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-        "line": 182
+        "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+        "line": 162
       },
       {
-        "id": "apps/web/src/app/(public)/cart/cart-client.tsx:247:button",
+        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:202:button",
         "element": "button",
         "role": "button",
-        "label": "= l.availableQuantity } aria-label=\"Increase quantity\" >",
+        "label": "= line.availableQuantity } aria-label=\"Increase quantity\" >",
         "href": null,
         "type": "button",
         "disabled": true,
-        "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-        "line": 247
+        "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+        "line": 202
       },
       {
-        "id": "apps/web/src/app/(public)/cart/cart-client.tsx:262:button",
+        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:215:button",
         "element": "button",
         "role": "button",
-        "label": "Remove {l.name} from bag",
+        "label": "Remove {line.name} from bag",
         "href": null,
         "type": "button",
         "disabled": false,
-        "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-        "line": 262
+        "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+        "line": 215
       },
       {
-        "id": "apps/web/src/app/(public)/cart/cart-client.tsx:406:button",
+        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:314:button",
         "element": "button",
         "role": "button",
         "label": "Refresh bag",
         "href": null,
         "type": "button",
         "disabled": false,
-        "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-        "line": 406
+        "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+        "line": 314
       },
       {
-        "id": "apps/web/src/app/(public)/cart/cart-client.tsx:417:button",
+        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:325:button",
         "element": "button",
         "role": "button",
         "label": "Refreshing prices… Refresh before checkout Resolve unavailable items",
         "href": null,
         "type": "button",
         "disabled": true,
-        "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-        "line": 417
+        "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+        "line": 325
       },
       {
-        "id": "apps/web/src/app/(public)/cart/cart-client.tsx:430:link",
+        "id": "apps/web/src/app/(public)/cart/CartPageViews.tsx:338:link",
         "element": "link",
         "role": "link",
         "label": null,
         "href": "/checkout",
         "type": null,
         "disabled": false,
-        "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-        "line": 430
+        "source": "apps/web/src/app/(public)/cart/CartPageViews.tsx",
+        "line": 338
       },
       {
         "id": "apps/web/src/app/(public)/cart/page.tsx:40:link",
