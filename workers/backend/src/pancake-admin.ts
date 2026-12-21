@@ -5,8 +5,10 @@ import { assertConfiguredPancakeShop, configuredPancakeShopId } from "./pancake-
 import { evaluatePancakeCatalogPublication } from "./pancake-catalog.ts";
 
 type Env = {
+  APP_ENV?: string;
   CMS_ADMIN_JWT_SECRET?: string;
   SUPABASE_URL?: string;
+  DEFAULT_ORGANIZATION_ID?: string;
   PANCAKE_POS_API_KEY?: string;
   PANCAKE_SHOP_ID?: string;
   PANCAKE_POS_API_URL?: string;

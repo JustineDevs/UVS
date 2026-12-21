@@ -74,8 +74,10 @@ test("returns a safe not-found response for invalid inventory", async () => {
 
 test("reads availability from the tenant-scoped Pancake variation projection", async () => {
   let values: readonly unknown[] = [];
+  let sql = "";
   const availability = await getVariantAvailability("variation-1", {
-    async query<Row>(_text: string, queryValues: readonly unknown[] = []): Promise<{ rows: Row[]; rowCount: number }> {
+    async query<Row>(text: string, queryValues: readonly unknown[] = []): Promise<{ rows: Row[]; rowCount: number }> {
+      sql = text;
       values = queryValues;
       return {
         rowCount: 1,
@@ -93,5 +95,7 @@ test("reads availability from the tenant-scoped Pancake variation projection", a
     async end(): Promise<void> {},
   }, { organizationId: "uvs-preview", shopId: "1943092442" });
   assert.deepEqual(values, ["variation-1", "uvs-preview", "1943092442"]);
+  assert.match(sql, /JOIN public\.pancake_catalog_shop_bindings/);
+  assert.match(sql, /b\.reconcile_status='completed'/);
   assert.equal(availability?.availableQuantity, 8);
 });

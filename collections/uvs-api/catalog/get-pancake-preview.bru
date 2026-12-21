@@ -34,5 +34,6 @@ tests {
 docs {
   Reads the authorized POS catalog preview through the Worker. The response must retain media and warehouse projection data instead of replacing it with empty arrays.
   The provider base URL is resolved server-side from PANCAKE_POS_API_URL; this request never exposes provider credentials to the browser.
+  The Worker rejects a Pancake shop that does not match the active dev/preview or production organization before contacting POS.
   Source: workers/backend/src/router.ts and workers/backend/src/pancake-catalog.ts
 }

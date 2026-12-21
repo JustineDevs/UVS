@@ -311,7 +311,7 @@ export async function handlePancakeCheckoutPreviewRequest(
   if (!serviceability.serviceable)
     return json({ error: "shipping_unavailable", ...serviceability }, 409);
   const rows = await database.query<Record<string, unknown>>(
-    `SELECT pancake_product_id,pancake_variation_id,name,price_major,price_minor_unit_scale,currency_code,remain_quantity,availability FROM public.pancake_catalog_variation_projection WHERE organization_id=$1 AND available=true AND purchase_mapping='mapped' AND pancake_variation_id=ANY($2::text[])`,
+    `SELECT v.pancake_product_id,v.pancake_variation_id,v.name,v.price_major,v.price_minor_unit_scale,v.currency_code,v.remain_quantity,v.availability FROM public.pancake_catalog_variation_projection v JOIN public.pancake_catalog_shop_bindings b ON b.organization_id=v.organization_id AND b.shop_id=v.shop_id AND b.enabled=true AND b.reconcile_status='completed' WHERE v.organization_id=$1 AND v.available=true AND v.purchase_mapping='mapped' AND v.pancake_variation_id=ANY($2::text[])`,
     [organizationId, [...new Set(validLines.map((line) => line.variantId))]],
   );
   const byVariation = new Map(
@@ -481,7 +481,7 @@ export async function handlePancakeOrderCreateRequest(
     async () => {
       const gatewayMethod = gatewayMethodInput === "qrph" ? "qrph_netbank" : "card_cybersource";
       const rows = await database.query<Record<string, unknown>>(
-        "SELECT shop_id,pancake_product_id,pancake_variation_id,name,price_major,remain_quantity,availability FROM public.pancake_catalog_variation_projection WHERE organization_id=$1 AND available=true AND purchase_mapping='mapped' AND pancake_variation_id=ANY($2::text[])",
+        "SELECT v.shop_id,v.pancake_product_id,v.pancake_variation_id,v.name,v.price_major,v.remain_quantity,v.availability FROM public.pancake_catalog_variation_projection v JOIN public.pancake_catalog_shop_bindings b ON b.organization_id=v.organization_id AND b.shop_id=v.shop_id AND b.enabled=true AND b.reconcile_status='completed' WHERE v.organization_id=$1 AND v.available=true AND v.purchase_mapping='mapped' AND v.pancake_variation_id=ANY($2::text[])",
         [organizationId, [...new Set(lines.map((line) => line.variantId))]],
       );
       const byVariation = new Map(

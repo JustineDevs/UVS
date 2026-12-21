@@ -26,6 +26,22 @@ test("Pancake product pagination uses page_number/page_size and total_pages", as
   assert.match(requests[0], /shops%2F1|shops\/shop%2F1/);
 });
 
+test("dev catalog reads refuse the production POS shop before network access", async () => {
+  let fetchCalls = 0;
+  const client = createPancakeCatalogClient({
+    APP_ENV: "dev",
+    DEFAULT_ORGANIZATION_ID: "uvs-preview",
+    PANCAKE_POS_API_KEY: "server-only",
+    PANCAKE_SHOP_ID: "430189493",
+    fetch: async () => {
+      fetchCalls += 1;
+      return new Response("unexpected", { status: 200 });
+    },
+  });
+  await assert.rejects(() => client.listProducts("430189493"), /pancake_shop_environment_mismatch/);
+  assert.equal(fetchCalls, 0);
+});
+
 test("bounded Pancake page fetch does not prefetch later pages", async () => {
   const requests: string[] = [];
   const client = createPancakeCatalogClient({ PANCAKE_POS_API_KEY: "server-only", PANCAKE_SHOP_ID: "shop-a", fetch: async (input) => {
@@ -260,6 +276,25 @@ test("public storefront product detail resolves only from the Pancake projection
   const body = await response.json() as { product?: { handle?: string; variants?: Array<{ available?: boolean }> } };
   assert.equal(body.product?.handle, "piano-p1");
   assert.equal(body.product?.variants?.[0]?.available, true);
+});
+
+test("public product detail refuses to serve while POS reconciliation is not complete", async () => {
+  let queries = 0;
+  const response = await handlePancakeStorefrontProductRequest(
+    new Request("https://store.test/store/pancake/products/piano-p1"),
+    {
+      async query<T extends Record<string, unknown>>() {
+        queries += 1;
+        return { rows: [{ shop_id: "shop-a", reconcile_status: "running" }] as unknown as T[], rowCount: 1 };
+      },
+      async end() {},
+    },
+    { DEFAULT_ORGANIZATION_ID: "org-a" },
+    "piano-p1",
+  );
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: "pancake_catalog_sync_pending", reconcileStatus: "running" });
+  assert.equal(queries, 1);
 });
 
 test("fresh storefront product detail reads the current POS image order without writing upstream", async () => {

@@ -69,14 +69,15 @@ if (databaseChanged) {
   run("database tests", "pnpm", ["--filter", "@universal-music-store/database", "test"]);
 }
 
-if (workerChanged || validationChanged || files.some((file) => file.startsWith("collections/uvs-api/"))) {
-  if (skipApi) console.warn("[verify-changed] API verification skipped by --skip-api");
-  else run("Bruno API contract (managed local Worker)", "pnpm", ["test:api:local"]);
-}
-
-if (stateMatrixChanged) {
-  if (skipApi) console.warn("[verify-changed] Bruno state matrix skipped by --skip-api");
-  else run("Bruno non-linear commerce state matrix (managed local Worker)", "pnpm", ["test:api:state-matrix:local"]);
+const apiContractChanged = workerChanged || validationChanged || files.some((file) => file.startsWith("collections/uvs-api/"));
+if (apiContractChanged || stateMatrixChanged) {
+  if (skipApi) {
+    console.warn("[verify-changed] Bruno API and state-matrix verification skipped by --skip-api");
+  } else if (stateMatrixChanged) {
+    run("Bruno API contract and non-linear state matrix (one managed local Worker)", "pnpm", ["test:api:managed", "--state-matrix"]);
+  } else {
+    run("Bruno API contract (managed local Worker)", "pnpm", ["test:api:local"]);
+  }
 }
 
 if (files.some((file) => file.startsWith("scripts/"))) {

@@ -42,16 +42,21 @@ export async function getVariantAvailability(
     filters.push(`shop_id = $${values.length}`);
   }
   const result = await database.query<InventoryRow>(
-    `SELECT pancake_variation_id AS variant_id,
+    `SELECT v.pancake_variation_id AS variant_id,
             true AS manage_inventory,
-            COALESCE(remain_quantity, 0) AS stocked_quantity,
+            COALESCE(v.remain_quantity, 0) AS stocked_quantity,
             0 AS reserved_quantity,
             0 AS incoming_quantity,
-            available,
-            availability
-     FROM public.pancake_catalog_variation_projection
-     WHERE ${filters.join(" AND ")}
-     ORDER BY updated_at DESC
+            v.available,
+            v.availability
+     FROM public.pancake_catalog_variation_projection v
+     JOIN public.pancake_catalog_shop_bindings b
+       ON b.organization_id=v.organization_id
+      AND b.shop_id=v.shop_id
+      AND b.enabled=true
+      AND b.reconcile_status='completed'
+     WHERE ${filters.map((filter) => filter.replaceAll("pancake_variation_id", "v.pancake_variation_id").replaceAll("organization_id", "v.organization_id").replaceAll("shop_id", "v.shop_id")).join(" AND ")}
+     ORDER BY v.updated_at DESC
      LIMIT 1`,
     values,
   );

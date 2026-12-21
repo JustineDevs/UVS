@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getVariantAvailability } from "./inventory.ts";
+import { handlePancakeStorefrontCatalogRequest } from "./pancake-catalog.ts";
 import { mapPancakeOrderStatus } from "./pancake-order-projection.ts";
 import {
   createSimulatedOrder,
@@ -82,6 +83,45 @@ test("hard stress: inventory reads remain tenant/shop scoped and non-negative un
   assert.ok(results.every((result) => result?.availableQuantity === 0));
   assert.equal(results.length, 1_000);
   assert.ok(queries.every((sql) => sql.includes("organization_id = $2") && sql.includes("shop_id = $3")));
+});
+
+test("hard stress: Storefront inventory projection stays identical across concurrent catalog reads", async () => {
+  const database = {
+    async query<T extends Record<string, unknown>>(sql: string) {
+      if (sql.includes("FROM public.pancake_catalog_shop_bindings")) {
+        return { rows: [{ shop_id: "dev-shop", reconcile_status: "completed" }] as unknown as T[], rowCount: 1 };
+      }
+      if (sql.includes("COUNT(DISTINCT")) {
+        return { rows: [{ count: "1" }] as unknown as T[], rowCount: 1 };
+      }
+      return {
+        rows: [{
+          pancake_product_id: "product-1",
+          pancake_variation_id: "variation-1",
+          name: "Stress instrument",
+          sku: "STRESS-1",
+          price_major: "100",
+          price_minor_unit_scale: 0,
+          currency_code: "PHP",
+          remain_quantity: 7,
+          availability: "available",
+          variation_metadata: {},
+          images: [{ url: "https://cdn.test/stress.jpg" }],
+          product_metadata: {},
+        }] as unknown as T[],
+        rowCount: 1,
+      };
+    },
+  };
+  const responses = await Promise.all(Array.from({ length: 1_000 }, () => handlePancakeStorefrontCatalogRequest(
+    new Request("https://store.test/store/pancake/catalog"),
+    database,
+    { DEFAULT_ORGANIZATION_ID: "dev-org" },
+  )));
+  const payloads = await Promise.all(responses.map((response) => response.json() as Promise<{ products: Array<{ variants: Array<{ inventory_quantity: number; available: boolean }> }> }>));
+  assert.ok(responses.every((response) => response.status === 200));
+  assert.ok(payloads.every((payload) => payload.products[0]?.variants[0]?.inventory_quantity === 7));
+  assert.ok(payloads.every((payload) => payload.products[0]?.variants[0]?.available === true));
 });
 
 test("hard stress: POS status mapping never marks COD paid before delivery", () => {

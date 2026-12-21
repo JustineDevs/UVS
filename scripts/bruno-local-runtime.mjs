@@ -120,7 +120,7 @@ async function resolveStateMatrixVariantId(localEnv) {
   }
 }
 
-export async function createStateMatrixCollection(localEnv) {
+export async function createStateMatrixCollection(localEnv, workerUrl = `http://127.0.0.1:${port}`) {
   const collection = join(root, "collections", "uvs-api");
   const tempCollection = mkdtempSync(join(tmpdir(), "uvs-bruno-state-"));
   const pancakeToken = localEnv.get("PANCAKE_CLI_API_KEY")?.match(/--token\s+(\S+)/)?.[1]
@@ -133,6 +133,7 @@ export async function createStateMatrixCollection(localEnv) {
   cpSync(collection, tempCollection, { recursive: true });
   const envPath = join(tempCollection, "environments", "local.bru");
   const environment = readFileSync(envPath, "utf8")
+    .replace("http://127.0.0.1:8787", workerUrl)
     .replace("CHANGE_ME_LOCAL_HITPAY_SALT", localEnv.get("HITPAY_SALT"))
     .replace("CHANGE_ME_LOCAL_PANCAKE_WEBHOOK_TOKEN", pancakeToken)
     .replace("STATE_MATRIX_VARIANT_ID", stateMatrixVariantId)
