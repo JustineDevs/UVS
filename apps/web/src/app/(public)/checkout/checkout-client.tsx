@@ -3,15 +3,11 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useSession } from "@/lib/auth-client";
 import {
   clearCart,
-  readCart,
-  subscribeToCartUpdates,
   updateLineQuantity,
-  writeCart,
-  type CartLine,
 } from "@/lib/cart";
 import {
   startCheckout,
@@ -37,12 +33,12 @@ import {
 } from "@/lib/image-helpers";
 import { CheckoutDeliveryAddress } from "./CheckoutDeliveryAddress";
 import {
-  cartCatalogSyncKey,
   checkoutAddressValidationMessage,
   checkoutDeliveryEstimate,
 } from "./checkout-state";
 import { useCheckoutProfile } from "./useCheckoutProfile";
 import { useCheckoutQuote } from "./useCheckoutQuote";
+import { useCheckoutCartLines } from "./useCheckoutCartLines";
 
 function money(value: number, currency: string): string {
   return new Intl.NumberFormat("en-PH", {
@@ -54,14 +50,13 @@ function money(value: number, currency: string): string {
 export function CheckoutClient(): React.ReactElement {
   const router = useRouter();
   const { data: session, status: authStatus } = useSession();
-  const [lines, setLines] = useState<CartLine[]>([]);
+  const { lines } = useCheckoutCartLines();
   const [note, setNote] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [paymentMethod, setPaymentMethod] =
     useState<CheckoutPaymentMethod>("cod");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const catalogSyncKeyRef = useRef("");
   const {
     profileState,
     deliveryAddress,
@@ -77,93 +72,6 @@ export function CheckoutClient(): React.ReactElement {
     deliveryAddress,
     setPaymentMethod,
   });
-
-  useEffect(() => {
-    const refresh = () => setLines(readCart());
-    refresh();
-    return subscribeToCartUpdates(refresh);
-  }, []);
-
-  useEffect(() => {
-    const syncKey = cartCatalogSyncKey(lines);
-    if (!lines.length || catalogSyncKeyRef.current === syncKey) return;
-    catalogSyncKeyRef.current = syncKey;
-    let active = true;
-    const controller = new AbortController();
-    void Promise.all(
-      lines.map(async (line) => {
-        if (!line.slug) return line;
-        try {
-          const response = await fetch(
-            `/api/shop/product?slug=${encodeURIComponent(line.slug)}`,
-            { cache: "no-store", signal: controller.signal },
-          );
-          if (!response.ok) return line;
-          const body = (await response.json()) as {
-            product?: {
-              name?: unknown;
-              thumbnail?: unknown;
-              images?: unknown[];
-              variants?: unknown[];
-            };
-          };
-          const product = body.product;
-          if (!product) return line;
-          const variant = Array.isArray(product.variants)
-            ? (product.variants.find(
-                (item) =>
-                  item &&
-                  typeof item === "object" &&
-                  (item as { id?: unknown }).id === line.variantId,
-              ) as { price?: unknown; currencyCode?: unknown } | undefined)
-            : undefined;
-          const firstImage = Array.isArray(product.images)
-            ? (product.images.find(
-                (item) =>
-                  item &&
-                  typeof item === "object" &&
-                  typeof (item as { imageUrl?: unknown }).imageUrl === "string",
-              ) as { imageUrl: string } | undefined)
-            : undefined;
-          return {
-            ...line,
-            ...(typeof product.name === "string" ? { name: product.name } : {}),
-            thumbnail:
-              firstImage?.imageUrl ??
-              (typeof product.thumbnail === "string"
-                ? product.thumbnail
-                : undefined),
-            ...(typeof variant?.price === "number"
-              ? { price: variant.price }
-              : {}),
-            ...(typeof variant?.currencyCode === "string"
-              ? { currencyCode: variant.currencyCode }
-              : {}),
-          };
-        } catch {
-          return line;
-        }
-      }),
-    ).then((syncedLines) => {
-      if (!active) return;
-      const latestLines = readCart();
-      const latestByVariant = new Map(
-        latestLines.map((line) => [line.variantId, line]),
-      );
-      const nextLines = syncedLines.map((line) => ({
-        ...line,
-        quantity:
-          latestByVariant.get(line.variantId)?.quantity ?? line.quantity,
-      }));
-      if (JSON.stringify(nextLines) !== JSON.stringify(latestLines)) {
-        writeCart(nextLines, { sameTab: true });
-      }
-    });
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [lines]);
 
   const localTotal = useMemo(
     () => lines.reduce((sum, line) => sum + line.price * line.quantity, 0),
