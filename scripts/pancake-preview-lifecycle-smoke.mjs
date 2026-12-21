@@ -54,6 +54,7 @@ function runtime(env) {
     cronSecret,
     localProjection,
     worker,
+    persistent: env.UVS_PREVIEW_SMOKE_PERSIST === "1",
     products: count(env.UVS_PREVIEW_SMOKE_PRODUCT_COUNT, DEFAULT_PRODUCTS, MAX_PRODUCTS, "preview_product_count"),
     variations: count(env.UVS_PREVIEW_SMOKE_VARIATIONS_PER_PRODUCT, DEFAULT_VARIATIONS, MAX_VARIATIONS, "preview_variation_count"),
   };
@@ -101,7 +102,7 @@ async function waitForFixtures(ctx, prefix, expected, quantity, present) {
   for (let attempt = 0; attempt < 20; attempt += 1) {
     last = await listFixtures(ctx, prefix);
     const matched = present
-      ? last.length === expected && last.every((row) => Number(row?.remain_quantity) === quantity)
+      ? last.length === expected && (quantity == null || last.every((row) => Number(row?.remain_quantity) === quantity))
       : last.length === 0;
     if (matched) return last;
     await new Promise((resolve) => setTimeout(resolve, 2_000));
@@ -134,6 +135,30 @@ async function requestCatalogReconcile(ctx) {
   return response.json().catch(() => null);
 }
 
+async function createProduct(ctx, name, index) {
+  const variations = Array.from({ length: ctx.variations }, (_, variation) => ({
+    fields: [{ name: "Smoke", value: String(variation + 1) }],
+    images: [IMAGE],
+    retail_price: 100 + index,
+    is_hidden: false,
+    variations_warehouses: [{ remain_quantity: 0, warehouse_id: ctx.warehouse }],
+  }));
+  await request(ctx, `/shops/${ctx.shop}/products`, {
+    method: "POST",
+    body: JSON.stringify({ product: { name, type: "product", is_published: true, variations } }),
+  }, "pancake_fixture_create");
+}
+
+function groupFixtures(fixtures) {
+  const grouped = new Map();
+  for (const row of fixtures) {
+    const id = String(row.product_id || row.product?.id || "");
+    if (!id) continue;
+    grouped.set(id, [...(grouped.get(id) || []), row]);
+  }
+  return grouped;
+}
+
 async function runLocalProjection(ctx, prefix, expected, productCount = ctx.products - 1) {
   const { stdout, stderr } = await execFileAsync("pnpm", ["exec", "tsx", "scripts/pancake-preview-local-projection-smoke.ts"], {
     env: { ...process.env, UVS_PREVIEW_SMOKE_PREFIX: prefix, UVS_PREVIEW_SMOKE_EXPECT: expected, UVS_PREVIEW_SMOKE_PRODUCT_COUNT: String(productCount) },
@@ -147,48 +172,63 @@ async function runLocalProjection(ctx, prefix, expected, productCount = ctx.prod
 async function main() {
   const ctx = runtime(process.env);
   ctx.shop = PREVIEW_SHOP;
-  const prefix = `UVS-SMOKE-${Date.now()}-`;
+  const prefix = ctx.persistent ? "UVS-SMOKE-FIXTURE-" : `UVS-SMOKE-${Date.now()}-`;
   const productIds = new Set();
   const deletedProductIds = new Set();
   const variationCount = ctx.products * ctx.variations;
   try {
-    for (let index = 1; index <= ctx.products; index += 1) {
-      const variations = Array.from({ length: ctx.variations }, (_, variation) => ({
-        fields: [{ name: "Smoke", value: String(variation + 1) }],
-        images: [IMAGE],
-        retail_price: 100 + index,
-        is_hidden: false,
-        variations_warehouses: [{ remain_quantity: 0, warehouse_id: ctx.warehouse }],
-      }));
-      await request(ctx, `/shops/${ctx.shop}/products`, { method: "POST", body: JSON.stringify({ product: { name: `${prefix}${index}`, type: "product", is_published: true, variations } }) }, "pancake_fixture_create");
+    const existing = ctx.persistent ? await listFixtures(ctx, prefix) : [];
+    const existingProducts = groupFixtures(existing);
+    const fixtureTarget = ctx.persistent ? ctx.products : ctx.products;
+    for (let index = existingProducts.size + 1; index <= fixtureTarget; index += 1) {
+      await createProduct(ctx, `${prefix}${String(index).padStart(3, "0")}`, index);
     }
-    const created = await waitForFixtures(ctx, prefix, variationCount, 0, true);
-    const grouped = new Map();
-    for (const row of created) grouped.set(String(row.product_id || row.product?.id), [...(grouped.get(String(row.product_id || row.product?.id)) || []), row]);
-    if (grouped.size !== ctx.products) throw new Error("pancake_fixture_product_count_mismatch");
+    const listed = await waitForFixtures(ctx, prefix, variationCount, ctx.persistent ? null : 0, true);
+    const grouped = groupFixtures(listed);
+    if (grouped.size < ctx.products) throw new Error("pancake_fixture_product_count_mismatch");
+    const selected = [...grouped.entries()].slice(0, ctx.products);
+    const created = selected.flatMap(([, variations]) => variations);
     for (const [productId, variations] of grouped) {
+      if (!selected.some(([selectedProductId]) => selectedProductId === productId)) continue;
       productIds.add(productId);
       await request(ctx, `/shops/${ctx.shop}/products/${encodeURIComponent(productId)}`, { method: "PUT", body: JSON.stringify({ product: { name: `${prefix}EDITED-${productId}`, type: "product", is_published: true, variations: variations.map((row) => ({ id: row.id, fields: row.fields || [], images: [IMAGE], retail_price: Number(row.retail_price || 101), is_hidden: false, variations_warehouses: [{ remain_quantity: 0, warehouse_id: ctx.warehouse }] })) } }) }, "pancake_fixture_edit");
     }
     await request(ctx, `/shops/${ctx.shop}/variations/update_quantity`, { method: "POST", body: JSON.stringify({ is_actual_remain_quantity: true, variations_warehouses: created.map((row) => ({ variation_id: row.id, remain_quantity: 7, warehouse_id: ctx.warehouse })) }) }, "pancake_fixture_inventory_update");
     await waitForFixtures(ctx, prefix, variationCount, 7, true);
-    const deletedProductId = [...productIds][0];
-    await request(ctx, `/shops/${ctx.shop}/products/${encodeURIComponent(deletedProductId)}`, { method: "DELETE" }, "pancake_fixture_delete");
-    deletedProductIds.add(deletedProductId);
-    await waitForFixtures(ctx, prefix, variationCount - ctx.variations, 7, true);
-    const storefront = ctx.localProjection
-      ? { localProjection: await runLocalProjection(ctx, prefix, "present") }
-      : (await requestCatalogReconcile(ctx), await verifyStorefront(ctx, prefix, ctx.products - 1, 7));
-    console.log(JSON.stringify({ ok: true, prefix, productsCreated: ctx.products, productDeleted: 1, variationsUpdated: variationCount, inventoryQuantity: 7, storefront, cleanup: "pending" }, null, 2));
+    let storefront;
+    if (ctx.persistent) {
+      const deletePrefix = `UVS-SMOKE-DELETE-${Date.now()}-`;
+      await createProduct(ctx, `${deletePrefix}1`, 999);
+      const deleteRows = await waitForFixtures(ctx, deletePrefix, ctx.variations, 0, true);
+      const deletedProductId = String(deleteRows[0].product_id || deleteRows[0].product?.id);
+      await request(ctx, `/shops/${ctx.shop}/products/${encodeURIComponent(deletedProductId)}`, { method: "DELETE" }, "pancake_fixture_delete");
+      deletedProductIds.add(deletedProductId);
+      await waitForFixtures(ctx, deletePrefix, 0, 0, false);
+      storefront = ctx.localProjection
+        ? { localProjection: await runLocalProjection(ctx, prefix, "present", ctx.products) }
+        : (await requestCatalogReconcile(ctx), await verifyStorefront(ctx, prefix, ctx.products, 7));
+      console.log(JSON.stringify({ ok: true, prefix, productsCreated: ctx.products, productDeleted: 1, variationsUpdated: variationCount, inventoryQuantity: 7, storefront, cleanup: "persistent-fixtures-retained", fixturePolicy: "UVS-SMOKE-FIXTURE-* is Preview-only and explicitly opt-in" }, null, 2));
+    } else {
+      const deletedProductId = [...productIds][0];
+      await request(ctx, `/shops/${ctx.shop}/products/${encodeURIComponent(deletedProductId)}`, { method: "DELETE" }, "pancake_fixture_delete");
+      deletedProductIds.add(deletedProductId);
+      await waitForFixtures(ctx, prefix, variationCount - ctx.variations, 7, true);
+      storefront = ctx.localProjection
+        ? { localProjection: await runLocalProjection(ctx, prefix, "present") }
+        : (await requestCatalogReconcile(ctx), await verifyStorefront(ctx, prefix, ctx.products - 1, 7));
+      console.log(JSON.stringify({ ok: true, prefix, productsCreated: ctx.products, productDeleted: 1, variationsUpdated: variationCount, inventoryQuantity: 7, storefront, cleanup: "pending" }, null, 2));
+    }
   } finally {
-    const fixtures = await listFixtures(ctx, prefix).catch(() => []);
-    for (const row of fixtures) if (row.product_id || row.product?.id) productIds.add(String(row.product_id || row.product.id));
-    const cleanupProductIds = [...productIds].filter((productId) => !deletedProductIds.has(productId));
-    if (cleanupProductIds.length > 0) {
-      await request(ctx, `/shops/${ctx.shop}/products/update_hide`, { method: "PUT", body: JSON.stringify({ is_hide: true, product_ids: cleanupProductIds }) }, "pancake_fixture_cleanup");
-      const remaining = await waitForFixtures(ctx, prefix, 0, 0, false);
-      if (ctx.localProjection) await runLocalProjection(ctx, prefix, "absent");
-      console.log(JSON.stringify({ cleanup: "hidden", productIdsHidden: cleanupProductIds.length, productIdsDeleted: deletedProductIds.size, remainingVisible: remaining.length }));
+    if (!ctx.persistent) {
+      const fixtures = await listFixtures(ctx, prefix).catch(() => []);
+      for (const row of fixtures) if (row.product_id || row.product?.id) productIds.add(String(row.product_id || row.product.id));
+      const cleanupProductIds = [...productIds].filter((productId) => !deletedProductIds.has(productId));
+      if (cleanupProductIds.length > 0) {
+        await request(ctx, `/shops/${ctx.shop}/products/update_hide`, { method: "PUT", body: JSON.stringify({ is_hide: true, product_ids: cleanupProductIds }) }, "pancake_fixture_cleanup");
+        const remaining = await waitForFixtures(ctx, prefix, 0, 0, false);
+        if (ctx.localProjection) await runLocalProjection(ctx, prefix, "absent");
+        console.log(JSON.stringify({ cleanup: "hidden", productIdsHidden: cleanupProductIds.length, productIdsDeleted: deletedProductIds.size, remainingVisible: remaining.length }));
+      }
     }
   }
 }
