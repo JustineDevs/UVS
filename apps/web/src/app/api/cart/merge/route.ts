@@ -84,11 +84,25 @@ export async function POST(request: Request) {
 
   // The local stress profile uses Pancake catalog fixtures, not rows in the
   // native commerce tables. Do not send those fixture variation ids into a
-  // real cart merge; treat the local bag as reconciled and keep this branch
-  // impossible outside the explicit local simulation environment.
+  // real cart merge. Preserve the browser lines instead so authenticated
+  // local checkout can exercise the UI without creating a provider cart.
   if (process.env.UVS_E2E_LOCAL === "1" && process.env.UVS_STRESS_PROFILE === "local-simulated") {
     return NextResponse.json(
-      { ok: true, cartId: "cart_local_simulation", lines: [] },
+      {
+        ok: true,
+        cartId: "cart_local_simulation",
+        lines: guestLines.map((line) => ({
+          variantId: line.variantId,
+          quantity: line.quantity,
+          slug: "",
+          name: "Local simulated item",
+          sku: line.variantId,
+          type: "",
+          finish: "",
+          price: 0,
+          currencyCode: "PHP",
+        })),
+      },
       { headers: { "Cache-Control": "no-store" } },
     );
   }
