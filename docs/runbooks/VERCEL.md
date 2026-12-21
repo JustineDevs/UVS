@@ -29,6 +29,14 @@ Use `/healthz` only for process liveness and `/readyz` for dependency-aware
 readiness. The storefront `/api/health` endpoint is also liveness-only; use
 `/api/health/sop` when the monitor must validate the Worker readiness contract.
 
+If Vercel Deployment Protection is enabled for the Preview domain, configure
+the repository secret `VERCEL_AUTOMATION_BYPASS_SECRET` in the GitHub Actions
+Preview environment. The deployed-health and Worker-deploy workflows send it
+only as the `x-vercel-protection-bypass` request header. Do not disable Preview
+protection or place this value in a Vercel client-visible variable. Without the
+secret, the health gate must remain red on HTTP 401 rather than treating a
+protected Preview as healthy.
+
 ## Required Environment Variables
 
 Set these in Vercel → Project → Settings → Environment Variables. Without them, customer-facing catalog routes show "Catalog service unavailable" or "Invalid URL".

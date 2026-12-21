@@ -59,6 +59,12 @@ Local development has two deliberate tenant scopes: the web app may use the loca
 5. Register CMS webhooks for publish, unpublish, and archive with the production invalidation endpoint.
 6. Run the verification checklist below before exposing the CMS Preview URL.
 
+For a Vercel-protected Preview, the GitHub Actions `preview` environment must
+also contain `VERCEL_AUTOMATION_BYPASS_SECRET`. The release gate uses the
+secret only in the `x-vercel-protection-bypass` header when checking
+`/api/health/sop`; an absent or invalid secret must fail the gate. This keeps
+Preview access protected while allowing automated Storefront↔Worker proof.
+
 ## Verification checklist
 
 - A public request without a preview marker returns published content only.
