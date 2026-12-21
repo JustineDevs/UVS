@@ -170,6 +170,8 @@ export async function handleAdminPancakeIntegrationRequest(
   if (isLocalSimulation(env)) return json(simulatedPayload(resource, url.searchParams.get("shopId") ?? undefined));
   const configuredShop = configuredPancakeShopId(env);
   if (!configuredShop) return payload(false, [], { message: "Configure PANCAKE_SHOP_ID on this Worker before using Pancake." });
+  const runtimeShop = assertConfiguredPancakeShop(env, configuredShop);
+  if (!runtimeShop.ok) return json({ error: runtimeShop.code }, runtimeShop.code === "pancake_shop_not_allowed" ? 403 : 503);
   if (resource === "catalog_quality") {
     const shopId = url.searchParams.get("shopId")?.trim();
     const allowed = assertConfiguredPancakeShop(env, shopId);

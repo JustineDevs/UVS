@@ -96,6 +96,13 @@ function listFrom(value: unknown, key: string): unknown[] {
 }
 
 export function createPancakeCatalogClient(env: PancakeCatalogEnv) {
+  const runtimeShop = () => {
+    const configured = configuredPancakeShopId(env);
+    if (!configured) throw new PancakeApiError("pancake_shop_not_configured", 503);
+    const result = assertConfiguredPancakeShop(env, configured);
+    if (!result.ok) throw new PancakeApiError(result.code, result.code === "pancake_shop_not_allowed" ? 403 : 503);
+    return result.shopId;
+  };
   const allowedShop = (shopId: string) => {
     const result = assertConfiguredPancakeShop(env, shopId);
     if (!result.ok) throw new PancakeApiError(result.code, result.code === "pancake_shop_not_allowed" ? 403 : 503);
@@ -103,10 +110,10 @@ export function createPancakeCatalogClient(env: PancakeCatalogEnv) {
   };
   return {
     async listShops(): Promise<Shop[]> {
+      const runtimeConfiguredShop = runtimeShop();
       const body = await request(env, "/shops");
-      const configured = configuredPancakeShopId(env);
       return listFrom(body, "shops").flatMap((item) => {
-        if (!record(item) || item.id == null || (configured && String(item.id) !== configured)) return [];
+        if (!record(item) || item.id == null || String(item.id) !== runtimeConfiguredShop) return [];
         return [{ id: String(item.id), currency: text(item.currency_code ?? item.currency ?? item.currencyCode) ?? "PHP" }];
       });
     },

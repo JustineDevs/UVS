@@ -66,6 +66,7 @@
     "check:env-example": "node scripts/check-env-example-contract.mjs",
     "check:secret-file-permissions": "node scripts/check-secret-file-permissions.mjs",
     "check:local-worker-tenant": "node scripts/check-local-worker-tenant-contract.mjs",
+    "check:pancake-inventory-parity": "node scripts/check-pancake-inventory-parity.mjs",
     "test:local-env": "node --test scripts/load-monorepo-root-env.test.cjs",
     "check:cms-build-boundary": "node scripts/check-cms-build-boundary.mjs",
     "check:cms-topology": "node scripts/check-cms-topology-contract.mjs",
