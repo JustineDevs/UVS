@@ -78,3 +78,22 @@ export function checkoutAddressValidationMessage(
     ? null
     : (result.error.issues[0]?.message ?? "Check your delivery details.");
 }
+
+export function checkoutDeliveryEstimate(
+  address: StorefrontShippingAddress | null,
+): string {
+  if (!address?.province && !address?.city) {
+    return "Enter your address to see an estimated arrival window.";
+  }
+  const location = `${address.province} ${address.city}`.toLowerCase();
+  if (["metro manila", "national capital", "ncr"].some((term) => location.includes(term))) {
+    return "Estimated arrival: 2–5 business days after dispatch.";
+  }
+  if (["luzon", "cavite", "laguna", "batangas", "rizal", "bulacan"].some((term) => location.includes(term))) {
+    return "Estimated arrival: 3–7 business days after dispatch.";
+  }
+  if (["visayas", "cebu", "iloilo", "leyte", "mindanao", "davao"].some((term) => location.includes(term))) {
+    return "Estimated arrival: 5–10 business days after dispatch.";
+  }
+  return "Estimated arrival: 3–10 business days after dispatch.";
+}

@@ -25,7 +25,6 @@ import { CheckoutTrustBadges } from "@/components/CheckoutTrustBadges";
 import { normalizeCurrencyCode } from "@/lib/catalog-money";
 import {
   storefrontShippingAddressSchema,
-  type StorefrontShippingAddress,
 } from "@universal-music-store/validation";
 import {
   PaymentMethodCards,
@@ -40,6 +39,7 @@ import { CheckoutDeliveryAddress } from "./CheckoutDeliveryAddress";
 import {
   cartCatalogSyncKey,
   checkoutAddressValidationMessage,
+  checkoutDeliveryEstimate,
 } from "./checkout-state";
 import { useCheckoutProfile } from "./useCheckoutProfile";
 import { useCheckoutQuote } from "./useCheckoutQuote";
@@ -49,37 +49,6 @@ function money(value: number, currency: string): string {
     style: "currency",
     currency: normalizeCurrencyCode(currency),
   }).format(value);
-}
-
-function deliveryEstimate(address: StorefrontShippingAddress | null): string {
-  if (!address?.province && !address?.city)
-    return "Enter your address to see an estimated arrival window.";
-  const location = `${address.province} ${address.city}`.toLowerCase();
-  if (
-    location.includes("metro manila") ||
-    location.includes("national capital") ||
-    location.includes("ncr")
-  )
-    return "Estimated arrival: 2–5 business days after dispatch.";
-  if (
-    location.includes("luzon") ||
-    location.includes("cavite") ||
-    location.includes("laguna") ||
-    location.includes("batangas") ||
-    location.includes("rizal") ||
-    location.includes("bulacan")
-  )
-    return "Estimated arrival: 3–7 business days after dispatch.";
-  if (
-    location.includes("visayas") ||
-    location.includes("cebu") ||
-    location.includes("iloilo") ||
-    location.includes("leyte") ||
-    location.includes("mindanao") ||
-    location.includes("davao")
-  )
-    return "Estimated arrival: 5–10 business days after dispatch.";
-  return "Estimated arrival: 3–10 business days after dispatch.";
 }
 
 export function CheckoutClient(): React.ReactElement {
@@ -443,7 +412,7 @@ export function CheckoutClient(): React.ReactElement {
               </span>
             </div>
             <p className="mt-1 leading-5 text-on-surface-variant">
-              {deliveryEstimate(deliveryAddress)}
+              {checkoutDeliveryEstimate(deliveryAddress)}
             </p>
           </div>
           <dl className="mt-5 space-y-3 text-sm">

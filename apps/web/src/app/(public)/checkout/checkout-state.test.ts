@@ -3,10 +3,30 @@ import test from "node:test";
 import {
   cartCatalogSyncKey,
   checkoutAddressValidationMessage,
+  checkoutDeliveryEstimate,
   EMPTY_CHECKOUT_ADDRESS,
   resolveCheckoutProfile,
   selectCheckoutPaymentMethod,
 } from "./checkout-state";
+
+test("checkout delivery estimates cover regional and fallback windows", () => {
+  assert.equal(
+    checkoutDeliveryEstimate(null),
+    "Enter your address to see an estimated arrival window.",
+  );
+  assert.match(
+    checkoutDeliveryEstimate({ ...EMPTY_CHECKOUT_ADDRESS, province: "Cavite", city: "General Trias" }),
+    /3–7 business days/,
+  );
+  assert.match(
+    checkoutDeliveryEstimate({ ...EMPTY_CHECKOUT_ADDRESS, province: "Cebu", city: "Cebu City" }),
+    /5–10 business days/,
+  );
+  assert.match(
+    checkoutDeliveryEstimate({ ...EMPTY_CHECKOUT_ADDRESS, province: "Palawan", city: "Puerto Princesa" }),
+    /3–10 business days/,
+  );
+});
 
 test("catalog sync key ignores quantity but changes when catalog entities change", () => {
   const lines = [
