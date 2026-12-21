@@ -8,11 +8,11 @@ import { BackInStockNotify } from "@/components/BackInStockNotify";
 import { useHydrated } from "@/lib/use-hydrated";
 import { trackAddToCart } from "@/lib/analytics";
 import {
-  findSellableVariantForOptions,
   isVariantSellable,
   useProductVariant,
 } from "@/components/ProductVariantProvider";
 import { getProductStarterKit } from "@/components/ProductStarterKit";
+import { ProductOptionSelectors } from "@/components/ProductOptionSelectors";
 
 export function AddToCartSection({
   product,
@@ -119,80 +119,17 @@ export function AddToCartSection({
 
   return (
     <div className={compact ? "space-y-5" : "space-y-10"}>
-      {types.length ? (
-        <div className={compact ? "space-y-2" : "space-y-4"}>
-          <div className="flex justify-between items-end">
-            <p className="text-xs font-label font-bold uppercase tracking-wider">
-              Type
-            </p>
-            <span className="text-xs font-label text-on-surface-variant">
-              Select one
-            </span>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            {types.map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => {
-                  const next = findSellableVariantForOptions(product, {
-                    type: t,
-                  });
-                  if (next && !isVariantAvailable(next.id)) return;
-                  if (next) selectVariant(next.id);
-                }}
-                className={`${compact ? "py-2.5" : "py-3"} text-sm font-medium transition-colors ${
-                  type === t
-                    ? "bg-primary text-on-primary"
-                    : "bg-surface-container-low hover:bg-surface-container-high"
-                }`}
-                aria-pressed={type === t}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      {finishes.length ? (
-        <div className={compact ? "space-y-2" : "space-y-4"}>
-          <div className="flex justify-between items-end">
-            <p className="text-xs font-label font-bold uppercase tracking-wider">
-              Finish
-            </p>
-            <span className="text-xs font-label text-on-surface-variant">
-              Select one
-            </span>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            {finishes.map((f) => (
-              <button
-                key={f}
-                type="button"
-                onClick={() => {
-                  const next = findSellableVariantForOptions(product, {
-                    type,
-                    finish: f,
-                  });
-                  if (next && !isVariantAvailable(next.id)) return;
-                  if (next) selectVariant(next.id);
-                }}
-                disabled={!finishesForType.has(f)}
-                className={`${compact ? "py-2.5" : "py-3"} text-sm font-medium transition-colors ${
-                  finish === f
-                    ? "bg-primary text-on-primary"
-                    : "bg-surface-container-low hover:bg-surface-container-high"
-                }`}
-                aria-pressed={finish === f}
-                aria-disabled={!finishesForType.has(f)}
-              >
-                {f}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
+      <ProductOptionSelectors
+        product={product}
+        types={types}
+        finishes={finishes}
+        finishesForType={finishesForType}
+        selectedType={type}
+        selectedFinish={finish}
+        compact={compact}
+        isVariantAvailable={isVariantAvailable}
+        selectVariant={selectVariant}
+      />
 
       {isLowStock && stockQty !== null && (
         <p className="text-sm font-medium text-error" role="alert">
