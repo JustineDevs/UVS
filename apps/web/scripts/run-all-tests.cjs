@@ -18,7 +18,7 @@ const tests = collectTests(join(__dirname, "..", "src"))
   .sort((a, b) => relative(process.cwd(), a).localeCompare(relative(process.cwd(), b)));
 
 const tsxCli = require.resolve("tsx/cli", { paths: [join(__dirname, "..")] });
-const result = spawnSync(process.execPath, [tsxCli, "--test", ...tests], {
+const result = spawnSync(process.execPath, [tsxCli, "--test", "--test-concurrency=1", ...tests], {
   stdio: "inherit",
   env: process.env,
 });
