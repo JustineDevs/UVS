@@ -13,8 +13,8 @@
       "routes": 154,
       "endpoints": 96,
       "applicationFiles": 210,
-      "components": 212,
-      "controls": 604,
+      "components": 213,
+      "controls": 608,
       "storybookStories": 1
     },
     "storybook": {
@@ -8698,6 +8698,58 @@
       },
       {
         "names": [
+          "CmsPagesManagerContent"
+        ],
+        "source": "apps/web/src/components/cms/CmsPagesManagerContent.tsx",
+        "controls": [
+          {
+            "id": "apps/web/src/components/cms/CmsPagesManagerContent.tsx:24:SetStateAction",
+            "element": "SetStateAction",
+            "role": "SetStateAction",
+            "label": null,
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/components/cms/CmsPagesManagerContent.tsx",
+            "line": 24
+          },
+          {
+            "id": "apps/web/src/components/cms/CmsPagesManagerContent.tsx:31:SetStateAction",
+            "element": "SetStateAction",
+            "role": "SetStateAction",
+            "label": null,
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/components/cms/CmsPagesManagerContent.tsx",
+            "line": 31
+          },
+          {
+            "id": "apps/web/src/components/cms/CmsPagesManagerContent.tsx:33:SetStateAction",
+            "element": "SetStateAction",
+            "role": "SetStateAction",
+            "label": null,
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/components/cms/CmsPagesManagerContent.tsx",
+            "line": 33
+          },
+          {
+            "id": "apps/web/src/components/cms/CmsPagesManagerContent.tsx:35:SetStateAction",
+            "element": "SetStateAction",
+            "role": "SetStateAction",
+            "label": null,
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/components/cms/CmsPagesManagerContent.tsx",
+            "line": 35
+          }
+        ]
+      },
+      {
+        "names": [
           "CmsEditingWorkspace",
           "CmsHomeWorkspace",
           "CmsPageListWorkspace"
@@ -16780,6 +16832,50 @@
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageSettingsPanel.tsx",
         "line": 220
+      },
+      {
+        "id": "apps/web/src/components/cms/CmsPagesManagerContent.tsx:24:SetStateAction",
+        "element": "SetStateAction",
+        "role": "SetStateAction",
+        "label": null,
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/components/cms/CmsPagesManagerContent.tsx",
+        "line": 24
+      },
+      {
+        "id": "apps/web/src/components/cms/CmsPagesManagerContent.tsx:31:SetStateAction",
+        "element": "SetStateAction",
+        "role": "SetStateAction",
+        "label": null,
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/components/cms/CmsPagesManagerContent.tsx",
+        "line": 31
+      },
+      {
+        "id": "apps/web/src/components/cms/CmsPagesManagerContent.tsx:33:SetStateAction",
+        "element": "SetStateAction",
+        "role": "SetStateAction",
+        "label": null,
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/components/cms/CmsPagesManagerContent.tsx",
+        "line": 33
+      },
+      {
+        "id": "apps/web/src/components/cms/CmsPagesManagerContent.tsx:35:SetStateAction",
+        "element": "SetStateAction",
+        "role": "SetStateAction",
+        "label": null,
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/components/cms/CmsPagesManagerContent.tsx",
+        "line": 35
       },
       {
         "id": "apps/web/src/components/cms/CmsPagesManagerViews.tsx:98:button",

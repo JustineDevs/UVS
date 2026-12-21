@@ -7,16 +7,12 @@ import {
   type CmsBlock,
   type CmsMutationRecord,
 } from "@universal-music-store/platform-data";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { CmsNewPageDialog } from "./CmsNewPageDialog";
 import { useCmsSecurePreview } from "./useCmsSecurePreview";
 import { useCmsPageRows, type CmsPageRow } from "./useCmsPageRows";
 import { useCmsPageActions } from "./useCmsPageActions";
-import {
-  CmsEditingWorkspace,
-  CmsHomeWorkspace,
-  CmsPageListWorkspace,
-} from "./CmsPagesManagerViews";
+import { CmsPagesManagerContent } from "./CmsPagesManagerContent";
 
 export function CmsPagesManager({
   startInBuilder = false,
@@ -58,9 +54,6 @@ export function CmsPagesManager({
   const latestBlocksRef = useRef<CmsBlock[] | null>(null);
   const saveRequestRef = useRef<{ fingerprint: string; key: string } | null>(null);
 
-  useEffect(() => {
-    setShowStorefrontHome(section === "home");
-  }, [section]);
   useEffect(() => {
     if (!editing) return;
     setBlocksJson(JSON.stringify(editing.blocks ?? [], null, 2));
@@ -121,16 +114,21 @@ export function CmsPagesManager({
     saveRequestRef,
     slugWhenOpened,
   });
+  const openPageForEffect = useEffectEvent(openPage);
 
   useEffect(() => {
-    if (!startInBuilder || editing || loadingRows || showStorefrontHome || newPageDialogOpen) return;
+    if (section === "home") {
+      setShowStorefrontHome(true);
+      return;
+    }
+    if (!startInBuilder || editing || loadingRows || newPageDialogOpen) return;
     const homepage = rows.find((page) => {
       const slug = page.slug.trim().toLowerCase();
       return slug === "home" || slug === "/";
     });
-    if (homepage) openPage(homepage);
+    if (homepage) openPageForEffect(homepage);
     else setShowStorefrontHome(true);
-  }, [editing, loadingRows, newPageDialogOpen, rows, showStorefrontHome, startInBuilder]);
+  }, [editing, loadingRows, newPageDialogOpen, rows, section, startInBuilder]);
 
   const newPageDialog = (
     <CmsNewPageDialog
@@ -164,105 +162,72 @@ export function CmsPagesManager({
     [builderPages],
   );
 
-  if (status === "loading")
-    return <p className="text-sm text-slate-600">Loading session...</p>;
-
-  // The dedicated Build route must never flash the legacy page-list workspace
-  // while its initial page selection is being resolved. Keep the route in its
-  // immersive shell until the homepage/page editor is ready.
-  if (
-    startInBuilder &&
-    (loadingRows || (!editing && !showStorefrontHome && !newPageDialogOpen))
-  ) {
-    return (
-      <div className="flex min-h-full min-w-full items-center justify-center bg-slate-100 text-sm text-slate-500">
-        Loading visual builder…
-      </div>
-    );
-  }
-
-  if (showStorefrontHome) {
-    return (
-      <CmsHomeWorkspace
-        startInBuilder={startInBuilder}
-        onBuilderClose={onBuilderClose}
-        onClose={() => setShowStorefrontHome(false)}
-        onNewPage={openNewPage}
-        onMakeStorefrontEditable={(page) => void makeStorefrontPageEditable(page)}
-        pages={builderPages}
-        onSelectPage={(id) => {
-          if (id === "home") return;
-          const page = rows.find((item) => item.id === id);
-          if (page) {
-            setShowStorefrontHome(false);
-            openPage(page);
-          }
-        }}
-        newPageDialog={newPageDialog}
-      />
-    );
-  }
-
-  if (editing) {
-    return (
-      <CmsEditingWorkspace
-        editing={editing}
-        setEditing={setEditing}
-        canWrite={canWrite}
-        securePreview={securePreview}
-        blocksJson={blocksJson}
-        setBlocksJson={setBlocksJson}
-        showBlocksAdvancedJson={showBlocksAdvancedJson}
-        setShowBlocksAdvancedJson={setShowBlocksAdvancedJson}
-        jsonLdText={jsonLdText}
-        setJsonLdText={setJsonLdText}
-        slugWhenOpened={slugWhenOpened}
-        redirectMessage={redirectMessage}
-        saveError={saveError}
-        onCreateSlugRedirect={() => void createSlugRedirect()}
-        onRemove={() => void remove()}
-        onClose={() => {
-          if (onBuilderClose) onBuilderClose();
-          else setEditing(null);
-        }}
-        onSave={(currentBlocks) => void save(currentBlocks)}
-        onPublish={(currentBlocks) => void save(currentBlocks, "published")}
-        onSelectPage={(id) => {
-          if (id === "home") {
-            setEditing(null);
-            setShowStorefrontHome(true);
-            return;
-          }
-          const page = rows.find((item) => item.id === id);
-          if (page) openPage(page);
-        }}
-        onNewPage={openNewPage}
-        onDuplicatePage={(id) => void duplicatePage(id)}
-        onPreviewPage={(page) => void previewPage(page)}
-        onMakeStorefrontEditable={(page) => void makeStorefrontPageEditable(page)}
-        onDeletePage={(id) => void deletePage(id)}
-        pages={builderPageOptions}
-        newPageDialog={newPageDialog}
-        onChange={(next) => {
-          latestBlocksRef.current = next;
-          setEditing((current) => current ? { ...current, blocks: next } : current);
-        }}
-        onMutation={(mutation) => {
-          mutationsRef.current = [...mutationsRef.current, mutation];
-        }}
-      />
-    );
-  }
-
   return (
-    <CmsPageListWorkspace
-      rows={rows}
+    <CmsPagesManagerContent
+      status={status}
+      startInBuilder={startInBuilder}
+      onBuilderClose={onBuilderClose}
+      canWrite={canWrite}
       loadingRows={loadingRows}
+      editing={editing}
+      setEditing={setEditing}
+      showStorefrontHome={showStorefrontHome}
+      newPageDialogOpen={newPageDialogOpen}
+      builderPages={builderPages}
+      builderPageOptions={builderPageOptions}
+      securePreview={securePreview}
+      blocksJson={blocksJson}
+      setBlocksJson={setBlocksJson}
+      showBlocksAdvancedJson={showBlocksAdvancedJson}
+      setShowBlocksAdvancedJson={setShowBlocksAdvancedJson}
+      jsonLdText={jsonLdText}
+      setJsonLdText={setJsonLdText}
+      slugWhenOpened={slugWhenOpened}
+      redirectMessage={redirectMessage}
+      saveError={saveError}
       loadError={loadError}
+      rows={rows}
+      newPageDialog={newPageDialog}
+      onCloseHome={() => setShowStorefrontHome(false)}
       onNewPage={openNewPage}
+      onMakeStorefrontEditable={(page) => void makeStorefrontPageEditable(page)}
+      onSelectHomePage={(id) => {
+        if (id === "home") return;
+        const page = rows.find((item) => item.id === id);
+        if (page) {
+          setShowStorefrontHome(false);
+          openPage(page);
+        }
+      }}
+      onCreateSlugRedirect={() => void createSlugRedirect()}
+      onRemove={() => void remove()}
+      onCloseEditing={() => {
+        if (onBuilderClose) onBuilderClose();
+        else setEditing(null);
+      }}
+      onSave={(currentBlocks) => void save(currentBlocks)}
+      onPublish={(currentBlocks) => void save(currentBlocks, "published")}
+      onSelectEditingPage={(id) => {
+        if (id === "home") {
+          setEditing(null);
+          setShowStorefrontHome(true);
+          return;
+        }
+        const page = rows.find((item) => item.id === id);
+        if (page) openPage(page);
+      }}
+      onDuplicatePage={(id) => void duplicatePage(id)}
+      onPreviewPage={(page) => void previewPage(page)}
+      onDeletePage={(id) => void deletePage(id)}
+      onBlocksChange={(next) => {
+        latestBlocksRef.current = next;
+        setEditing((current) => current ? { ...current, blocks: next } : current);
+      }}
+      onMutation={(mutation) => {
+        mutationsRef.current = [...mutationsRef.current, mutation];
+      }}
       onOpenHomepage={() => setShowStorefrontHome(true)}
       onOpenPage={openPage}
-      newPageDialog={newPageDialog}
     />
   );
 }
