@@ -3,122 +3,13 @@
 import type { Product } from "@universal-music-store/types";
 import { ChevronDown } from "lucide-react";
 import { useProductVariant } from "@/components/ProductVariantProvider";
+import { buildProductSpecificationRows } from "@/components/product-specification-rows";
 
 /** Renders specifications separately without duplicating the details stack. */
 export function ProductSpecifications({ product }: { product: Product }) {
   const { variant } = useProductVariant();
   const selected = variant ?? product.variants[0];
-  const value = (key: keyof NonNullable<typeof selected>) =>
-    typeof selected?.[key] === "string" ? selected[key].trim() : "";
-  const guitarSpecs = product.guitarSpecs;
-  const guitarRows: Array<[string, string]> = guitarSpecs
-    ? ([
-        ["Body shape", guitarSpecs.bodyShape],
-        ["Body top", guitarSpecs.bodyTop],
-        ["Back and sides", guitarSpecs.bodyBackAndSides],
-        [
-          "Body length",
-          guitarSpecs.bodyLengthMm != null
-            ? `${guitarSpecs.bodyLengthMm} mm`
-            : "",
-        ],
-        [
-          "Body width",
-          guitarSpecs.bodyWidthMm != null
-            ? `${guitarSpecs.bodyWidthMm} mm`
-            : "",
-        ],
-        [
-          "Body depth",
-          guitarSpecs.bodyDepthMm != null
-            ? `${guitarSpecs.bodyDepthMm} mm`
-            : "",
-        ],
-        ["Cutaway", guitarSpecs.cutaway],
-        ["Bracing", guitarSpecs.bracing],
-        ["Neck", guitarSpecs.neckMaterial],
-        ["Neck profile", guitarSpecs.neckProfile],
-        ["Truss rod", guitarSpecs.trussRod],
-        [
-          "Scale length",
-          guitarSpecs.scaleLengthMm != null
-            ? `${guitarSpecs.scaleLengthMm} mm`
-            : "",
-        ],
-        [
-          "Nut width",
-          guitarSpecs.nutWidthMm != null ? `${guitarSpecs.nutWidthMm} mm` : "",
-        ],
-        ["Nut material", guitarSpecs.nutMaterial],
-        ["Saddle material", guitarSpecs.saddleMaterial],
-        [
-          "Frets",
-          guitarSpecs.fretCount != null ? String(guitarSpecs.fretCount) : "",
-        ],
-        ["Fingerboard", guitarSpecs.fingerboardMaterial],
-        ["Fingerboard radius", guitarSpecs.fingerboardRadius],
-        ["Bridge", guitarSpecs.bridge],
-        ["Tuners", guitarSpecs.tuners],
-        ["Electronics", guitarSpecs.electronics],
-        ["Pickup", guitarSpecs.pickupType],
-        ["Preamp", guitarSpecs.preamp],
-        ["Tuner", guitarSpecs.tuner],
-        ["Battery", guitarSpecs.battery],
-        ["Controls", guitarSpecs.controls],
-        ["Strings", guitarSpecs.strings],
-        [
-          "String count",
-          guitarSpecs.stringCount != null
-            ? String(guitarSpecs.stringCount)
-            : "",
-        ],
-        ["Country of origin", guitarSpecs.countryOfOrigin],
-        [
-          "Case included",
-          guitarSpecs.caseIncluded == null
-            ? ""
-            : guitarSpecs.caseIncluded
-              ? "Yes"
-              : "No",
-        ],
-        [
-          "Setup included",
-          guitarSpecs.setupIncluded == null
-            ? ""
-            : guitarSpecs.setupIncluded
-              ? "Yes"
-              : "No",
-        ],
-        ["Warranty", guitarSpecs.warranty],
-        [
-          "Included accessories",
-          guitarSpecs.includedAccessories?.join(" · ") ?? "",
-        ],
-      ].filter(([, value]) => Boolean(value)) as Array<[string, string]>)
-    : [];
-  const commerceAttributeRows: Array<[string, string]> = product.attributes
-    .map(({ name, value }) => [name, value] as [string, string])
-    .filter(([, value]) => Boolean(value.trim()));
-  const productRows: Array<[string, string]> = [
-    ["Brand", product.brand?.trim() ?? ""],
-    ["Category", product.category?.trim() ?? ""],
-    ["Material", product.material?.trim() ?? ""],
-    ["SKU", value("sku")],
-    ["Barcode", value("barcode")],
-    ["Instrument type", value("type")],
-    ["Finish", value("finish")],
-    ["Pickup config", value("pickupConfig")],
-    ["Body wood", value("bodyWood")],
-    ...(product.weightKg != null
-      ? [["Weight", `${product.weightKg} kg`] as [string, string]]
-      : []),
-    ...(product.dimensionsLabel?.trim()
-      ? [["Dimensions", product.dimensionsLabel.trim()] as [string, string]]
-      : []),
-    ...commerceAttributeRows,
-    ...(product.tags.length ? [["Tags", product.tags.join(" · ")] as [string, string]] : []),
-    ...guitarRows,
-  ].filter(([, value]) => Boolean(value.trim())) as Array<[string, string]>;
+  const productRows = buildProductSpecificationRows(product, selected);
 
   return (
     <details className="group py-5" data-pdp-section="specifications" open>
