@@ -15,15 +15,7 @@ import {
   type StorefrontNavigationSource,
 } from "./StorefrontHeader";
 import { getCachedPublicSiteMetadata } from "@/lib/public-site-metadata";
-
-const PUBLIC_READ_DEADLINE_MS = 1_500;
-
-function withinPublicReadDeadline<T>(read: Promise<T>, fallback: T): Promise<T> {
-  return Promise.race([
-    read,
-    new Promise<T>((resolve) => setTimeout(() => resolve(fallback), PUBLIC_READ_DEADLINE_MS)),
-  ]);
-}
+import { withinPublicReadDeadline } from "@/lib/public-read-deadline";
 
 const EMPTY_NAVIGATION = {
   headerLinks: [],
