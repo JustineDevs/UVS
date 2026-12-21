@@ -17,7 +17,7 @@ permissions: {}
 jobs:
   dependency-scan:
     # Never expose SNYK_TOKEN to an untrusted fork pull request.
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (github.event_name != 'pull_request' || secrets.SNYK_TOKEN != '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -25,25 +25,17 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Check Snyk token availability
-        id: snyk-token
+      - name: Require Snyk token
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         run: |
           set -euo pipefail
           if [[ -z "$SNYK_TOKEN" ]]; then
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-            if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-              echo "SNYK_TOKEN is not configured; skipping the optional PR Snyk scan."
-              exit 0
-            fi
-            echo "SNYK_TOKEN is required for scheduled and manually dispatched scans." >&2
+            echo "SNYK_TOKEN is not configured for this repository." >&2
             exit 1
           fi
-          echo "configured=true" >> "$GITHUB_OUTPUT"
 
       - name: Scan dependencies with Snyk
-        if: steps.snyk-token.outputs.configured == 'true'
         uses: snyk/actions/node@9adf32b1121593767fc3c057af55b55db032dc04 # v1.0.0
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
