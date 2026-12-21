@@ -58,7 +58,7 @@ test("puts products without photos after products with photos", () => {
 
 test("does not fall back to a retired commerce runtime when Worker URL is absent", async () => {
   const previousApiUrl = process.env.API_URL;
-  delete process.env.API_URL;
+  process.env.API_URL = "";
 
   try {
     const page = await fetchProductsPage(12);
