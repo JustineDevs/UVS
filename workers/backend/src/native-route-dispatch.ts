@@ -34,6 +34,122 @@ import { matchBackendRoutes } from "./route-matches.ts";
 
 type NativeRouteMatches = Partial<ReturnType<typeof matchBackendRoutes>>;
 
+/**
+ * Route matches that are allowed to enter the native database gate.
+ *
+ * Keep this list next to the native dispatcher so route recognition and
+ * database dispatch cannot silently drift apart in router.ts. Some entries
+ * are handled by an earlier provider-specific branch, but still belong here
+ * because they are native-owned routes and must fail closed when their
+ * database role is unavailable.
+ */
+export const NATIVE_ROUTE_KEYS = [
+  "cmsPageMatch",
+  "navigationMatch",
+  "experimentsMatch",
+  "storefrontHomeMatch",
+  "storefrontMetadataMatch",
+  "announcementMatch",
+  "blogListMatch",
+  "blogPostMatch",
+  "categoriesMatch",
+  "categoryMatch",
+  "sitemapMatch",
+  "sitemapXmlMatch",
+  "cmsAdminCreateMatch",
+  "cmsAdminPageListMatch",
+  "cmsAdminPageDetailMatch",
+  "cmsAdminPageMutationsMatch",
+  "cmsAdminUpdateMatch",
+  "cmsAdminNavigationMatch",
+  "cmsAdminNavigationPublishMatch",
+  "cmsAdminAnnouncementMatch",
+  "cmsAdminBlogMatch",
+  "cmsAdminBlogBulkMatch",
+  "cmsAdminBlogExportMatch",
+  "cmsAdminFormSubmissionsExportMatch",
+  "cmsAdminFormSubmissionsMatch",
+  "cmsAdminBlogDetailMatch",
+  "cmsAdminCategoryMatch",
+  "cmsAdminCategorySyncMatch",
+  "cmsAdminCategoryGapsMatch",
+  "cmsAdminBlockPresetsMatch",
+  "cmsAdminBlockPresetDetailMatch",
+  "cmsAdminFormSettingsMatch",
+  "cmsAdminExperimentsMatch",
+  "cmsAdminExperimentCreateMatch",
+  "cmsAdminExperimentDetailMatch",
+  "cmsAdminComponentsMatch",
+  "cmsAdminComponentDetailMatch",
+  "cmsAdminRedirectsMatch",
+  "cmsAdminRedirectDetailMatch",
+  "cmsAdminRedirectBulkMatch",
+  "cmsAdminRedirectExportMatch",
+  "cmsAdminRedirectImportMatch",
+  "cmsAdminRedirectResolveMatch",
+  "adminStorefrontHomeMatch",
+  "adminWorkflowEntitiesMatch",
+  "adminWorkflowTransitionMatch",
+  "cmsAdminMediaListMatch",
+  "cmsAdminMediaDetailMatch",
+  "cmsAdminMediaUploadMatch",
+  "adminReviewsMatch",
+  "adminRolesMatch",
+  "adminIntegrationHealthMatch",
+  "adminPancakeIntegrationMatch",
+  "adminProfileMatch",
+  "adminStorefrontMetadataMatch",
+  "adminRuntimeSettingsMatch",
+  "adminEmployeesMatch",
+  "adminEmployeeDetailMatch",
+  "adminEmployeePinMatch",
+  "adminCampaignsMatch",
+  "adminSegmentsMatch",
+  "adminCampaignDetailMatch",
+  "adminCampaignExecuteMatch",
+  "newsletterMatch",
+  "newsletterConfirmMatch",
+  "newsletterUnsubscribeMatch",
+  "backInStockMatch",
+  "reviewListMatch",
+  "reviewCreateMatch",
+  "reviewMutationMatch",
+  "receiptUploadMatch",
+  "cartAbandonmentMatch",
+  "customerProfileMatch",
+  "customerMarketingPreferencesMatch",
+  "customerOrderPreferencesMatch",
+  "webhookMatch",
+  "hitPayWebhookMatch",
+  "pancakeCatalogWebhookMatch",
+  "pancakePreviewMatch",
+  "pancakeStorefrontCatalogMatch",
+  "pancakeStorefrontProductMatch",
+  "pancakeStorefrontCategoriesMatch",
+  "pancakeStorefrontFacetsMatch",
+  "cartMatch",
+  "cartCreateMatch",
+  "cartUpdateMatch",
+  "cartLineMatch",
+  "cartAddMatch",
+  "inventoryMatch",
+  "customerOrdersMatch",
+  "customerOrderDetailMatch",
+  "customerReceiptMatch",
+  "pancakeReconcileMatch",
+  "pancakeBindingCollectionMatch",
+  "pancakeBindingDetailMatch",
+  "promotionMatch",
+] as const satisfies readonly (keyof ReturnType<typeof matchBackendRoutes>)[];
+
+export function pickNativeRouteMatches(
+  matches: ReturnType<typeof matchBackendRoutes>,
+): NativeRouteMatches {
+  return Object.fromEntries(
+    NATIVE_ROUTE_KEYS.map((key) => [key, matches[key]]),
+  ) as NativeRouteMatches;
+}
+
 const decode = (value: string) => decodeURIComponent(value);
 
 /**

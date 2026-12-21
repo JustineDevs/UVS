@@ -9,6 +9,11 @@ import {
   probeWorkerDatabaseRoles,
 } from "./router.ts";
 import { matchCmsAdminRoutes } from "./cms-admin-route-matches.ts";
+import { matchBackendRoutes } from "./route-matches.ts";
+import {
+  NATIVE_ROUTE_KEYS,
+  pickNativeRouteMatches,
+} from "./native-route-dispatch.ts";
 
 const env = {
   ALLOWED_ORIGINS: "https://preview.uvmusicstore.shop",
@@ -148,6 +153,23 @@ test("cart mutations enter the native database gate instead of falling through t
   );
   assert.equal(response.status, 503);
   assert.equal(((await response.json()) as { error: string }).error, "database_not_configured");
+});
+
+test("native database gating is derived from the dispatcher route key set", () => {
+  const cartMatches = pickNativeRouteMatches(
+    matchBackendRoutes(
+      new Request("https://worker.test/store/carts", { method: "POST" }),
+    ),
+  );
+  const customerMatches = pickNativeRouteMatches(
+    matchBackendRoutes(
+      new Request("https://worker.test/store/customers/me/orders"),
+    ),
+  );
+
+  assert.equal(cartMatches.cartCreateMatch, true);
+  assert.equal(customerMatches.customerOrdersMatch, true);
+  assert.equal(new Set(NATIVE_ROUTE_KEYS).size, NATIVE_ROUTE_KEYS.length);
 });
 
 test("Pancake provider reads are APP-owned and fail closed without APP Hyperdrive", async () => {
