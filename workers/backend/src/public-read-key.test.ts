@@ -32,3 +32,22 @@ test("keeps locale and route shape in category public-read keys", () => {
     null,
   );
 });
+
+test("includes public blog and sitemap reads without admitting admin paths", () => {
+  assert.equal(
+    publicReadKey(new Request("https://worker.test/store/blog?locale=en"), env),
+    "org_preview:/store/blog?locale=en",
+  );
+  assert.equal(
+    publicReadKey(new Request("https://worker.test/store/blog/hello?locale=en"), env),
+    "org_preview:/store/blog/hello?locale=en",
+  );
+  assert.equal(
+    publicReadKey(new Request("https://worker.test/store/sitemap"), env),
+    "org_preview:/store/sitemap",
+  );
+  assert.equal(
+    publicReadKey(new Request("https://worker.test/api/admin/cms/blog"), env),
+    null,
+  );
+});
