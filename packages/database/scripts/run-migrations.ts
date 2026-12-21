@@ -189,6 +189,7 @@ const MIGRATION_FILES = [
   "159_storefront_cart_table_namespace.sql",
   "160_gateway_terminal_event_safety.sql",
   "161_payment_webhook_event_organization_scope.sql",
+  "162_pancake_catalog_source_snapshot_safety.sql",
   "enable_rls.sql",
   "rls_deny_anon_sensitive.sql",
 ] as const;
