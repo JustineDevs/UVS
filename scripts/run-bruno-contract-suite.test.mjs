@@ -10,3 +10,9 @@ test("routes state-matrix verification through the combined managed Worker suite
   assert.match(verifyChanged, /\["test:api:managed", "--state-matrix"\]/);
   assert.doesNotMatch(verifyChanged, /stateMatrixChanged\)\s*\{[\s\S]*test:api:state-matrix:local/);
 });
+
+test("pre-commit verification is limited to staged files", () => {
+  assert.match(verifyChanged, /args\.has\("--staged"\)/);
+  assert.match(verifyChanged, /gitLines\(\["diff", "--cached", "--name-only"\]\)/);
+  assert.match(readFileSync(new URL("../.husky/pre-commit", import.meta.url), "utf8"), /verify:changed -- --staged/);
+});
