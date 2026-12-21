@@ -491,7 +491,7 @@ export const healthSopResponseSchema = z
     status: z.enum(["ok", "degraded"]),
     commerceSource: z.literal("cloudflare_worker"),
     worker: z
-      .object({ configured: z.boolean(), readyReachable: z.boolean() })
+      .object({ configured: z.boolean(), readyReachable: z.boolean(), origin: z.string().url().nullable() })
       .strict(),
     deployment: z.object({ commitSha: z.string().min(1).max(200) }).strict(),
     timestamp: z.string().datetime(),

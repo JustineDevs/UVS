@@ -41,7 +41,7 @@ export function validateWorkerReadiness(payload, status, url, expectedCommit = "
   return failures;
 }
 
-export function validateStorefrontSop(payload, status, url, contentType = "", expectedCommit = "") {
+export function validateStorefrontSop(payload, status, url, contentType = "", expectedCommit = "", expectedWorkerOrigin = "") {
   const failures = [];
   if (status !== 200) failures.push(`${url} returned HTTP ${status}`);
   if (contentType && !contentType.toLowerCase().includes("application/json")) {
@@ -50,6 +50,11 @@ export function validateStorefrontSop(payload, status, url, contentType = "", ex
   if (payload?.status !== 'ok') failures.push(`${url} status is not ok`);
   if (payload?.worker?.readyReachable !== true) {
     failures.push(`${url} does not expose worker.readyReachable=true`);
+  }
+  if (!payload?.worker?.origin) {
+    failures.push(`${url} does not expose the configured Worker origin`);
+  } else if (expectedWorkerOrigin && payload.worker.origin !== expectedWorkerOrigin) {
+    failures.push(`${url} points at Worker ${payload.worker.origin}, expected ${expectedWorkerOrigin}`);
   }
   if (!payload?.deployment?.commitSha || payload.deployment.commitSha === 'unknown') {
     failures.push(`${url} does not expose a deployed commit SHA`);
@@ -107,10 +112,10 @@ async function checkWorker(baseUrl, fetchImpl, expectedCommit, requireCatalogPro
   return failures;
 }
 
-async function checkStorefront(baseUrl, fetchImpl, expectedCommit, protectionBypass) {
+async function checkStorefront(baseUrl, fetchImpl, expectedCommit, protectionBypass, expectedWorkerOrigin) {
   const url = `${normalizeBaseUrl(baseUrl)}/api/health/sop`;
   const result = await getJson(url, fetchImpl, protectionBypass);
-  return validateStorefrontSop(result.payload, result.status, url, result.contentType, expectedCommit);
+  return validateStorefrontSop(result.payload, result.status, url, result.contentType, expectedCommit, expectedWorkerOrigin);
 }
 
 export async function runChecks({
@@ -136,9 +141,14 @@ export async function runChecks({
       failures.push(`${baseUrl}/readyz request failed: ${error.message}`);
     }
   }
-  for (const baseUrl of storefronts) {
+  const storefrontWorkerOrigins = scope === 'preview'
+    ? [new URL(workerPreview).origin]
+    : scope === 'production'
+      ? [new URL(workerProduction).origin]
+      : [new URL(workerPreview).origin, new URL(workerProduction).origin];
+  for (const [index, baseUrl] of storefronts.entries()) {
     try {
-      failures.push(...await checkStorefront(baseUrl, fetchImpl, expectedStorefrontCommit, vercelProtectionBypass));
+      failures.push(...await checkStorefront(baseUrl, fetchImpl, expectedStorefrontCommit, vercelProtectionBypass, storefrontWorkerOrigins[index]));
     } catch (error) {
       failures.push(`${baseUrl}/api/health/sop request failed: ${error.message}`);
     }

@@ -142,6 +142,36 @@ async function getJson(url, label) {
   return body;
 }
 
+export function storefrontVariationRows(body) {
+  return (Array.isArray(body?.products) ? body.products : [])
+    .flatMap((product) => Array.isArray(product?.variants) ? product.variants.map((variant) => ({
+      productId: String(variant.product_id ?? product.id),
+      variationId: String(variant.id),
+      quantity: variant.inventory_quantity == null ? null : Number(variant.inventory_quantity),
+      available: typeof variant.available === "boolean" ? variant.available : null,
+    })) : []);
+}
+
+async function getStorefrontVariationRowsForProducts(workerOrigin, productIds) {
+  const rows = [];
+  const seen = new Set();
+  const uniqueProductIds = [...new Set(productIds)].sort();
+  for (let start = 0; start < uniqueProductIds.length; start += 10) {
+    const pageBodies = await Promise.all(uniqueProductIds.slice(start, start + 10).map((productId) =>
+      getJson(`${workerOrigin}/store/pancake/catalog?limit=100&id=${encodeURIComponent(productId)}`, "storefront_catalog_product"),
+    ));
+    for (const body of pageBodies) {
+      for (const row of storefrontVariationRows(body)) {
+        if (!seen.has(row.variationId)) {
+          seen.add(row.variationId);
+          rows.push(row);
+        }
+      }
+    }
+  }
+  return rows;
+}
+
 async function main() {
   const runtime = validateInventoryParityRuntime(process.env);
   const providerBase = String(process.env.PANCAKE_POS_API_URL || "").replace(/\/$/u, "");
@@ -174,14 +204,7 @@ async function main() {
     return;
   }
 
-  const storefront = await getJson(`${workerOrigin}/store/pancake/catalog?limit=100`, "storefront_catalog");
-  const storefrontRows = (Array.isArray(storefront?.products) ? storefront.products : [])
-    .flatMap((product) => Array.isArray(product?.variants) ? product.variants.map((variant) => ({
-      productId: String(variant.product_id ?? product.id),
-      variationId: String(variant.id),
-      quantity: variant.inventory_quantity == null ? null : Number(variant.inventory_quantity),
-      available: typeof variant.available === "boolean" ? variant.available : null,
-    })) : []);
+  const storefrontRows = await getStorefrontVariationRowsForProducts(workerOrigin, sourceRows.map((row) => row.productId));
   const result = compareInventoryParity(sourceRows, storefrontRows);
   console.log(JSON.stringify(result, null, 2));
   if (!result.ok) process.exitCode = 1;

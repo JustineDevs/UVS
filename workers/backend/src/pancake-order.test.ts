@@ -350,6 +350,45 @@ test("checkout order creates one Webcake order from the tenant projection", asyn
   assert.ok(queries.some((sql) => sql.includes("worker_idempotency_records")));
 });
 
+test("POS timeout records a failed saga instead of leaving an accepted order invisible", async () => {
+  const queries: string[] = [];
+  let sagaCreated = false;
+  const database = {
+    async query<T extends Record<string, unknown>>(sql: string, values: readonly unknown[] = []) {
+      queries.push(sql);
+      if (sql.includes("INSERT INTO public.worker_idempotency_records")) return { rows: [], rowCount: 1 } as unknown as { rows: T[]; rowCount: number };
+      if (sql.includes("UPDATE public.worker_idempotency_records")) return { rows: [], rowCount: 1 } as unknown as { rows: T[]; rowCount: number };
+      if (sql.includes("pancake_catalog_variation_projection")) return { rows: [{ shop_id: "430189493", pancake_product_id: "p1", pancake_variation_id: "v1", price_major: "100", remain_quantity: 4, availability: "available" }] as unknown as T[], rowCount: 1 };
+      if (sql.includes("delivery_logistics_shipments")) return { rows: [{ failed_delivery_count: 0 }] as unknown as T[], rowCount: 1 };
+      if (sql.includes("FROM public.pancake_order_sagas")) return { rows: sagaCreated ? [{ id: "00000000-0000-4000-8000-000000000001", state: "accepted", external_order_id: null, external_status: null, external_status_name: null, request_hash: String(values[1] ?? "") }] as unknown as T[] : [], rowCount: sagaCreated ? 1 : 0 };
+      if (sql.includes("INSERT INTO public.pancake_order_sagas")) sagaCreated = true;
+      return { rows: [], rowCount: 1 } as unknown as { rows: T[]; rowCount: number };
+    },
+  };
+  const quoteFingerprint = await createCheckoutQuoteFingerprint({
+    validLines: [{ variantId: "v1", quantity: 1 }],
+    subtotal: 100,
+    shippingTotal: 0,
+    appliedShippingOptionId: "nationwide",
+    currencyCode: "PHP",
+    shippingAddress: { address: "1 Main Street", fullName: "Jane Doe", phoneNumber: "09171234567", province: "Metro Manila", district: "Manila", commune: "Ermita", postCode: "1000", countryCode: "PH" },
+  });
+  await assert.rejects(
+    () => handlePancakeOrderCreateRequest(
+      new Request("https://worker.test/store/pancake/orders", {
+        method: "POST",
+        headers: { "Idempotency-Key": "provider-timeout", "X-Internal-API-Key": "internal-secret", "Content-Type": "application/json" },
+        body: JSON.stringify({ lines: [{ variantId: "v1", quantity: 1 }], fullName: "Jane Doe", phone: "09171234567", email: "jane@example.com", quoteFingerprint, shippingAddress: { address: "1 Main Street", fullName: "Jane Doe", phoneNumber: "09171234567", province: "Metro Manila", district: "Manila", commune: "Ermita", postCode: "1000", countryCode: "PH" } }),
+      }),
+      database,
+      { APP_ENV: "production", DEFAULT_ORGANIZATION_ID: "uvs-production", INTERNAL_API_KEY: "internal-secret", PANCAKE_POS_API_KEY: "secret", PANCAKE_POS_API_URL: "https://pos.pages.fm/api/v1", PANCAKE_SHOP_ID: "430189493", PANCAKE_ORDER_CREATION_ENABLED: "true", PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED: "true", PANCAKE_SHIPPING_ALLOWED_PROVINCES: "Metro Manila", fetch: async () => { throw new Error("provider_timeout"); } },
+    ),
+    /pancake_order_unavailable/,
+  );
+  assert.ok(queries.some((sql) => sql.includes("SET state='failed'")));
+  assert.ok(queries.some((sql) => sql.includes("release_checkout_inventory_holds")));
+});
+
 test("production checkout rejects a stale server-side shipping quote", async () => {
   const database = {
     async query<T extends Record<string, unknown>>(sql: string) {

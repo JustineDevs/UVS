@@ -23,6 +23,15 @@ jobs:
       BACKEND_WORKER_URL: ${{ vars.BACKEND_WORKER_URL || 'https://uvs-backend-production.pcg0255.workers.dev' }}
       CRON_SECRET: ${{ secrets.STOREFRONT_CRON_SECRET }}
     steps:
+      - name: Require the production branch
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$REF_NAME" != "main" ]]; then
+            echo "Production cron may only run from main, not $REF_NAME" >&2
+            exit 1
+          fi
       - name: Invoke protected Worker jobs
         shell: bash
         run: |

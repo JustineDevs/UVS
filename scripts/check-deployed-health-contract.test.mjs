@@ -69,13 +69,27 @@ test('storefront readiness identifies a legacy HTML host instead of a JSON contr
 test('storefront readiness rejects a deployment that is not the reviewed commit', () => {
   assert.match(
     validateStorefrontSop(
-      { status: 'ok', worker: { readyReachable: true }, deployment: { commitSha: 'old-commit' } },
+      { status: 'ok', worker: { readyReachable: true, origin: 'https://worker' }, deployment: { commitSha: 'old-commit' } },
       200,
       'https://storefront/api/health/sop',
       'application/json',
       'reviewed-commit',
     ).join('\n'),
     /running commit old-commit, expected reviewed-commit/,
+  );
+});
+
+test('storefront readiness rejects a Worker origin crossing the environment boundary', () => {
+  assert.match(
+    validateStorefrontSop(
+      { status: 'ok', worker: { readyReachable: true, origin: 'https://uvs-backend-production.example' }, deployment: { commitSha: 'reviewed-commit' } },
+      200,
+      'https://preview-storefront/api/health/sop',
+      'application/json',
+      'reviewed-commit',
+      'https://uvs-backend-preview.example',
+    ).join('\n'),
+    /points at Worker .* expected https:\/\/uvs-backend-preview\.example/,
   );
 });
 
@@ -91,7 +105,7 @@ test('live check reports endpoint contract failures without requiring real netwo
     ['https://production/readyz', { status: 200, body: { status: 'ok', databaseRoles: { app: true }, catalog: { ready: true }, configuration: 'ready', missingConfigurationCount: 0, deployment: { commitSha: 'reviewed-commit' } } }],
     ['https://preview/store/pancake/catalog?limit=1', { status: 200, body: { products: [{ id: 'p1' }] } }],
     ['https://production/store/pancake/catalog?limit=1', { status: 200, body: { products: [{ id: 'p1' }] } }],
-    ['https://preview-storefront/api/health/sop', { status: 200, body: { status: 'ok', worker: { readyReachable: true }, deployment: { commitSha: 'reviewed-commit' } } }],
+    ['https://preview-storefront/api/health/sop', { status: 200, body: { status: 'ok', worker: { readyReachable: true, origin: 'https://preview' }, deployment: { commitSha: 'reviewed-commit' } } }],
     ['https://storefront/api/health/sop', { status: 200, body: { status: 'ok', worker: { healthReachable: true }, deployment: { commitSha: 'old-commit' } } }],
   ]);
   const failures = await runChecks({
@@ -111,7 +125,7 @@ test('live check reports endpoint contract failures without requiring real netwo
 
 test('live check can target only the deployed environment being released', async () => {
   const requested = [];
-  const response = { status: 200, json: async () => ({ status: 'ok', databaseRoles: { app: true }, catalog: { ready: true }, configuration: 'ready', missingConfigurationCount: 0, worker: { readyReachable: true }, deployment: { commitSha: 'reviewed-commit' }, products: [{ id: 'p1' }] }) };
+  const response = { status: 200, json: async () => ({ status: 'ok', databaseRoles: { app: true }, catalog: { ready: true }, configuration: 'ready', missingConfigurationCount: 0, worker: { readyReachable: true, origin: 'https://preview' }, deployment: { commitSha: 'reviewed-commit' }, products: [{ id: 'p1' }] }) };
   const failures = await runChecks({
     scope: 'preview',
     workerPreview: 'https://preview',
@@ -132,7 +146,7 @@ test('live check can target only the deployed environment being released', async
 
 test('live check uses the Vercel protection bypass only as a request header', async () => {
   const headersSeen = [];
-  const response = { status: 200, json: async () => ({ status: 'ok', databaseRoles: { app: true }, catalog: { ready: true }, configuration: 'ready', missingConfigurationCount: 0, worker: { readyReachable: true }, deployment: { commitSha: 'reviewed-commit' }, products: [{ id: 'p1' }] }) };
+  const response = { status: 200, json: async () => ({ status: 'ok', databaseRoles: { app: true }, catalog: { ready: true }, configuration: 'ready', missingConfigurationCount: 0, worker: { readyReachable: true, origin: 'https://preview' }, deployment: { commitSha: 'reviewed-commit' }, products: [{ id: 'p1' }] }) };
   const failures = await runChecks({
     scope: 'preview',
     workerPreview: 'https://preview',

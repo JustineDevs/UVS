@@ -5,6 +5,10 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: uvs-preview-pos-mutating-smoke
+  cancel-in-progress: false
+
 jobs:
   preview-fixtures:
     if: github.ref == 'refs/heads/dev'

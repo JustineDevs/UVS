@@ -25,6 +25,7 @@ export async function GET() {
   }
 
   const degraded = !workerBaseUrl || !workerReady;
+  const workerOrigin = workerBaseUrl ? new URL(workerBaseUrl).origin : null;
 
   return NextResponse.json(
     healthSopResponseSchema.parse({
@@ -33,6 +34,7 @@ export async function GET() {
       worker: {
         configured: Boolean(workerBaseUrl),
         readyReachable: workerReady,
+        origin: workerOrigin,
       },
       deployment: {
         commitSha: process.env.VERCEL_GIT_COMMIT_SHA?.trim() || process.env.GIT_COMMIT_SHA?.trim() || "unknown",

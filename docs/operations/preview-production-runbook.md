@@ -94,6 +94,12 @@ The repository includes a manual-only, preview-only lifecycle test:
 .github/workflows/pancake-preview-lifecycle-smoke.yml
 ```
 
+For interactive POS and Storefront testing, use the separate manual workflow:
+
+```text
+.github/workflows/pancake-preview-fixtures.yml
+```
+
 It must be dispatched from `dev` using the `preview` GitHub environment. That
 environment must provide `PANCAKE_POS_API_KEY`, `CRON_SECRET`, and the non-secret
 `PANCAKE_PREVIEW_WAREHOUSE_ID` variable. The runner refuses production tenant or
@@ -102,15 +108,17 @@ opt-in, and preflights the hosted Preview Worker before creating any POS
 fixtures. Each run creates 100 products with 500 variations, edits the products,
 updates all variation inventory to 7, verifies the POS inventory response and
 Storefront projection, then deletes one generated product, hides the remaining
-99 product IDs during cleanup and
-verifies that the fixtures are no longer listed. Hide remains the cleanup
-fallback; the smoke also verifies the provider's product-delete endpoint on
-one generated Preview fixture.
+99 product IDs during cleanup and verifies that the fixtures are no longer
+listed. The persistent fixture workflow uses the reserved
+`UVS-SMOKE-FIXTURE-*` prefix, retains 100 products and 500 variations for
+interactive testing, and re-runs edit/inventory/delete checks on every manual
+dispatch. Persistent fixtures never enable order creation.
 
 For order-path sandbox testing, the permit is acquired before saga creation or
 inventory reservation. `logisticsMode: "held"` means courier mutation is
-forbidden; only `logisticsMode: "sandbox"` can authorize a future logistics
-adapter to write externally. The current local stress suite keeps logistics
+forbidden; it is the only accepted mode until a separately
+approved logistics sandbox adapter and endpoint allowlist exist. No permit can
+authorize a future logistics adapter to write externally. The current local stress suite keeps logistics
 provider-free and verifies that checkout does not create courier shipments.
 
 If the runner reports `preview_reconcile_preflight_failed` with HTTP 401, no POS
@@ -120,6 +128,7 @@ outside the repository, then rerun the workflow. Do not bypass the authorization
 check or point the runner at Production.
 
 For local development, set `UVS_PREVIEW_SMOKE_LOCAL_PROJECTION=1` when running
-`pnpm smoke:pancake:preview:lifecycle`. This uses the local Preview database and
+`pnpm smoke:pancake:preview:lifecycle`; add `UVS_PREVIEW_SMOKE_PERSIST=1` only
+when you intentionally want the reusable fixture catalog. This uses the local Preview database and
 the checked-out Worker projection code, not the hosted cron secret, and still
 requires the same exact dev tenant/shop and explicit mutation opt-in.

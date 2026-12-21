@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 const workflow = readFileSync(".github/workflows/pancake-preview-lifecycle-smoke.yml", "utf8");
 const required = [
   "workflow_dispatch:",
+  "group: uvs-preview-pos-mutating-smoke",
+  "cancel-in-progress: false",
   "if: github.ref == 'refs/heads/dev'",
   "environment: preview",
   "APP_ENV: dev",

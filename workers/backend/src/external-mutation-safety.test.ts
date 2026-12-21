@@ -45,9 +45,10 @@ test("sandbox mutation requires exact organization and shop identity", () => {
   assert.equal(externalMutationBlockReason({ ...base, PANCAKE_POS_API_URL: "https://pos.example.test/api/v1" }), "sandbox_pancake_endpoint_required");
   assert.equal(externalMutationBlockReason({ ...base, UVS_STRESS_SANDBOX_PERMIT: JSON.stringify({ version: 1 }) }), "sandbox_permit_missing_or_invalid");
   assert.equal(externalMutationBlockReason({ ...base, HITPAY_API_BASE_URL: "https://api.hit-pay.com" }, "hitpay"), "sandbox_hitpay_endpoint_required");
-  assert.equal(externalMutationBlockReason(base, "logistics"), "logistics_external_mutation_not_permitted");
+  assert.equal(externalMutationBlockReason(base, "logistics"), "logistics_external_mutation_not_approved");
   const logisticsSandboxPermit = JSON.stringify({ version: 1, organizationId: "uvs-sandbox", shopId: "sandbox-shop", paymentMode: "sandbox", logisticsMode: "sandbox", fulfillmentEnabled: false, orderPrefix: "UVS-TEST-", maxOrders: 1, expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString() });
-  assert.equal(externalMutationBlockReason({ ...base, UVS_STRESS_SANDBOX_PERMIT: logisticsSandboxPermit }, "logistics"), null);
+  assert.equal(externalMutationBlockReason({ ...base, UVS_STRESS_SANDBOX_PERMIT: logisticsSandboxPermit }, "logistics"), "sandbox_permit_missing_or_invalid");
+  assert.equal(externalMutationBlockReason(base, "logistics"), "logistics_external_mutation_not_approved");
 });
 
 test("sandbox order permit is atomically single-use", async () => {

@@ -38,6 +38,20 @@ test("Worker deploy workflow promotes only the protected branches automatically"
   assert.match(source, /elif \[ \"\$REF_NAME\" = \"dev\" \]; then/);
 });
 
+test("Worker deploy workflow rejects an injected or unknown dispatch target", () => {
+  const source = readFileSync(".github/workflows/worker-deploy.yml", "utf8");
+  assert.match(source, /case \"\$target\" in/);
+  assert.match(source, /preview\|production\)/);
+  assert.match(source, /Unknown Worker deployment target: \$target/);
+});
+
+test("Worker deploy workflow maps each branch to its isolated Worker environment", () => {
+  const source = readFileSync(".github/workflows/worker-deploy.yml", "utf8");
+  assert.match(source, /wrangler deploy --env dev --var DEPLOYMENT_COMMIT_SHA:\$\{\{ github\.sha \}\}/);
+  assert.match(source, /wrangler deploy --env production/);
+  assert.match(source, /uvs-backend-preview.*uvs-backend-production/);
+});
+
 test("Worker deploy workflow validates external integrations before migration", () => {
   const source = readFileSync(".github/workflows/worker-deploy.yml", "utf8");
   assert.equal(hasExternalCheckBeforeMigration(source), true);
@@ -60,6 +74,9 @@ test("Worker deploy workflow contract reports missing deployment guards", () => 
     "EVENT_NAME: ${{ github.event_name }}",
     'elif [ "$REF_NAME" = "main" ]; then',
     'elif [ "$REF_NAME" = "dev" ]; then',
+    'case "$target" in',
+    'preview|production)',
+    'Unknown Worker deployment target: $target',
     "needs: resolve-target",
     "environment: ${{ needs.resolve-target.outputs.target }}",
     "- name: Validate deployment branch",
@@ -67,11 +84,14 @@ test("Worker deploy workflow contract reports missing deployment guards", () => 
     "REF_NAME: ${{ github.ref_name }}",
     "Production Worker deployments must run from main",
     "Preview Worker deployments must run from dev",
+    "run: pnpm exec wrangler deploy --env dev --var DEPLOYMENT_COMMIT_SHA:${{ github.sha }}",
+    "pnpm exec wrangler deploy --env production",
+    "worker_name=\"${{ needs.resolve-target.outputs.target == 'preview' && 'uvs-backend-preview' || 'uvs-backend-production' }}\"",
     "run: pnpm release-gate --include-e2e --no-report",
     "- name: Prime and verify deployed catalog",
     "/internal/cron/pancake-catalog-reconcile",
     "Deployed Worker did not become catalog-ready after reconciliation.",
-    "EXPECTED_STOREFRONT_COMMIT: ${{ github.sha }}",
+    'EXPECTED_STOREFRONT_COMMIT: ""',
     "UVS_EXPECTED_WORKER_COMMIT: ${{ github.sha }}",
   ]);
 });

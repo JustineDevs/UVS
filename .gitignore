@@ -8,6 +8,7 @@ node_modules/
 .next-dev/
 apps/web/public/application-map.json
 .wrangler/
+wrangler.preview-sandbox.generated.jsonc
 .turbo/
 .cache/
 .jest-cache/
