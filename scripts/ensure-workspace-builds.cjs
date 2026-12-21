@@ -39,6 +39,13 @@ for (const required of requiredPackages) {
   if (outputMtime > inputMtime) continue;
 
   const reason = outputMtime === 0 ? "missing" : "stale";
+  if (process.env.UVS_READ_ONLY_WORKSPACE === "1") {
+    console.error(
+      `[workspace] Cannot build ${required.name} in read-only workspace mode (${reason} output). ` +
+        "Stop the dev session or refresh the package output before running this command.",
+    );
+    process.exit(1);
+  }
   console.error(`[workspace] Building ${reason} package output: ${required.name}`);
   const result = spawnSync("pnpm", ["--filter", required.name, "build"], {
     cwd: root,

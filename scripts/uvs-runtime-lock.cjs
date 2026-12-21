@@ -9,6 +9,7 @@ const runtimeDir = path.join(projectRoot, ".uvs-dev-runtime");
 const lockPath = path.join(runtimeDir, "runtime-lock.json");
 
 function isAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
   try {
     process.kill(pid, 0);
     return true;
@@ -40,10 +41,23 @@ function describe(lock) {
   return `${lock.mode} session (PID ${lock.pid}, process group ${lock.pgid})`;
 }
 
-function acquire(mode, details = {}) {
+function canShareExistingLock(existing, allowExistingModes) {
+  return Boolean(
+    existing &&
+    Number.isInteger(existing.pid) &&
+    isAlive(existing.pid) &&
+    new Set(allowExistingModes || []).has(existing.mode)
+  );
+}
+
+function acquire(mode, details = {}, options = {}) {
   fs.mkdirSync(runtimeDir, { recursive: true });
+  const allowExistingModes = new Set(options.allowExistingModes || []);
   const existing = readLock();
   if (existing && Number.isInteger(existing.pid) && isAlive(existing.pid)) {
+    if (canShareExistingLock(existing, allowExistingModes)) {
+      return { ...existing, shared: true };
+    }
     throw new Error(
       `UVS is already owned by ${describe(existing)}. ` +
         `Stop it with pnpm cleanup:dev before starting ${mode}.`,
@@ -67,6 +81,9 @@ function acquire(mode, details = {}) {
     if (fd !== undefined) fs.closeSync(fd);
     const raced = readLock();
     if (raced && isAlive(raced.pid)) {
+      if (canShareExistingLock(raced, allowExistingModes)) {
+        return { ...raced, shared: true };
+      }
       throw new Error(`UVS is already owned by ${describe(raced)}.`);
     }
     throw error;
@@ -104,6 +121,7 @@ function assertAvailable(mode) {
 module.exports = {
   acquire,
   assertAvailable,
+  canShareExistingLock,
   getLockPath: () => lockPath,
   processGroupId,
   readLock,

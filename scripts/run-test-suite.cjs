@@ -89,13 +89,19 @@ process.on("SIGINT", () => stopChildren("SIGINT"));
 process.on("SIGTERM", () => stopChildren("SIGTERM"));
 
 async function main() {
+  let ownsRuntimeLock = false;
   try {
-    acquire("test");
+    const lock = acquire("test", {}, { allowExistingModes: ["dev"] });
+    ownsRuntimeLock = !lock.shared;
+    if (lock.shared) {
+      process.env.UVS_READ_ONLY_WORKSPACE = "1";
+      console.log("[test] sharing the active dev session in read-only workspace mode");
+    }
   } catch (error) {
     console.error(`[test] ${error.message}`);
     process.exit(1);
   }
-  process.on("exit", release);
+  if (ownsRuntimeLock) process.on("exit", release);
 
   for (const command of setupCommands) {
     const code = runSetupCommand(command);
