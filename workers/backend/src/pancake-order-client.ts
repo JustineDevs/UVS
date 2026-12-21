@@ -63,6 +63,7 @@ export type PancakeOrderEnv = {
   UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED?: string;
   UVS_STRESS_SANDBOX_PERMIT?: string;
   PANCAKE_POS_API_URL?: string;
+  PANCAKE_CATALOG_MAX_STALENESS_SECONDS?: string;
   fetch?: typeof fetch;
 };
 

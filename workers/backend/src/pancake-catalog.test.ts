@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createPancakeCatalogClient, evaluatePancakeCatalogPublication, normalizePancakeProduct, previewDto, handlePancakeCatalogWebhook, handlePancakeBindingAdmin, handlePancakePreviewRequest, handlePancakeStorefrontCatalogRequest, handlePancakeStorefrontProductRequest, processPancakeCatalogReconcile } from "./pancake-catalog.ts";
+import { createPancakeCatalogClient, evaluatePancakeCatalogPublication, normalizePancakeProduct, previewDto, pancakeCatalogHealthError, handlePancakeCatalogWebhook, handlePancakeBindingAdmin, handlePancakePreviewRequest, handlePancakeStorefrontCatalogRequest, handlePancakeStorefrontProductRequest, processPancakeCatalogReconcile } from "./pancake-catalog.ts";
 
 function b64(value: unknown): string { return btoa(JSON.stringify(value)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_"); }
 async function internalToken(claims: Record<string, unknown>): Promise<string> {
@@ -24,6 +24,12 @@ test("Pancake product pagination uses page_number/page_size and total_pages", as
   assert.match(requests[0], /page_number=1/);
   assert.match(requests[0], /page_size=50/);
   assert.match(requests[0], /shops%2F1|shops\/shop%2F1/);
+});
+
+test("production catalog freshness fails closed while local simulation stays usable", () => {
+  const stale = new Date(Date.now() - 31 * 60 * 1000).toISOString();
+  assert.equal(pancakeCatalogHealthError({ APP_ENV: "production" }, { reconcile_status: "completed", reconcile_completed_at: stale }), "pancake_catalog_stale");
+  assert.equal(pancakeCatalogHealthError({ UVS_E2E_LOCAL: "1", UVS_STRESS_PROFILE: "local-simulated" }, { reconcile_status: "completed", reconcile_completed_at: stale }), null);
 });
 
 test("dev catalog reads refuse the production POS shop before network access", async () => {

@@ -17,6 +17,7 @@ import {
 import { hasValidInternalApiKey } from "./internal-api-auth.ts";
 import { parseShippingProvinceAllowlist } from "./shipping-config.ts";
 import { sandboxOrderPrefix } from "./external-mutation-safety.ts";
+import { pancakeCatalogHealthError } from "./pancake-catalog.ts";
 import {
   createGatewayCheckout,
   recordCodPaymentAttempt,
@@ -38,6 +39,20 @@ export type {
   PancakeOrderResult,
 } from "./pancake-order-client.ts";
 export { createPancakeOrder } from "./pancake-order-client.ts";
+
+async function pancakeCheckoutCatalogHealth(
+  database: { query<T extends Record<string, unknown>>(_sql: string, _values?: readonly unknown[]): Promise<{ rows: T[]; rowCount: number | null }> },
+  organizationId: string,
+  env: PancakeOrderEnv,
+): Promise<string | null> {
+  if (isLocalSimulatedCommerce(env)) return null;
+  const binding = await database.query<{ reconcile_status?: string | null; reconcile_completed_at?: string | null }>(
+    "SELECT reconcile_status,reconcile_completed_at FROM public.pancake_catalog_shop_bindings WHERE organization_id=$1 AND enabled=true ORDER BY shop_id LIMIT 1",
+    [organizationId],
+  );
+  if (!binding.rows[0]) return null;
+  return pancakeCatalogHealthError(env, binding.rows[0]);
+}
 
 export type CheckoutPaymentMethods = {
   cod: boolean;
@@ -270,6 +285,8 @@ export async function handlePancakeCheckoutPreviewRequest(
   const organizationId = env.DEFAULT_ORGANIZATION_ID?.trim();
   if (!organizationId)
     return json({ error: "pancake_checkout_not_configured" }, 503);
+  const catalogHealthError = await pancakeCheckoutCatalogHealth(database, organizationId, env);
+  if (catalogHealthError) return json({ error: catalogHealthError }, 503);
   let input: Record<string, unknown>;
   try {
     const body: unknown = await request.json();
@@ -448,6 +465,8 @@ export async function handlePancakeOrderCreateRequest(
         : paymentMethods.card;
   if (!selectedMethodEnabled)
     return json({ error: "payment_method_disabled" }, 409);
+  const catalogHealthError = await pancakeCheckoutCatalogHealth(database, organizationId, env);
+  if (catalogHealthError) return json({ error: catalogHealthError }, 503);
   const lines = rawLines
     .map((line) =>
       line && typeof line === "object" && !Array.isArray(line)
