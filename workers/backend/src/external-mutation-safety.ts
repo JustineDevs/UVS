@@ -11,6 +11,7 @@ export type ExternalMutationSafetyEnv = {
   UVS_STRESS_SANDBOX_PERMIT?: string;
   DEFAULT_ORGANIZATION_ID?: string;
   PANCAKE_SHOP_ID?: string;
+  HITPAY_API_BASE_URL?: string;
 };
 
 export class ExternalMutationBlockedError extends Error {
@@ -62,7 +63,20 @@ export function sandboxOrderPrefix(env: ExternalMutationSafetyEnv): string | nul
 }
 
 /** External writes are production-only or explicitly sandbox-scoped. */
-export function externalMutationBlockReason(env: ExternalMutationSafetyEnv): string | null {
+const PREVIEW_PANCAKE_SHOP_ID = "1943092442";
+const PRODUCTION_PANCAKE_SHOP_ID = "430189493";
+const LIVE_HITPAY_ORIGIN = "https://api.hit-pay.com";
+const SANDBOX_HITPAY_ORIGIN = "https://api.sandbox.hit-pay.com";
+
+function normalizedOrigin(value: string | undefined, fallback: string): string | null {
+  try {
+    return new URL(normalized(value) || fallback).origin.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+export function externalMutationBlockReason(env: ExternalMutationSafetyEnv, provider: ExternalMutationProvider = "pancake"): string | null {
   const appEnv = normalized(env.APP_ENV).toLowerCase();
   const profile = normalized(env.UVS_STRESS_PROFILE).toLowerCase();
   const isLocal = normalized(env.UVS_E2E_LOCAL) === "1" || appEnv === "dev" || appEnv === "development";
@@ -85,10 +99,19 @@ export function externalMutationBlockReason(env: ExternalMutationSafetyEnv): str
   if (!permit) return "sandbox_permit_missing_or_invalid";
   if (permit.organizationId.trim() !== runtimeOrganization) return "sandbox_permit_organization_mismatch";
   if (permit.shopId.trim() !== runtimeShop) return "sandbox_permit_shop_mismatch";
+  if (provider === "hitpay" && normalizedOrigin(env.HITPAY_API_BASE_URL, LIVE_HITPAY_ORIGIN) !== SANDBOX_HITPAY_ORIGIN) return "sandbox_hitpay_endpoint_required";
   return null;
 }
 
 export function assertExternalMutationAllowed(env: ExternalMutationSafetyEnv, provider: ExternalMutationProvider): void {
-  const reason = externalMutationBlockReason(env);
+  const appEnv = normalized(env.APP_ENV).toLowerCase();
+  const configuredShop = normalized(env.PANCAKE_SHOP_ID);
+  if (appEnv === "production" && provider === "pancake" && configuredShop === PREVIEW_PANCAKE_SHOP_ID) {
+    throw new ExternalMutationBlockedError(provider, "preview_shop_forbidden_in_production");
+  }
+  if (appEnv === "production" && provider === "hitpay" && normalizedOrigin(env.HITPAY_API_BASE_URL, LIVE_HITPAY_ORIGIN) === SANDBOX_HITPAY_ORIGIN) {
+    throw new ExternalMutationBlockedError(provider, "sandbox_hitpay_endpoint_forbidden_in_production");
+  }
+  const reason = externalMutationBlockReason(env, provider);
   if (reason) throw new ExternalMutationBlockedError(provider, reason);
 }

@@ -9,7 +9,7 @@ test("creates a HitPay hosted payment request with server-only authentication", 
       APP_ENV: "production",
       HITPAY_API_KEY: "sandbox-key",
       STOREFRONT_PUBLIC_URL: "https://store.example.test",
-      HITPAY_API_BASE_URL: "https://api.sandbox.hit-pay.com",
+      HITPAY_API_BASE_URL: "https://api.hit-pay.com",
       fetch: async (input, init) => {
         captured = new Request(input, init);
         return new Response(JSON.stringify({
@@ -53,7 +53,7 @@ test("reads payment status with server-only authentication", async () => {
   const result = await getHitPayPaymentRequest(
     {
       HITPAY_API_KEY: "sandbox-key",
-      HITPAY_API_BASE_URL: "https://api.sandbox.hit-pay.com",
+      HITPAY_API_BASE_URL: "https://api.hit-pay.com",
       fetch: async (input, init) => {
         captured = new Request(input, init);
         return new Response(JSON.stringify({ id: "request-1", status: "completed", amount: "2991.00", currency: "PHP", reference_number: "order-1" }), { status: 200 });
@@ -63,7 +63,7 @@ test("reads payment status with server-only authentication", async () => {
   );
   assert.equal(result.status, "completed");
   assert.equal(captured?.method, "GET");
-  assert.equal(captured?.url, "https://api.sandbox.hit-pay.com/v1/payment-requests/request-1");
+  assert.equal(captured?.url, "https://api.hit-pay.com/v1/payment-requests/request-1");
   assert.equal(captured?.headers.get("X-BUSINESS-API-KEY"), "sandbox-key");
 });
 

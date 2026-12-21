@@ -35,7 +35,7 @@ test("payment recovery reconciles an authoritative HitPay completion before time
     APP_ENV: "production",
     DEFAULT_ORGANIZATION_ID: "org-1",
     HITPAY_API_KEY: "sandbox-key",
-    HITPAY_API_BASE_URL: "https://api.sandbox.hit-pay.com",
+    HITPAY_API_BASE_URL: "https://api.hit-pay.com",
     fetch: async () => new Response(JSON.stringify({ id: "request-1", status: "completed", amount: "2991.00", currency: "PHP", reference_number: "order-1" }), { status: 200 }),
   });
   assert.deepEqual(result, { ok: true, reconciled: 1, reviewed: 0, failed: 0 });

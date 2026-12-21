@@ -10,7 +10,7 @@ import {
 } from "./pancake-order.ts";
 
 const input = {
-  shopId: "1943092442",
+  shopId: "430189493",
   billFullName: "Jane Doe",
   billPhoneNumber: "09171234567",
   billEmail: "jane@example.com",
@@ -72,7 +72,7 @@ test("creates a Webcake order with the documented order shape", async () => {
   assert.equal(result.statusName, "new");
   assert.equal(new URL(request!.url).searchParams.get("api_key"), "secret");
   const body = JSON.parse(await request!.text()) as Record<string, any>;
-  assert.equal(body.shop_id, "1943092442");
+  assert.equal(body.shop_id, "430189493");
   assert.equal(body.items[0].variation_id, "variation-1");
   assert.equal(body.items[0].quantity, 2);
   assert.equal(body.shipping_address.country_code, "PH");

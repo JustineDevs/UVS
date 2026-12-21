@@ -40,12 +40,21 @@ test("sandbox mutation requires exact organization and shop identity", () => {
   assert.equal(externalMutationBlockReason({ ...base, PANCAKE_SHOP_ID: "production-shop" }), "sandbox_shop_mismatch");
   assert.equal(externalMutationBlockReason({ ...base, DEFAULT_ORGANIZATION_ID: "uvs-preview" }), "sandbox_organization_mismatch");
   assert.equal(externalMutationBlockReason({ ...base, UVS_STRESS_SANDBOX_PERMIT: JSON.stringify({ version: 1 }) }), "sandbox_permit_missing_or_invalid");
+  assert.equal(externalMutationBlockReason({ ...base, HITPAY_API_BASE_URL: "https://api.hit-pay.com" }, "hitpay"), "sandbox_hitpay_endpoint_required");
 });
 
 test("production is allowed to use its own configured external integrations", () => {
   assert.equal(externalMutationBlockReason({ APP_ENV: "production" }), null);
   assert.equal(externalMutationBlockReason({ APP_ENV: "production", UVS_STRESS_PROFILE: "production-preflight" }), "stress_profile_cannot_write_production");
   assert.equal(externalMutationBlockReason({ APP_ENV: "production", UVS_STRESS_PROFILE: "sandbox-mutation" }), "stress_profile_cannot_write_production");
+  assert.throws(
+    () => assertExternalMutationAllowed({ APP_ENV: "production", PANCAKE_SHOP_ID: "1943092442" }, "pancake"),
+    /preview_shop_forbidden_in_production/,
+  );
+  assert.throws(
+    () => assertExternalMutationAllowed({ APP_ENV: "production", HITPAY_API_BASE_URL: "https://api.sandbox.hit-pay.com" }, "hitpay"),
+    /sandbox_hitpay_endpoint_forbidden_in_production/,
+  );
 });
 
 test("an undeclared runtime cannot make an external mutation", () => {
