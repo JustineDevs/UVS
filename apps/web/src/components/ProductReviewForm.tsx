@@ -24,10 +24,11 @@ export function ProductReviewForm({
   const [done, setDone] = useState(false);
   const [verifiedHint, setVerifiedHint] = useState<boolean | null>(null);
   const [csrfToken, setCsrfToken] = useState("");
-  const [formStartedAt, setFormStartedAt] = useState(() => Date.now());
+  const formStartedAtRef = useRef<number | null>(null);
   const honeypotRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    formStartedAtRef.current = Date.now();
     const controller = new AbortController();
     void fetch("/api/reviews/csrf", { credentials: "same-origin", signal: controller.signal })
       .then((res) => {
@@ -65,7 +66,7 @@ export function ProductReviewForm({
           body: body.trim(),
           recaptchaToken,
           csrfToken,
-          formStartedAt,
+          formStartedAt: formStartedAtRef.current ?? Date.now(),
           _hp: honeypotRef.current?.value ?? "",
         }),
       });
@@ -88,7 +89,7 @@ export function ProductReviewForm({
       setDone(true);
       setBody("");
       setRating(5);
-      setFormStartedAt(Date.now());
+      formStartedAtRef.current = Date.now();
       router.refresh();
     } catch {
       setError("Network error");
