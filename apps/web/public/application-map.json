@@ -12,9 +12,9 @@
     "counts": {
       "routes": 154,
       "endpoints": 96,
-      "applicationFiles": 200,
-      "components": 204,
-      "controls": 591,
+      "applicationFiles": 207,
+      "components": 209,
+      "controls": 599,
       "storybookStories": 1
     },
     "storybook": {
@@ -628,7 +628,7 @@
         "methods": [],
         "controls": [
           {
-            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx:101:Button",
+            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx:100:Button",
             "element": "Button",
             "role": "button",
             "label": "Checking… Check again",
@@ -636,10 +636,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx",
-            "line": 101
+            "line": 100
           },
           {
-            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx:118:Button",
+            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx:117:Button",
             "element": "Button",
             "role": "button",
             "label": "Check again",
@@ -647,7 +647,7 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx",
-            "line": 118
+            "line": 117
           }
         ]
       },
@@ -2050,63 +2050,7 @@
         "kind": "page",
         "source": "apps/web/src/app/(public)/shop/page.tsx",
         "methods": [],
-        "controls": [
-          {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:276:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "/shop",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 276
-          },
-          {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:341:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "/shop",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 341
-          },
-          {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:383:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "/shop",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 383
-          },
-          {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:415:link",
-            "element": "link",
-            "role": "link",
-            "label": "Previous shop page",
-            "href": "h({ offset: Math.max(0, offset - limit) })",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 415
-          },
-          {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:425:link",
-            "element": "link",
-            "role": "link",
-            "label": "Next shop page",
-            "href": "h({ offset: offset + limit })",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 425
-          }
-        ]
+        "controls": []
       },
       {
         "path": "/shop/:slug",
@@ -2841,7 +2785,7 @@
         "methods": [],
         "controls": [
           {
-            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx:101:Button",
+            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx:100:Button",
             "element": "Button",
             "role": "button",
             "label": "Checking… Check again",
@@ -2849,10 +2793,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx",
-            "line": 101
+            "line": 100
           },
           {
-            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx:118:Button",
+            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx:117:Button",
             "element": "Button",
             "role": "button",
             "label": "Check again",
@@ -2860,7 +2804,7 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx",
-            "line": 118
+            "line": 117
           }
         ]
       },
@@ -2871,7 +2815,29 @@
         "methods": [],
         "controls": [
           {
-            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:103:Button",
+            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:30:SetStateAction",
+            "element": "SetStateAction",
+            "role": "SetStateAction",
+            "label": null,
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx",
+            "line": 30
+          },
+          {
+            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:32:SetStateAction",
+            "element": "SetStateAction",
+            "role": "SetStateAction",
+            "label": null,
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx",
+            "line": 32
+          },
+          {
+            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:79:Button",
             "element": "Button",
             "role": "button",
             "label": "Refresh shops",
@@ -2879,10 +2845,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx",
-            "line": 103
+            "line": 79
           },
           {
-            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:104:Button",
+            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:80:Button",
             "element": "Button",
             "role": "button",
             "label": "binding Connecting… reconciling Syncing… Use for storefront",
@@ -2890,10 +2856,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx",
-            "line": 104
+            "line": 80
           },
           {
-            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:100:select",
+            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:76:select",
             "element": "select",
             "role": "select",
             "label": "Commerce shop",
@@ -2901,10 +2867,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx",
-            "line": 100
+            "line": 76
           },
           {
-            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:101:select",
+            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:77:select",
             "element": "select",
             "role": "select",
             "label": "Commerce resource",
@@ -2912,7 +2878,7 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx",
-            "line": 101
+            "line": 77
           }
         ]
       },
@@ -3444,7 +3410,7 @@
         "methods": [],
         "controls": [
           {
-            "id": "apps/web/src/app/(public)/cart/cart-client.tsx:434:button",
+            "id": "apps/web/src/app/(public)/cart/cart-client.tsx:172:button",
             "element": "button",
             "role": "button",
             "label": "Decrease quantity",
@@ -3452,10 +3418,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-            "line": 434
+            "line": 172
           },
           {
-            "id": "apps/web/src/app/(public)/cart/cart-client.tsx:509:button",
+            "id": "apps/web/src/app/(public)/cart/cart-client.tsx:247:button",
             "element": "button",
             "role": "button",
             "label": "= l.availableQuantity } aria-label=\"Increase quantity\" >",
@@ -3463,10 +3429,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-            "line": 509
+            "line": 247
           },
           {
-            "id": "apps/web/src/app/(public)/cart/cart-client.tsx:524:button",
+            "id": "apps/web/src/app/(public)/cart/cart-client.tsx:262:button",
             "element": "button",
             "role": "button",
             "label": "Remove {l.name} from bag",
@@ -3474,10 +3440,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-            "line": 524
+            "line": 262
           },
           {
-            "id": "apps/web/src/app/(public)/cart/cart-client.tsx:668:button",
+            "id": "apps/web/src/app/(public)/cart/cart-client.tsx:406:button",
             "element": "button",
             "role": "button",
             "label": "Refresh bag",
@@ -3485,10 +3451,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-            "line": 668
+            "line": 406
           },
           {
-            "id": "apps/web/src/app/(public)/cart/cart-client.tsx:679:button",
+            "id": "apps/web/src/app/(public)/cart/cart-client.tsx:417:button",
             "element": "button",
             "role": "button",
             "label": "Refreshing prices… Refresh before checkout Resolve unavailable items",
@@ -3496,10 +3462,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-            "line": 679
+            "line": 417
           },
           {
-            "id": "apps/web/src/app/(public)/cart/cart-client.tsx:444:input",
+            "id": "apps/web/src/app/(public)/cart/cart-client.tsx:182:input",
             "element": "input",
             "role": "input",
             "label": "Quantity for {l.name}",
@@ -3507,10 +3473,10 @@
             "type": "number",
             "disabled": false,
             "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-            "line": 444
+            "line": 182
           },
           {
-            "id": "apps/web/src/app/(public)/cart/cart-client.tsx:355:link",
+            "id": "apps/web/src/app/(public)/cart/cart-client.tsx:93:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -3518,10 +3484,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-            "line": 355
+            "line": 93
           },
           {
-            "id": "apps/web/src/app/(public)/cart/cart-client.tsx:418:link",
+            "id": "apps/web/src/app/(public)/cart/cart-client.tsx:156:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -3529,10 +3495,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-            "line": 418
+            "line": 156
           },
           {
-            "id": "apps/web/src/app/(public)/cart/cart-client.tsx:692:link",
+            "id": "apps/web/src/app/(public)/cart/cart-client.tsx:430:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -3540,7 +3506,7 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-            "line": 692
+            "line": 430
           }
         ]
       },
@@ -3565,34 +3531,38 @@
       },
       {
         "kind": "module",
+        "path": "/cart",
+        "source": "apps/web/src/app/(public)/cart/useCartQuantityMutations.ts",
+        "methods": [],
+        "controls": [
+          {
+            "id": "apps/web/src/app/(public)/cart/useCartQuantityMutations.ts:35:SetStateAction",
+            "element": "SetStateAction",
+            "role": "SetStateAction",
+            "label": null,
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/cart/useCartQuantityMutations.ts",
+            "line": 35
+          }
+        ]
+      },
+      {
+        "kind": "module",
+        "path": "/cart",
+        "source": "apps/web/src/app/(public)/cart/useCartReconciliation.ts",
+        "methods": [],
+        "controls": []
+      },
+      {
+        "kind": "module",
         "path": "/checkout",
         "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
         "methods": [],
         "controls": [
           {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:494:button",
-            "element": "button",
-            "role": "button",
-            "label": "{loading ? \"Placing order…\" : paymentMethod !== \"cod\" ? `Continue to secure payment${quote ? ` ($)` : \"\"}` : `Place order${quote ? ` ($)` : \"\"}`}",
-            "href": null,
-            "type": "button",
-            "disabled": true,
-            "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 494
-          },
-          {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:335:input",
-            "element": "input",
-            "role": "input",
-            "label": "Quantity for {line.name || line.variantId}",
-            "href": null,
-            "type": "number",
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 335
-          },
-          {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:418:textarea",
+            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:196:textarea",
             "element": "textarea",
             "role": "textarea",
             "label": "delivery-note",
@@ -3600,21 +3570,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 418
+            "line": 196
           },
           {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:476:input",
-            "element": "input",
-            "role": "input",
-            "label": null,
-            "href": null,
-            "type": "checkbox",
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 476
-          },
-          {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:275:link",
+            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:134:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -3622,29 +3581,7 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 275
-          },
-          {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:484:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "/terms",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 484
-          },
-          {
-            "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:488:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "/privacy",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-            "line": 488
+            "line": 134
           }
         ]
       },
@@ -3704,6 +3641,77 @@
         ]
       },
       {
+        "kind": "module",
+        "path": "/checkout",
+        "source": "apps/web/src/app/(public)/checkout/CheckoutLineItems.tsx",
+        "methods": [],
+        "controls": [
+          {
+            "id": "apps/web/src/app/(public)/checkout/CheckoutLineItems.tsx:69:input",
+            "element": "input",
+            "role": "input",
+            "label": "Quantity for {line.name || line.variantId}",
+            "href": null,
+            "type": "number",
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/checkout/CheckoutLineItems.tsx",
+            "line": 69
+          }
+        ]
+      },
+      {
+        "kind": "module",
+        "path": "/checkout",
+        "source": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx",
+        "methods": [],
+        "controls": [
+          {
+            "id": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx:115:button",
+            "element": "button",
+            "role": "button",
+            "label": "{loading ? \"Placing order…\" : paymentMethod !== \"cod\" ? `Continue to secure payment${quote ? ` ($)` : \"\"}` : `Place order${quote ? ` ($)` : \"\"}`}",
+            "href": null,
+            "type": "button",
+            "disabled": true,
+            "source": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx",
+            "line": 115
+          },
+          {
+            "id": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx:97:input",
+            "element": "input",
+            "role": "input",
+            "label": null,
+            "href": null,
+            "type": "checkbox",
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx",
+            "line": 97
+          },
+          {
+            "id": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx:105:link",
+            "element": "link",
+            "role": "link",
+            "label": null,
+            "href": "/terms",
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx",
+            "line": 105
+          },
+          {
+            "id": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx:109:link",
+            "element": "link",
+            "role": "link",
+            "label": null,
+            "href": "/privacy",
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx",
+            "line": 109
+          }
+        ]
+      },
+      {
         "kind": "state",
         "path": "/checkout",
         "source": "apps/web/src/app/(public)/checkout/loading.tsx",
@@ -3714,6 +3722,13 @@
         "kind": "page",
         "path": "/checkout",
         "source": "apps/web/src/app/(public)/checkout/page.tsx",
+        "methods": [],
+        "controls": []
+      },
+      {
+        "kind": "module",
+        "path": "/checkout",
+        "source": "apps/web/src/app/(public)/checkout/useCheckoutCartLines.ts",
         "methods": [],
         "controls": []
       },
@@ -3996,7 +4011,7 @@
         "methods": [],
         "controls": [
           {
-            "id": "apps/web/src/app/(public)/onboarding/onboarding-client.tsx:219:button",
+            "id": "apps/web/src/app/(public)/onboarding/onboarding-client.tsx:214:button",
             "element": "button",
             "role": "button",
             "label": "Saving… Continue",
@@ -4004,10 +4019,10 @@
             "type": "submit",
             "disabled": true,
             "source": "apps/web/src/app/(public)/onboarding/onboarding-client.tsx",
-            "line": 219
+            "line": 214
           },
           {
-            "id": "apps/web/src/app/(public)/onboarding/onboarding-client.tsx:175:input",
+            "id": "apps/web/src/app/(public)/onboarding/onboarding-client.tsx:170:input",
             "element": "input",
             "role": "input",
             "label": "name",
@@ -4015,10 +4030,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/onboarding/onboarding-client.tsx",
-            "line": 175
+            "line": 170
           },
           {
-            "id": "apps/web/src/app/(public)/onboarding/onboarding-client.tsx:186:input",
+            "id": "apps/web/src/app/(public)/onboarding/onboarding-client.tsx:181:input",
             "element": "input",
             "role": "input",
             "label": null,
@@ -4026,10 +4041,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/onboarding/onboarding-client.tsx",
-            "line": 186
+            "line": 181
           },
           {
-            "id": "apps/web/src/app/(public)/onboarding/onboarding-client.tsx:229:link",
+            "id": "apps/web/src/app/(public)/onboarding/onboarding-client.tsx:224:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -4037,7 +4052,7 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/onboarding/onboarding-client.tsx",
-            "line": 229
+            "line": 224
           }
         ]
       },
@@ -4273,63 +4288,7 @@
         "path": "/shop",
         "source": "apps/web/src/app/(public)/shop/page.tsx",
         "methods": [],
-        "controls": [
-          {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:276:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "/shop",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 276
-          },
-          {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:341:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "/shop",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 341
-          },
-          {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:383:link",
-            "element": "link",
-            "role": "link",
-            "label": null,
-            "href": "/shop",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 383
-          },
-          {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:415:link",
-            "element": "link",
-            "role": "link",
-            "label": "Previous shop page",
-            "href": "h({ offset: Math.max(0, offset - limit) })",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 415
-          },
-          {
-            "id": "apps/web/src/app/(public)/shop/page.tsx:425:link",
-            "element": "link",
-            "role": "link",
-            "label": "Next shop page",
-            "href": "h({ offset: offset + limit })",
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/app/(public)/shop/page.tsx",
-            "line": 425
-          }
-        ]
+        "controls": []
       },
       {
         "kind": "module",
@@ -4369,6 +4328,77 @@
             "disabled": false,
             "source": "apps/web/src/app/(public)/shop/ShopFilters.tsx",
             "line": 156
+          }
+        ]
+      },
+      {
+        "kind": "module",
+        "path": "/shop",
+        "source": "apps/web/src/app/(public)/shop/ShopPageContent.tsx",
+        "methods": [],
+        "controls": [
+          {
+            "id": "apps/web/src/app/(public)/shop/ShopPageContent.tsx:112:link",
+            "element": "link",
+            "role": "link",
+            "label": null,
+            "href": "/shop",
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/shop/ShopPageContent.tsx",
+            "line": 112
+          },
+          {
+            "id": "apps/web/src/app/(public)/shop/ShopPageContent.tsx:167:link",
+            "element": "link",
+            "role": "link",
+            "label": null,
+            "href": "/shop",
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/shop/ShopPageContent.tsx",
+            "line": 167
+          }
+        ]
+      },
+      {
+        "kind": "module",
+        "path": "/shop",
+        "source": "apps/web/src/app/(public)/shop/ShopProductResults.tsx",
+        "methods": [],
+        "controls": [
+          {
+            "id": "apps/web/src/app/(public)/shop/ShopProductResults.tsx:38:link",
+            "element": "link",
+            "role": "link",
+            "label": null,
+            "href": "/shop",
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/shop/ShopProductResults.tsx",
+            "line": 38
+          },
+          {
+            "id": "apps/web/src/app/(public)/shop/ShopProductResults.tsx:69:link",
+            "element": "link",
+            "role": "link",
+            "label": "Previous shop page",
+            "href": "href({ offset: Math.max(0, offset - limit) })",
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/shop/ShopProductResults.tsx",
+            "line": 69
+          },
+          {
+            "id": "apps/web/src/app/(public)/shop/ShopProductResults.tsx:79:link",
+            "element": "link",
+            "role": "link",
+            "label": "Next shop page",
+            "href": "href({ offset: offset + limit })",
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/app/(public)/shop/ShopProductResults.tsx",
+            "line": 79
           }
         ]
       },
@@ -5642,40 +5672,7 @@
         "source": "apps/web/src/components/AccountProfilePanel.tsx",
         "controls": [
           {
-            "id": "apps/web/src/components/AccountProfilePanel.tsx:302:button",
-            "element": "button",
-            "role": "button",
-            "label": "= 5} className=\"rounded-lg border border-outline-variant/30 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide disabled:opacity-40\" > Add address",
-            "href": null,
-            "type": "button",
-            "disabled": true,
-            "source": "apps/web/src/components/AccountProfilePanel.tsx",
-            "line": 302
-          },
-          {
-            "id": "apps/web/src/components/AccountProfilePanel.tsx:365:button",
-            "element": "button",
-            "role": "button",
-            "label": "Make default",
-            "href": null,
-            "type": "button",
-            "disabled": false,
-            "source": "apps/web/src/components/AccountProfilePanel.tsx",
-            "line": 365
-          },
-          {
-            "id": "apps/web/src/components/AccountProfilePanel.tsx:373:button",
-            "element": "button",
-            "role": "button",
-            "label": "Remove {a.label?.trim() || `Address ${i + 1}`}",
-            "href": null,
-            "type": "button",
-            "disabled": false,
-            "source": "apps/web/src/components/AccountProfilePanel.tsx",
-            "line": 373
-          },
-          {
-            "id": "apps/web/src/components/AccountProfilePanel.tsx:460:button",
+            "id": "apps/web/src/components/AccountProfilePanel.tsx:221:button",
             "element": "button",
             "role": "button",
             "label": "Saving… addresses Save addresses Save changes",
@@ -5683,65 +5680,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/AccountProfilePanel.tsx",
-            "line": 460
+            "line": 221
           },
           {
-            "id": "apps/web/src/components/AccountProfilePanel.tsx:256:input",
-            "element": "input",
-            "role": "input",
-            "label": "account-email",
-            "href": null,
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/components/AccountProfilePanel.tsx",
-            "line": 256
-          },
-          {
-            "id": "apps/web/src/components/AccountProfilePanel.tsx:270:input",
-            "element": "input",
-            "role": "input",
-            "label": "How we greet you in emails",
-            "href": null,
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/components/AccountProfilePanel.tsx",
-            "line": 270
-          },
-          {
-            "id": "apps/web/src/components/AccountProfilePanel.tsx:390:input",
-            "element": "input",
-            "role": "input",
-            "label": "account-address-{i}-full-name",
-            "href": null,
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/components/AccountProfilePanel.tsx",
-            "line": 390
-          },
-          {
-            "id": "apps/web/src/components/AccountProfilePanel.tsx:417:input",
-            "element": "input",
-            "role": "input",
-            "label": "Home, Office…",
-            "href": null,
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/components/AccountProfilePanel.tsx",
-            "line": 417
-          },
-          {
-            "id": "apps/web/src/components/AccountProfilePanel.tsx:440:select",
-            "element": "select",
-            "role": "select",
-            "label": "account-address-{i}-country",
-            "href": null,
-            "type": null,
-            "disabled": false,
-            "source": "apps/web/src/components/AccountProfilePanel.tsx",
-            "line": 440
-          },
-          {
-            "id": "apps/web/src/components/AccountProfilePanel.tsx:229:link",
+            "id": "apps/web/src/components/AccountProfilePanel.tsx:188:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -5749,7 +5691,116 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/AccountProfilePanel.tsx",
-            "line": 229
+            "line": 188
+          }
+        ]
+      },
+      {
+        "names": [
+          "AccountAddressesEditor",
+          "AccountProfileDetails",
+          "AccountProfileHeader"
+        ],
+        "source": "apps/web/src/components/AccountProfilePanelViews.tsx",
+        "controls": [
+          {
+            "id": "apps/web/src/components/AccountProfilePanelViews.tsx:141:SetStateAction",
+            "element": "SetStateAction",
+            "role": "SetStateAction",
+            "label": null,
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/components/AccountProfilePanelViews.tsx",
+            "line": 141
+          },
+          {
+            "id": "apps/web/src/components/AccountProfilePanelViews.tsx:171:button",
+            "element": "button",
+            "role": "button",
+            "label": "= 5} className=\"rounded-lg border border-outline-variant/30 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide disabled:opacity-40\" > Add address",
+            "href": null,
+            "type": "button",
+            "disabled": true,
+            "source": "apps/web/src/components/AccountProfilePanelViews.tsx",
+            "line": 171
+          },
+          {
+            "id": "apps/web/src/components/AccountProfilePanelViews.tsx:232:button",
+            "element": "button",
+            "role": "button",
+            "label": "Make default",
+            "href": null,
+            "type": "button",
+            "disabled": false,
+            "source": "apps/web/src/components/AccountProfilePanelViews.tsx",
+            "line": 232
+          },
+          {
+            "id": "apps/web/src/components/AccountProfilePanelViews.tsx:240:button",
+            "element": "button",
+            "role": "button",
+            "label": "Remove {address.label?.trim() || `Address ${index + 1}`}",
+            "href": null,
+            "type": "button",
+            "disabled": false,
+            "source": "apps/web/src/components/AccountProfilePanelViews.tsx",
+            "line": 240
+          },
+          {
+            "id": "apps/web/src/components/AccountProfilePanelViews.tsx:93:input",
+            "element": "input",
+            "role": "input",
+            "label": "account-email",
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/components/AccountProfilePanelViews.tsx",
+            "line": 93
+          },
+          {
+            "id": "apps/web/src/components/AccountProfilePanelViews.tsx:110:input",
+            "element": "input",
+            "role": "input",
+            "label": "How we greet you in emails",
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/components/AccountProfilePanelViews.tsx",
+            "line": 110
+          },
+          {
+            "id": "apps/web/src/components/AccountProfilePanelViews.tsx:257:input",
+            "element": "input",
+            "role": "input",
+            "label": "account-address-{index}-full-name",
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/components/AccountProfilePanelViews.tsx",
+            "line": 257
+          },
+          {
+            "id": "apps/web/src/components/AccountProfilePanelViews.tsx:282:input",
+            "element": "input",
+            "role": "input",
+            "label": "Home, Office…",
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/components/AccountProfilePanelViews.tsx",
+            "line": 282
+          },
+          {
+            "id": "apps/web/src/components/AccountProfilePanelViews.tsx:303:select",
+            "element": "select",
+            "role": "select",
+            "label": "account-address-{index}-country",
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/components/AccountProfilePanelViews.tsx",
+            "line": 303
           }
         ]
       },
@@ -5862,29 +5913,7 @@
         "source": "apps/web/src/components/AddToCartSection.tsx",
         "controls": [
           {
-            "id": "apps/web/src/components/AddToCartSection.tsx:134:button",
-            "element": "button",
-            "role": "button",
-            "label": null,
-            "href": null,
-            "type": "button",
-            "disabled": false,
-            "source": "apps/web/src/components/AddToCartSection.tsx",
-            "line": 134
-          },
-          {
-            "id": "apps/web/src/components/AddToCartSection.tsx:170:button",
-            "element": "button",
-            "role": "button",
-            "label": null,
-            "href": null,
-            "type": "button",
-            "disabled": true,
-            "source": "apps/web/src/components/AddToCartSection.tsx",
-            "line": 170
-          },
-          {
-            "id": "apps/web/src/components/AddToCartSection.tsx:215:button",
+            "id": "apps/web/src/components/AddToCartSection.tsx:152:button",
             "element": "button",
             "role": "button",
             "label": "Decrease quantity",
@@ -5892,10 +5921,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/AddToCartSection.tsx",
-            "line": 215
+            "line": 152
           },
           {
-            "id": "apps/web/src/components/AddToCartSection.tsx:230:button",
+            "id": "apps/web/src/components/AddToCartSection.tsx:167:button",
             "element": "button",
             "role": "button",
             "label": "Increase quantity",
@@ -5903,10 +5932,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/AddToCartSection.tsx",
-            "line": 230
+            "line": 167
           },
           {
-            "id": "apps/web/src/components/AddToCartSection.tsx:248:button",
+            "id": "apps/web/src/components/AddToCartSection.tsx:185:button",
             "element": "button",
             "role": "button",
             "label": "Out of stock Add to bag Add to bag and checkout",
@@ -5914,10 +5943,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/AddToCartSection.tsx",
-            "line": 248
+            "line": 185
           },
           {
-            "id": "apps/web/src/components/AddToCartSection.tsx:262:button",
+            "id": "apps/web/src/components/AddToCartSection.tsx:199:button",
             "element": "button",
             "role": "button",
             "label": "Buy now",
@@ -5925,7 +5954,7 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/AddToCartSection.tsx",
-            "line": 262
+            "line": 199
           }
         ]
       },
@@ -6667,50 +6696,57 @@
           "CatalogSearchTypeahead"
         ],
         "source": "apps/web/src/components/CatalogSearchTypeahead.tsx",
+        "controls": []
+      },
+      {
+        "names": [
+          "CatalogSearchTypeaheadView"
+        ],
+        "source": "apps/web/src/components/CatalogSearchTypeaheadView.tsx",
         "controls": [
           {
-            "id": "apps/web/src/components/CatalogSearchTypeahead.tsx:224:Button",
+            "id": "apps/web/src/components/CatalogSearchTypeaheadView.tsx:108:Button",
             "element": "Button",
             "role": "button",
             "label": "Search",
             "href": null,
             "type": "submit",
             "disabled": false,
-            "source": "apps/web/src/components/CatalogSearchTypeahead.tsx",
-            "line": 224
+            "source": "apps/web/src/components/CatalogSearchTypeaheadView.tsx",
+            "line": 108
           },
           {
-            "id": "apps/web/src/components/CatalogSearchTypeahead.tsx:307:button",
+            "id": "apps/web/src/components/CatalogSearchTypeaheadView.tsx:158:button",
             "element": "button",
             "role": "button",
             "label": "View all results for &quot;&quot;",
             "href": null,
             "type": "button",
             "disabled": false,
-            "source": "apps/web/src/components/CatalogSearchTypeahead.tsx",
-            "line": 307
+            "source": "apps/web/src/components/CatalogSearchTypeaheadView.tsx",
+            "line": 158
           },
           {
-            "id": "apps/web/src/components/CatalogSearchTypeahead.tsx:161:input",
+            "id": "apps/web/src/components/CatalogSearchTypeaheadView.tsx:81:input",
             "element": "input",
             "role": "input",
             "label": "Search products",
             "href": null,
             "type": "search",
             "disabled": false,
-            "source": "apps/web/src/components/CatalogSearchTypeahead.tsx",
-            "line": 161
+            "source": "apps/web/src/components/CatalogSearchTypeaheadView.tsx",
+            "line": 81
           },
           {
-            "id": "apps/web/src/components/CatalogSearchTypeahead.tsx:287:link",
+            "id": "apps/web/src/components/CatalogSearchTypeaheadView.tsx:144:link",
             "element": "link",
             "role": "link",
             "label": null,
-            "href": "/shop/{it.slug}",
+            "href": "/shop/{item.slug}",
             "type": null,
             "disabled": false,
-            "source": "apps/web/src/components/CatalogSearchTypeahead.tsx",
-            "line": 287
+            "source": "apps/web/src/components/CatalogSearchTypeaheadView.tsx",
+            "line": 144
           }
         ]
       },
@@ -7936,7 +7972,7 @@
             "line": 223
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1424:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1412:button",
             "element": "button",
             "role": "button",
             "label": "Back to admin",
@@ -7944,10 +7980,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1424
+            "line": 1412
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1433:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1421:button",
             "element": "button",
             "role": "button",
             "label": "Toggle file manager",
@@ -7955,10 +7991,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1433
+            "line": 1421
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1446:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1434:button",
             "element": "button",
             "role": "button",
             "label": "Toggle left column",
@@ -7966,10 +8002,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1446
+            "line": 1434
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1457:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1445:button",
             "element": "button",
             "role": "button",
             "label": "Open layout options",
@@ -7977,10 +8013,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1457
+            "line": 1445
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1494:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1482:button",
             "element": "button",
             "role": "button",
             "label": "Undo",
@@ -7988,10 +8024,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1494
+            "line": 1482
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1512:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1500:button",
             "element": "button",
             "role": "button",
             "label": "Redo",
@@ -7999,10 +8035,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1512
+            "line": 1500
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1530:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1518:button",
             "element": "button",
             "role": "button",
             "label": "Open Navigator",
@@ -8010,10 +8046,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1530
+            "line": 1518
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1576:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1564:button",
             "element": "button",
             "role": "button",
             "label": "Breakpoints",
@@ -8021,10 +8057,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1576
+            "line": 1564
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1589:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1577:button",
             "element": "button",
             "role": "button",
             "label": "Preview at {label}",
@@ -8032,10 +8068,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1589
+            "line": 1577
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1608:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1596:button",
             "element": "button",
             "role": "button",
             "label": "Zoom out",
@@ -8043,10 +8079,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1608
+            "line": 1596
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1620:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1608:button",
             "element": "button",
             "role": "button",
             "label": "Zoom in",
@@ -8054,10 +8090,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1620
+            "line": 1608
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1629:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1617:button",
             "element": "button",
             "role": "button",
             "label": "Fullscreen",
@@ -8065,10 +8101,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1629
+            "line": 1617
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1638:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1626:button",
             "element": "button",
             "role": "button",
             "label": "Toggle color theme",
@@ -8076,10 +8112,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1638
+            "line": 1626
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1653:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1641:button",
             "element": "button",
             "role": "button",
             "label": "Save",
@@ -8087,10 +8123,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1653
+            "line": 1641
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1667:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1655:button",
             "element": "button",
             "role": "button",
             "label": "Code",
@@ -8098,10 +8134,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1667
+            "line": 1655
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1688:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1676:button",
             "element": "button",
             "role": "button",
             "label": "Preview",
@@ -8109,10 +8145,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1688
+            "line": 1676
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1704:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1692:button",
             "element": "button",
             "role": "button",
             "label": "Publish page",
@@ -8120,10 +8156,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1704
+            "line": 1692
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1783:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1771:button",
             "element": "button",
             "role": "button",
             "label": null,
@@ -8131,10 +8167,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1783
+            "line": 1771
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1807:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1795:button",
             "element": "button",
             "role": "button",
             "label": null,
@@ -8142,10 +8178,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1807
+            "line": 1795
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1823:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1811:button",
             "element": "button",
             "role": "button",
             "label": "sections / Collapse section palette / Collapse component palette",
@@ -8153,10 +8189,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1823
+            "line": 1811
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1866:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1854:button",
             "element": "button",
             "role": "button",
             "label": "Clear palette search",
@@ -8164,10 +8200,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1866
+            "line": 1854
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1952:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1940:button",
             "element": "button",
             "role": "button",
             "label": "Add reusable section",
@@ -8175,10 +8211,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1952
+            "line": 1940
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1967:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1955:button",
             "element": "button",
             "role": "button",
             "label": "Save reusable section",
@@ -8186,10 +8222,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1967
+            "line": 1955
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1981:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1969:button",
             "element": "button",
             "role": "button",
             "label": "Resize page navigator",
@@ -8197,10 +8233,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1981
+            "line": 1969
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2135:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2123:button",
             "element": "button",
             "role": "button",
             "label": "Resize element inspector",
@@ -8208,10 +8244,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 2135
+            "line": 2123
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2173:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2161:button",
             "element": "button",
             "role": "button",
             "label": "Close inspector",
@@ -8219,10 +8255,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 2173
+            "line": 2161
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2513:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2501:button",
             "element": "button",
             "role": "button",
             "label": "Move selected block left",
@@ -8230,10 +8266,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 2513
+            "line": 2501
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2527:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2515:button",
             "element": "button",
             "role": "button",
             "label": "Move selected block right",
@@ -8241,10 +8277,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 2527
+            "line": 2515
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2544:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2532:button",
             "element": "button",
             "role": "button",
             "label": "Remove component",
@@ -8252,10 +8288,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 2544
+            "line": 2532
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2562:button",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2550:button",
             "element": "button",
             "role": "button",
             "label": "Close",
@@ -8263,10 +8299,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 2562
+            "line": 2550
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1840:input",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1828:input",
             "element": "input",
             "role": "input",
             "label": "sections / page-sections / Search page sections / Search sections / sections / Search blocks / Search components",
@@ -8274,10 +8310,10 @@
             "type": "search",
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1840
+            "line": 1828
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1938:select",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1926:select",
             "element": "select",
             "role": "select",
             "label": "Reusable section preset",
@@ -8285,10 +8321,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1938
+            "line": 1926
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1960:input",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1948:input",
             "element": "input",
             "role": "input",
             "label": "New reusable section name",
@@ -8296,10 +8332,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 1960
+            "line": 1948
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2198:textarea",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2186:textarea",
             "element": "textarea",
             "role": "textarea",
             "label": "Page body source",
@@ -8307,10 +8343,10 @@
             "type": null,
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 2198
+            "line": 2186
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2227:input",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2215:input",
             "element": "input",
             "role": "input",
             "label": null,
@@ -8318,10 +8354,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 2227
+            "line": 2215
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2256:select",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2244:select",
             "element": "select",
             "role": "select",
             "label": "{selectedDefinition.variants.map((variant) => ( ))}",
@@ -8329,10 +8365,10 @@
             "type": null,
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 2256
+            "line": 2244
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2430:select",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2418:select",
             "element": "select",
             "role": "select",
             "label": "- State - hover active nth-of-type(2n)",
@@ -8340,10 +8376,10 @@
             "type": null,
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 2430
+            "line": 2418
           },
           {
-            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2448:select",
+            "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2436:select",
             "element": "select",
             "role": "select",
             "label": "- Theme Auto - Light Dark",
@@ -8351,7 +8387,7 @@
             "type": null,
             "disabled": true,
             "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-            "line": 2448
+            "line": 2436
           }
         ]
       },
@@ -8643,50 +8679,103 @@
           "CmsPagesManager"
         ],
         "source": "apps/web/src/components/cms/CmsPagesManager.tsx",
+        "controls": []
+      },
+      {
+        "names": [
+          "CmsEditingWorkspace",
+          "CmsHomeWorkspace",
+          "CmsPageListWorkspace"
+        ],
+        "source": "apps/web/src/components/cms/CmsPagesManagerViews.tsx",
         "controls": [
           {
-            "id": "apps/web/src/components/cms/CmsPagesManager.tsx:244:button",
+            "id": "apps/web/src/components/cms/CmsPagesManagerViews.tsx:98:button",
             "element": "button",
             "role": "button",
             "label": "Back to page list",
             "href": null,
             "type": "button",
             "disabled": false,
-            "source": "apps/web/src/components/cms/CmsPagesManager.tsx",
-            "line": 244
+            "source": "apps/web/src/components/cms/CmsPagesManagerViews.tsx",
+            "line": 98
           },
           {
-            "id": "apps/web/src/components/cms/CmsPagesManager.tsx:342:button",
+            "id": "apps/web/src/components/cms/CmsPagesManagerViews.tsx:144:SetStateAction",
+            "element": "SetStateAction",
+            "role": "SetStateAction",
+            "label": null,
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/components/cms/CmsPagesManagerViews.tsx",
+            "line": 144
+          },
+          {
+            "id": "apps/web/src/components/cms/CmsPagesManagerViews.tsx:148:SetStateAction",
+            "element": "SetStateAction",
+            "role": "SetStateAction",
+            "label": null,
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/components/cms/CmsPagesManagerViews.tsx",
+            "line": 148
+          },
+          {
+            "id": "apps/web/src/components/cms/CmsPagesManagerViews.tsx:150:SetStateAction",
+            "element": "SetStateAction",
+            "role": "SetStateAction",
+            "label": null,
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/components/cms/CmsPagesManagerViews.tsx",
+            "line": 150
+          },
+          {
+            "id": "apps/web/src/components/cms/CmsPagesManagerViews.tsx:152:SetStateAction",
+            "element": "SetStateAction",
+            "role": "SetStateAction",
+            "label": null,
+            "href": null,
+            "type": null,
+            "disabled": false,
+            "source": "apps/web/src/components/cms/CmsPagesManagerViews.tsx",
+            "line": 152
+          },
+          {
+            "id": "apps/web/src/components/cms/CmsPagesManagerViews.tsx:259:button",
             "element": "button",
             "role": "button",
             "label": "New page",
             "href": null,
             "type": "button",
             "disabled": false,
-            "source": "apps/web/src/components/cms/CmsPagesManager.tsx",
-            "line": 342
+            "source": "apps/web/src/components/cms/CmsPagesManagerViews.tsx",
+            "line": 259
           },
           {
-            "id": "apps/web/src/components/cms/CmsPagesManager.tsx:360:button",
+            "id": "apps/web/src/components/cms/CmsPagesManagerViews.tsx:275:button",
             "element": "button",
             "role": "button",
             "label": "Edit homepage",
             "href": null,
             "type": "button",
             "disabled": false,
-            "source": "apps/web/src/components/cms/CmsPagesManager.tsx",
-            "line": 360
+            "source": "apps/web/src/components/cms/CmsPagesManagerViews.tsx",
+            "line": 275
           },
           {
-            "id": "apps/web/src/components/cms/CmsPagesManager.tsx:398:button",
+            "id": "apps/web/src/components/cms/CmsPagesManagerViews.tsx:313:button",
             "element": "button",
             "role": "button",
             "label": "Open editor",
             "href": null,
             "type": "button",
             "disabled": false,
-            "source": "apps/web/src/components/cms/CmsPagesManager.tsx",
-            "line": 398
+            "source": "apps/web/src/components/cms/CmsPagesManagerViews.tsx",
+            "line": 313
           }
         ]
       },
@@ -9883,6 +9972,13 @@
       },
       {
         "names": [
+          "buildProductSpecificationRows"
+        ],
+        "source": "apps/web/src/components/product-specification-rows.ts",
+        "controls": []
+      },
+      {
+        "names": [
           "findSellableVariantForOptions",
           "isVariantSellable"
         ],
@@ -10008,6 +10104,36 @@
             "disabled": false,
             "source": "apps/web/src/components/ProductImageZoom.tsx",
             "line": 168
+          }
+        ]
+      },
+      {
+        "names": [
+          "ProductOptionSelectors"
+        ],
+        "source": "apps/web/src/components/ProductOptionSelectors.tsx",
+        "controls": [
+          {
+            "id": "apps/web/src/components/ProductOptionSelectors.tsx:43:button",
+            "element": "button",
+            "role": "button",
+            "label": null,
+            "href": null,
+            "type": "button",
+            "disabled": false,
+            "source": "apps/web/src/components/ProductOptionSelectors.tsx",
+            "line": 43
+          },
+          {
+            "id": "apps/web/src/components/ProductOptionSelectors.tsx:79:button",
+            "element": "button",
+            "role": "button",
+            "label": null,
+            "href": null,
+            "type": "button",
+            "disabled": true,
+            "source": "apps/web/src/components/ProductOptionSelectors.tsx",
+            "line": 79
           }
         ]
       },
@@ -12837,7 +12963,7 @@
         "line": 42
       },
       {
-        "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx:101:Button",
+        "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx:100:Button",
         "element": "Button",
         "role": "button",
         "label": "Checking… Check again",
@@ -12845,10 +12971,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx",
-        "line": 101
+        "line": 100
       },
       {
-        "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx:118:Button",
+        "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx:117:Button",
         "element": "Button",
         "role": "button",
         "label": "Check again",
@@ -12856,10 +12982,32 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/page.tsx",
-        "line": 118
+        "line": 117
       },
       {
-        "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:100:select",
+        "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:30:SetStateAction",
+        "element": "SetStateAction",
+        "role": "SetStateAction",
+        "label": null,
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx",
+        "line": 30
+      },
+      {
+        "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:32:SetStateAction",
+        "element": "SetStateAction",
+        "role": "SetStateAction",
+        "label": null,
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx",
+        "line": 32
+      },
+      {
+        "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:76:select",
         "element": "select",
         "role": "select",
         "label": "Commerce shop",
@@ -12867,10 +13015,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx",
-        "line": 100
+        "line": 76
       },
       {
-        "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:101:select",
+        "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:77:select",
         "element": "select",
         "role": "select",
         "label": "Commerce resource",
@@ -12878,10 +13026,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx",
-        "line": 101
+        "line": 77
       },
       {
-        "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:103:Button",
+        "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:79:Button",
         "element": "Button",
         "role": "button",
         "label": "Refresh shops",
@@ -12889,10 +13037,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx",
-        "line": 103
+        "line": 79
       },
       {
-        "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:104:Button",
+        "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:80:Button",
         "element": "Button",
         "role": "button",
         "label": "binding Connecting… reconciling Syncing… Use for storefront",
@@ -12900,7 +13048,7 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx",
-        "line": 104
+        "line": 80
       },
       {
         "id": "apps/web/src/app/(dashboard)/admin/workflow/WorkflowQueueExplorer.tsx:92:input",
@@ -13211,7 +13359,7 @@
         "line": 26
       },
       {
-        "id": "apps/web/src/app/(public)/cart/cart-client.tsx:355:link",
+        "id": "apps/web/src/app/(public)/cart/cart-client.tsx:93:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -13219,10 +13367,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-        "line": 355
+        "line": 93
       },
       {
-        "id": "apps/web/src/app/(public)/cart/cart-client.tsx:418:link",
+        "id": "apps/web/src/app/(public)/cart/cart-client.tsx:156:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -13230,10 +13378,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-        "line": 418
+        "line": 156
       },
       {
-        "id": "apps/web/src/app/(public)/cart/cart-client.tsx:434:button",
+        "id": "apps/web/src/app/(public)/cart/cart-client.tsx:172:button",
         "element": "button",
         "role": "button",
         "label": "Decrease quantity",
@@ -13241,10 +13389,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-        "line": 434
+        "line": 172
       },
       {
-        "id": "apps/web/src/app/(public)/cart/cart-client.tsx:444:input",
+        "id": "apps/web/src/app/(public)/cart/cart-client.tsx:182:input",
         "element": "input",
         "role": "input",
         "label": "Quantity for {l.name}",
@@ -13252,10 +13400,10 @@
         "type": "number",
         "disabled": false,
         "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-        "line": 444
+        "line": 182
       },
       {
-        "id": "apps/web/src/app/(public)/cart/cart-client.tsx:509:button",
+        "id": "apps/web/src/app/(public)/cart/cart-client.tsx:247:button",
         "element": "button",
         "role": "button",
         "label": "= l.availableQuantity } aria-label=\"Increase quantity\" >",
@@ -13263,10 +13411,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-        "line": 509
+        "line": 247
       },
       {
-        "id": "apps/web/src/app/(public)/cart/cart-client.tsx:524:button",
+        "id": "apps/web/src/app/(public)/cart/cart-client.tsx:262:button",
         "element": "button",
         "role": "button",
         "label": "Remove {l.name} from bag",
@@ -13274,10 +13422,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-        "line": 524
+        "line": 262
       },
       {
-        "id": "apps/web/src/app/(public)/cart/cart-client.tsx:668:button",
+        "id": "apps/web/src/app/(public)/cart/cart-client.tsx:406:button",
         "element": "button",
         "role": "button",
         "label": "Refresh bag",
@@ -13285,10 +13433,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-        "line": 668
+        "line": 406
       },
       {
-        "id": "apps/web/src/app/(public)/cart/cart-client.tsx:679:button",
+        "id": "apps/web/src/app/(public)/cart/cart-client.tsx:417:button",
         "element": "button",
         "role": "button",
         "label": "Refreshing prices… Refresh before checkout Resolve unavailable items",
@@ -13296,10 +13444,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-        "line": 679
+        "line": 417
       },
       {
-        "id": "apps/web/src/app/(public)/cart/cart-client.tsx:692:link",
+        "id": "apps/web/src/app/(public)/cart/cart-client.tsx:430:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -13307,7 +13455,7 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/cart/cart-client.tsx",
-        "line": 692
+        "line": 430
       },
       {
         "id": "apps/web/src/app/(public)/cart/page.tsx:40:link",
@@ -13321,7 +13469,18 @@
         "line": 40
       },
       {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:275:link",
+        "id": "apps/web/src/app/(public)/cart/useCartQuantityMutations.ts:35:SetStateAction",
+        "element": "SetStateAction",
+        "role": "SetStateAction",
+        "label": null,
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(public)/cart/useCartQuantityMutations.ts",
+        "line": 35
+      },
+      {
+        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:134:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -13329,21 +13488,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 275
+        "line": 134
       },
       {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:335:input",
-        "element": "input",
-        "role": "input",
-        "label": "Quantity for {line.name || line.variantId}",
-        "href": null,
-        "type": "number",
-        "disabled": false,
-        "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 335
-      },
-      {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:418:textarea",
+        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:196:textarea",
         "element": "textarea",
         "role": "textarea",
         "label": "delivery-note",
@@ -13351,51 +13499,7 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 418
-      },
-      {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:476:input",
-        "element": "input",
-        "role": "input",
-        "label": null,
-        "href": null,
-        "type": "checkbox",
-        "disabled": false,
-        "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 476
-      },
-      {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:484:link",
-        "element": "link",
-        "role": "link",
-        "label": null,
-        "href": "/terms",
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 484
-      },
-      {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:488:link",
-        "element": "link",
-        "role": "link",
-        "label": null,
-        "href": "/privacy",
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 488
-      },
-      {
-        "id": "apps/web/src/app/(public)/checkout/checkout-client.tsx:494:button",
-        "element": "button",
-        "role": "button",
-        "label": "{loading ? \"Placing order…\" : paymentMethod !== \"cod\" ? `Continue to secure payment${quote ? ` ($)` : \"\"}` : `Place order${quote ? ` ($)` : \"\"}`}",
-        "href": null,
-        "type": "button",
-        "disabled": true,
-        "source": "apps/web/src/app/(public)/checkout/checkout-client.tsx",
-        "line": 494
+        "line": 196
       },
       {
         "id": "apps/web/src/app/(public)/checkout/CheckoutDeliveryAddress.tsx:34:input",
@@ -13429,6 +13533,61 @@
         "disabled": false,
         "source": "apps/web/src/app/(public)/checkout/CheckoutDeliveryAddress.tsx",
         "line": 80
+      },
+      {
+        "id": "apps/web/src/app/(public)/checkout/CheckoutLineItems.tsx:69:input",
+        "element": "input",
+        "role": "input",
+        "label": "Quantity for {line.name || line.variantId}",
+        "href": null,
+        "type": "number",
+        "disabled": false,
+        "source": "apps/web/src/app/(public)/checkout/CheckoutLineItems.tsx",
+        "line": 69
+      },
+      {
+        "id": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx:97:input",
+        "element": "input",
+        "role": "input",
+        "label": null,
+        "href": null,
+        "type": "checkbox",
+        "disabled": false,
+        "source": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx",
+        "line": 97
+      },
+      {
+        "id": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx:105:link",
+        "element": "link",
+        "role": "link",
+        "label": null,
+        "href": "/terms",
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx",
+        "line": 105
+      },
+      {
+        "id": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx:109:link",
+        "element": "link",
+        "role": "link",
+        "label": null,
+        "href": "/privacy",
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx",
+        "line": 109
+      },
+      {
+        "id": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx:115:button",
+        "element": "button",
+        "role": "button",
+        "label": "{loading ? \"Placing order…\" : paymentMethod !== \"cod\" ? `Continue to secure payment${quote ? ` ($)` : \"\"}` : `Place order${quote ? ` ($)` : \"\"}`}",
+        "href": null,
+        "type": "button",
+        "disabled": true,
+        "source": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx",
+        "line": 115
       },
       {
         "id": "apps/web/src/app/(public)/checkout/useCheckoutQuote.ts:18:SetStateAction",
@@ -13607,7 +13766,7 @@
         "line": 291
       },
       {
-        "id": "apps/web/src/app/(public)/onboarding/onboarding-client.tsx:175:input",
+        "id": "apps/web/src/app/(public)/onboarding/onboarding-client.tsx:170:input",
         "element": "input",
         "role": "input",
         "label": "name",
@@ -13615,10 +13774,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/onboarding/onboarding-client.tsx",
-        "line": 175
+        "line": 170
       },
       {
-        "id": "apps/web/src/app/(public)/onboarding/onboarding-client.tsx:186:input",
+        "id": "apps/web/src/app/(public)/onboarding/onboarding-client.tsx:181:input",
         "element": "input",
         "role": "input",
         "label": null,
@@ -13626,10 +13785,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/onboarding/onboarding-client.tsx",
-        "line": 186
+        "line": 181
       },
       {
-        "id": "apps/web/src/app/(public)/onboarding/onboarding-client.tsx:219:button",
+        "id": "apps/web/src/app/(public)/onboarding/onboarding-client.tsx:214:button",
         "element": "button",
         "role": "button",
         "label": "Saving… Continue",
@@ -13637,10 +13796,10 @@
         "type": "submit",
         "disabled": true,
         "source": "apps/web/src/app/(public)/onboarding/onboarding-client.tsx",
-        "line": 219
+        "line": 214
       },
       {
-        "id": "apps/web/src/app/(public)/onboarding/onboarding-client.tsx:229:link",
+        "id": "apps/web/src/app/(public)/onboarding/onboarding-client.tsx:224:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -13648,7 +13807,7 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/onboarding/onboarding-client.tsx",
-        "line": 229
+        "line": 224
       },
       {
         "id": "apps/web/src/app/(public)/p/[slug]/page.tsx:89:link",
@@ -13794,61 +13953,6 @@
         "line": 319
       },
       {
-        "id": "apps/web/src/app/(public)/shop/page.tsx:276:link",
-        "element": "link",
-        "role": "link",
-        "label": null,
-        "href": "/shop",
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/app/(public)/shop/page.tsx",
-        "line": 276
-      },
-      {
-        "id": "apps/web/src/app/(public)/shop/page.tsx:341:link",
-        "element": "link",
-        "role": "link",
-        "label": null,
-        "href": "/shop",
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/app/(public)/shop/page.tsx",
-        "line": 341
-      },
-      {
-        "id": "apps/web/src/app/(public)/shop/page.tsx:383:link",
-        "element": "link",
-        "role": "link",
-        "label": null,
-        "href": "/shop",
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/app/(public)/shop/page.tsx",
-        "line": 383
-      },
-      {
-        "id": "apps/web/src/app/(public)/shop/page.tsx:415:link",
-        "element": "link",
-        "role": "link",
-        "label": "Previous shop page",
-        "href": "h({ offset: Math.max(0, offset - limit) })",
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/app/(public)/shop/page.tsx",
-        "line": 415
-      },
-      {
-        "id": "apps/web/src/app/(public)/shop/page.tsx:425:link",
-        "element": "link",
-        "role": "link",
-        "label": "Next shop page",
-        "href": "h({ offset: offset + limit })",
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/app/(public)/shop/page.tsx",
-        "line": 425
-      },
-      {
         "id": "apps/web/src/app/(public)/shop/ShopFilters.tsx:64:link",
         "element": "link",
         "role": "link",
@@ -13880,6 +13984,61 @@
         "disabled": false,
         "source": "apps/web/src/app/(public)/shop/ShopFilters.tsx",
         "line": 156
+      },
+      {
+        "id": "apps/web/src/app/(public)/shop/ShopPageContent.tsx:112:link",
+        "element": "link",
+        "role": "link",
+        "label": null,
+        "href": "/shop",
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(public)/shop/ShopPageContent.tsx",
+        "line": 112
+      },
+      {
+        "id": "apps/web/src/app/(public)/shop/ShopPageContent.tsx:167:link",
+        "element": "link",
+        "role": "link",
+        "label": null,
+        "href": "/shop",
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(public)/shop/ShopPageContent.tsx",
+        "line": 167
+      },
+      {
+        "id": "apps/web/src/app/(public)/shop/ShopProductResults.tsx:38:link",
+        "element": "link",
+        "role": "link",
+        "label": null,
+        "href": "/shop",
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(public)/shop/ShopProductResults.tsx",
+        "line": 38
+      },
+      {
+        "id": "apps/web/src/app/(public)/shop/ShopProductResults.tsx:69:link",
+        "element": "link",
+        "role": "link",
+        "label": "Previous shop page",
+        "href": "href({ offset: Math.max(0, offset - limit) })",
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(public)/shop/ShopProductResults.tsx",
+        "line": 69
+      },
+      {
+        "id": "apps/web/src/app/(public)/shop/ShopProductResults.tsx:79:link",
+        "element": "link",
+        "role": "link",
+        "label": "Next shop page",
+        "href": "href({ offset: offset + limit })",
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/app/(public)/shop/ShopProductResults.tsx",
+        "line": 79
       },
       {
         "id": "apps/web/src/app/(public)/site-map/page.tsx:60:link",
@@ -14069,7 +14228,7 @@
         "line": 68
       },
       {
-        "id": "apps/web/src/components/AccountProfilePanel.tsx:229:link",
+        "id": "apps/web/src/components/AccountProfilePanel.tsx:188:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -14077,98 +14236,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/AccountProfilePanel.tsx",
-        "line": 229
+        "line": 188
       },
       {
-        "id": "apps/web/src/components/AccountProfilePanel.tsx:256:input",
-        "element": "input",
-        "role": "input",
-        "label": "account-email",
-        "href": null,
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/components/AccountProfilePanel.tsx",
-        "line": 256
-      },
-      {
-        "id": "apps/web/src/components/AccountProfilePanel.tsx:270:input",
-        "element": "input",
-        "role": "input",
-        "label": "How we greet you in emails",
-        "href": null,
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/components/AccountProfilePanel.tsx",
-        "line": 270
-      },
-      {
-        "id": "apps/web/src/components/AccountProfilePanel.tsx:302:button",
-        "element": "button",
-        "role": "button",
-        "label": "= 5} className=\"rounded-lg border border-outline-variant/30 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide disabled:opacity-40\" > Add address",
-        "href": null,
-        "type": "button",
-        "disabled": true,
-        "source": "apps/web/src/components/AccountProfilePanel.tsx",
-        "line": 302
-      },
-      {
-        "id": "apps/web/src/components/AccountProfilePanel.tsx:365:button",
-        "element": "button",
-        "role": "button",
-        "label": "Make default",
-        "href": null,
-        "type": "button",
-        "disabled": false,
-        "source": "apps/web/src/components/AccountProfilePanel.tsx",
-        "line": 365
-      },
-      {
-        "id": "apps/web/src/components/AccountProfilePanel.tsx:373:button",
-        "element": "button",
-        "role": "button",
-        "label": "Remove {a.label?.trim() || `Address ${i + 1}`}",
-        "href": null,
-        "type": "button",
-        "disabled": false,
-        "source": "apps/web/src/components/AccountProfilePanel.tsx",
-        "line": 373
-      },
-      {
-        "id": "apps/web/src/components/AccountProfilePanel.tsx:390:input",
-        "element": "input",
-        "role": "input",
-        "label": "account-address-{i}-full-name",
-        "href": null,
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/components/AccountProfilePanel.tsx",
-        "line": 390
-      },
-      {
-        "id": "apps/web/src/components/AccountProfilePanel.tsx:417:input",
-        "element": "input",
-        "role": "input",
-        "label": "Home, Office…",
-        "href": null,
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/components/AccountProfilePanel.tsx",
-        "line": 417
-      },
-      {
-        "id": "apps/web/src/components/AccountProfilePanel.tsx:440:select",
-        "element": "select",
-        "role": "select",
-        "label": "account-address-{i}-country",
-        "href": null,
-        "type": null,
-        "disabled": false,
-        "source": "apps/web/src/components/AccountProfilePanel.tsx",
-        "line": 440
-      },
-      {
-        "id": "apps/web/src/components/AccountProfilePanel.tsx:460:button",
+        "id": "apps/web/src/components/AccountProfilePanel.tsx:221:button",
         "element": "button",
         "role": "button",
         "label": "Saving… addresses Save addresses Save changes",
@@ -14176,7 +14247,106 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/AccountProfilePanel.tsx",
-        "line": 460
+        "line": 221
+      },
+      {
+        "id": "apps/web/src/components/AccountProfilePanelViews.tsx:93:input",
+        "element": "input",
+        "role": "input",
+        "label": "account-email",
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/components/AccountProfilePanelViews.tsx",
+        "line": 93
+      },
+      {
+        "id": "apps/web/src/components/AccountProfilePanelViews.tsx:110:input",
+        "element": "input",
+        "role": "input",
+        "label": "How we greet you in emails",
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/components/AccountProfilePanelViews.tsx",
+        "line": 110
+      },
+      {
+        "id": "apps/web/src/components/AccountProfilePanelViews.tsx:141:SetStateAction",
+        "element": "SetStateAction",
+        "role": "SetStateAction",
+        "label": null,
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/components/AccountProfilePanelViews.tsx",
+        "line": 141
+      },
+      {
+        "id": "apps/web/src/components/AccountProfilePanelViews.tsx:171:button",
+        "element": "button",
+        "role": "button",
+        "label": "= 5} className=\"rounded-lg border border-outline-variant/30 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide disabled:opacity-40\" > Add address",
+        "href": null,
+        "type": "button",
+        "disabled": true,
+        "source": "apps/web/src/components/AccountProfilePanelViews.tsx",
+        "line": 171
+      },
+      {
+        "id": "apps/web/src/components/AccountProfilePanelViews.tsx:232:button",
+        "element": "button",
+        "role": "button",
+        "label": "Make default",
+        "href": null,
+        "type": "button",
+        "disabled": false,
+        "source": "apps/web/src/components/AccountProfilePanelViews.tsx",
+        "line": 232
+      },
+      {
+        "id": "apps/web/src/components/AccountProfilePanelViews.tsx:240:button",
+        "element": "button",
+        "role": "button",
+        "label": "Remove {address.label?.trim() || `Address ${index + 1}`}",
+        "href": null,
+        "type": "button",
+        "disabled": false,
+        "source": "apps/web/src/components/AccountProfilePanelViews.tsx",
+        "line": 240
+      },
+      {
+        "id": "apps/web/src/components/AccountProfilePanelViews.tsx:257:input",
+        "element": "input",
+        "role": "input",
+        "label": "account-address-{index}-full-name",
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/components/AccountProfilePanelViews.tsx",
+        "line": 257
+      },
+      {
+        "id": "apps/web/src/components/AccountProfilePanelViews.tsx:282:input",
+        "element": "input",
+        "role": "input",
+        "label": "Home, Office…",
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/components/AccountProfilePanelViews.tsx",
+        "line": 282
+      },
+      {
+        "id": "apps/web/src/components/AccountProfilePanelViews.tsx:303:select",
+        "element": "select",
+        "role": "select",
+        "label": "account-address-{index}-country",
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/components/AccountProfilePanelViews.tsx",
+        "line": 303
       },
       {
         "id": "apps/web/src/components/AccountRouteFrame.tsx:22:link",
@@ -14256,29 +14426,7 @@
         "line": 7
       },
       {
-        "id": "apps/web/src/components/AddToCartSection.tsx:134:button",
-        "element": "button",
-        "role": "button",
-        "label": null,
-        "href": null,
-        "type": "button",
-        "disabled": false,
-        "source": "apps/web/src/components/AddToCartSection.tsx",
-        "line": 134
-      },
-      {
-        "id": "apps/web/src/components/AddToCartSection.tsx:170:button",
-        "element": "button",
-        "role": "button",
-        "label": null,
-        "href": null,
-        "type": "button",
-        "disabled": true,
-        "source": "apps/web/src/components/AddToCartSection.tsx",
-        "line": 170
-      },
-      {
-        "id": "apps/web/src/components/AddToCartSection.tsx:215:button",
+        "id": "apps/web/src/components/AddToCartSection.tsx:152:button",
         "element": "button",
         "role": "button",
         "label": "Decrease quantity",
@@ -14286,10 +14434,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/AddToCartSection.tsx",
-        "line": 215
+        "line": 152
       },
       {
-        "id": "apps/web/src/components/AddToCartSection.tsx:230:button",
+        "id": "apps/web/src/components/AddToCartSection.tsx:167:button",
         "element": "button",
         "role": "button",
         "label": "Increase quantity",
@@ -14297,10 +14445,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/AddToCartSection.tsx",
-        "line": 230
+        "line": 167
       },
       {
-        "id": "apps/web/src/components/AddToCartSection.tsx:248:button",
+        "id": "apps/web/src/components/AddToCartSection.tsx:185:button",
         "element": "button",
         "role": "button",
         "label": "Out of stock Add to bag Add to bag and checkout",
@@ -14308,10 +14456,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/AddToCartSection.tsx",
-        "line": 248
+        "line": 185
       },
       {
-        "id": "apps/web/src/components/AddToCartSection.tsx:262:button",
+        "id": "apps/web/src/components/AddToCartSection.tsx:199:button",
         "element": "button",
         "role": "button",
         "label": "Buy now",
@@ -14319,7 +14467,7 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/AddToCartSection.tsx",
-        "line": 262
+        "line": 199
       },
       {
         "id": "apps/web/src/components/admin-console/AdminBreadcrumbs.tsx:23:BreadcrumbLink",
@@ -14828,48 +14976,48 @@
         "line": 185
       },
       {
-        "id": "apps/web/src/components/CatalogSearchTypeahead.tsx:161:input",
+        "id": "apps/web/src/components/CatalogSearchTypeaheadView.tsx:81:input",
         "element": "input",
         "role": "input",
         "label": "Search products",
         "href": null,
         "type": "search",
         "disabled": false,
-        "source": "apps/web/src/components/CatalogSearchTypeahead.tsx",
-        "line": 161
+        "source": "apps/web/src/components/CatalogSearchTypeaheadView.tsx",
+        "line": 81
       },
       {
-        "id": "apps/web/src/components/CatalogSearchTypeahead.tsx:224:Button",
+        "id": "apps/web/src/components/CatalogSearchTypeaheadView.tsx:108:Button",
         "element": "Button",
         "role": "button",
         "label": "Search",
         "href": null,
         "type": "submit",
         "disabled": false,
-        "source": "apps/web/src/components/CatalogSearchTypeahead.tsx",
-        "line": 224
+        "source": "apps/web/src/components/CatalogSearchTypeaheadView.tsx",
+        "line": 108
       },
       {
-        "id": "apps/web/src/components/CatalogSearchTypeahead.tsx:287:link",
+        "id": "apps/web/src/components/CatalogSearchTypeaheadView.tsx:144:link",
         "element": "link",
         "role": "link",
         "label": null,
-        "href": "/shop/{it.slug}",
+        "href": "/shop/{item.slug}",
         "type": null,
         "disabled": false,
-        "source": "apps/web/src/components/CatalogSearchTypeahead.tsx",
-        "line": 287
+        "source": "apps/web/src/components/CatalogSearchTypeaheadView.tsx",
+        "line": 144
       },
       {
-        "id": "apps/web/src/components/CatalogSearchTypeahead.tsx:307:button",
+        "id": "apps/web/src/components/CatalogSearchTypeaheadView.tsx:158:button",
         "element": "button",
         "role": "button",
         "label": "View all results for &quot;&quot;",
         "href": null,
         "type": "button",
         "disabled": false,
-        "source": "apps/web/src/components/CatalogSearchTypeahead.tsx",
-        "line": 307
+        "source": "apps/web/src/components/CatalogSearchTypeaheadView.tsx",
+        "line": 158
       },
       {
         "id": "apps/web/src/components/CheckoutTrustBadges.tsx:53:link",
@@ -15862,7 +16010,7 @@
         "line": 223
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1424:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1412:button",
         "element": "button",
         "role": "button",
         "label": "Back to admin",
@@ -15870,10 +16018,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1424
+        "line": 1412
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1433:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1421:button",
         "element": "button",
         "role": "button",
         "label": "Toggle file manager",
@@ -15881,10 +16029,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1433
+        "line": 1421
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1446:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1434:button",
         "element": "button",
         "role": "button",
         "label": "Toggle left column",
@@ -15892,10 +16040,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1446
+        "line": 1434
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1457:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1445:button",
         "element": "button",
         "role": "button",
         "label": "Open layout options",
@@ -15903,10 +16051,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1457
+        "line": 1445
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1494:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1482:button",
         "element": "button",
         "role": "button",
         "label": "Undo",
@@ -15914,10 +16062,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1494
+        "line": 1482
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1512:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1500:button",
         "element": "button",
         "role": "button",
         "label": "Redo",
@@ -15925,10 +16073,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1512
+        "line": 1500
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1530:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1518:button",
         "element": "button",
         "role": "button",
         "label": "Open Navigator",
@@ -15936,10 +16084,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1530
+        "line": 1518
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1576:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1564:button",
         "element": "button",
         "role": "button",
         "label": "Breakpoints",
@@ -15947,10 +16095,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1576
+        "line": 1564
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1589:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1577:button",
         "element": "button",
         "role": "button",
         "label": "Preview at {label}",
@@ -15958,10 +16106,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1589
+        "line": 1577
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1608:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1596:button",
         "element": "button",
         "role": "button",
         "label": "Zoom out",
@@ -15969,10 +16117,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1608
+        "line": 1596
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1620:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1608:button",
         "element": "button",
         "role": "button",
         "label": "Zoom in",
@@ -15980,10 +16128,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1620
+        "line": 1608
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1629:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1617:button",
         "element": "button",
         "role": "button",
         "label": "Fullscreen",
@@ -15991,10 +16139,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1629
+        "line": 1617
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1638:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1626:button",
         "element": "button",
         "role": "button",
         "label": "Toggle color theme",
@@ -16002,10 +16150,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1638
+        "line": 1626
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1653:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1641:button",
         "element": "button",
         "role": "button",
         "label": "Save",
@@ -16013,10 +16161,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1653
+        "line": 1641
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1667:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1655:button",
         "element": "button",
         "role": "button",
         "label": "Code",
@@ -16024,10 +16172,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1667
+        "line": 1655
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1688:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1676:button",
         "element": "button",
         "role": "button",
         "label": "Preview",
@@ -16035,10 +16183,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1688
+        "line": 1676
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1704:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1692:button",
         "element": "button",
         "role": "button",
         "label": "Publish page",
@@ -16046,10 +16194,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1704
+        "line": 1692
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1783:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1771:button",
         "element": "button",
         "role": "button",
         "label": null,
@@ -16057,10 +16205,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1783
+        "line": 1771
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1807:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1795:button",
         "element": "button",
         "role": "button",
         "label": null,
@@ -16068,10 +16216,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1807
+        "line": 1795
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1823:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1811:button",
         "element": "button",
         "role": "button",
         "label": "sections / Collapse section palette / Collapse component palette",
@@ -16079,10 +16227,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1823
+        "line": 1811
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1840:input",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1828:input",
         "element": "input",
         "role": "input",
         "label": "sections / page-sections / Search page sections / Search sections / sections / Search blocks / Search components",
@@ -16090,10 +16238,10 @@
         "type": "search",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1840
+        "line": 1828
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1866:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1854:button",
         "element": "button",
         "role": "button",
         "label": "Clear palette search",
@@ -16101,10 +16249,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1866
+        "line": 1854
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1938:select",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1926:select",
         "element": "select",
         "role": "select",
         "label": "Reusable section preset",
@@ -16112,10 +16260,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1938
+        "line": 1926
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1952:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1940:button",
         "element": "button",
         "role": "button",
         "label": "Add reusable section",
@@ -16123,10 +16271,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1952
+        "line": 1940
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1960:input",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1948:input",
         "element": "input",
         "role": "input",
         "label": "New reusable section name",
@@ -16134,10 +16282,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1960
+        "line": 1948
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1967:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1955:button",
         "element": "button",
         "role": "button",
         "label": "Save reusable section",
@@ -16145,10 +16293,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1967
+        "line": 1955
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1981:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:1969:button",
         "element": "button",
         "role": "button",
         "label": "Resize page navigator",
@@ -16156,10 +16304,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 1981
+        "line": 1969
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2135:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2123:button",
         "element": "button",
         "role": "button",
         "label": "Resize element inspector",
@@ -16167,10 +16315,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 2135
+        "line": 2123
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2173:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2161:button",
         "element": "button",
         "role": "button",
         "label": "Close inspector",
@@ -16178,10 +16326,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 2173
+        "line": 2161
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2198:textarea",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2186:textarea",
         "element": "textarea",
         "role": "textarea",
         "label": "Page body source",
@@ -16189,10 +16337,10 @@
         "type": null,
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 2198
+        "line": 2186
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2227:input",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2215:input",
         "element": "input",
         "role": "input",
         "label": null,
@@ -16200,10 +16348,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 2227
+        "line": 2215
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2256:select",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2244:select",
         "element": "select",
         "role": "select",
         "label": "{selectedDefinition.variants.map((variant) => ( ))}",
@@ -16211,10 +16359,10 @@
         "type": null,
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 2256
+        "line": 2244
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2430:select",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2418:select",
         "element": "select",
         "role": "select",
         "label": "- State - hover active nth-of-type(2n)",
@@ -16222,10 +16370,10 @@
         "type": null,
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 2430
+        "line": 2418
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2448:select",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2436:select",
         "element": "select",
         "role": "select",
         "label": "- Theme Auto - Light Dark",
@@ -16233,10 +16381,10 @@
         "type": null,
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 2448
+        "line": 2436
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2513:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2501:button",
         "element": "button",
         "role": "button",
         "label": "Move selected block left",
@@ -16244,10 +16392,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 2513
+        "line": 2501
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2527:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2515:button",
         "element": "button",
         "role": "button",
         "label": "Move selected block right",
@@ -16255,10 +16403,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 2527
+        "line": 2515
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2544:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2532:button",
         "element": "button",
         "role": "button",
         "label": "Remove component",
@@ -16266,10 +16414,10 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 2544
+        "line": 2532
       },
       {
-        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2562:button",
+        "id": "apps/web/src/components/cms/CmsPageBuilder.tsx:2550:button",
         "element": "button",
         "role": "button",
         "label": "Close",
@@ -16277,7 +16425,7 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/components/cms/CmsPageBuilder.tsx",
-        "line": 2562
+        "line": 2550
       },
       {
         "id": "apps/web/src/components/cms/CmsPageSettingsPanel.tsx:25:SetStateAction",
@@ -16555,48 +16703,92 @@
         "line": 220
       },
       {
-        "id": "apps/web/src/components/cms/CmsPagesManager.tsx:244:button",
+        "id": "apps/web/src/components/cms/CmsPagesManagerViews.tsx:98:button",
         "element": "button",
         "role": "button",
         "label": "Back to page list",
         "href": null,
         "type": "button",
         "disabled": false,
-        "source": "apps/web/src/components/cms/CmsPagesManager.tsx",
-        "line": 244
+        "source": "apps/web/src/components/cms/CmsPagesManagerViews.tsx",
+        "line": 98
       },
       {
-        "id": "apps/web/src/components/cms/CmsPagesManager.tsx:342:button",
+        "id": "apps/web/src/components/cms/CmsPagesManagerViews.tsx:144:SetStateAction",
+        "element": "SetStateAction",
+        "role": "SetStateAction",
+        "label": null,
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/components/cms/CmsPagesManagerViews.tsx",
+        "line": 144
+      },
+      {
+        "id": "apps/web/src/components/cms/CmsPagesManagerViews.tsx:148:SetStateAction",
+        "element": "SetStateAction",
+        "role": "SetStateAction",
+        "label": null,
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/components/cms/CmsPagesManagerViews.tsx",
+        "line": 148
+      },
+      {
+        "id": "apps/web/src/components/cms/CmsPagesManagerViews.tsx:150:SetStateAction",
+        "element": "SetStateAction",
+        "role": "SetStateAction",
+        "label": null,
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/components/cms/CmsPagesManagerViews.tsx",
+        "line": 150
+      },
+      {
+        "id": "apps/web/src/components/cms/CmsPagesManagerViews.tsx:152:SetStateAction",
+        "element": "SetStateAction",
+        "role": "SetStateAction",
+        "label": null,
+        "href": null,
+        "type": null,
+        "disabled": false,
+        "source": "apps/web/src/components/cms/CmsPagesManagerViews.tsx",
+        "line": 152
+      },
+      {
+        "id": "apps/web/src/components/cms/CmsPagesManagerViews.tsx:259:button",
         "element": "button",
         "role": "button",
         "label": "New page",
         "href": null,
         "type": "button",
         "disabled": false,
-        "source": "apps/web/src/components/cms/CmsPagesManager.tsx",
-        "line": 342
+        "source": "apps/web/src/components/cms/CmsPagesManagerViews.tsx",
+        "line": 259
       },
       {
-        "id": "apps/web/src/components/cms/CmsPagesManager.tsx:360:button",
+        "id": "apps/web/src/components/cms/CmsPagesManagerViews.tsx:275:button",
         "element": "button",
         "role": "button",
         "label": "Edit homepage",
         "href": null,
         "type": "button",
         "disabled": false,
-        "source": "apps/web/src/components/cms/CmsPagesManager.tsx",
-        "line": 360
+        "source": "apps/web/src/components/cms/CmsPagesManagerViews.tsx",
+        "line": 275
       },
       {
-        "id": "apps/web/src/components/cms/CmsPagesManager.tsx:398:button",
+        "id": "apps/web/src/components/cms/CmsPagesManagerViews.tsx:313:button",
         "element": "button",
         "role": "button",
         "label": "Open editor",
         "href": null,
         "type": "button",
         "disabled": false,
-        "source": "apps/web/src/components/cms/CmsPagesManager.tsx",
-        "line": 398
+        "source": "apps/web/src/components/cms/CmsPagesManagerViews.tsx",
+        "line": 313
       },
       {
         "id": "apps/web/src/components/cms/CmsPageSwitcher.tsx:87:button",
@@ -17532,6 +17724,28 @@
         "disabled": false,
         "source": "apps/web/src/components/ProductImageZoom.tsx",
         "line": 168
+      },
+      {
+        "id": "apps/web/src/components/ProductOptionSelectors.tsx:43:button",
+        "element": "button",
+        "role": "button",
+        "label": null,
+        "href": null,
+        "type": "button",
+        "disabled": false,
+        "source": "apps/web/src/components/ProductOptionSelectors.tsx",
+        "line": 43
+      },
+      {
+        "id": "apps/web/src/components/ProductOptionSelectors.tsx:79:button",
+        "element": "button",
+        "role": "button",
+        "label": null,
+        "href": null,
+        "type": "button",
+        "disabled": true,
+        "source": "apps/web/src/components/ProductOptionSelectors.tsx",
+        "line": 79
       },
       {
         "id": "apps/web/src/components/ProductQuickViewModal.tsx:179:button",
