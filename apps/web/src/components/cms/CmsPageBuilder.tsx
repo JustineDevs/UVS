@@ -480,18 +480,6 @@ export function CmsPageBuilder({
     setRightOpen(false);
   }, []);
   useEffect(() => {
-    // A page switch reuses the builder instance. Reset transient editor state
-    // before the new preview can report its first selection, otherwise the
-    // previous page's inspector and canvas overlay can leak into the new page.
-    clearSelection();
-    setHistory(createCmsHistory());
-    setMessage(null);
-    setRevisionsOpen(false);
-    setMediaPickerTarget(null);
-    setRightTab("content");
-  }, [clearSelection, currentPageId]);
-
-  useEffect(() => {
     const onFullscreenChange = () => {
       setFullscreen(document.fullscreenElement === surfaceRef.current);
     };

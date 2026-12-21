@@ -285,6 +285,7 @@ export function CmsPagesManager({
       <>
         {newPageDialog}
       <CmsPageBuilder
+        key={editing.id}
         value={editing.blocks ?? []}
         disabled={!canWrite}
         immersive
