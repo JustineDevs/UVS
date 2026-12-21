@@ -13,7 +13,7 @@
       "routes": 154,
       "endpoints": 96,
       "applicationFiles": 210,
-      "components": 216,
+      "components": 217,
       "controls": 609,
       "storybookStories": 1
     },
@@ -11190,29 +11190,7 @@
         "source": "apps/web/src/components/StorefrontMainNav.tsx",
         "controls": [
           {
-            "id": "apps/web/src/components/StorefrontMainNav.tsx:249:Button",
-            "element": "Button",
-            "role": "button",
-            "label": "Menu",
-            "href": null,
-            "type": "button",
-            "disabled": false,
-            "source": "apps/web/src/components/StorefrontMainNav.tsx",
-            "line": 249
-          },
-          {
-            "id": "apps/web/src/components/StorefrontMainNav.tsx:289:Button",
-            "element": "Button",
-            "role": "button",
-            "label": "Close menu",
-            "href": null,
-            "type": "button",
-            "disabled": false,
-            "source": "apps/web/src/components/StorefrontMainNav.tsx",
-            "line": 289
-          },
-          {
-            "id": "apps/web/src/components/StorefrontMainNav.tsx:79:link",
+            "id": "apps/web/src/components/StorefrontMainNav.tsx:64:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -11220,10 +11198,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/StorefrontMainNav.tsx",
-            "line": 79
+            "line": 64
           },
           {
-            "id": "apps/web/src/components/StorefrontMainNav.tsx:106:link",
+            "id": "apps/web/src/components/StorefrontMainNav.tsx:91:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -11231,10 +11209,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/StorefrontMainNav.tsx",
-            "line": 106
+            "line": 91
           },
           {
-            "id": "apps/web/src/components/StorefrontMainNav.tsx:137:link",
+            "id": "apps/web/src/components/StorefrontMainNav.tsx:122:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -11242,10 +11220,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/StorefrontMainNav.tsx",
-            "line": 137
+            "line": 122
           },
           {
-            "id": "apps/web/src/components/StorefrontMainNav.tsx:149:link",
+            "id": "apps/web/src/components/StorefrontMainNav.tsx:134:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -11253,18 +11231,48 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/components/StorefrontMainNav.tsx",
-            "line": 149
+            "line": 134
+          }
+        ]
+      },
+      {
+        "names": [
+          "StorefrontMobileMenu"
+        ],
+        "source": "apps/web/src/components/StorefrontMobileMenu.tsx",
+        "controls": [
+          {
+            "id": "apps/web/src/components/StorefrontMobileMenu.tsx:72:Button",
+            "element": "Button",
+            "role": "button",
+            "label": "Menu",
+            "href": null,
+            "type": "button",
+            "disabled": false,
+            "source": "apps/web/src/components/StorefrontMobileMenu.tsx",
+            "line": 72
           },
           {
-            "id": "apps/web/src/components/StorefrontMainNav.tsx:304:link",
+            "id": "apps/web/src/components/StorefrontMobileMenu.tsx:114:Button",
+            "element": "Button",
+            "role": "button",
+            "label": "Close menu",
+            "href": null,
+            "type": "button",
+            "disabled": false,
+            "source": "apps/web/src/components/StorefrontMobileMenu.tsx",
+            "line": 114
+          },
+          {
+            "id": "apps/web/src/components/StorefrontMobileMenu.tsx:129:link",
             "element": "link",
             "role": "link",
             "label": null,
             "href": "item.href",
             "type": null,
             "disabled": false,
-            "source": "apps/web/src/components/StorefrontMainNav.tsx",
-            "line": 304
+            "source": "apps/web/src/components/StorefrontMobileMenu.tsx",
+            "line": 129
           }
         ]
       },
@@ -11324,7 +11332,8 @@
         "names": [
           "DEFAULT_STOREFRONT_NAV_ITEMS",
           "flattenMobileNavItems",
-          "isStorefrontNavLinkActive"
+          "isStorefrontNavLinkActive",
+          "scrollToSamePageHash"
         ],
         "source": "apps/web/src/components/StorefrontNavUtils.ts",
         "controls": []
@@ -18626,7 +18635,7 @@
         "line": 176
       },
       {
-        "id": "apps/web/src/components/StorefrontMainNav.tsx:79:link",
+        "id": "apps/web/src/components/StorefrontMainNav.tsx:64:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -18634,10 +18643,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/StorefrontMainNav.tsx",
-        "line": 79
+        "line": 64
       },
       {
-        "id": "apps/web/src/components/StorefrontMainNav.tsx:106:link",
+        "id": "apps/web/src/components/StorefrontMainNav.tsx:91:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -18645,10 +18654,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/StorefrontMainNav.tsx",
-        "line": 106
+        "line": 91
       },
       {
-        "id": "apps/web/src/components/StorefrontMainNav.tsx:137:link",
+        "id": "apps/web/src/components/StorefrontMainNav.tsx:122:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -18656,10 +18665,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/StorefrontMainNav.tsx",
-        "line": 137
+        "line": 122
       },
       {
-        "id": "apps/web/src/components/StorefrontMainNav.tsx:149:link",
+        "id": "apps/web/src/components/StorefrontMainNav.tsx:134:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -18667,40 +18676,40 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/components/StorefrontMainNav.tsx",
-        "line": 149
+        "line": 134
       },
       {
-        "id": "apps/web/src/components/StorefrontMainNav.tsx:249:Button",
+        "id": "apps/web/src/components/StorefrontMobileMenu.tsx:72:Button",
         "element": "Button",
         "role": "button",
         "label": "Menu",
         "href": null,
         "type": "button",
         "disabled": false,
-        "source": "apps/web/src/components/StorefrontMainNav.tsx",
-        "line": 249
+        "source": "apps/web/src/components/StorefrontMobileMenu.tsx",
+        "line": 72
       },
       {
-        "id": "apps/web/src/components/StorefrontMainNav.tsx:289:Button",
+        "id": "apps/web/src/components/StorefrontMobileMenu.tsx:114:Button",
         "element": "Button",
         "role": "button",
         "label": "Close menu",
         "href": null,
         "type": "button",
         "disabled": false,
-        "source": "apps/web/src/components/StorefrontMainNav.tsx",
-        "line": 289
+        "source": "apps/web/src/components/StorefrontMobileMenu.tsx",
+        "line": 114
       },
       {
-        "id": "apps/web/src/components/StorefrontMainNav.tsx:304:link",
+        "id": "apps/web/src/components/StorefrontMobileMenu.tsx:129:link",
         "element": "link",
         "role": "link",
         "label": null,
         "href": "item.href",
         "type": null,
         "disabled": false,
-        "source": "apps/web/src/components/StorefrontMainNav.tsx",
-        "line": 304
+        "source": "apps/web/src/components/StorefrontMobileMenu.tsx",
+        "line": 129
       },
       {
         "id": "apps/web/src/components/StorefrontNav.tsx:32:link",

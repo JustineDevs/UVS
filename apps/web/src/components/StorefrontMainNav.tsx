@@ -4,11 +4,8 @@ import type { CmsNavLink, CmsNavigationPayload } from "@universal-music-store/pl
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
 import type { MouseEvent } from "react";
-import { useHydrated } from "@/lib/use-hydrated";
-import { ChevronDown, Menu, X } from "lucide-react";
-import { Button } from "./ui/button";
+import { ChevronDown } from "lucide-react";
 import {
   isKnownUnavailableExternalImage,
   shouldUnoptimizeImage,
@@ -18,8 +15,10 @@ import {
   DEFAULT_STOREFRONT_NAV_ITEMS,
   flattenMobileNavItems,
   isStorefrontNavLinkActive,
+  scrollToSamePageHash,
   type FlatStorefrontNavItem,
 } from "./StorefrontNavUtils";
+import { StorefrontMobileMenu } from "./StorefrontMobileMenu";
 
 type FlatItem = FlatStorefrontNavItem;
 
@@ -32,20 +31,6 @@ const ICON_MAP: Record<string, string> = {
 
 function withoutCollections<T extends { href: string }>(items: T[]): T[] {
   return items.filter((item) => item.href !== "/collections");
-}
-
-function scrollToSamePageHash(event: MouseEvent<HTMLAnchorElement>, href: string) {
-  if (typeof window === "undefined" || !href.includes("#")) return;
-  const url = new URL(href, window.location.href);
-  if (url.origin !== window.location.origin || url.pathname !== window.location.pathname || !url.hash) return;
-  const target = document.getElementById(decodeURIComponent(url.hash.slice(1)));
-  if (!target) return;
-  event.preventDefault();
-  const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ? "auto"
-    : "smooth";
-  target.scrollIntoView({ behavior, block: "start" });
-  window.history.replaceState(null, "", url.hash);
 }
 
 function flatForMobile(nav: CmsNavigationPayload | undefined): FlatItem[] {
@@ -189,13 +174,6 @@ export function StorefrontMainNav({
   navigationSource?: StorefrontNavigationSource;
 }) {
   const pathname = usePathname() ?? "";
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const mobileMenuRef = useRef<HTMLDialogElement>(null);
-  const mobileTriggerRef = useRef<HTMLButtonElement>(null);
-  const mobileCloseRef = useRef<HTMLButtonElement>(null);
-  const mobileWasOpenRef = useRef(false);
-  const hydrated = useHydrated();
-
   const mobileItems = flatForMobile(navigation);
 
   const desktopLinks =
@@ -203,124 +181,9 @@ export function StorefrontMainNav({
       ? withoutCollections(navigation.headerLinks)
       : null;
 
-  useEffect(() => {
-    if (!mobileOpen) {
-      if (mobileWasOpenRef.current) mobileTriggerRef.current?.focus();
-      return;
-    }
-    mobileWasOpenRef.current = true;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    mobileCloseRef.current?.focus();
-
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setMobileOpen(false);
-        return;
-      }
-      if (event.key !== "Tab" || !mobileMenuRef.current) return;
-      const focusable = Array.from(
-        mobileMenuRef.current.querySelectorAll<HTMLElement>(
-          "button:not([disabled]), a[href], [tabindex]:not([tabindex=\"-1\"])",
-        ),
-      );
-      if (!focusable.length) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [mobileOpen]);
-
   return (
     <>
-      <div className="flex min-w-0 flex-1 justify-center sm:hidden">
-        <Button
-          ref={mobileTriggerRef}
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-expanded={mobileOpen}
-          aria-controls="mobile-site-menu"
-          data-hydrated={hydrated ? "true" : "false"}
-          data-testid="mobile-menu-trigger"
-          className="inline-flex items-center gap-1 rounded px-2 py-2 text-xs font-semibold text-primary outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          onClick={() => setMobileOpen(true)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" || event.key === " ") {
-              event.preventDefault();
-              setMobileOpen(true);
-            }
-          }}
-        >
-          Menu
-          <Menu className="size-4" aria-hidden="true" />
-        </Button>
-      </div>
-
-      {mobileOpen ? (
-        <dialog
-          ref={mobileMenuRef}
-          id="mobile-site-menu"
-          open
-          tabIndex={-1}
-          aria-modal="true"
-          aria-labelledby="mobile-site-menu-title"
-          className="fixed inset-0 z-[60] m-0 h-dvh w-dvw max-w-none border-0 bg-black/40 p-0 sm:hidden"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setMobileOpen(false);
-          }}
-          onKeyDown={(event) => { if (event.key === "Escape") setMobileOpen(false); }}
-        >
-          <div className="ml-auto flex h-full w-[min(21rem,88vw)] flex-col overflow-y-auto overscroll-contain bg-white p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-outline-variant/20 pb-4">
-              <h2 id="mobile-site-menu-title" className="font-headline text-lg font-bold text-primary">Menu</h2>
-              <Button
-                ref={mobileCloseRef}
-                type="button"
-                aria-label="Close menu"
-                variant="ghost"
-                size="icon"
-                onClick={() => setMobileOpen(false)}
-              >
-                <X className="size-5" aria-hidden="true" />
-              </Button>
-            </div>
-            <nav aria-label="Mobile site navigation" className="flex flex-col gap-1 py-5">
-              {mobileItems.map((item) => {
-                const active = isStorefrontNavLinkActive(pathname, item.href);
-                return (
-                  <Link
-                    key={`${item.href}-${item.label}`}
-                    href={item.href}
-                    aria-current={active ? "page" : undefined}
-                    data-testid={item.href === "/shop" ? "nav-shop" : undefined}
-                    className="rounded px-3 py-3 text-sm font-semibold text-on-surface-variant outline-none hover:bg-surface-container-low hover:text-primary focus-visible:ring-2 focus-visible:ring-primary"
-                    onClick={(event: MouseEvent<HTMLAnchorElement>) => {
-                      scrollToSamePageHash(event, item.href);
-                      setMobileOpen(false);
-                    }}
-                  >
-                    {item.label}
-                    {item.badge ? <NavBadge text={item.badge} /> : null}
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
-        </dialog>
-      ) : null}
+      <StorefrontMobileMenu items={mobileItems} />
 
       <div
         className="hidden min-w-0 flex-1 items-center justify-center gap-6 overflow-visible sm:flex md:gap-10 lg:gap-12"
