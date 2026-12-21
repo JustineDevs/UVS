@@ -193,6 +193,9 @@ export function publicReadKey(request: Request, env: BackendEnv): string | null 
     !/^\/store\/blog(?:\/[^/]+)?$/.test(url.pathname) &&
     url.pathname !== "/store/sitemap" &&
     url.pathname !== "/sitemap.xml" &&
+    url.pathname !== "/store/pancake/catalog" &&
+    url.pathname !== "/store/pancake/catalog/categories" &&
+    url.pathname !== "/store/pancake/catalog/facets" &&
     url.pathname !== "/storefront/home" &&
     url.pathname !== "/storefront/public-metadata"
   )

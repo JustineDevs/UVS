@@ -9,6 +9,8 @@ const PANCAKE_CATALOG_BODY_LIMIT = 32 * 1024;
 const DEFAULT_BASE = "https://pos.pages.fm/api/v1";
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const APPROVED_PRODUCT_IMAGE_FALLBACK = "/brand/uvs-logo-mark.png";
+const PUBLIC_CATALOG_CACHE_CONTROL =
+  "public, max-age=30, s-maxage=60, stale-while-revalidate=300";
 
 export type PancakeCatalogEnv = {
   APP_ENV?: string;
@@ -457,7 +459,7 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
       productsWithoutAttributes: visibleProducts.filter((product) => !productMetadataHasAttributes(product.metadata)).length,
       productsWithoutMappedVariants: visibleProducts.filter((product) => !Array.isArray(product.variants) || product.variants.length === 0).length,
     },
-  });
+  }, 200, fresh ? {} : { "Cache-Control": PUBLIC_CATALOG_CACHE_CONTROL });
 }
 
 export async function handlePancakeStorefrontProductRequest(request: Request, database: WorkerDatabaseClient, env: PancakeCatalogEnv, handle: string): Promise<Response> {
@@ -580,13 +582,13 @@ async function storefrontCatalogMetadata(database: WorkerDatabaseClient, env: Pa
 export async function handlePancakeStorefrontCategoriesRequest(request: Request, database: WorkerDatabaseClient, env: PancakeCatalogEnv): Promise<Response> {
   if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
   const metadata = await storefrontCatalogMetadata(database, env);
-  return json({ categories: metadata.categories });
+  return json({ categories: metadata.categories }, 200, { "Cache-Control": PUBLIC_CATALOG_CACHE_CONTROL });
 }
 
 export async function handlePancakeStorefrontFacetsRequest(request: Request, database: WorkerDatabaseClient, env: PancakeCatalogEnv): Promise<Response> {
   if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
   const metadata = await storefrontCatalogMetadata(database, env);
-  return json({ facets: metadata.facets, quality: metadata.quality });
+  return json({ facets: metadata.facets, quality: metadata.quality }, 200, { "Cache-Control": PUBLIC_CATALOG_CACHE_CONTROL });
 }
 
 function canonical(value: unknown): string { if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`; if (record(value)) return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`).join(",")}}`; return JSON.stringify(value); }

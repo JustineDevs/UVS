@@ -376,12 +376,15 @@ test("public storefront catalog returns only mapped Webcake variations", async (
   }, async end() {} };
   const response = await handlePancakeStorefrontCatalogRequest(new Request("https://store.test/store/pancake/catalog?q=Piano"), database, { DEFAULT_ORGANIZATION_ID: "org-a" });
   assert.equal(response.status, 200);
+  assert.match(response.headers.get("Cache-Control") ?? "", /public/);
   assert.deepEqual(await response.json(), { products: [{ id: "p1", title: "Piano", handle: "piano-p1", subtitle: null, description: null, thumbnail: "https://cdn.test/piano.jpg", status: "published", metadata: {}, images: [{ url: "https://cdn.test/piano.jpg" }], variants: [{ id: "v1", product_id: "p1", sku: "PIANO-1", title: "Piano", prices: [{ amount: "12999", currency_code: "PHP", price_minor_unit_scale: 0 }], inventory_quantity: 4, available: true, metadata: {} }] }], count: 1, limit: 20, offset: 0, quality: { productsReturned: 1, productsWithoutImages: 0, productsWithoutAttributes: 1, productsWithoutMappedVariants: 0 } });
   assert.equal(valuesSeen.length, 2, "catalog listing and count should share one database query");
   assert.deepEqual(valuesSeen[1]?.slice(0, 3), ["org-a", "shop-a", "%Piano%"]);
   assert.match(catalogSql, /checkout_inventory_holds/);
   assert.match(catalogSql, /total_count/);
   assert.match(catalogSql, /GREATEST\(COALESCE\(v\.remain_quantity,0\)/);
+  const freshResponse = await handlePancakeStorefrontCatalogRequest(new Request("https://store.test/store/pancake/catalog?fresh=1"), database, { DEFAULT_ORGANIZATION_ID: "org-a" });
+  assert.equal(freshResponse.headers.get("Cache-Control"), "no-store");
 });
 
 test("public storefront catalog can include shared category and facet metadata", async () => {
@@ -391,6 +394,7 @@ test("public storefront catalog can include shared category and facet metadata",
   }, async end() {} };
   const response = await handlePancakeStorefrontCatalogRequest(new Request("https://store.test/store/pancake/catalog?includeMetadata=1"), database, { DEFAULT_ORGANIZATION_ID: "org-a" });
   assert.equal(response.status, 200);
+  assert.match(response.headers.get("Cache-Control") ?? "", /s-maxage=60/);
   const body = await response.json() as { catalogMetadata?: { categories: Array<{ handle: string }>; facets: Record<string, string[]> } };
   assert.equal(body.catalogMetadata?.categories[0]?.handle, "keyboards");
   assert.ok(body.catalogMetadata?.facets.brands.includes("Yamaha"));

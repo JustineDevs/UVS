@@ -51,3 +51,22 @@ test("includes public blog and sitemap reads without admitting admin paths", () 
     null,
   );
 });
+
+test("includes projection-backed catalog reads while preserving fresh-query isolation", () => {
+  assert.equal(
+    publicReadKey(new Request("https://worker.test/store/pancake/catalog?limit=24&includeMetadata=1"), env),
+    "org_preview:/store/pancake/catalog?limit=24&includeMetadata=1",
+  );
+  assert.equal(
+    publicReadKey(new Request("https://worker.test/store/pancake/catalog?fresh=1"), env),
+    "org_preview:/store/pancake/catalog?fresh=1",
+  );
+  assert.equal(
+    publicReadKey(new Request("https://worker.test/store/pancake/catalog/categories"), env),
+    "org_preview:/store/pancake/catalog/categories",
+  );
+  assert.equal(
+    publicReadKey(new Request("https://worker.test/store/pancake/catalog/facets?category=guitars"), env),
+    "org_preview:/store/pancake/catalog/facets?category=guitars",
+  );
+});
