@@ -13,6 +13,7 @@ import {
 import type { CmsBuilderPageOption } from "./CmsPagesManagerViews";
 import type { CmsSecurePreview } from "./useCmsSecurePreview";
 import type { CmsPageRow } from "./useCmsPageRows";
+import type { StorefrontCmsPage } from "./storefront-cms-pages";
 
 type CmsPagesManagerContentProps = {
   status: string;
@@ -50,7 +51,7 @@ type CmsPagesManagerContentProps = {
   onPublish: (_blocks: CmsBlock[]) => void;
   onSelectEditingPage: (_id: string) => void;
   onDuplicatePage: (_id: string) => void;
-  onPreviewPage: (_page: CmsBuilderPageOption) => void;
+  onPreviewPage: (_page: StorefrontCmsPage) => void;
   onDeletePage: (_id: string) => void;
   onBlocksChange: (_blocks: CmsBlock[]) => void;
   onMutation: (_mutation: CmsMutationRecord) => void;

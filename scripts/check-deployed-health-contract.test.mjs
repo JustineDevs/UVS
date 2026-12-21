@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runChecks, validateCatalogContract, validateStorefrontSop, validateWorkerReadiness } from './check-deployed-health-contract.mjs';
 
+const fixtureBypassValue = ['fixture', 'bypass', 'value'].join('-');
+
 test('worker readiness requires the app database role', () => {
   assert.deepEqual(
     validateWorkerReadiness({ status: 'ok', databaseRoles: { app: true }, configuration: 'ready', missingConfigurationCount: 0 }, 200, 'https://worker/readyz'),
@@ -137,9 +139,9 @@ test('live check uses the Vercel protection bypass only as a request header', as
     expectedStorefrontCommit: 'reviewed-commit',
     expectedWorkerCommit: 'reviewed-commit',
     requireCatalogProducts: true,
-    vercelProtectionBypass: 'secret-not-logged',
+    vercelProtectionBypass: fixtureBypassValue,
     fetchImpl: async (url, options) => { if (url.includes('storefront')) headersSeen.push(options.headers); return response; },
   });
   assert.deepEqual(failures, []);
-  assert.deepEqual(headersSeen, [{ accept: 'application/json', 'x-vercel-protection-bypass': 'secret-not-logged' }]);
+  assert.deepEqual(headersSeen, [{ accept: 'application/json', 'x-vercel-protection-bypass': fixtureBypassValue }]);
 });

@@ -10,6 +10,7 @@ import { sanitizeTrustedPublicUrl } from "@/lib/platform";
 import { CmsPageSettingsPanel } from "./CmsPageSettingsPanel";
 import { cmsPreviewOrigin, type CmsSecurePreview } from "./useCmsSecurePreview";
 import type { CmsPageRow } from "./useCmsPageRows";
+import type { StorefrontCmsPage } from "./storefront-cms-pages";
 
 const CmsPageBuilder = dynamic(
   () => import("./CmsPageBuilder").then((module) => module.CmsPageBuilder),
@@ -39,11 +40,6 @@ export type CmsBuilderPageOption = {
   status: string;
 };
 
-type CmsStorefrontPage = {
-  title: string;
-  slug: string;
-};
-
 export function CmsHomeWorkspace({
   startInBuilder,
   onBuilderClose,
@@ -58,7 +54,7 @@ export function CmsHomeWorkspace({
   onBuilderClose?: () => void;
   onClose: () => void;
   onNewPage: () => void;
-  onMakeStorefrontEditable: (..._: [CmsStorefrontPage]) => void;
+  onMakeStorefrontEditable: (..._: [StorefrontCmsPage]) => void;
   pages: CmsBuilderPageOption[];
   onSelectPage: (..._: [string]) => void;
   newPageDialog: ReactNode;
@@ -161,8 +157,8 @@ export function CmsEditingWorkspace({
   onSelectPage: (..._: [string]) => void;
   onNewPage: () => void;
   onDuplicatePage: (..._: [string]) => void;
-  onPreviewPage: (..._: [CmsBuilderPageOption]) => void;
-  onMakeStorefrontEditable: (..._: [CmsStorefrontPage]) => void;
+  onPreviewPage: (..._: [StorefrontCmsPage]) => void;
+  onMakeStorefrontEditable: (..._: [StorefrontCmsPage]) => void;
   onDeletePage: (..._: [string]) => void;
   pages: CmsBuilderPageOption[];
   onChange: (..._: [CmsBlock[]]) => void;
