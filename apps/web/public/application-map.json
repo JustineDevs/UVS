@@ -2770,7 +2770,7 @@
             "line": 32
           },
           {
-            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:79:Button",
+            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:108:Button",
             "element": "Button",
             "role": "button",
             "label": "Refresh shops",
@@ -2778,10 +2778,10 @@
             "type": "button",
             "disabled": false,
             "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx",
-            "line": 79
+            "line": 108
           },
           {
-            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:80:Button",
+            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:111:Button",
             "element": "Button",
             "role": "button",
             "label": "binding Connecting… reconciling Syncing… Use for storefront",
@@ -2789,10 +2789,10 @@
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx",
-            "line": 80
+            "line": 111
           },
           {
-            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:76:select",
+            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:78:select",
             "element": "select",
             "role": "select",
             "label": "Commerce shop",
@@ -2800,10 +2800,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx",
-            "line": 76
+            "line": 78
           },
           {
-            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:77:select",
+            "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:94:select",
             "element": "select",
             "role": "select",
             "label": "Commerce resource",
@@ -2811,7 +2811,7 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx",
-            "line": 77
+            "line": 94
           }
         ]
       },
@@ -13046,7 +13046,7 @@
         "line": 32
       },
       {
-        "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:76:select",
+        "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:78:select",
         "element": "select",
         "role": "select",
         "label": "Commerce shop",
@@ -13054,10 +13054,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx",
-        "line": 76
+        "line": 78
       },
       {
-        "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:77:select",
+        "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:94:select",
         "element": "select",
         "role": "select",
         "label": "Commerce resource",
@@ -13065,10 +13065,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx",
-        "line": 77
+        "line": 94
       },
       {
-        "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:79:Button",
+        "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:108:Button",
         "element": "Button",
         "role": "button",
         "label": "Refresh shops",
@@ -13076,10 +13076,10 @@
         "type": "button",
         "disabled": false,
         "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx",
-        "line": 79
+        "line": 108
       },
       {
-        "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:80:Button",
+        "id": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx:111:Button",
         "element": "Button",
         "role": "button",
         "label": "binding Connecting… reconciling Syncing… Use for storefront",
@@ -13087,7 +13087,7 @@
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/app/(dashboard)/admin/settings/integrations/PancakeIntegrationCard.tsx",
-        "line": 80
+        "line": 111
       },
       {
         "id": "apps/web/src/app/(dashboard)/admin/workflow/WorkflowQueueExplorer.tsx:92:input",
