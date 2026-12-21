@@ -3658,18 +3658,18 @@
         "methods": [],
         "controls": [
           {
-            "id": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx:115:button",
+            "id": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx:147:button",
             "element": "button",
             "role": "button",
-            "label": "{loading ? \"Placing order…\" : paymentMethod !== \"cod\" ? `Continue to secure payment${quote ? ` ($)` : \"\"}` : `Place order${quote ? ` ($)` : \"\"}`}",
+            "label": null,
             "href": null,
             "type": "button",
             "disabled": true,
             "source": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx",
-            "line": 115
+            "line": 147
           },
           {
-            "id": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx:97:input",
+            "id": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx:93:input",
             "element": "input",
             "role": "input",
             "label": null,
@@ -3677,10 +3677,10 @@
             "type": "checkbox",
             "disabled": false,
             "source": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx",
-            "line": 97
+            "line": 93
           },
           {
-            "id": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx:105:link",
+            "id": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx:101:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -3688,10 +3688,10 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx",
-            "line": 105
+            "line": 101
           },
           {
-            "id": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx:109:link",
+            "id": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx:105:link",
             "element": "link",
             "role": "link",
             "label": null,
@@ -3699,7 +3699,7 @@
             "type": null,
             "disabled": false,
             "source": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx",
-            "line": 109
+            "line": 105
           }
         ]
       },
@@ -13618,7 +13618,7 @@
         "line": 69
       },
       {
-        "id": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx:97:input",
+        "id": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx:93:input",
         "element": "input",
         "role": "input",
         "label": null,
@@ -13626,10 +13626,10 @@
         "type": "checkbox",
         "disabled": false,
         "source": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx",
-        "line": 97
+        "line": 93
       },
       {
-        "id": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx:105:link",
+        "id": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx:101:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -13637,10 +13637,10 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx",
-        "line": 105
+        "line": 101
       },
       {
-        "id": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx:109:link",
+        "id": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx:105:link",
         "element": "link",
         "role": "link",
         "label": null,
@@ -13648,18 +13648,18 @@
         "type": null,
         "disabled": false,
         "source": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx",
-        "line": 109
+        "line": 105
       },
       {
-        "id": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx:115:button",
+        "id": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx:147:button",
         "element": "button",
         "role": "button",
-        "label": "{loading ? \"Placing order…\" : paymentMethod !== \"cod\" ? `Continue to secure payment${quote ? ` ($)` : \"\"}` : `Place order${quote ? ` ($)` : \"\"}`}",
+        "label": null,
         "href": null,
         "type": "button",
         "disabled": true,
         "source": "apps/web/src/app/(public)/checkout/CheckoutOrderSummary.tsx",
-        "line": 115
+        "line": 147
       },
       {
         "id": "apps/web/src/app/(public)/checkout/useCheckoutQuote.ts:18:SetStateAction",
