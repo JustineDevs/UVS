@@ -200,7 +200,7 @@ test("shipping serviceability fails closed until POS rules are verified", () => 
     database,
     {
       APP_ENV: "production",
-      DEFAULT_ORGANIZATION_ID: "uvs-production",
+      DEFAULT_ORGANIZATION_ID: "org-a",
       PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED: "true",
       PANCAKE_SHIPPING_ALLOWED_PROVINCES: "Metro Manila",
     },
