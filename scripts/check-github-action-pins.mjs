@@ -6,7 +6,7 @@ import { join } from "node:path";
 const WORKFLOW_DIR = ".github/workflows";
 const REQUIRED_PINS = {
   // This exact v4.4.0 SHA prevents the setup failure that blocked worker-deploy.
-  "actions/setup-node": "49933ea5288caeca8642d1e84afbd3f7d6820026",
+  "actions/setup-node": "49933ea5288caeca8642d1e84afbd3f7d6820020",
 };
 
 export function validateActionPins(source, file = "workflow") {
