@@ -1,4 +1,5 @@
 const { readdirSync } = require("node:fs");
+const os = require("node:os");
 const { join, relative, sep } = require("node:path");
 const { spawn } = require("node:child_process");
 
@@ -18,10 +19,18 @@ const tests = collectTests(join(__dirname, "..", "src"))
   .sort((a, b) => relative(process.cwd(), a).localeCompare(relative(process.cwd(), b)));
 
 const tsxCli = require.resolve("tsx/cli", { paths: [join(__dirname, "..")] });
-const configuredConcurrency = Number(process.env.UVS_WEB_TEST_CONCURRENCY || 2);
-const concurrency = Number.isInteger(configuredConcurrency) && configuredConcurrency > 0
-  ? Math.min(configuredConcurrency, tests.length || 1)
-  : 2;
+
+function resolveConcurrency(configuredValue, testCount, availableParallelism = os.availableParallelism()) {
+  const detectedDefault = Math.min(8, Math.max(2, Math.floor(availableParallelism / 2)));
+  const configuredConcurrency = Number(configuredValue ?? detectedDefault);
+  const fallback = Number.isInteger(detectedDefault) && detectedDefault > 0 ? detectedDefault : 2;
+  const selected = Number.isInteger(configuredConcurrency) && configuredConcurrency > 0
+    ? configuredConcurrency
+    : fallback;
+  return Math.min(selected, testCount || 1);
+}
+
+const concurrency = resolveConcurrency(process.env.UVS_WEB_TEST_CONCURRENCY, tests.length);
 const children = new Set();
 
 function stopChildren(signal) {
@@ -80,6 +89,10 @@ async function runAll() {
   return failed ? 1 : 0;
 }
 
-process.on("SIGINT", () => stopChildren("SIGINT"));
-process.on("SIGTERM", () => stopChildren("SIGTERM"));
-runAll().then((code) => process.exit(code));
+if (require.main === module) {
+  process.on("SIGINT", () => stopChildren("SIGINT"));
+  process.on("SIGTERM", () => stopChildren("SIGTERM"));
+  runAll().then((code) => process.exit(code));
+}
+
+module.exports = { resolveConcurrency };
