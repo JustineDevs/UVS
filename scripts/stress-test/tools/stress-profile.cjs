@@ -9,6 +9,8 @@ const PRODUCTION_HOSTS = new Set([
   "uvmusicstore.shop",
   "uvs-backend-production.pcg0255.workers.dev",
 ]);
+const PRODUCTION_ORGANIZATION_ID = "uvs-production";
+const PRODUCTION_PANCAKE_SHOP_ID = "430189493";
 
 function normalizeOrigin(value, name) {
   let url;
@@ -80,6 +82,12 @@ function resolveStressProfile(input = process.env) {
   }
   if (profile !== "sandbox-mutation" && providerOrderCreation) {
     throw new Error(`${profile} refuses PANCAKE_ORDER_CREATION_ENABLED=true`);
+  }
+  if (profile !== "production-preflight" && (
+    String(input.DEFAULT_ORGANIZATION_ID || "").trim() === PRODUCTION_ORGANIZATION_ID ||
+    String(input.PANCAKE_SHOP_ID || "").trim() === PRODUCTION_PANCAKE_SHOP_ID
+  )) {
+    throw new Error(`${profile} refuses production organization/shop target`);
   }
   if (profile !== "production-preflight" && (isProductionOrigin(storefrontOrigin) || isProductionOrigin(workerOrigin))) {
     throw new Error(`${profile} refuses production origin: ${storefrontOrigin} / ${workerOrigin}`);

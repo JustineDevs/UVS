@@ -32,6 +32,17 @@ test("local profiles reject enabled Pancake creation", () => {
   }), /refuses PANCAKE_ORDER_CREATION_ENABLED/);
 });
 
+test("local profiles reject production organization or shop targets", () => {
+  assert.throws(() => resolveStressProfile({
+    ...local,
+    DEFAULT_ORGANIZATION_ID: "uvs-production",
+  }), /refuses production organization\/shop target/);
+  assert.throws(() => resolveStressProfile({
+    ...local,
+    PANCAKE_SHOP_ID: "430189493",
+  }), /refuses production organization\/shop target/);
+});
+
 test("sandbox mutation requires explicit opt-in and tenant", () => {
   assert.throws(() => resolveStressProfile({ ...local, UVS_STRESS_PROFILE: "sandbox-mutation" }), /requires UVS_STRESS_ALLOW_EXTERNAL_MUTATION/);
   const context = resolveStressProfile({

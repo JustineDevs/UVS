@@ -65,6 +65,7 @@ export function sandboxOrderPrefix(env: ExternalMutationSafetyEnv): string | nul
 /** External writes are production-only or explicitly sandbox-scoped. */
 const PREVIEW_PANCAKE_SHOP_ID = "1943092442";
 const PRODUCTION_PANCAKE_SHOP_ID = "430189493";
+const PRODUCTION_ORGANIZATION_ID = "uvs-production";
 const LIVE_HITPAY_ORIGIN = "https://api.hit-pay.com";
 const SANDBOX_HITPAY_ORIGIN = "https://api.sandbox.hit-pay.com";
 
@@ -82,7 +83,12 @@ export function externalMutationBlockReason(env: ExternalMutationSafetyEnv, prov
   const isLocal = normalized(env.UVS_E2E_LOCAL) === "1" || appEnv === "dev" || appEnv === "development";
   if (!isLocal && appEnv !== "production") return "runtime_environment_missing_or_unknown";
   if (appEnv === "production") {
-    return profile ? "stress_profile_cannot_write_production" : null;
+    if (profile) return "stress_profile_cannot_write_production";
+    if (provider === "pancake" && (normalized(env.DEFAULT_ORGANIZATION_ID) !== PRODUCTION_ORGANIZATION_ID || normalized(env.PANCAKE_SHOP_ID) !== PRODUCTION_PANCAKE_SHOP_ID)) return "production_runtime_identity_mismatch";
+    return null;
+  }
+  if (normalized(env.DEFAULT_ORGANIZATION_ID) === PRODUCTION_ORGANIZATION_ID || normalized(env.PANCAKE_SHOP_ID) === PRODUCTION_PANCAKE_SHOP_ID) {
+    return "production_target_forbidden_from_local_runtime";
   }
   if (profile !== "sandbox-mutation") return "local_runtime_requires_sandbox_mutation_profile";
   if (!truthy(env.UVS_STRESS_ALLOW_EXTERNAL_MUTATION)) return "external_mutation_opt_in_missing";
@@ -106,8 +112,12 @@ export function externalMutationBlockReason(env: ExternalMutationSafetyEnv, prov
 export function assertExternalMutationAllowed(env: ExternalMutationSafetyEnv, provider: ExternalMutationProvider): void {
   const appEnv = normalized(env.APP_ENV).toLowerCase();
   const configuredShop = normalized(env.PANCAKE_SHOP_ID);
+  const configuredOrganization = normalized(env.DEFAULT_ORGANIZATION_ID);
   if (appEnv === "production" && provider === "pancake" && configuredShop === PREVIEW_PANCAKE_SHOP_ID) {
     throw new ExternalMutationBlockedError(provider, "preview_shop_forbidden_in_production");
+  }
+  if (appEnv === "production" && provider === "pancake" && (configuredOrganization !== PRODUCTION_ORGANIZATION_ID || configuredShop !== PRODUCTION_PANCAKE_SHOP_ID)) {
+    throw new ExternalMutationBlockedError(provider, "production_runtime_identity_mismatch");
   }
   if (appEnv === "production" && provider === "hitpay" && normalizedOrigin(env.HITPAY_API_BASE_URL, LIVE_HITPAY_ORIGIN) === SANDBOX_HITPAY_ORIGIN) {
     throw new ExternalMutationBlockedError(provider, "sandbox_hitpay_endpoint_forbidden_in_production");

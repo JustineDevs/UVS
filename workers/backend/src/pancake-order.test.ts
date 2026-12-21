@@ -51,6 +51,7 @@ test("creates a Webcake order with the documented order shape", async () => {
   const result = await createPancakeOrder(
     {
       APP_ENV: "production",
+      DEFAULT_ORGANIZATION_ID: "uvs-production",
       PANCAKE_POS_API_KEY: "secret",
       PANCAKE_SHOP_ID: input.shopId,
       fetch: async (input, init) => {
@@ -82,7 +83,7 @@ test("fails closed when the order has no items", async () => {
   await assert.rejects(
     () =>
       createPancakeOrder(
-        { APP_ENV: "production", PANCAKE_POS_API_KEY: "secret", PANCAKE_SHOP_ID: input.shopId },
+        { APP_ENV: "production", DEFAULT_ORGANIZATION_ID: "uvs-production", PANCAKE_POS_API_KEY: "secret", PANCAKE_SHOP_ID: input.shopId },
         { ...input, items: [] },
       ),
     /pancake_order_items_missing/,
@@ -94,6 +95,7 @@ test("does not expose the API key in request headers or body", async () => {
   await createPancakeOrder(
     {
       APP_ENV: "production",
+      DEFAULT_ORGANIZATION_ID: "uvs-production",
       PANCAKE_POS_API_KEY: "secret",
       PANCAKE_SHOP_ID: input.shopId,
       fetch: async (input, init) => {
@@ -198,7 +200,7 @@ test("shipping serviceability fails closed until POS rules are verified", () => 
     database,
     {
       APP_ENV: "production",
-      DEFAULT_ORGANIZATION_ID: "org-a",
+      DEFAULT_ORGANIZATION_ID: "uvs-production",
       PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED: "true",
       PANCAKE_SHIPPING_ALLOWED_PROVINCES: "Metro Manila",
     },
@@ -235,7 +237,7 @@ test("checkout order creates one Webcake order from the tenant projection", asyn
         return {
           rows: [
             {
-              shop_id: "shop-1",
+              shop_id: "430189493",
               pancake_product_id: "p1",
               pancake_variation_id: "v1",
               price_major: "12999",
@@ -319,10 +321,10 @@ test("checkout order creates one Webcake order from the tenant projection", asyn
     database,
     {
       APP_ENV: "production",
-      DEFAULT_ORGANIZATION_ID: "org-a",
+      DEFAULT_ORGANIZATION_ID: "uvs-production",
       INTERNAL_API_KEY: "internal-secret",
       PANCAKE_POS_API_KEY: "secret",
-      PANCAKE_SHOP_ID: "shop-1",
+      PANCAKE_SHOP_ID: "430189493",
       PANCAKE_ORDER_CREATION_ENABLED: "true",
       PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED: "true",
       PANCAKE_SHIPPING_ALLOWED_PROVINCES: "Metro Manila",

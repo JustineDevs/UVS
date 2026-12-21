@@ -45,4 +45,5 @@ tests {
 
 docs {
   Cancels only the in-memory stress order when the Worker is configured for local simulation. It never calls Pancake or HitPay. The following late HitPay request must not move a cancelled payment attempt forward.
+  Local and sandbox stress profiles also reject the production organization and Pancake shop IDs before any provider mutation can occur.
 }
