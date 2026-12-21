@@ -65,6 +65,7 @@ jobs:
         env:
           AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
           CMS_ADMIN_JWT_SECRET: ${{ secrets.CMS_ADMIN_JWT_SECRET }}
+          COURIER_TELEMETRY_SECRET: ${{ secrets.COURIER_TELEMETRY_SECRET }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           HITPAY_API_KEY: ${{ secrets.HITPAY_API_KEY }}
           HITPAY_SALT: ${{ secrets.HITPAY_SALT }}
@@ -91,6 +92,7 @@ jobs:
         env:
           AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
           CMS_ADMIN_JWT_SECRET: ${{ secrets.CMS_ADMIN_JWT_SECRET }}
+          COURIER_TELEMETRY_SECRET: ${{ secrets.COURIER_TELEMETRY_SECRET }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           HITPAY_API_KEY: ${{ secrets.HITPAY_API_KEY }}
           HITPAY_SALT: ${{ secrets.HITPAY_SALT }}
@@ -104,7 +106,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
         run: |
           worker_name="${{ inputs.target == 'preview' && 'uvs-backend-preview' || 'uvs-backend-production' }}"
-          for secret_name in AUTH_SECRET CMS_ADMIN_JWT_SECRET CRON_SECRET HITPAY_API_KEY HITPAY_SALT INTERNAL_API_KEY JWT_SECRET PANCAKE_POS_API_KEY PANCAKE_POS_API_URL RESEND_API_KEY RESEND_FROM_EMAIL SUPABASE_SECRET_KEY SUPABASE_URL; do
+          for secret_name in AUTH_SECRET CMS_ADMIN_JWT_SECRET COURIER_TELEMETRY_SECRET CRON_SECRET HITPAY_API_KEY HITPAY_SALT INTERNAL_API_KEY JWT_SECRET PANCAKE_POS_API_KEY PANCAKE_POS_API_URL RESEND_API_KEY RESEND_FROM_EMAIL SUPABASE_SECRET_KEY SUPABASE_URL; do
             printf '%s' "${!secret_name}" | pnpm exec wrangler secret put "$secret_name" --name "$worker_name" >/dev/null
           done
       - name: Verify Worker secret inventory
