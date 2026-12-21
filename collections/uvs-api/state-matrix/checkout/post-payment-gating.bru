@@ -1,5 +1,5 @@
 meta {
-  name: COD and HitPay payment method gating
+  name: Invalid checkout payload validation
   type: http
   seq: 3
 }
@@ -56,12 +56,12 @@ script:pre-request {
 }
 
 tests {
-  test("invalid empty checkout is rejected before provider or POS mutation", function () {
+  test("invalid empty checkout is rejected before database, provider, or POS mutation", function () {
     expect(res.getStatus()).to.equal(Number(bru.runner.iterationData.get("expected_checkout_status")));
     expect(res.getBody()).to.have.property("error");
   });
 }
 
 docs {
-  Sends one COD and one HitPay-shaped checkout with no lines. The request must fail at validation and must not create a Pancake order or HitPay payment request. Production order creation also requires the server-issued quoteFingerprint; this fixture intentionally fails earlier on empty lines. Payment feature flags are enforced in workers/backend/src/pancake-order.ts after request validation, while HitPay request persistence and idempotent reuse live in workers/backend/src/pancake-payment-attempts.ts.
+  Sends one COD-shaped and one HitPay-shaped checkout with no lines. The request must fail at structural validation before the idempotency database claim, Pancake order creation, or HitPay payment request. Production order creation also requires the server-issued quoteFingerprint; this fixture intentionally fails earlier on empty lines. Payment feature flags are enforced in workers/backend/src/pancake-order.ts after request validation, while HitPay request persistence and idempotent reuse live in workers/backend/src/pancake-payment-attempts.ts.
 }

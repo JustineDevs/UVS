@@ -4,7 +4,7 @@ duplicate_hitpay_webhook,sm_hitpay_duplicate_001,sm_order_duplicate_001,complete
 out_of_order_pancake_update,sm_pancake_old_001,sm_order_ordering_001,2,2026-12-18T23:59:00Z,,202,,401,,false
 out_of_order_pancake_update,sm_pancake_new_001,sm_order_ordering_001,16,2026-12-19T00:00:00Z,,202,,401,,false
 untimestamped_pancake_update,sm_pancake_missing_timestamp_001,sm_order_ordering_001,2,,,202,,401,,false
-cod_payment_gate,sm_cod_gate_001,sm_order_cod_001,pending,2026-12-19T00:00:00Z,,,409,,,
-hitpay_payment_gate,sm_hitpay_gate_001,sm_order_hitpay_001,completed,2026-12-19T00:00:00Z,,,409,,,
+cod_payment_gate,sm_cod_gate_001,sm_order_cod_001,pending,2026-12-19T00:00:00Z,,,400,,,
+hitpay_payment_gate,sm_hitpay_gate_001,sm_order_hitpay_001,completed,2026-12-19T00:00:00Z,,,400,,,
 late_hitpay_after_cancel,sm_hitpay_late_001,sm_order_cancelled_001,completed,2026-12-19T00:00:00Z,202,,,401,,false
 local_cancel_order,sm_cancel_local_001,sm_order_cancel_local_001,pending,2026-12-19T00:00:00Z,,,,,200,

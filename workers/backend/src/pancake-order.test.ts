@@ -503,6 +503,37 @@ test("production order creation rejects requests without the internal proxy key 
   assert.equal(queried, false);
 });
 
+test("invalid checkout payloads fail before the idempotency database claim", async () => {
+  let queried = false;
+  const response = await handlePancakeOrderCreateRequest(
+    new Request("https://worker.test/store/pancake/orders", {
+      method: "POST",
+      headers: {
+        "Idempotency-Key": "invalid-before-database",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        paymentMethod: "cod",
+        fullName: "Jane Doe",
+        phone: "09171234567",
+        email: "jane@example.com",
+        shippingAddress: { address: "1 Main Street" },
+        lines: [],
+      }),
+    }),
+    {
+      async query<T extends Record<string, unknown>>() {
+        queried = true;
+        return { rows: [], rowCount: 0 } as unknown as { rows: T[]; rowCount: number };
+      },
+    },
+    { DEFAULT_ORGANIZATION_ID: "org-a", UVS_E2E_LOCAL: "1", UVS_STRESS_PROFILE: "local-simulated" },
+  );
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: "required_order_fields_missing" });
+  assert.equal(queried, false);
+});
+
 test("local simulated checkout never calls Pancake", async () => {
   const database = {
     async query<T extends Record<string, unknown>>(sql: string) {

@@ -483,6 +483,73 @@ export async function handlePancakeOrderCreateRequest(
   if (!key || key.length > 255)
     return json({ error: "idempotency_key_required" }, 400);
   const raw = await request.text();
+  let input: Record<string, unknown>;
+  try {
+    const body: unknown = JSON.parse(raw);
+    if (!body || typeof body !== "object" || Array.isArray(body))
+      return json({ error: "invalid_order" }, 400);
+    input = body as Record<string, unknown>;
+  } catch {
+    return json({ error: "invalid_json" }, 400);
+  }
+  const paymentMethod = input.paymentMethod === undefined ? "cod" : input.paymentMethod;
+  if (paymentMethod !== "cod" && paymentMethod !== "gateway")
+    return json({ error: "invalid_payment_method" }, 400);
+  const gatewayMethodInput = input.gatewayMethod;
+  const rawLines = input.lines;
+  const fullName =
+    typeof input.fullName === "string" ? input.fullName.trim() : "";
+  const phone = typeof input.phone === "string" ? input.phone.trim() : "";
+  const email =
+    typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
+  const address = input.shippingAddress;
+  if (
+    !Array.isArray(rawLines) ||
+    rawLines.length === 0 ||
+    rawLines.length > 50 ||
+    !fullName ||
+    !phone ||
+    !/^\S+@\S+\.\S+$/.test(email) ||
+    !address ||
+    typeof address !== "object" ||
+    Array.isArray(address)
+  )
+    return json({ error: "required_order_fields_missing" }, 400);
+  if (
+    paymentMethod === "gateway" &&
+    gatewayMethodInput !== "qrph" &&
+    gatewayMethodInput !== "card"
+  )
+    return json({ error: "invalid_gateway_method" }, 400);
+  const paymentMethods = checkoutPaymentMethods(env);
+  const selectedMethodEnabled =
+    paymentMethod === "cod"
+      ? paymentMethods.cod
+      : gatewayMethodInput === "qrph"
+        ? paymentMethods.qrph
+        : paymentMethods.card;
+  if (!selectedMethodEnabled)
+    return json({ error: "payment_method_disabled" }, 409);
+  const lines = rawLines
+    .map((line) =>
+      line && typeof line === "object" && !Array.isArray(line)
+        ? (line as Record<string, unknown>)
+        : null,
+    )
+    .flatMap((line) => {
+      const variantId =
+        typeof line?.variantId === "string" ? line.variantId.trim() : "";
+      const quantity =
+        typeof line?.quantity === "number" &&
+        Number.isSafeInteger(line.quantity)
+          ? line.quantity
+          : 0;
+      return variantId && quantity > 0 && quantity <= 999
+        ? [{ variantId, quantity }]
+        : [];
+    });
+  if (lines.length !== rawLines.length)
+    return json({ error: "invalid_lines" }, 400);
   const hash = Array.from(
     new Uint8Array(
       await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw)),
@@ -494,74 +561,7 @@ export async function handlePancakeOrderCreateRequest(
     `pancake-order:${organizationId}:${key}`,
     hash,
     async () => {
-      let input: Record<string, unknown>;
-      try {
-        const body: unknown = JSON.parse(raw);
-        if (!body || typeof body !== "object" || Array.isArray(body))
-          return json({ error: "invalid_order" }, 400);
-        input = body as Record<string, unknown>;
-      } catch {
-        return json({ error: "invalid_json" }, 400);
-      }
-      const paymentMethod = input.paymentMethod === undefined ? "cod" : input.paymentMethod;
-      if (paymentMethod !== "cod" && paymentMethod !== "gateway")
-        return json({ error: "invalid_payment_method" }, 400);
-      const gatewayMethodInput = input.gatewayMethod;
-      const rawLines = input.lines;
-      const fullName =
-        typeof input.fullName === "string" ? input.fullName.trim() : "";
-      const phone = typeof input.phone === "string" ? input.phone.trim() : "";
-      const email =
-        typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
-      const address = input.shippingAddress;
-      if (
-        !Array.isArray(rawLines) ||
-        rawLines.length === 0 ||
-        rawLines.length > 50 ||
-        !fullName ||
-        !phone ||
-        !/^\S+@\S+\.\S+$/.test(email) ||
-        !address ||
-        typeof address !== "object" ||
-        Array.isArray(address)
-      )
-        return json({ error: "required_order_fields_missing" }, 400);
-      if (
-        paymentMethod === "gateway" &&
-        gatewayMethodInput !== "qrph" &&
-        gatewayMethodInput !== "card"
-      )
-        return json({ error: "invalid_gateway_method" }, 400);
-      const paymentMethods = checkoutPaymentMethods(env);
-      const selectedMethodEnabled =
-        paymentMethod === "cod"
-          ? paymentMethods.cod
-          : gatewayMethodInput === "qrph"
-            ? paymentMethods.qrph
-            : paymentMethods.card;
-      if (!selectedMethodEnabled)
-        return json({ error: "payment_method_disabled" }, 409);
       const gatewayMethod = gatewayMethodInput === "qrph" ? "qrph_netbank" : "card_cybersource";
-      const lines = rawLines
-        .map((line) =>
-          line && typeof line === "object" && !Array.isArray(line)
-            ? (line as Record<string, unknown>)
-            : null,
-        )
-        .flatMap((line) => {
-          const variantId =
-            typeof line?.variantId === "string" ? line.variantId.trim() : "";
-          const quantity =
-            typeof line?.quantity === "number" &&
-            Number.isSafeInteger(line.quantity)
-              ? line.quantity
-              : 0;
-          return variantId && quantity > 0 && quantity <= 999
-            ? [{ variantId, quantity }]
-            : [];
-        });
-      if (lines.length !== rawLines.length)
-        return json({ error: "invalid_lines" }, 400);
       const rows = await database.query<Record<string, unknown>>(
         "SELECT shop_id,pancake_product_id,pancake_variation_id,name,price_major,remain_quantity,availability FROM public.pancake_catalog_variation_projection WHERE organization_id=$1 AND available=true AND purchase_mapping='mapped' AND pancake_variation_id=ANY($2::text[])",
         [organizationId, [...new Set(lines.map((line) => line.variantId))]],
