@@ -137,6 +137,19 @@ test("routes customer profiles to the APP database role", () => {
   assert.equal(nativeDatabaseRole({ customerProfileMatch: true }), "app");
 });
 
+test("cart mutations enter the native database gate instead of falling through to 404", async () => {
+  const response = await handleBackendRequest(
+    new Request("https://worker.test/store/carts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ currency_code: "php", sales_channel_id: "sc-web" }),
+    }),
+    env,
+  );
+  assert.equal(response.status, 503);
+  assert.equal(((await response.json()) as { error: string }).error, "database_not_configured");
+});
+
 test("Pancake provider reads are APP-owned and fail closed without APP Hyperdrive", async () => {
   assert.equal(nativeDatabaseRole({ adminPancakeIntegrationMatch: true }), "app");
   const response = await handleBackendRequest(

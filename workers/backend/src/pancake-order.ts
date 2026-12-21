@@ -1,4 +1,3 @@
-import { PancakeApiError } from "./pancake-catalog.ts";
 import {
   executeIdempotently,
   HyperdriveIdempotencyStore,
@@ -15,70 +14,29 @@ import {
   markPancakeOrderProjected,
   markPancakeOrderSagaFailed,
 } from "./pancake-order-saga.ts";
-import { CircuitBreaker, CircuitOpenError } from "./circuit-breaker.ts";
 import { hasValidInternalApiKey } from "./internal-api-auth.ts";
 import { parseShippingProvinceAllowlist } from "./shipping-config.ts";
 import {
   createGatewayCheckout,
   recordCodPaymentAttempt,
-  type PancakePaymentAddress,
 } from "./pancake-payment-attempts.ts";
+import {
+  createPancakeOrder,
+  type CreatePancakeOrderInput,
+  type PancakeOrderAddress,
+  type PancakeOrderEnv,
+  type PancakeOrderItem,
+  type PancakeOrderResult,
+} from "./pancake-order-client.ts";
 
-const DEFAULT_BASE = "https://pos.pages.fm/api/v1";
-const MAX_RESPONSE_BYTES = 512 * 1024;
-const pancakeOrderCircuit = new CircuitBreaker({ failureThreshold: 3, resetTimeoutMs: 30_000 });
-
-type PancakeOrderAddress = PancakePaymentAddress;
-
-type PancakeOrderItem = {
-  productId: string;
-  variationId: string;
-  title?: string;
-  quantity: number;
-  retailPrice: number;
-  discountEachProduct: number;
-  isDiscountPercent: boolean;
-  isBonusProduct: boolean;
-  isWholesale: boolean;
-  oneTimeProduct: boolean;
-};
-
-export type CreatePancakeOrderInput = {
-  shopId: string;
-  billFullName: string;
-  billPhoneNumber: string;
-  billEmail: string;
-  items: PancakeOrderItem[];
-  shippingAddress: PancakeOrderAddress;
-  shippingFee: number;
-  totalDiscount: number;
-  isFreeShipping: boolean;
-  status: number;
-  cash: number;
-  note: string;
-  customId: string;
-};
-
-export type PancakeOrderEnv = {
-  INTERNAL_API_KEY?: string;
-  PANCAKE_POS_API_KEY?: string;
-  PANCAKE_SHOP_ID?: string;
-  STOREFRONT_PUBLIC_URL?: string;
-  DEFAULT_ORGANIZATION_ID?: string;
-  PANCAKE_ORDER_CREATION_ENABLED?: string;
-  PANCAKE_SHIPPING_FEE_MAJOR?: string;
-  PANCAKE_SHIPPING_ALLOWED_PROVINCES?: string;
-  PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED?: string;
-  PAYMENT_COD_ENABLED?: string;
-  PAYMENT_QRPH_ENABLED?: string;
-  PAYMENT_CARD_ENABLED?: string;
-  HITPAY_API_KEY?: string;
-  HITPAY_SALT?: string;
-  HITPAY_API_BASE_URL?: string;
-  UVS_E2E_LOCAL?: string;
-  UVS_STRESS_PROFILE?: string;
-  fetch?: typeof fetch;
-};
+export type {
+  CreatePancakeOrderInput,
+  PancakeOrderAddress,
+  PancakeOrderEnv,
+  PancakeOrderItem,
+  PancakeOrderResult,
+} from "./pancake-order-client.ts";
+export { createPancakeOrder } from "./pancake-order-client.ts";
 
 export type CheckoutPaymentMethods = {
   cod: boolean;
@@ -97,14 +55,6 @@ export function checkoutPaymentMethods(env: PancakeOrderEnv): CheckoutPaymentMet
     card: enabledFlag(env.PAYMENT_CARD_ENABLED),
   };
 }
-
-export type PancakeOrderResult = {
-  id: string;
-  status: number | null;
-  statusName: string | null;
-  insertedAt: string | null;
-  updatedAt: string | null;
-};
 
 async function sha256Hex(value: string): Promise<string> {
   const digest = await crypto.subtle.digest(
@@ -150,8 +100,6 @@ function stableUuidFromHash(hash: string): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(18, 20)}-${hex.slice(20)}`;
 }
 
-type JsonObject = Record<string, unknown>;
-
 async function reserveCheckoutInventoryHolds(
   database: { query<T extends Record<string, unknown>>(_sql: string, _values?: readonly unknown[]): Promise<{ rows: T[]; rowCount: number | null }> },
   organizationId: string,
@@ -190,39 +138,8 @@ async function commitCheckoutInventoryHolds(
   );
 }
 
-function object(value: unknown): value is JsonObject {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
-function required(value: string, name: string): string {
-  const normalized = value.trim();
-  if (!normalized) throw new PancakeApiError(`${name}_missing`, 400);
-  return normalized;
-}
-
-async function responseJson(response: Response): Promise<JsonObject> {
-  const body = await response.arrayBuffer();
-  if (body.byteLength > MAX_RESPONSE_BYTES)
-    throw new PancakeApiError("pancake_response_too_large", 502);
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(new TextDecoder().decode(body));
-  } catch {
-    throw new PancakeApiError("pancake_invalid_response", 502);
-  }
-  if (!object(parsed))
-    throw new PancakeApiError("pancake_invalid_response", 502);
-  return parsed;
-}
-
 function text(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
-}
-
-function integer(value: unknown): number | null {
-  return typeof value === "number" && Number.isSafeInteger(value)
-    ? value
-    : null;
 }
 
 function json(body: Record<string, unknown>, status = 200): Response {
@@ -914,139 +831,4 @@ export async function handlePancakeOrderCreateRequest(
     },
   );
   return result.response;
-}
-
-function result(body: JsonObject): PancakeOrderResult {
-  const id =
-    [body.id, body.order_id, body.orderId]
-      .find((value) => text(String(value ?? "")))
-      ?.toString()
-      .trim() ?? "";
-  if (!id) throw new PancakeApiError("pancake_response_missing_order", 502);
-  return {
-    id,
-    status: integer(body.status),
-    statusName: text(body.status_name ?? body.statusName),
-    insertedAt: text(body.inserted_at ?? body.insertedAt),
-    updatedAt: text(body.updated_at ?? body.updatedAt),
-  };
-}
-
-export async function createPancakeOrder(
-  env: PancakeOrderEnv,
-  input: CreatePancakeOrderInput,
-): Promise<PancakeOrderResult> {
-  const configuredShop = env.PANCAKE_SHOP_ID?.trim();
-  if (!configuredShop) throw new PancakeApiError("pancake_shop_not_configured", 503);
-  if (input.shopId.trim() !== configuredShop) throw new PancakeApiError("pancake_shop_not_allowed", 403);
-  const apiKey = required(env.PANCAKE_POS_API_KEY ?? "", "pancake_api_key");
-  const shopId = required(input.shopId, "pancake_shop_id");
-  if (!input.items.length)
-    throw new PancakeApiError("pancake_order_items_missing", 400);
-  if (
-    !input.items.every(
-      (item) => item.quantity > 0 && Number.isSafeInteger(item.quantity),
-    )
-  ) {
-    throw new PancakeApiError("pancake_order_quantity_invalid", 400);
-  }
-  const url = new URL(
-    `${DEFAULT_BASE}/shops/${encodeURIComponent(shopId)}/orders`,
-  );
-  url.searchParams.set("api_key", apiKey);
-  const body = {
-    shop_id: shopId,
-    bill_full_name: required(input.billFullName, "pancake_bill_full_name"),
-    bill_phone_number: required(
-      input.billPhoneNumber,
-      "pancake_bill_phone_number",
-    ),
-    bill_email: required(input.billEmail, "pancake_bill_email"),
-    items: input.items.map((item) => ({
-      product_id: required(item.productId, "pancake_product_id"),
-      variation_id: required(item.variationId, "pancake_variation_id"),
-      quantity: item.quantity,
-      discount_each_product: item.discountEachProduct,
-      is_discount_percent: item.isDiscountPercent,
-      is_bonus_product: item.isBonusProduct,
-      is_wholesale: item.isWholesale,
-      one_time_product: item.oneTimeProduct,
-      variation_info: { retail_price: item.retailPrice },
-    })),
-    shipping_address: {
-      address: required(
-        input.shippingAddress.address,
-        "pancake_shipping_address",
-      ),
-      full_name: required(
-        input.shippingAddress.fullName,
-        "pancake_shipping_full_name",
-      ),
-      phone_number: required(
-        input.shippingAddress.phoneNumber,
-        "pancake_shipping_phone_number",
-      ),
-      province: required(
-        input.shippingAddress.province,
-        "pancake_shipping_province",
-      ),
-      district: required(
-        input.shippingAddress.district,
-        "pancake_shipping_district",
-      ),
-      commune: required(
-        input.shippingAddress.commune,
-        "pancake_shipping_commune",
-      ),
-      post_code: required(
-        input.shippingAddress.postCode,
-        "pancake_shipping_post_code",
-      ),
-      country_code: required(
-        input.shippingAddress.countryCode,
-        "pancake_shipping_country_code",
-      ),
-    },
-    shipping_fee: input.shippingFee,
-    total_discount: input.totalDiscount,
-    is_free_shipping: input.isFreeShipping,
-    status: input.status,
-    cash: input.cash,
-    note: input.note,
-    custom_id: required(input.customId, "pancake_custom_id"),
-  };
-  let response: Response;
-  try {
-    response = await pancakeOrderCircuit.execute(
-      async () => {
-        const upstream = await (env.fetch ?? fetch)(url, {
-          method: "POST",
-          headers: { Accept: "application/json", "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-          redirect: "manual",
-          signal: AbortSignal.timeout(10_000),
-        });
-        const retryable = upstream.status === 429 || upstream.status >= 500;
-        if (retryable) {
-          await upstream.body?.cancel();
-          throw new PancakeApiError("pancake_order_retryable", upstream.status, true);
-        }
-        return upstream;
-      },
-      (error) => error instanceof PancakeApiError ? error.transient : true,
-    );
-  } catch (error) {
-    if (error instanceof CircuitOpenError) throw new PancakeApiError("pancake_order_circuit_open", 503, true);
-    if (error instanceof PancakeApiError) throw error;
-    throw new PancakeApiError("pancake_order_unavailable", 503, true);
-  }
-  if (!response.ok) {
-    await response.body?.cancel();
-    throw new PancakeApiError(
-      "pancake_order_rejected",
-      response.status,
-      false,
-    );
-  }
-  return result(await responseJson(response));
 }
