@@ -21,7 +21,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Box,
-  FileText,
   Menu,
   Paintbrush,
   Sparkles,
@@ -56,11 +55,7 @@ import { useCmsPreviewFrameSync } from "./useCmsPreviewFrameSync";
 import { useCmsComponentDefinitions } from "./useCmsComponentDefinitions";
 import { useCmsBlockPresets } from "./useCmsBlockPresets";
 import { useCmsCanvasDefinition } from "./useCmsCanvasDefinition";
-import {
-  BlockPropertyFields,
-  LayoutFields,
-  VisualPropertyFields,
-} from "./CmsBlockInspectorFields";
+import { LayoutFields } from "./CmsBlockInspectorFields";
 import {
   inspectorInputClass,
   inspectorLabelClass,
@@ -75,6 +70,7 @@ import { type ComponentNode } from "./CmsBuilderTree";
 import { CmsBuilderNavigator } from "./CmsBuilderNavigator";
 import { CmsBuilderSidebar } from "./CmsBuilderSidebar";
 import { CmsInspectorSlotsPanel } from "./CmsInspectorSlotsPanel";
+import { CmsInspectorContentPanel } from "./CmsInspectorContentPanel";
 import { CmsInspectorTabs, type CmsInspectorTab } from "./CmsInspectorTabs";
 import { CmsInspectorElementProperties } from "./CmsInspectorElementProperties";
 import { CmsInspectorAdvancedPanel } from "./CmsInspectorAdvancedPanel";
@@ -1835,55 +1831,40 @@ export function CmsPageBuilder({
                   ) : null}
                   </div>
                   {rightTab === "content" ? (
-                    <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-                      <div className="mb-3 flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
-                        <div>
-                          <p className="text-xs font-semibold text-slate-900">Content controls</p>
-                          <p className="mt-0.5 text-[10px] text-slate-400">Edit the selected component</p>
-                        </div>
-                        <FileText className="size-4 text-slate-300" aria-hidden="true" />
-                      </div>
-                      {selectedVisualDefinition && selectedEditorBlock ? (
-                        <VisualPropertyFields
-                          block={selectedEditorBlock}
-                          definition={selectedVisualDefinition}
-                          disabled={disabled}
-                          onPickMedia={pickMediaForSelected}
-                          onChange={(key, value) => {
-                            const markup = visualMarkupWithProperty(
-                              text(
-                                selectedEditorBlock.props.markup,
-                                selectedVisualDefinition.markup,
-                              ),
-                              selectedVisualDefinition,
-                              key,
-                              String(value),
-                            );
-                            updateSelected({
-                              ...selectedEditorBlock.props,
-                              [key]: value,
-                              markup,
-                            });
-                            setMessage("VisualEditor property updated.");
-                          }}
-                        />
-                      ) : (
-                        <BlockPropertyFields
-                          block={selectedEditorBlock ?? selected}
-                          definition={selectedDefinition}
-                          disabled={disabled}
-                          focus={selectedComponent ?? selectedPreviewFocus}
-                          onPickMedia={pickMediaForSelected}
-                          onChange={(key, value) => {
-                            updateSelected({
-                              ...(selectedEditorBlock?.props ?? {}),
-                              [key]: value,
-                            });
-                            setMessage("Property updated.");
-                          }}
-                        />
-                      )}
-                    </div>
+                    <CmsInspectorContentPanel
+                      selected={selected}
+                      selectedEditorBlock={selectedEditorBlock}
+                      selectedDefinition={selectedDefinition}
+                      selectedVisualDefinition={selectedVisualDefinition}
+                      focus={selectedComponent ?? selectedPreviewFocus}
+                      disabled={disabled}
+                      onPickMedia={pickMediaForSelected}
+                      onChange={(key, value) => {
+                        if (selectedVisualDefinition && selectedEditorBlock) {
+                          const markup = visualMarkupWithProperty(
+                            text(
+                              selectedEditorBlock.props.markup,
+                              selectedVisualDefinition.markup,
+                            ),
+                            selectedVisualDefinition,
+                            key,
+                            String(value),
+                          );
+                          updateSelected({
+                            ...selectedEditorBlock.props,
+                            [key]: value,
+                            markup,
+                          });
+                          setMessage("VisualEditor property updated.");
+                          return;
+                        }
+                        updateSelected({
+                          ...(selectedEditorBlock?.props ?? {}),
+                          [key]: value,
+                        });
+                        setMessage("Property updated.");
+                      }}
+                    />
                   ) : null}
                   {rightTab === "layout" ||
                   rightTab === "style" ||
