@@ -1,0 +1,19 @@
+meta {
+  name: Get Admin Integration Health
+  type: http
+  seq: 72
+}
+
+get {
+  url: {{webBaseUrl}}/api/admin/integration-health
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/integration-health/route.ts
+}

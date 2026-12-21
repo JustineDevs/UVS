@@ -1,0 +1,37 @@
+meta {
+  name: Get CMS pages
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{workerBaseUrl}}/api/admin/cms/pages
+  body: none
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{adminBearerToken}}
+}
+
+tests {
+  test("returns a JSON CMS page boundary response", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 401, 403, 503]);
+    expect(res.getBody()).to.be.an("object");
+  });
+
+  test("authenticated responses expose a page collection", function () {
+    if (res.getStatus() !== 200) return;
+    expect(res.getBody().pages).to.be.an("array");
+  });
+}
+
+docs {
+  Read-only CMS administration contract. Authentication remains environment
+  controlled; this request validates both the route boundary and the response
+  shape when the local or deployment admin token is available.
+}

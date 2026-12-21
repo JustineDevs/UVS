@@ -23,7 +23,7 @@ function cleanupDatabase(options: { failClaim?: boolean; row?: CleanupRow } = {}
   };
 }
 
-const env = { SUPABASE_STORAGE_URL: "https://supabase.example", SUPABASE_SERVICE_ROLE_KEY: "service-key" };
+const env = { SUPABASE_STORAGE_URL: "https://supabase.example", SUPABASE_SECRET_KEY: "secret-key" };
 
 test("media cleanup deletes a claimed tombstone and marks storage complete", async () => {
   const queries: string[] = [];
@@ -42,7 +42,7 @@ test("media cleanup deletes a claimed tombstone and marks storage complete", asy
   assert.equal(requests.length, 1);
   assert.equal(requests[0].method, "DELETE");
   assert.equal(requests[0].url, "https://supabase.example/storage/v1/object/catalog/public/folder/file%20name.png");
-  assert.equal(requests[0].headers.get("apikey"), "service-key");
+  assert.equal(requests[0].headers.get("apikey"), "secret-key");
   assert.ok(queries.some((sql) => sql.trimStart().startsWith("UPDATE public.cms_media") && sql.includes("SET storage_cleanup_status = 'complete'")));
 });
 

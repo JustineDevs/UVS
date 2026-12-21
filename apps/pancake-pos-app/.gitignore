@@ -1,0 +1,4 @@
+node_modules/
+dist/
+.pos-app/
+.DS_Store

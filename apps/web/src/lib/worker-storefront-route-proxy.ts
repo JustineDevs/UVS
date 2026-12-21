@@ -1,6 +1,7 @@
 import { createSupabaseServerClient } from "./supabase/server";
 import { createHmac } from "node:crypto";
 import { readResponseJson } from "./read-response-json";
+import { workerApiBaseUrl } from "./worker-api-url";
 
 const FORWARDED_HEADERS = ["accept", "content-type", "cookie", "x-forwarded-for", "x-request-id"] as const;
 const DEFAULT_MAX_BODY_BYTES = 8 * 1024;
@@ -8,7 +9,7 @@ type ResponseSchema = { safeParse: (_value: unknown) => { success: boolean; data
 
 /** Proxies a browser storefront mutation to its Worker owner with the user's access token. */
 export async function proxyWorkerStorefrontRoute(request: Request, workerPath: string, maxBodyBytes = DEFAULT_MAX_BODY_BYTES, responseSchema?: ResponseSchema): Promise<Response> {
-  const base = process.env.API_URL?.trim().replace(/\/$/, "");
+  const base = workerApiBaseUrl();
   if (!base) return Response.json({ error: "worker_api_not_configured" }, { status: 503 });
   const length = Number(request.headers.get("content-length") ?? "0");
   if (Number.isFinite(length) && length > maxBodyBytes) return Response.json({ error: "payload_too_large" }, { status: 413 });

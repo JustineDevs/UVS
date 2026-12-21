@@ -1,0 +1,38 @@
+{
+  "handle": "pancake-pos-app",
+  "name": "UVS POS workspace",
+  "version": "0.1.0",
+  "api_version": "2026-01",
+  "access": {
+    "methods": [
+      "GET"
+    ]
+  },
+  "extensions": [
+    {
+      "target": "order.details.block",
+      "id": "order-block",
+      "module": "extensions/order-block.tsx"
+    },
+    {
+      "target": "order.details.action",
+      "id": "order-summary",
+      "label": "Order summary",
+      "presentation": "headless",
+      "module": "extensions/order-summary.ts"
+    },
+    {
+      "target": "nav.item",
+      "id": "nav-report",
+      "label": "Order report",
+      "page": "report"
+    },
+    {
+      "target": "app.page",
+      "id": "report",
+      "title": "Order report",
+      "render": "worker",
+      "module": "extensions/report.tsx"
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 import { createHash, createHmac } from "node:crypto";
-import { cartMergePostBodySchema, medusaCartIdSchema } from "@universal-music-store/validation";
+import { cartMergePostBodySchema, commerceCartIdSchema } from "@universal-music-store/validation";
 import { NextResponse } from "next/server";
 import { getStorefrontSession, isStorefrontAuthDisabled } from "@/lib/auth";
 import { applyRateLimit, readCartIdFromCookie, writeCartCookie } from "@/lib/cart-api-helpers";
@@ -8,6 +8,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { parseBoundedJson } from "@/lib/bounded-request-body";
 import { readResponseJson } from "@/lib/read-response-json";
 import { cartMergeResponseSchema } from "@/lib/admin-api-contracts";
+import { workerApiBaseUrl, workerApiUrl } from "@/lib/worker-api-url";
 
 export const dynamic = "force-dynamic";
 const MAX_CART_MERGE_BODY_BYTES = 64 * 1024;
@@ -54,7 +55,7 @@ async function createWorkerCart(baseUrl: string, mergeKey: string, userId: strin
     cache: "no-store",
   });
   const payload = await readResponseJson<{ cart?: { id?: unknown } }>(response, {});
-  const parsedId = medusaCartIdSchema.safeParse(payload.cart?.id);
+  const parsedId = commerceCartIdSchema.safeParse(payload.cart?.id);
   return response.ok && parsedId.success ? parsedId.data : null;
 }
 
@@ -81,7 +82,32 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "At least one guest cart line is required" }, { status: 400 });
   }
 
-  const baseUrl = process.env.API_URL?.trim().replace(/\/$/, "");
+  // The local stress profile uses Pancake catalog fixtures, not rows in the
+  // native commerce tables. Do not send those fixture variation ids into a
+  // real cart merge. Preserve the browser lines instead so authenticated
+  // local checkout can exercise the UI without creating a provider cart.
+  if (process.env.UVS_E2E_LOCAL === "1" && process.env.UVS_STRESS_PROFILE === "local-simulated") {
+    return NextResponse.json(
+      {
+        ok: true,
+        cartId: "cart_local_simulation",
+        lines: guestLines.map((line) => ({
+          variantId: line.variantId,
+          quantity: line.quantity,
+          slug: "",
+          name: "Local simulated item",
+          sku: line.variantId,
+          type: "",
+          finish: "",
+          price: 0,
+          currencyCode: "PHP",
+        })),
+      },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  const baseUrl = workerApiBaseUrl();
   if (!baseUrl) return NextResponse.json({ error: "Cart service is unavailable" }, { status: 503 });
   const mergeKey = parsed.data.mergeKey;
   const staleCartId = await readCartIdFromCookie();
@@ -90,7 +116,9 @@ export async function POST(request: Request) {
   if (!cartId) return NextResponse.json({ error: "Cart service is unavailable" }, { status: 503 });
 
   try {
-    const merge = (targetCartId: string) => fetch(`${baseUrl}/store/cart/merge`, {
+    const mergeUrl = workerApiUrl("/store/cart/merge");
+    if (!mergeUrl) return NextResponse.json({ error: "Cart service is unavailable" }, { status: 503 });
+    const merge = (targetCartId: string) => fetch(mergeUrl, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "Content-Type": "application/json" },
       body: JSON.stringify({ cartId: targetCartId, mergeKey, guestLines }),

@@ -1,0 +1,20 @@
+meta {
+  name: Post Newsletter Unsubscribe
+  type: http
+  seq: 120
+}
+
+post {
+  url: {{webBaseUrl}}/api/newsletter/unsubscribe
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+}
+
+docs {
+  Source: apps/web/src/app/api/newsletter/unsubscribe/route.ts
+  Payload hint: email.
+}

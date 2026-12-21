@@ -1,0 +1,20 @@
+meta {
+  name: Put Admin Cms Pages By Id
+  type: http
+  seq: 54
+}
+
+put {
+  url: {{webBaseUrl}}/api/admin/cms/pages/{{id}}
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/cms/pages/[id]/route.ts
+}

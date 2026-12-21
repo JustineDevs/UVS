@@ -4,7 +4,7 @@ import test from "node:test";
 import { accountMutationFailure } from "./account-mutation-error";
 
 test("account mutation failures expose only safe copy and correlation ID", () => {
-  const upstreamDetail = "Medusa token=secret provider stack trace";
+  const upstreamDetail = "Commerce token=secret provider stack trace";
   const result = accountMutationFailure(
     "Could not cancel the order right now.",
     "corr_test",

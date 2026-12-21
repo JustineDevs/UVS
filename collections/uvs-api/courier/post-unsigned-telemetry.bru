@@ -1,0 +1,42 @@
+meta {
+  name: Reject unsigned courier telemetry
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{workerBaseUrl}}/api/integrations/couriers/telemetry
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  x-tenant-key: {{organizationId}}
+  idempotency-key: bruno-unsigned-telemetry
+}
+
+body:json {
+  {
+    "shipment_id": "00000000-0000-4000-8000-000000000001",
+    "courier_id": "courier-fixture",
+    "latitude": 14.5995,
+    "longitude": 120.9842
+  }
+}
+
+tests {
+  test("rejects unsigned telemetry before database work", function () {
+    expect(res.getStatus()).to.equal(400);
+    expect(res.getBody()).to.have.property("error").that.equals("invalid_courier_request");
+  });
+}
+
+docs {
+  Covers the signed courier telemetry route without storing a courier secret.
+  The unsigned fixture must fail before tenant lookup, shipment lookup, HMAC work,
+  or telemetry insertion, so it is safe to run against local and preview profiles.
+  The request also exercises the native Worker route-dispatch and APP-database
+  gating seam introduced for this integration.
+}

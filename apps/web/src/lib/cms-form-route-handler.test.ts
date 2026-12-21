@@ -28,7 +28,7 @@ test("handleCmsFormSubmissionRequest uses the service client when available", as
       getIp: () => "127.0.0.1",
       rateLimit: async () => ({ ok: true }),
       createServiceSupabase: () => serviceClient as never,
-      createAnonSupabase: () => anonClient as never,
+      createPublishableSupabase: () => anonClient as never,
       insertSubmission: async (client, input) => {
         capturedClient = client;
         assert.equal(input.form_key, "contact");
@@ -60,7 +60,7 @@ test("handleCmsFormSubmissionRequest falls back to anon if service client is mis
       getIp: () => "127.0.0.1",
       rateLimit: async () => ({ ok: true }),
       createServiceSupabase: () => null,
-      createAnonSupabase: () => ({ kind: "anon" } as never),
+      createPublishableSupabase: () => ({ kind: "publishable" } as never),
       insertSubmission: async () => {
         called += 1;
         return "submission_2";
@@ -88,7 +88,7 @@ test("handleCmsFormSubmissionRequest rejects unknown forms", async () => {
       getIp: () => "127.0.0.1",
       rateLimit: async () => ({ ok: true }),
       createServiceSupabase: () => null,
-      createAnonSupabase: () => null,
+      createPublishableSupabase: () => null,
       insertSubmission: async () => null,
       getSettings: async () => null,
       fetchImpl: async () => new Response(null, { status: 204 }),
@@ -129,7 +129,7 @@ test("handleCmsFormSubmissionRequest durably records successful webhook delivery
       getIp: () => "127.0.0.1",
       rateLimit: async () => ({ ok: true }),
       createServiceSupabase: () => ({ kind: "service" } as never),
-      createAnonSupabase: () => null,
+      createPublishableSupabase: () => null,
       insertSubmission: async () => "submission_webhook",
       getSettings: async () => ({ webhook_url: "https://example.test/hook" } as never),
       recordDelivery: async (_client, input) => {
@@ -165,7 +165,7 @@ test("handleCmsFormSubmissionRequest records failed webhook delivery without los
       getIp: () => "127.0.0.1",
       rateLimit: async () => ({ ok: true }),
       createServiceSupabase: () => ({ kind: "service" } as never),
-      createAnonSupabase: () => null,
+      createPublishableSupabase: () => null,
       insertSubmission: async () => "submission_failed",
       getSettings: async () => ({ webhook_url: "https://example.test/hook" } as never),
       recordDelivery: async () => true,

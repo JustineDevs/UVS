@@ -12,8 +12,7 @@ const allowed = (c: WorkerAuthClaims, permission: string) => c.role === "owner" 
 const entityType = (value: unknown): value is EntityType => typeof value === "string" && Object.prototype.hasOwnProperty.call(permissions, value);
 const safeText = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0, max) : null;
 
-export async function handleAdminWorkflowTransitionRequest(request: Request, appDatabase: WorkerDatabaseClient, commerceDatabase: WorkerDatabaseClient, env: Env, correlationId: string): Promise<Response> {
-  void commerceDatabase;
+export async function handleAdminWorkflowTransitionRequest(request: Request, appDatabase: WorkerDatabaseClient, env: Env, correlationId: string): Promise<Response> {
   if (request.method !== "POST") return json({ error: "method_not_allowed", requestId: correlationId }, 405);
   const claims = await verifyWorkerBearerToken(request.headers.get("Authorization"), { secret: env.CMS_ADMIN_JWT_SECRET, supabaseUrl: env.SUPABASE_URL });
   if (!claims) return json({ error: "unauthorized", requestId: correlationId }, 401);

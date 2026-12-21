@@ -1,3 +1,5 @@
+import { normalizeCurrencyCode } from "./catalog-money";
+
 export type CartLine = {
   variantId: string;
   quantity: number;
@@ -11,6 +13,8 @@ export type CartLine = {
   currencyCode?: string;
   /** Product thumbnail URL for checkout display. */
   thumbnail?: string;
+  /** Product-level starter kit snapshot captured when the line is added. */
+  includedItems?: string[];
   /** Latest catalog stock snapshot; never replaces the requested quantity. */
   availableQuantity?: number | null;
 };
@@ -68,12 +72,15 @@ export function parseCartQuantityInput(value: string): number | null {
 // v5 intentionally invalidates v3/v4 quantities created by the old stock-max bug.
 export const CART_STORAGE_KEY = "ums-commerce-cart-v5";
 const LEGACY_CART_STORAGE_KEYS = ["ums-commerce-cart-v3", "ums-commerce-cart-v4"];
-export const CART_UPDATED_EVENT = "ums-cart-updated";
-export const CART_BROADCAST_CHANNEL = "ums-cart-updated-v5";
-const CART_BROADCAST_SOURCE =
-  typeof globalThis.crypto?.randomUUID === "function"
+const CART_UPDATED_EVENT = "ums-cart-updated";
+const CART_BROADCAST_CHANNEL = "ums-cart-updated-v5";
+let cartBroadcastSource: string | undefined;
+function getCartBroadcastSource(): string {
+  cartBroadcastSource ??= typeof globalThis.crypto?.randomUUID === "function"
     ? globalThis.crypto.randomUUID()
     : Math.random().toString(36).slice(2);
+  return cartBroadcastSource;
+}
 const CART_MERGE_KEY = "ums-commerce-cart-merge-v1";
 const CART_STORAGE_VERSION = 1;
 
@@ -94,7 +101,7 @@ function notifyCartUpdated(options: { sameTab?: boolean } = {}): void {
   }
   if (typeof window.BroadcastChannel !== "function") return;
   const channel = new window.BroadcastChannel(CART_BROADCAST_CHANNEL);
-  channel.postMessage({ type: "cart-updated", source: CART_BROADCAST_SOURCE });
+  channel.postMessage({ type: "cart-updated", source: getCartBroadcastSource() });
   channel.close();
 }
 
@@ -115,7 +122,7 @@ export function subscribeToCartUpdates(onUpdate: () => void): () => void {
       ? new window.BroadcastChannel(CART_BROADCAST_CHANNEL)
       : null;
   const onBroadcast = (event: MessageEvent<{ source?: string }>) => {
-    if (event.data?.source !== CART_BROADCAST_SOURCE) onUpdate();
+    if (event.data?.source !== getCartBroadcastSource()) onUpdate();
   };
   channel?.addEventListener("message", onBroadcast);
   return () => {
@@ -138,8 +145,11 @@ function normalizeCartLine(line: unknown): CartLine | null {
   const thumb = typeof row.thumbnail === "string" && row.thumbnail.trim()
     ? row.thumbnail.trim()
     : undefined;
+  const includedItems = Array.isArray(row.includedItems)
+    ? [...new Set(row.includedItems.filter((item): item is string => typeof item === "string" && Boolean(item.trim())).map((item) => item.trim()))]
+    : undefined;
   const currencyCode = typeof row.currencyCode === "string" && row.currencyCode.trim()
-    ? row.currencyCode.trim().toUpperCase()
+    ? normalizeCurrencyCode(row.currencyCode)
     : undefined;
   const availableQuantity =
     typeof row.availableQuantity === "number" && Number.isFinite(row.availableQuantity)
@@ -162,6 +172,7 @@ function normalizeCartLine(line: unknown): CartLine | null {
     ...(currencyCode ? { currencyCode } : {}),
     ...(hasAvailableQuantity ? { availableQuantity } : {}),
     ...(thumb ? { thumbnail: thumb } : {}),
+    ...(includedItems?.length ? { includedItems } : {}),
   };
 }
 
@@ -223,6 +234,7 @@ export function mergeReconciledCartLines(
       ...(line.currencyCode ? { currencyCode: line.currencyCode.toUpperCase() } : {}),
       availableQuantity: line.availableQuantity ?? null,
       ...(line.thumbnail ? { thumbnail: line.thumbnail } : {}),
+      ...(line.includedItems?.length ? { includedItems: line.includedItems } : {}),
     };
   });
 }

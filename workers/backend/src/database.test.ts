@@ -20,7 +20,7 @@ test("rejects a generic Hyperdrive binding even when the removed compatibility f
   );
 });
 
-test("keeps APP and Medusa database roles on their own bindings", async () => {
+test("uses the application database binding", async () => {
   const connections: string[] = [];
   class FakeClient {
     async connect(): Promise<void> {}
@@ -31,15 +31,36 @@ test("keeps APP and Medusa database roles on their own bindings", async () => {
   }
   const env = {
     APP_HYPERDRIVE: { connectionString: "postgres://app" },
-    MEDUSA_HYPERDRIVE: { connectionString: "postgres://medusa" },
+    LEGACY_HYPERDRIVE: { connectionString: "postgres://legacy" },
   };
   const factory = (options: { connectionString: string }) => {
     connections.push(options.connectionString);
     return new FakeClient();
   };
   await createWorkerDatabaseClient(env, "app", factory).query("select 1");
-  await createWorkerDatabaseClient(env, "medusa", factory).query("select 1");
-  assert.deepEqual(connections, ["postgres://app", "postgres://medusa"]);
+  assert.deepEqual(connections, ["postgres://app"]);
+});
+
+test("uses the read replica binding for app-read without changing command writes", async () => {
+  const connections: string[] = [];
+  class FakeClient {
+    async connect(): Promise<void> {}
+    async query<T>(): Promise<{ rows: T[]; rowCount: number }> {
+      return { rows: [], rowCount: 0 };
+    }
+    async end(): Promise<void> {}
+  }
+  const env = {
+    APP_HYPERDRIVE: { connectionString: "postgres://app-primary" },
+    APP_READ_REPLICA_HYPERDRIVE: { connectionString: "postgres://app-replica" },
+  };
+  const factory = (options: { connectionString: string }) => {
+    connections.push(options.connectionString);
+    return new FakeClient();
+  };
+  await createWorkerDatabaseClient(env, "app-read", factory).query("select 1");
+  await createWorkerDatabaseClient(env, "app", factory).query("select 1");
+  assert.deepEqual(connections, ["postgres://app-replica", "postgres://app-primary"]);
 });
 
 test("shares one connection promise across concurrent first queries", async () => {
@@ -74,12 +95,12 @@ test("shares one connection promise across concurrent first queries", async () =
   assert.deepEqual(queries, ["SELECT 1", "SELECT 2"]);
 });
 
-test("does not let the APP role fall back to the generic Medusa binding", () => {
+test("does not let the APP role fall back to the generic commerce binding", () => {
   assert.throws(
     () =>
       createWorkerDatabaseClient({
-        HYPERDRIVE: { connectionString: "postgres://medusa" },
-        MEDUSA_DB_URL: "postgres://medusa-fallback",
+        HYPERDRIVE: { connectionString: "postgres://commerce" },
+        LEGACY_DB_URL: "postgres://legacy-fallback",
       }, "app"),
     /app_database_not_configured/,
   );

@@ -1,0 +1,21 @@
+meta {
+  name: Post Internal Invalidate Commerce State
+  type: http
+  seq: 117
+}
+
+post {
+  url: {{webBaseUrl}}/api/internal/invalidate-commerce-state
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  x-internal-api-key: {{storefrontInternalApiKey}}
+}
+
+docs {
+  Source: apps/web/src/app/api/internal/invalidate-commerce-state/route.ts
+  Payload hint: productHandles, collectionHandles, optional path hints.
+}

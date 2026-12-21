@@ -1,0 +1,158 @@
+#!/usr/bin/env node
+
+/**
+ * Verify that public health endpoints expose the current liveness/readiness
+ * contract. This is intentionally an opt-in live check; release-gate remains
+ * network-independent so a provider outage cannot hide a source regression.
+ */
+
+const DEFAULTS = {
+  workerPreview: 'https://uvs-backend-preview.pcg0255.workers.dev',
+  workerProduction: 'https://uvs-backend-production.pcg0255.workers.dev',
+  storefrontPreview: 'https://preview.uvmusicstore.shop',
+  storefrontProduction: 'https://uvmusicstore.shop',
+};
+
+function normalizeBaseUrl(value) {
+  return value.endsWith('/') ? value.slice(0, -1) : value;
+}
+
+export function validateWorkerReadiness(payload, status, url, expectedCommit = "") {
+  const failures = [];
+  if (status !== 200) failures.push(`${url} returned HTTP ${status}`);
+  if (payload?.status !== 'ok') failures.push(`${url} status is not ok`);
+  if (payload?.databaseRoles?.app !== true) failures.push(`${url} app database is not ready`);
+  if (payload?.catalog?.ready !== true) failures.push(`${url} POS catalog binding is not ready`);
+  const hasCurrentReadinessContract = Object.hasOwn(payload ?? {}, 'configuration')
+    && Object.hasOwn(payload ?? {}, 'missingConfigurationCount');
+  if (!hasCurrentReadinessContract) {
+    failures.push(`${url} exposes the legacy Worker readiness contract; redeploy the reviewed Worker before release`);
+  } else if (payload.configuration !== 'ready' || payload.missingConfigurationCount !== 0) {
+    const missing = Array.isArray(payload?.missingConfiguration) && payload.missingConfiguration.length > 0
+      ? `: ${payload.missingConfiguration.join(', ')}`
+      : '';
+    failures.push(`${url} Worker runtime configuration is incomplete${missing}`);
+  }
+  if (expectedCommit && payload?.deployment?.commitSha !== expectedCommit) {
+    failures.push(
+      `${url} is running commit ${payload?.deployment?.commitSha ?? 'unknown'}, expected ${expectedCommit}`,
+    );
+  }
+  return failures;
+}
+
+export function validateStorefrontSop(payload, status, url, contentType = "", expectedCommit = "") {
+  const failures = [];
+  if (status !== 200) failures.push(`${url} returned HTTP ${status}`);
+  if (contentType && !contentType.toLowerCase().includes("application/json")) {
+    failures.push(`${url} returned ${contentType} instead of the JSON storefront health contract`);
+  }
+  if (payload?.status !== 'ok') failures.push(`${url} status is not ok`);
+  if (payload?.worker?.readyReachable !== true) {
+    failures.push(`${url} does not expose worker.readyReachable=true`);
+  }
+  if (!payload?.deployment?.commitSha || payload.deployment.commitSha === 'unknown') {
+    failures.push(`${url} does not expose a deployed commit SHA`);
+  }
+  if (expectedCommit && payload?.deployment?.commitSha !== expectedCommit) {
+    failures.push(
+      `${url} is running commit ${payload?.deployment?.commitSha ?? 'unknown'}, expected ${expectedCommit}`,
+    );
+  }
+  if (Object.hasOwn(payload?.worker ?? {}, 'healthReachable')) {
+    failures.push(`${url} still exposes the retired worker.healthReachable field`);
+  }
+  return failures;
+}
+
+export function validateCatalogContract(payload, status, url, requireProducts = false) {
+  const failures = [];
+  if (status !== 200) failures.push(`${url} returned HTTP ${status}`);
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    failures.push(`${url} did not return a JSON object`);
+    return failures;
+  }
+  if (!Array.isArray(payload.products)) failures.push(`${url} did not return products[]`);
+  if (requireProducts && Array.isArray(payload.products) && payload.products.length === 0) {
+    failures.push(`${url} returned no products while catalog products are required`);
+  }
+  return failures;
+}
+
+async function getJson(url, fetchImpl = fetch, protectionBypass = '') {
+  const headers = { accept: 'application/json' };
+  if (protectionBypass) headers['x-vercel-protection-bypass'] = protectionBypass;
+  const response = await fetchImpl(url, { headers });
+  const contentType = response.headers?.get?.('content-type') ?? '';
+  let payload;
+  try {
+    payload = await response.json();
+  } catch {
+    payload = undefined;
+  }
+  return { payload, status: response.status, contentType };
+}
+
+async function checkWorker(baseUrl, fetchImpl, expectedCommit, requireCatalogProducts) {
+  const url = `${normalizeBaseUrl(baseUrl)}/readyz`;
+  const result = await getJson(url, fetchImpl);
+  const failures = validateWorkerReadiness(result.payload, result.status, url, expectedCommit);
+  const catalogUrl = `${normalizeBaseUrl(baseUrl)}/store/pancake/catalog?limit=1`;
+  try {
+    const catalog = await getJson(catalogUrl, fetchImpl);
+    failures.push(...validateCatalogContract(catalog.payload, catalog.status, catalogUrl, requireCatalogProducts));
+  } catch (error) {
+    failures.push(`${catalogUrl} request failed: ${error.message}`);
+  }
+  return failures;
+}
+
+async function checkStorefront(baseUrl, fetchImpl, expectedCommit, protectionBypass) {
+  const url = `${normalizeBaseUrl(baseUrl)}/api/health/sop`;
+  const result = await getJson(url, fetchImpl, protectionBypass);
+  return validateStorefrontSop(result.payload, result.status, url, result.contentType, expectedCommit);
+}
+
+export async function runChecks({
+  workerPreview = process.env.PUBLIC_WORKER_URL_PREVIEW ?? DEFAULTS.workerPreview,
+  workerProduction = process.env.PUBLIC_WORKER_URL_PRODUCTION ?? DEFAULTS.workerProduction,
+  storefrontPreview = process.env.STOREFRONT_URL_PREVIEW ?? DEFAULTS.storefrontPreview,
+  storefrontProduction = process.env.STOREFRONT_URL_PRODUCTION ?? DEFAULTS.storefrontProduction,
+  expectedStorefrontCommit = process.env.EXPECTED_STOREFRONT_COMMIT ?? process.env.GITHUB_SHA ?? "",
+  expectedWorkerCommit = process.env.EXPECTED_WORKER_COMMIT ?? process.env.GITHUB_SHA ?? "",
+  requireCatalogProducts = process.env.UVS_REQUIRE_CATALOG_PRODUCTS === "1",
+  vercelProtectionBypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET?.trim() ?? '',
+  scope = process.env.UVS_HEALTH_SCOPE ?? 'all',
+  fetchImpl = fetch,
+} = {}) {
+  if (!['all', 'preview', 'production'].includes(scope)) throw new Error(`UVS_HEALTH_SCOPE must be all, preview, or production: ${scope}`);
+  const failures = [];
+  const workers = scope === 'preview' ? [workerPreview] : scope === 'production' ? [workerProduction] : [workerPreview, workerProduction];
+  const storefronts = scope === 'preview' ? [storefrontPreview] : scope === 'production' ? [storefrontProduction] : [storefrontPreview, storefrontProduction];
+  for (const baseUrl of workers) {
+    try {
+      failures.push(...await checkWorker(baseUrl, fetchImpl, expectedWorkerCommit, requireCatalogProducts));
+    } catch (error) {
+      failures.push(`${baseUrl}/readyz request failed: ${error.message}`);
+    }
+  }
+  for (const baseUrl of storefronts) {
+    try {
+      failures.push(...await checkStorefront(baseUrl, fetchImpl, expectedStorefrontCommit, vercelProtectionBypass));
+    } catch (error) {
+      failures.push(`${baseUrl}/api/health/sop request failed: ${error.message}`);
+    }
+  }
+  return failures;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const failures = await runChecks();
+  if (failures.length > 0) {
+    console.error('Deployed health contract check failed:');
+    for (const failure of failures) console.error(`- ${failure}`);
+    process.exitCode = 1;
+  } else {
+    console.log('Deployed health contract check passed.');
+  }
+}

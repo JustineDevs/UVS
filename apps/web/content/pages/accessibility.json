@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "slug": "accessibility",
+  "title": "Accessibility",
+  "route": "/accessibility",
+  "renderer": "native-route",
+  "sections": []
+}

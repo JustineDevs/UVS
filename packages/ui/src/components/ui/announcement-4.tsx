@@ -1,10 +1,13 @@
 "use client";
 
 import { X } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { Button } from "./button";
 
 import { HiArrowRight } from "react-icons/hi2";
+
+const AnnouncementArrow = HiArrowRight as unknown as (props: { className?: string }) => ReactNode;
 
 export interface Announcement4Props {
   message?: string;
@@ -15,7 +18,7 @@ export interface Announcement4Props {
 }
 
 export default function Announcement4({
-  message = "A better version is here — faster, cleaner, and built to scale with you.",
+  message = "A better version is here: faster, cleaner, and built to scale with you.",
   actionLabel = "See what’s new",
   onAction,
   dismissible = true,
@@ -26,7 +29,7 @@ export default function Announcement4({
       <div className="border-oklch(0.205 0 0)/20 bg-oklch(0.205 0 0)/10 shadow-sxs relative isolate flex w-full items-center justify-center overflow-hidden rounded-sm border border-oklch(0.922 0 0) px-4 py-1.5 tracking-tight dark:border-oklch(0.922 0 0)/20 dark:bg-oklch(0.922 0 0)/10 dark:border-oklch(1 0 0 / 10%)">
         <div
           aria-hidden="true"
-          className="absolute top-1/2 left-[max(-7rem,calc(50%-52rem))] -z-10 -translate-y-1/2 transform-gpu blur-2xl"
+          className="absolute top-1/2 left-[max(-7rem,calc(50%_-_52rem))] -z-10 -translate-y-1/2 transform-gpu blur-2xl"
         >
           <div
             style={{
@@ -50,7 +53,7 @@ export default function Announcement4({
           />
         </div>
 
-        <div className="relative z-10 flex-col items-center space-y-2 text-sm sm:flex sm:flex-row sm:gap-3 sm:space-y-0">
+        <div className="relative z-10 flex-col items-center gap-2 text-sm sm:flex sm:flex-row sm:gap-3">
           <div className="text-oklch(0.145 0 0) text-md flex items-center gap-3 font-medium dark:text-oklch(0.985 0 0)">
             {message}
           </div>
@@ -64,7 +67,7 @@ export default function Announcement4({
               className="text-oklch(0.145 0 0) tetx-shadow-sm rounded-sm border border-oklch(0.922 0 0) border-white/20 bg-white/30 shadow-[inset_0_2px_4px_rgba(255,255,255,0.5),inset_0_-2px_5px_rgba(0,0,0,0.1),0_8px_20px_rgba(255,255,255,0.1)] dark:border-white/20 dark:bg-white/10 dark:shadow-[inset_0_2px_4px_rgba(255,255,255,0.1),inset_0_-2px_4px_rgba(0,0,0,0.3),0_8px_20px_rgba(0,0,0,0.25)] dark:text-oklch(0.985 0 0) dark:border-oklch(1 0 0 / 10%)"
             >
               {actionLabel}
-              <HiArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+              <AnnouncementArrow className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </Button>
           </div> : null}
         </div>

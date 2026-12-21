@@ -62,35 +62,27 @@ test("resume rejects a foreign cart query", () => {
 });
 
 test("resume accepts only a valid cart-scoped recovery capability", async () => {
-  const previous = process.env.TRACKING_HMAC_SECRET;
-  process.env.TRACKING_HMAC_SECRET = "resume-test-secret";
+  const previous = process.env.CART_BIND_SECRET;
+  process.env.CART_BIND_SECRET = "resume-test-secret";
   try {
-    const { generateOpaqueTrackingCapability, generateTrackingCapability } =
-      await import("@universal-music-store/sdk");
+    const { generateCartRecoveryCapability } =
+      await import("@/lib/platform");
     const { resolveCartResumeCapability, validateCartResumeAccess } =
       await import("./cart-session-boundary");
-    const token = generateOpaqueTrackingCapability("cart_foreign");
+    const token = generateCartRecoveryCapability("cart_foreign");
     assert.equal(resolveCartResumeCapability(token), "cart_foreign");
     assert.equal(validateCartResumeAccess("cart_foreign", null, token), true);
     assert.equal(validateCartResumeAccess("cart_other", null, token), false);
-    const legacyToken = generateTrackingCapability("cart_foreign");
-    assert.equal(
-      validateCartResumeAccess("cart_foreign", null, legacyToken),
-      true,
-    );
-    assert.equal(
-      validateCartResumeAccess("cart_foreign", null, "v1.invalid"),
-      false,
-    );
+    assert.equal(validateCartResumeAccess("cart_foreign", null, "v1.invalid"), false);
   } finally {
-    if (previous === undefined) delete process.env.TRACKING_HMAC_SECRET;
-    else process.env.TRACKING_HMAC_SECRET = previous;
+    if (previous === undefined) delete process.env.CART_BIND_SECRET;
+    else process.env.CART_BIND_SECRET = previous;
   }
 });
 
 test("cart resume href never exposes the raw cart identifier", async () => {
-  const previous = process.env.TRACKING_HMAC_SECRET;
-  process.env.TRACKING_HMAC_SECRET = "resume-href-test-secret";
+  const previous = process.env.CART_BIND_SECRET;
+  process.env.CART_BIND_SECRET = "resume-href-test-secret";
   try {
     const {
       buildCartResumeHref,
@@ -107,7 +99,7 @@ test("cart resume href never exposes the raw cart identifier", async () => {
       cartId,
     );
   } finally {
-    if (previous === undefined) delete process.env.TRACKING_HMAC_SECRET;
-    else process.env.TRACKING_HMAC_SECRET = previous;
+    if (previous === undefined) delete process.env.CART_BIND_SECRET;
+    else process.env.CART_BIND_SECRET = previous;
   }
 });

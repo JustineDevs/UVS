@@ -1,6 +1,6 @@
--- D-13/D-16/D-18: keep operational projections explicit while Medusa remains commerce authority.
+-- D-13/D-16/D-18: keep operational projections explicit while Webcake remains commerce authority.
 COMMENT ON FUNCTION public.inventory_reservation_lifecycle(text, text, text, uuid, text, text, integer, integer, text, text, text, jsonb)
-  IS 'p_available_quantity is Medusa stocked quantity; active reservations are subtracted to derive sellable quantity.';
+  IS 'p_available_quantity is Webcake stocked quantity; active reservations are subtracted to derive sellable quantity.';
 
 CREATE TABLE IF NOT EXISTS public.refund_lifecycle_ledger (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(), organization_id text NOT NULL, refund_id text NOT NULL,

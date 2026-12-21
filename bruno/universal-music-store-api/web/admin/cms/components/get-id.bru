@@ -1,0 +1,19 @@
+meta {
+  name: Get Admin Cms Components By Id
+  type: http
+  seq: 30
+}
+
+get {
+  url: {{webBaseUrl}}/api/admin/cms/components/{{id}}
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/cms/components/[id]/route.ts
+}

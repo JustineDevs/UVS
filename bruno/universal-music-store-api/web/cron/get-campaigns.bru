@@ -1,0 +1,19 @@
+meta {
+  name: Get Cron Campaigns
+  type: http
+  seq: 112
+}
+
+get {
+  url: {{webBaseUrl}}/api/cron/campaigns
+  body: none
+}
+
+headers {
+  Accept: application/json
+  x-internal-api-key: {{storefrontInternalApiKey}}
+}
+
+docs {
+  Source: apps/web/src/app/api/cron/campaigns/route.ts
+}

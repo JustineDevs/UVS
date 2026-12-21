@@ -1,15 +1,16 @@
 import { NextResponse } from "next/server";
 import { readResponseJson } from "@/lib/read-response-json";
 import { newsletterConfirmResponseSchema } from "@/lib/admin-api-contracts";
+import { workerApiUrl } from "@/lib/worker-api-url";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request): Promise<Response> {
-  const apiUrl = process.env.API_URL?.trim().replace(/\/$/, "");
   const token = new URL(request.url).searchParams.get("token") || "";
-  if (!apiUrl) return NextResponse.json({ error: "Service unavailable" }, { status: 503 });
+  const confirmUrl = workerApiUrl(`/store/newsletter/confirm?token=${encodeURIComponent(token)}`);
+  if (!confirmUrl) return NextResponse.json({ error: "Service unavailable" }, { status: 503 });
   try {
-    const upstream = await fetch(`${apiUrl}/store/newsletter/confirm?token=${encodeURIComponent(token)}`, { cache: "no-store" });
+    const upstream = await fetch(confirmUrl, { cache: "no-store" });
     if (!upstream.ok) return NextResponse.json({ error: "Newsletter confirmation failed" }, { status: upstream.status, headers: { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
     const payload = await readResponseJson<unknown>(upstream, { error: "Newsletter confirmation returned an invalid response" });
     const parsed = newsletterConfirmResponseSchema.safeParse(payload);

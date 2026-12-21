@@ -1,0 +1,32 @@
+meta {
+  name: Read created cart
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{workerBaseUrl}}/store/carts/{{cartId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+tests {
+  test("returns HTTP 200 for the created cart", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("returns the same cart identity and an items array", function () {
+    const body = res.getBody();
+    expect(body).to.have.property("cart").that.is.an("object");
+    expect(body.cart.id).to.equal(bru.getVar("cartId"));
+    expect(body.cart.items).to.be.an("array");
+  });
+}
+
+docs {
+  Reads the cart created by the preceding request. This proves the checkout cart lifecycle can cross the create/read boundary without a stale page-only response.
+}

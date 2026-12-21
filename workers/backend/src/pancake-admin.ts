@@ -1,16 +1,24 @@
 import type { WorkerDatabaseClient } from "./database.ts";
 import { verifyWorkerBearerToken, type WorkerAuthClaims } from "./auth.ts";
-import { POS_FEATURE_MAPPINGS } from "../../../packages/platform-data/src/pos-feature-mappings.ts";
+import { mapPancakeGatewayPayload } from "./api-gateway.ts";
+import { assertConfiguredPancakeShop, assertPancakeOrganization, configuredPancakeShopId } from "./pancake-environment.ts";
+import { evaluatePancakeCatalogPublication } from "./pancake-catalog.ts";
 
 type Env = {
+  APP_ENV?: string;
   CMS_ADMIN_JWT_SECRET?: string;
   SUPABASE_URL?: string;
+  DEFAULT_ORGANIZATION_ID?: string;
   PANCAKE_POS_API_KEY?: string;
+  PANCAKE_SHOP_ID?: string;
   PANCAKE_POS_API_URL?: string;
+  UVS_E2E_LOCAL?: string;
+  UVS_STRESS_PROFILE?: string;
   fetch?: typeof fetch;
 };
 
-export type PancakeResource =
+type PancakeResource =
+  | "catalog_quality"
   | "orders"
   | "customers"
   | "products"
@@ -21,12 +29,13 @@ export type PancakeResource =
   | "e_invoices"
   | "employees"
   | "analytics_sale";
+type UpstreamPancakeResource = Exclude<PancakeResource, "catalog_quality">;
 
 const RESOURCES = new Set<PancakeResource>([
-  "orders", "customers", "products", "warehouses", "inventory_histories",
+  "catalog_quality", "orders", "customers", "products", "warehouses", "inventory_histories",
   "order_source", "order_tags", "e_invoices", "employees", "analytics_sale",
 ]);
-const RESOURCE_PATHS: Record<PancakeResource, (_shopId: string) => string> = {
+const RESOURCE_PATHS: Record<UpstreamPancakeResource, (_shopId: string) => string> = {
   orders: (id) => `/shops/${encodeURIComponent(id)}/orders`,
   customers: (id) => `/shops/${encodeURIComponent(id)}/customers`,
   products: (id) => `/shops/${encodeURIComponent(id)}/products/variations`,
@@ -41,6 +50,22 @@ const RESOURCE_PATHS: Record<PancakeResource, (_shopId: string) => string> = {
 const BASE_URL = "https://pos.pages.fm/api/v1";
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 
+function isLocalSimulation(env: Env): boolean {
+  return env.UVS_E2E_LOCAL === "1" && env.UVS_STRESS_PROFILE === "local-simulated";
+}
+
+function simulatedPayload(resource: string, shopId?: string): Record<string, unknown> {
+  if (resource === "shops") {
+    return {
+      configured: true,
+      provider: "pancake_pos",
+      resource,
+      data: [{ id: 900000001, name: "Local simulated shop", avatarUrl: null, pages: [] }],
+    };
+  }
+  return { configured: true, provider: "pancake_pos", resource, shopId, data: [] };
+}
+
 function json(body: Record<string, unknown>, status = 200): Response {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
@@ -48,16 +73,6 @@ function json(body: Record<string, unknown>, status = 200): Response {
 function canRead(claims: WorkerAuthClaims): boolean {
   const permissions = Array.isArray(claims.permissions) ? claims.permissions : [];
   return claims.role === "owner" || claims.role === "admin" || permissions.some((permission) => permission === "*" || permission === "settings:read");
-}
-
-function validBase(value: string | undefined): URL | null {
-  try {
-    const url = new URL(value?.trim() || BASE_URL);
-    if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) return null;
-    return new URL(url.toString().replace(/\/$/, ""));
-  } catch {
-    return null;
-  }
 }
 
 function boundedQuery(source: URLSearchParams): URLSearchParams {
@@ -138,7 +153,7 @@ function normalizeShop(value: unknown): Record<string, unknown> | null {
 
 export async function handleAdminPancakeIntegrationRequest(
   request: Request,
-  _database: WorkerDatabaseClient,
+  database: WorkerDatabaseClient,
   env: Env,
   fetcher: typeof fetch = env.fetch ?? fetch,
 ): Promise<Response> {
@@ -150,24 +165,82 @@ export async function handleAdminPancakeIntegrationRequest(
   if (typeof organizationId !== "string" || !organizationId.trim()) return json({ error: "organization_claim_required" }, 403);
   const url = new URL(request.url);
   const resource = url.searchParams.get("resource") ?? "shops";
-  if (resource !== "shops" && resource !== "feature-mappings" && !RESOURCES.has(resource as PancakeResource)) return json({ error: "unsupported_resource" }, 400);
+  if (resource !== "shops" && !RESOURCES.has(resource as PancakeResource)) return json({ error: "unsupported_resource" }, 400);
   const payload = (configured: boolean, data: unknown, extra: Record<string, unknown> = {}) => json({ configured, provider: "pancake_pos", resource, data, ...extra });
-  if (resource === "feature-mappings") return payload(Boolean(env.PANCAKE_POS_API_KEY?.trim()), POS_FEATURE_MAPPINGS);
+  if (isLocalSimulation(env)) return json(simulatedPayload(resource, url.searchParams.get("shopId") ?? undefined));
+  const configuredShop = configuredPancakeShopId(env);
+  if (!configuredShop) return payload(false, [], { message: "Configure PANCAKE_SHOP_ID on this Worker before using Pancake." });
+  const runtimeShop = assertConfiguredPancakeShop(env, configuredShop);
+  if (!runtimeShop.ok) return json({ error: runtimeShop.code }, runtimeShop.code === "pancake_shop_not_allowed" ? 403 : 503);
+  const runtimeOrganization = assertPancakeOrganization(env, organizationId);
+  if (!runtimeOrganization.ok) return json({ error: runtimeOrganization.code }, 403);
+  if (resource === "catalog_quality") {
+    const shopId = url.searchParams.get("shopId")?.trim();
+    const allowed = assertConfiguredPancakeShop(env, shopId);
+    if (!allowed.ok) return json({ error: allowed.code }, allowed.code === "pancake_shop_not_allowed" ? 403 : 503);
+    const rows = await database.query<Record<string, unknown>>(
+      `SELECT v.pancake_product_id,v.pancake_variation_id,v.name,v.price_major,v.availability,v.purchase_mapping,v.available,p.images,p.metadata AS product_metadata
+         FROM public.pancake_catalog_variation_projection v
+         LEFT JOIN public.pancake_catalog_read_projection p
+           ON p.organization_id=v.organization_id AND p.shop_id=v.shop_id AND p.pancake_product_id=v.pancake_product_id
+        WHERE v.organization_id=$1 AND v.shop_id=$2
+        ORDER BY v.updated_at DESC
+        LIMIT 100`,
+      [organizationId.trim(), allowed.shopId],
+    );
+    const products = rows.rows.map((row) => {
+      const quality = evaluatePancakeCatalogPublication({
+        pancakeProductId: row.pancake_product_id,
+        pancakeVariationId: row.pancake_variation_id,
+        name: row.name,
+        price: row.price_major,
+        availability: row.availability,
+        images: Array.isArray(row.images) ? row.images : [],
+        purchaseMapping: row.purchase_mapping,
+        metadata: row.product_metadata,
+      });
+      return {
+        productId: String(row.pancake_product_id ?? ""),
+        variationId: String(row.pancake_variation_id ?? ""),
+        name: String(row.name ?? "Unnamed product"),
+        publishable: quality.publishable,
+        issues: quality.issues,
+        warnings: quality.warnings,
+      };
+    });
+    const issueCounts: Record<string, number> = {};
+    const warningCounts: Record<string, number> = {};
+    for (const product of products) {
+      for (const issue of product.issues) issueCounts[issue] = (issueCounts[issue] ?? 0) + 1;
+      for (const warning of product.warnings) warningCounts[warning] = (warningCounts[warning] ?? 0) + 1;
+    }
+    return payload(true, products, {
+      shopId: allowed.shopId,
+      summary: {
+        rowsChecked: products.length,
+        publishableRows: products.filter((product) => product.publishable).length,
+        blockedRows: products.filter((product) => !product.publishable).length,
+        issueCounts,
+        warningCounts,
+      },
+    });
+  }
   const apiKey = env.PANCAKE_POS_API_KEY?.trim();
   if (!apiKey) return payload(false, [], { message: "Connect Pancake by configuring PANCAKE_POS_API_KEY on the Cloudflare Worker." });
-  const base = validBase(env.PANCAKE_POS_API_URL);
-  if (!base) return json({ error: "pancake_configuration_invalid" }, 503);
+  const base = new URL((env.PANCAKE_POS_API_URL?.trim() || BASE_URL).replace(/\/$/u, ""));
   try {
     if (resource === "shops") {
       const body = await upstreamJson(new URL(`${base.toString()}/shops`), apiKey, fetcher) as { shops?: unknown } | null;
-      const shops = Array.isArray(body?.shops) ? body.shops.flatMap((shop) => { const normalized = normalizeShop(shop); return normalized ? [normalized] : []; }) : [];
+      const shops = Array.isArray(body?.shops) ? body.shops.flatMap((shop) => { const normalized = normalizeShop(shop); return normalized && String(normalized.id) === configuredShop ? [normalized] : []; }) : [];
       return payload(true, shops);
     }
+    const upstreamResource = resource as UpstreamPancakeResource;
     const shopId = url.searchParams.get("shopId")?.trim();
-    if (!shopId || shopId.length > 200) return json({ error: "shop_id_required" }, 400);
-    const upstream = new URL(`${base.toString()}${RESOURCE_PATHS[resource as PancakeResource](shopId)}`);
+    const allowed = assertConfiguredPancakeShop(env, shopId);
+    if (!allowed.ok) return json({ error: allowed.code }, allowed.code === "pancake_shop_not_allowed" ? 403 : 503);
+    const upstream = new URL(`${base.toString()}${RESOURCE_PATHS[upstreamResource](allowed.shopId)}`);
     for (const [key, value] of boundedQuery(url.searchParams)) upstream.searchParams.set(key, value);
-    return payload(true, await upstreamJson(upstream, apiKey, fetcher), { shopId });
+    return payload(true, mapPancakeGatewayPayload(await upstreamJson(upstream, apiKey, fetcher)), { shopId: allowed.shopId });
   } catch (error) {
     const status = error instanceof Error && error.name === "AbortError" ? 503 : 502;
     return json({ error: status === 503 ? "pancake_upstream_timeout" : "pancake_upstream_failed" }, status);

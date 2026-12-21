@@ -1,0 +1,19 @@
+meta {
+  name: Get Admin Cms Blog Export
+  type: http
+  seq: 24
+}
+
+get {
+  url: {{webBaseUrl}}/api/admin/cms/blog/export
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/cms/blog/export/route.ts
+}

@@ -5,67 +5,27 @@ import { parse } from "dotenv";
 const STOREFRONT_RUNTIME_ENV_KEYS = [
   "API_URL",
   "SUPABASE_URL",
-  "SUPABASE_ANON_KEY",
+  "SUPABASE_PUBLISHABLE_KEY",
   "NEXT_PUBLIC_SUPABASE_URL",
   "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
-  "SUPABASE_SERVICE_ROLE_KEY",
+  "SUPABASE_SECRET_KEY",
 ] as const;
 
 type StorefrontRuntimeEnvKey = (typeof STOREFRONT_RUNTIME_ENV_KEYS)[number];
 
 let runtimeEnvLoaded = false;
 
-function hasWorkspaceMarker(dir: string): boolean {
-  return fs.existsSync(path.join(dir, "pnpm-workspace.yaml"));
-}
-
-function findWorkspaceRoot(startDir: string): string | null {
-  let dir = path.resolve(startDir);
-  while (true) {
-    if (hasWorkspaceMarker(dir)) {
-      return dir;
-    }
-    const parent = path.dirname(dir);
-    if (parent === dir) {
-      break;
-    }
-    dir = parent;
-  }
-  const twoUp = path.resolve(startDir, "..", "..");
-  if (hasWorkspaceMarker(twoUp)) {
-    return twoUp;
-  }
-  return null;
-}
-
-/** Unique monorepo roots to scan for the root env file (Windows / turbo cwd quirks). */
+/** Keep runtime env discovery bounded to known app/workspace roots. */
 function collectMonorepoRoots(preferredCwd?: string): string[] {
-  const candidates: string[] = [];
-  const monorepoRootEnv = process.env.MONOREPO_ROOT?.trim();
-  if (monorepoRootEnv) {
-    candidates.push(path.resolve(monorepoRootEnv));
-  }
-  const starts = new Set<string>();
-  if (preferredCwd) starts.add(path.resolve(preferredCwd));
-  starts.add(path.resolve(process.cwd()));
-  for (const start of starts) {
-    const w = findWorkspaceRoot(start);
-    if (w) candidates.push(w);
-    candidates.push(path.resolve(start, "..", ".."));
-    candidates.push(path.resolve(start, ".."));
-  }
-
-  const out: string[] = [];
-  const seen = new Set<string>();
-  for (const c of candidates) {
-    const r = path.resolve(c);
-    if (seen.has(r)) continue;
-    seen.add(r);
-    if (hasWorkspaceMarker(r)) {
-      out.push(r);
-    }
-  }
-  return out;
+  const repoRoot = path.join(__dirname, "../../../../");
+  const appRoot = path.join(/* turbopackIgnore: true */ __dirname, "../..");
+  const configuredRoot = process.env.MONOREPO_ROOT?.trim();
+  return [...new Set([
+    configuredRoot ? path.resolve(configuredRoot) : "",
+    preferredCwd ? path.resolve(preferredCwd) : "",
+    appRoot,
+    repoRoot,
+  ].filter(Boolean))];
 }
 
 function getRuntimeEnvFileName(): string {
@@ -137,12 +97,6 @@ export function ensureStorefrontRuntimeEnvLoaded(options?: {
       const envFromFiles = mergeRootEnv(rootDir);
       applyMergedEnv(envFromFiles);
     }
-  } else {
-    const fallback = path.resolve(process.cwd(), "..", "..");
-    const envFileName = getRuntimeEnvFileName();
-    if (fs.existsSync(path.join(fallback, envFileName))) {
-      applyMergedEnv(mergeRootEnv(fallback));
-    }
   }
 
   runtimeEnvLoaded = true;
@@ -155,6 +109,10 @@ export function listMissingWorkerBackendEnv(
   if (!raw) return ["API_URL"];
   try {
     const url = new URL(raw);
+    const localE2e = env.UVS_E2E_LOCAL === "1" && env.VERCEL !== "1";
+    if (localE2e && ["localhost", "127.0.0.1", "::1"].includes(url.hostname)) {
+      if (url.protocol === "http:" || url.protocol === "https:") return [];
+    }
     if (url.protocol !== "https:") return ["API_URL must use HTTPS in production"];
     if (["localhost", "127.0.0.1", "::1"].includes(url.hostname)) {
       return ["API_URL must not point to a loopback host in production"];

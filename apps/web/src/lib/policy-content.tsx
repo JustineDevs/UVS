@@ -1,12 +1,15 @@
-export const POLICY_VERSION = "2026.08";
-export const POLICY_EFFECTIVE_DATE = "2026-08-15";
+import {
+  POLICY_EFFECTIVE_DATE,
+  POLICY_LAST_UPDATED,
+  POLICY_VERSION,
+} from "./policy-constants";
 
-export const POLICY_LAST_UPDATED = new Intl.DateTimeFormat("en-PH", {
-  dateStyle: "long",
-  timeZone: "UTC",
-}).format(new Date(`${POLICY_EFFECTIVE_DATE}T00:00:00Z`));
-
-export const POLICY_AUDIT_EVENT = "ums-policy-consent-recorded";
+export {
+  POLICY_AUDIT_EVENT,
+  POLICY_EFFECTIVE_DATE,
+  POLICY_LAST_UPDATED,
+  POLICY_VERSION,
+} from "./policy-constants";
 
 export function PolicyMeta({ policy }: { policy: string }) {
   return (
@@ -15,7 +18,7 @@ export function PolicyMeta({ policy }: { policy: string }) {
       data-policy-version={POLICY_VERSION}
       data-policy-effective-date={POLICY_EFFECTIVE_DATE}
     >
-      Version {POLICY_VERSION} · Effective {POLICY_LAST_UPDATED}
+      Last updated {POLICY_LAST_UPDATED}
       <span className="sr-only"> · {policy}</span>
     </p>
   );

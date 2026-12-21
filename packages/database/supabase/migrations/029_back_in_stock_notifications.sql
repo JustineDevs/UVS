@@ -1,4 +1,4 @@
--- Back-in-stock notification subscriptions (platform ledger, NOT Medusa core).
+-- Back-in-stock notification subscriptions (platform ledger, NOT Webcake core).
 -- Stores email capture from OOS PDP; dispatch handled by a worker/subscriber.
 
 CREATE TABLE IF NOT EXISTS public.back_in_stock_notifications (

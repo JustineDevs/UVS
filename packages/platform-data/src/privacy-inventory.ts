@@ -1,7 +1,7 @@
 export type PrivacyDataAction = "export" | "delete" | "retain";
 export type PrivacyDataAsset = {
   table: string;
-  owner: "supabase" | "medusa" | "provider";
+  owner: "supabase" | "webcake" | "provider";
   contains: readonly string[];
   retentionDays: number | null;
   actions: readonly PrivacyDataAction[];
@@ -14,7 +14,7 @@ export const PRIVACY_DATA_INVENTORY: readonly PrivacyDataAsset[] = [
   { table: "back_in_stock_notifications", owner: "supabase", contains: ["email", "product interest"], retentionDays: 365, actions: ["export", "delete", "retain"] },
   { table: "public_delivery_attempts", owner: "supabase", contains: ["recipient", "delivery metadata"], retentionDays: 730, actions: ["export", "delete", "retain"] },
   { table: "storefront_profiles", owner: "supabase", contains: ["profile"], retentionDays: 730, actions: ["export", "delete", "retain"] },
-  { table: "orders", owner: "medusa", contains: ["commerce record", "address"], retentionDays: null, actions: ["export", "retain"] },
+  { table: "orders", owner: "webcake", contains: ["commerce record", "address"], retentionDays: null, actions: ["export", "retain"] },
 ] as const;
 
 export function privacyAsset(table: string): PrivacyDataAsset | undefined {

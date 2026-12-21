@@ -7,7 +7,7 @@ import { verifyBotIdProtection } from "@/lib/botid-protection";
 import {
   isRecaptchaConfigured,
   verifyRecaptchaAction,
-} from "@/lib/recaptcha-enterprise";
+} from "@/lib/recaptcha";
 import { storefrontReviewPostBodySchema } from "@universal-music-store/validation";
 import {
   reviewFormTimingIsValid,
@@ -17,6 +17,7 @@ import { reviewCsrfCookieName, verifyReviewCsrfToken } from "@/lib/review-csrf";
 import { isSameOriginMutation } from "@/lib/request-origin";
 import { parseBoundedJson } from "@/lib/bounded-request-body";
 import { storefrontReviewCreateResponseSchema, storefrontReviewsResponseSchema } from "@/lib/admin-api-contracts";
+import { workerApiBaseUrl, workerApiUrl } from "@/lib/worker-api-url";
 
 const MAX_REVIEW_BODY_BYTES = 16 * 1024;
 const MAX_REVIEW_RESPONSE_BYTES = 2 * 1024 * 1024;
@@ -65,7 +66,7 @@ function reviewError(
 }
 
 export async function GET(req: Request) {
-  const apiUrl = process.env.API_URL?.trim().replace(/\/$/, "");
+  const apiUrl = workerApiBaseUrl();
   if (!apiUrl)
     return reviewError(
       {
@@ -191,7 +192,7 @@ async function handlePOST(req: Request) {
   if (!content.ok) return reviewError({ error: content.reason }, 400);
 
   const productSlug = o.productSlug;
-  const medusaProductId = o.medusaProductId;
+  const webcakeProductId = o.webcakeProductId;
   const rating = o.rating;
 
   const metadata = userData.user?.user_metadata as Record<string, unknown> | undefined;
@@ -204,7 +205,7 @@ async function handlePOST(req: Request) {
           : null,
     email,
   });
-  const apiUrl = process.env.API_URL?.trim().replace(/\/$/, "");
+  const apiUrl = workerApiUrl("/store/reviews");
   if (!apiUrl)
     return reviewError(
       {
@@ -220,7 +221,7 @@ async function handlePOST(req: Request) {
       401,
     );
   try {
-    const upstream = await fetch(`${apiUrl}/store/reviews`, {
+    const upstream = await fetch(apiUrl, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -229,7 +230,7 @@ async function handlePOST(req: Request) {
       },
       body: JSON.stringify({
         productSlug,
-        medusaProductId,
+        webcakeProductId,
         rating,
         body: content.cleaned,
         authorName,

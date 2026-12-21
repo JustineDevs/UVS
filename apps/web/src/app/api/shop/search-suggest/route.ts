@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { readResponseJson } from "@/lib/read-response-json";
 import {
   getRequestIp,
   rateLimitFixedWindow,
@@ -9,6 +8,8 @@ import {
   expandSearchQueries,
 } from "@/lib/search-suggestion-ranking";
 import { searchSuggestionsResponseSchema } from "@/lib/admin-api-contracts";
+import { fetchProductsPage } from "@/lib/catalog-worker-fetch";
+import { workerApiBaseUrl } from "@/lib/worker-api-url";
 
 const SUGGESTION_CACHE_HEADERS = {
   "Cache-Control": "public, max-age=5, s-maxage=60, stale-while-revalidate=300",
@@ -32,8 +33,7 @@ export async function GET(req: Request) {
   if (q.length > 100) {
     return NextResponse.json({ suggestions: [] }, { headers: SUGGESTION_CACHE_HEADERS });
   }
-  const apiUrl = process.env.API_URL?.trim().replace(/\/$/, "");
-  if (!apiUrl) {
+  if (!workerApiBaseUrl()) {
     return NextResponse.json(
       { suggestions: [], error: "catalog_unavailable" },
       { status: 503 },
@@ -46,41 +46,21 @@ export async function GET(req: Request) {
       minPrice: number;
       imageUrl?: string;
     }>();
-    const responses = await Promise.all(
-      expandSearchQueries(q).map((searchQuery) =>
-        fetch(
-          `${apiUrl}/store/search/suggestions?q=${encodeURIComponent(searchQuery)}`,
-          { headers: { Accept: "application/json" }, cache: "no-store" },
-        ),
-      ),
+    const results = await Promise.all(
+      expandSearchQueries(q).map((searchQuery) => fetchProductsPage(24, { q: searchQuery })),
     );
-    const payloads = await Promise.all(responses.map(async (response) => {
-      if (!response.ok) throw new Error(`worker_catalog_${response.status}`);
-      return readResponseJson<{
-        suggestions?: Array<{
-          slug?: unknown;
-          name?: unknown;
-          minPrice?: unknown;
-          imageUrl?: unknown;
-        }>;
-      }> (response, {});
-    }));
-    for (const payload of payloads) {
-      for (const suggestion of payload.suggestions ?? []) {
-        if (
-          typeof suggestion.slug === "string" &&
-          typeof suggestion.name === "string" &&
-          typeof suggestion.minPrice === "number" &&
-          Number.isFinite(suggestion.minPrice) &&
-          (suggestion.imageUrl === undefined || typeof suggestion.imageUrl === "string")
-        ) {
-          suggestionsBySlug.set(suggestion.slug, {
-            slug: suggestion.slug,
-            name: suggestion.name,
-            minPrice: suggestion.minPrice,
-            ...(typeof suggestion.imageUrl === "string" ? { imageUrl: suggestion.imageUrl } : {}),
-          });
-        }
+    for (const result of results) {
+      if (result.kind !== "ok") throw new Error(result.kind === "service_error" ? result.message : result.detail);
+      for (const product of result.products) {
+        const prices = product.variants.map((variant) => variant.price).filter(Number.isFinite);
+        const minPrice = prices.length ? Math.min(...prices) : null;
+        if (minPrice === null) continue;
+        suggestionsBySlug.set(product.slug, {
+          slug: product.slug,
+          name: product.name,
+          minPrice,
+          ...(product.images[0]?.imageUrl ? { imageUrl: product.images[0].imageUrl } : {}),
+        });
       }
     }
     return NextResponse.json(

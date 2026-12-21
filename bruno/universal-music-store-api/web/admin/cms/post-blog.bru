@@ -1,0 +1,20 @@
+meta {
+  name: Post Admin Cms Blog
+  type: http
+  seq: 26
+}
+
+post {
+  url: {{webBaseUrl}}/api/admin/cms/blog
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/cms/blog/route.ts
+}

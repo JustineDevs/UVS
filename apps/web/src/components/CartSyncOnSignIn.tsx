@@ -23,9 +23,6 @@ export function CartSyncOnSignIn() {
     if (status !== "authenticated" || !session?.user?.email || ran.current) {
       return;
     }
-    if (window.location.pathname === "/checkout/stripe-return" || window.location.pathname === "/checkout/hosted-return") {
-      return;
-    }
     ran.current = true;
     void (async () => {
       try {

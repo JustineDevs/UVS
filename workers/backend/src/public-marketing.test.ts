@@ -28,7 +28,7 @@ test("back-in-stock rejects incomplete product identity before database work", a
   const response = await handleBackInStockRequest(
     new Request("https://worker/store/back-in-stock", { method: "POST", body: JSON.stringify({ email: "shopper@example.com", productId: "" }) }),
     unusedDatabase,
-    unusedDatabase,
+    {},
   );
   assert.equal(response.status, 400);
   assert.deepEqual(await response.json(), { error: "invalid_payload" });

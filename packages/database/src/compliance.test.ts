@@ -76,7 +76,7 @@ test("exportDataSubjectByEmail: returns user bundle when found", async () => {
   assert.ok(Array.isArray(out!.payments) && out!.payments.length === 0);
 });
 
-test("anonymizeStaleOrderAddresses: returns zero (Medusa owns commerce)", async () => {
+test("anonymizeStaleOrderAddresses: returns zero (Webcake owns commerce)", async () => {
   const mock = createMockSupabase({});
   const out = await anonymizeStaleOrderAddresses(
     mock,

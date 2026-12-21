@@ -1,0 +1,20 @@
+meta {
+  name: Post Reviews Helpful By Id
+  type: http
+  seq: 123
+}
+
+post {
+  url: {{webBaseUrl}}/api/reviews/helpful/{{id}}
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{customerSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/reviews/helpful/[id]/route.ts
+}

@@ -1,0 +1,20 @@
+meta {
+  name: Post Cart Bind
+  type: http
+  seq: 98
+}
+
+post {
+  url: {{webBaseUrl}}/api/cart/bind
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{customerSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/cart/bind/route.ts
+}

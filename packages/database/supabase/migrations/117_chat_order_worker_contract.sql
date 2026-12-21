@@ -6,10 +6,10 @@ ALTER TABLE public.chat_order_intake
   ADD COLUMN IF NOT EXISTS commerce_payment_status text;
 
 UPDATE public.chat_order_intake
-SET commerce_cart_id = COALESCE(commerce_cart_id, medusa_draft_order_id),
-    commerce_order_id = COALESCE(commerce_order_id, medusa_order_id),
-    commerce_order_display_id = COALESCE(commerce_order_display_id, medusa_order_display_id),
-    commerce_payment_status = COALESCE(commerce_payment_status, medusa_order_payment_status)
+SET commerce_cart_id = COALESCE(commerce_cart_id, webcake_draft_order_id),
+    commerce_order_id = COALESCE(commerce_order_id, webcake_order_id),
+    commerce_order_display_id = COALESCE(commerce_order_display_id, webcake_order_display_id),
+    commerce_payment_status = COALESCE(commerce_payment_status, webcake_order_payment_status)
 WHERE commerce_cart_id IS NULL
    OR commerce_order_id IS NULL
    OR commerce_order_display_id IS NULL

@@ -1,0 +1,20 @@
+meta {
+  name: Post Cart Merge
+  type: http
+  seq: 101
+}
+
+post {
+  url: {{webBaseUrl}}/api/cart/merge
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{customerSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/cart/merge/route.ts
+}

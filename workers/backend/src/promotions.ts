@@ -80,7 +80,7 @@ async function readPromotion(
             pam.target_type, pam.currency_code, pam.allocation, pam.max_quantity,
             pam.buy_rules_min_quantity, pam.apply_to_quantity,
             pc.starts_at, pc.ends_at
-     FROM public.cart c
+     FROM public.storefront_cart c
      JOIN public.promotion p ON upper(p.code) = upper($2) AND p.deleted_at IS NULL
      LEFT JOIN public.promotion_campaign pc ON pc.id = p.campaign_id AND pc.deleted_at IS NULL
      JOIN public.promotion_application_method pam
@@ -594,7 +594,7 @@ export async function handlePromotionRequest(
   try {
     return await withWorkerTransaction(database, async (transaction) => {
       const cart = await transaction.query<CartContext>(
-        `SELECT id, currency_code, region_id, customer_id, sales_channel_id, email, metadata FROM public.cart
+        `SELECT id, currency_code, region_id, customer_id, sales_channel_id, email, metadata FROM public.storefront_cart
          WHERE id = $1 AND deleted_at IS NULL AND completed_at IS NULL
          FOR UPDATE`,
         [input.cartId],
@@ -609,7 +609,7 @@ export async function handlePromotionRequest(
                   SELECT SUM(a.amount) FROM public.cart_line_item_adjustment a
                   WHERE a.item_id = li.id AND a.promotion_id IS NOT NULL AND a.deleted_at IS NULL
                 ), 0) AS promotion_discounted_amount
-         FROM public.cart_line_item li
+         FROM public.storefront_cart_line_item li
          WHERE li.cart_id = $1 AND li.deleted_at IS NULL ORDER BY li.created_at, li.id`,
         [input.cartId],
       )).rows;
@@ -659,7 +659,7 @@ export async function handlePromotionRequest(
       }
       await transaction.query(
         `UPDATE public.cart_line_item_adjustment a SET deleted_at = now(), updated_at = now()
-         WHERE a.item_id IN (SELECT id FROM public.cart_line_item WHERE cart_id = $1 AND deleted_at IS NULL)
+         WHERE a.item_id IN (SELECT id FROM public.storefront_cart_line_item WHERE cart_id = $1 AND deleted_at IS NULL)
            AND a.promotion_id IS NOT NULL AND a.deleted_at IS NULL`,
         [input.cartId],
       );

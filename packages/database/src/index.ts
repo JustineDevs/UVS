@@ -2,23 +2,19 @@
  * @universal-music-store/database
  *
  * Re-exports platform data from @universal-music-store/platform-data.
- * Supabase = identity, RBAC, compliance, audit only. Medusa owns commerce.
- * See `data-boundaries.ts`, ADR-0002, and docs/data-ownership.md.
+ * Supabase = UVS identity, RBAC, storefront content, projections, and derived data.
+ * Webcake owns commerce.
  *
  * Runtime enforcement is in app code and CI (e.g. migration-boundary checks), not in this package alone.
  */
 export {
-  assertMedusaOrderRef,
-  MissingMedusaOrderRefError,
-} from "./medusa-order-ref";
-export {
-  LEGACY_TABLE_BINDINGS,
-  MEDUSA_COMMERCE_DOMAINS,
-  MEDUSA_EXCLUSIVE_TABLE_NAMES,
-  isMedusaExclusiveTableName,
+  PLATFORM_TABLE_BINDINGS,
+  WEBCAKE_COMMERCE_DOMAINS,
+  WEBCAKE_EXCLUSIVE_TABLE_NAMES,
+  isWebcakeExclusiveTableName,
   type AppSurface,
-  type LegacyTableBinding,
-  type LegacyTableKind,
+  type PlatformTableBinding,
+  type PlatformTableKind,
 } from "./data-boundaries";
 export {
   createSupabaseClient,

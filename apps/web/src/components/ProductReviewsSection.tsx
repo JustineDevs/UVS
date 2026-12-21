@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { ProductReviewRow } from "@/lib/product-reviews";
 import { ProductReviewForm } from "@/components/ProductReviewForm";
 import { ProductReviewsFeedClient } from "@/components/ProductReviewsFeedClient";
@@ -49,58 +49,125 @@ function RatingHistogram({
 
 export function ProductReviewsSection({
   productSlug,
-  medusaProductId,
+  webcakeProductId,
   reviews,
 }: {
   productSlug: string;
-  medusaProductId: string;
+  webcakeProductId: string;
   reviews: ProductReviewRow[];
 }) {
-  const [allReviews, setAllReviews] = useState(reviews);
+  const [additionalReviews, setAdditionalReviews] = useState<
+    ProductReviewRow[]
+  >([]);
+  const allReviews = useMemo(() => {
+    const seen = new Set(reviews.map((review) => review.id));
+    return [
+      ...reviews,
+      ...additionalReviews.filter((review) => !seen.has(review.id)),
+    ];
+  }, [additionalReviews, reviews]);
   const count = allReviews.length;
   const average =
+    count > 0 ? allReviews.reduce((sum, r) => sum + r.rating, 0) / count : 0;
+  const recommendationRate =
     count > 0
-      ? allReviews.reduce((sum, r) => sum + r.rating, 0) / count
+      ? Math.round(
+          (allReviews.filter((review) => review.rating >= 4).length / count) *
+            100,
+        )
       : 0;
-  const recommendationRate = count > 0
-    ? Math.round((allReviews.filter((review) => review.rating >= 4).length / count) * 100)
-    : 0;
 
   return (
     <section
       id="reviews"
-      className="mt-16 border-t border-outline-variant/20 pt-12 sm:pt-16"
+      className="mx-auto mt-12 w-full max-w-7xl border-t border-outline-variant/20 pt-10 sm:mt-16 sm:pt-12"
       aria-labelledby="reviews-heading"
     >
       <RecaptchaScript />
-      <div className="rounded-2xl border border-outline-variant/20 bg-surface-container-lowest/60 p-6 shadow-sm sm:p-8 md:p-10 dark:bg-surface-container-lowest/30">
-        {count > 0 ? (
-          <div className="mb-8 flex flex-col gap-6 border-b border-outline-variant/15 pb-8 sm:mb-10 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <h2 id="reviews-heading" className="font-headline text-xl font-bold uppercase tracking-wider text-primary sm:text-2xl">Reviews</h2>
-              <p className="mt-2 text-sm text-on-surface-variant">{count === 1 ? "1 review" : `${count} reviews`}</p>
-              <p className="mt-4 text-sm text-on-surface-variant"><span className="rounded-full bg-primary px-2 py-1 text-xs font-semibold text-on-primary">{recommendationRate}%</span> of reviewers would recommend this product</p>
-            </div>
-            <div className="flex flex-col gap-4 sm:items-end">
-              <div className="flex flex-wrap items-center gap-3"><span className="font-headline text-3xl font-bold tabular-nums text-primary sm:text-4xl">{average.toFixed(1)}</span><div className="flex flex-col gap-1"><StarRatingDisplay value={average} size="md" /><span className="text-xs text-on-surface-variant">out of 5</span></div></div>
-              <RatingHistogram reviews={allReviews} total={count} />
+      <div className="rounded-2xl border border-outline-variant/20 bg-surface-container-lowest/60 shadow-sm dark:bg-surface-container-lowest/30">
+        <details open className="group">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-6 sm:p-8">
+            <span>
+              <span className="block font-label text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant">
+                Customer feedback
+              </span>
+              <span
+                id="reviews-heading"
+                className="mt-2 block font-headline text-2xl font-bold tracking-tight text-primary sm:text-3xl"
+              >
+                Reviews
+              </span>
+              <span className="mt-2 block text-sm text-on-surface-variant">
+                {count > 0
+                  ? `${count} customer ${count === 1 ? "review" : "reviews"}`
+                  : "Be the first to review this instrument."}
+              </span>
+            </span>
+            <span className="flex shrink-0 items-center gap-3 text-sm font-semibold text-primary">
+              <span className="hidden sm:inline group-open:hidden">
+                Read reviews
+              </span>
+              <span className="hidden sm:inline group-open:inline">
+                Show less
+              </span>
+              <span
+                aria-hidden="true"
+                className="grid size-9 place-items-center rounded-full border border-outline-variant/30 text-lg transition-transform duration-200 group-open:rotate-180"
+              >
+                ⌄
+              </span>
+            </span>
+          </summary>
+          <div className="border-t border-outline-variant/15 p-6 sm:p-8 md:p-10">
+            {count > 0 ? (
+              <div className="mb-8 flex flex-col gap-6 border-b border-outline-variant/15 pb-8 sm:mb-10 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <p className="text-sm text-on-surface-variant">
+                    <span className="rounded-full bg-primary px-2 py-1 text-xs font-semibold text-on-primary">
+                      {recommendationRate}%
+                    </span>{" "}
+                    of reviewers would recommend this product
+                  </p>
+                </div>
+                <div className="flex flex-col gap-4 sm:items-end">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="font-headline text-3xl font-bold tabular-nums text-primary sm:text-4xl">
+                      {average.toFixed(1)}
+                    </span>
+                    <div className="flex flex-col gap-1">
+                      <StarRatingDisplay value={average} size="md" />
+                      <span className="text-xs text-on-surface-variant">
+                        out of 5
+                      </span>
+                    </div>
+                  </div>
+                  <RatingHistogram reviews={allReviews} total={count} />
+                </div>
+              </div>
+            ) : null}
+
+            <ProductReviewsFeedClient
+              reviews={reviews}
+              productSlug={productSlug}
+              webcakeProductId={webcakeProductId}
+              onReviewsChange={(nextReviews) => {
+                setAdditionalReviews(
+                  nextReviews.filter(
+                    (review) =>
+                      !reviews.some((initial) => initial.id === review.id),
+                  ),
+                );
+              }}
+            />
+
+            <div id="write-review" className="scroll-mt-24">
+              <ProductReviewForm
+                productSlug={productSlug}
+                webcakeProductId={webcakeProductId}
+              />
             </div>
           </div>
-        ) : null}
-
-        <ProductReviewsFeedClient
-          reviews={reviews}
-          productSlug={productSlug}
-          medusaProductId={medusaProductId}
-          onReviewsChange={setAllReviews}
-        />
-
-        <div id="write-review" className="scroll-mt-24">
-          <ProductReviewForm
-            productSlug={productSlug}
-            medusaProductId={medusaProductId}
-          />
-        </div>
+        </details>
       </div>
     </section>
   );

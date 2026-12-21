@@ -36,7 +36,7 @@ test("profile reads by authenticated email and uses the real profile schema", as
   );
   assert.equal(response.status, 200);
   assert.match(query, /WHERE email = \$1/);
-  assert.doesNotMatch(query, /medusa_customer_id/);
+  assert.doesNotMatch(query, /webcake_customer_id/);
   assert.deepEqual(values, ["buyer@example.com"]);
 });
 

@@ -62,8 +62,8 @@ export async function handleStorefrontHomeRequest(
     return json({ page });
   }
   const legacy = await database.query<{ payload: unknown }>(
-    "SELECT payload FROM public.storefront_home_content WHERE id = $1 LIMIT 1",
-    ["default"],
+    "SELECT payload FROM public.storefront_home_content WHERE id = $1 AND organization_id = $2 LIMIT 1",
+    ["default", tenant],
   );
   return json({ home: payload(legacy.rows[0]?.payload) });
 }

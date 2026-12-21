@@ -26,17 +26,20 @@ The webhook-related schemas in the spec describe payloads for orders, products, 
 
 ## Current Repo Pattern
 
-The Cloudflare Worker is the backend authority. The web application is a UI/API
-gateway and does not call a Medusa service or a J&T API directly.
+The Cloudflare Worker is the integration and read-projection boundary. The web application is a UI/API gateway and does not call a separate commerce engine or the J&T API directly.
 
 Relevant files:
 
-- `workers/backend/src/delivery-admin.ts` owns tenant-scoped shipment ledger reads/writes.
-- `workers/backend/src/router.ts` exposes `/api/admin/delivery-logistics/shipments`.
-- `apps/web/src/app/api/admin/delivery-logistics/shipments/route.ts` forwards staff requests to the Worker.
+- `workers/backend/src/pancake-catalog.ts` owns the Pancake catalog and reconciliation projection.
+- `workers/backend/src/courier-telemetry.ts` validates signed, tenant-bound courier telemetry and writes only for an assigned/in-transit shipment.
+- `workers/backend/src/router.ts` and `workers/backend/src/native-route-dispatch.ts` expose the signed telemetry ingress at `/api/integrations/couriers/telemetry` behind the APP database gate.
 - `apps/web/src/app/api/admin/orders/export-pancake-pos-csv/route.ts` exports from the Worker-owned order data.
 - `apps/web/src/lib/courier-registry.ts` lists supported courier choices.
-- `apps/web/src/app/(public)/track/[orderId]/page.tsx` renders customer tracking state via Worker data.
+- `apps/web/src/app/(public)/account/orders/[orderId]/page.tsx` renders customer order state via the authenticated Worker read model.
+
+There is currently no `delivery-admin.ts`, staff shipment-mutation route, or
+web application proxy for `/api/admin/delivery-logistics/shipments` in this
+repository. The owner CMS therefore must not claim to provide one.
 
 Pancake POS is the logistics integration bridge. Do not add J&T API credentials or
 direct J&T network calls unless the product integration changes explicitly.
@@ -45,19 +48,19 @@ direct J&T network calls unless the product integration changes explicitly.
 
 Use the carrier reference for contract shape, but keep business state in the platform:
 
-1. Worker shipment ledger owns shipment and delivery status mutations.
-2. Pancake POS owns the connected logistics bridge and provider-side tracking actions.
-3. Admin calls the Worker to create/update shipment records and export supported files.
-4. Storefront tracking is read-only and renders Worker-owned order/shipment state.
+1. Pancake POS owns shipment creation, delivery status, COD collection, and provider-side J&T actions.
+2. Pancake webhooks or reconciliations update the Worker read projection monotonically.
+3. Owner CMS has no shipment mutation control plane; it exposes source context and operational links only.
+4. Authenticated account orders are read-only and render the Worker-owned projection.
 
 ## Gaps Compared With the Reference
 
 The reference sample is simple and direct. Our platform is safer, but there are still gaps:
 
 - The reference has explicit create, arrange shipment, inquiry, and tracking URL examples. Our code now follows the documented Pancake order family, and we should not rely on a non-existent print endpoint.
-- The reference keeps carrier state in a single imperative flow. Our platform separates the Worker ledger, admin controls, and storefront display.
+- The reference keeps carrier state in a single imperative flow. Our platform keeps Pancake as the operational owner and separates the Worker projection from storefront display.
 - The reference sample shows direct polling. Our repo is mostly webhook-driven. That is better, but we still need explicit operational docs for fallback polling if webhook delivery fails.
-- The reference uses carrier payloads as the immediate source of truth. Our system relies on Worker-owned commerce records and Supabase event records as the source of truth.
+- The reference uses carrier payloads as the immediate source of truth. Our system relies on Pancake order state and the Worker projection as the source of truth for the customer view.
 
 ## Current Verification State
 
@@ -72,8 +75,9 @@ Verified directly in the repo:
 
 If we extend J&T support, do it in this order:
 
-1. Keep provider callbacks and mutations in Worker routes.
-2. Keep admin shipment writes in `workers/backend/src/delivery-admin.ts`.
-4. Keep storefront tracking read-only.
+1. Keep provider callbacks and projection reconciliation in Worker routes.
+2. Keep shipment creation and status changes in Pancake POS.
+3. Do not add owner CMS shipment mutations.
+4. Keep authenticated account order status read-only.
 5. Add an explicit cancel flow only if the business actually needs carrier-side cancellations.
 6. Add fallback polling only if webhook delivery reliability is proven to be insufficient.

@@ -1,0 +1,20 @@
+meta {
+  name: Post Admin Cms Blog Bulk
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{webBaseUrl}}/api/admin/cms/blog/bulk
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/cms/blog/bulk/route.ts
+}

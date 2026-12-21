@@ -1,0 +1,21 @@
+meta {
+  name: Put Admin Cms Forms Settings
+  type: http
+  seq: 39
+}
+
+put {
+  url: {{webBaseUrl}}/api/admin/cms/forms/settings
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/cms/forms/settings/route.ts
+  Payload hint: form submission fields defined by the form key.
+}

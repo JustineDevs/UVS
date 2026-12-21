@@ -1,16 +1,17 @@
 /**
- * Application/platform Postgres migrations (NOT Medusa `MEDUSA_DB_URL`).
+ * Application/platform Postgres migrations.
  *
- * Medusa-style behavior:
+ * Migration behavior:
  * - Each file in MIGRATION_FILES runs at most once per database.
- * - Applied filenames are recorded in `public.legacy_platform_schema_migrations`.
+ * - Applied filenames are recorded in `public.platform_schema_migrations`.
  * - New database: empty ledger, every file runs in order inside a transaction.
  * - Existing database (first use of this runner): empty ledger, all files run once;
  *   SQL is idempotent (`IF NOT EXISTS`, `DROP IF EXISTS`, etc.) where possible.
  * - Subsequent runs: only pending files run.
  * ` pnpm --filter @universal-music-store/database migrate`
  * Register each reviewed `supabase/migrations/*.sql` file in numeric order.
- * Uses APP_DB_URL from repo root `.env.local`.
+ * Uses APP_DB_URL from repo root `.env.local` by default. Set UVS_ENV_FILE to
+ * target another checked-in local environment file explicitly.
  *
  * Flags:
  *   --status   List applied vs pending and exit (exit 1 if any pending).
@@ -25,7 +26,8 @@ import pg from "pg";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(__dirname, "../../../");
-config({ path: join(repoRoot, ".env.local"), override: true });
+const envFile = process.env.UVS_ENV_FILE?.trim() || ".env.local";
+config({ path: join(repoRoot, envFile), override: true });
 
 const MIGRATION_FILES = [
   "002_staff_permissions.sql",
@@ -35,12 +37,12 @@ const MIGRATION_FILES = [
   "006_cms_platform.sql",
   "007_admin_workflow_operator.sql",
   "008_storefront_reviews_cart.sql",
-  "009_medusa_reference_columns.sql",
+  "009_webcake_reference_columns.sql",
   "010_pos_offline_commit_idempotency.sql",
   "011_storefront_public_metadata.sql",
   "012_product_reviews_moderation.sql",
   "013_drop_legacy_payment_connections.sql",
-  "015_drop_accidental_medusa_core_tables_from_legacy.sql",
+  "015_drop_accidental_webcake_core_tables_from_legacy.sql",
   "016_platform_rls_authenticated_denies.sql",
   "018_outbox_events.sql",
   "019_background_jobs.sql",
@@ -54,7 +56,7 @@ const MIGRATION_FILES = [
   "027_payment_attempt_quote_version.sql",
   "028_inventory_movements_append_only.sql",
   "029_back_in_stock_notifications.sql",
-  "030_require_medusa_order_id_receipts_voids.sql",
+  "030_require_webcake_order_id_receipts_voids.sql",
   "031_cart_abandonment_dedup_constraint.sql",
   "032_wishlists_server_sync.sql",
   "033_product_reviews_helpful_votes.sql",
@@ -158,12 +160,42 @@ const MIGRATION_FILES = [
   "124_payment_refund_idempotency_reservations.sql",
   "125_order_fulfillment_notifications.sql",
   "126_cms_media_storage_cleanup_saga.sql",
+  "126_cms_revalidation_events.sql",
   "127_customer_order_preferences_organization_text.sql",
+  "128_schema_cleanup.sql",
+  "129_delivery_event_projection_monotonicity.sql",
+  "130_pancake_catalog_read_projection.sql",
+  "131_pancake_catalog_tenant_policies.sql",
+  "132_pancake_catalog_variation_projection.sql",
+  "133_drop_retired_commerce_operations.sql",
+  "136_drop_retired_wishlist_storage.sql",
+  "137_remove_retired_payment_artifacts.sql",
+  "138_pancake_order_read_projection.sql",
+  "139_pancake_order_saga_events.sql",
+  "140_pancake_order_saga_events_immutable.sql",
+  "141_pancake_order_saga_event_consumption.sql",
+  "142_remove_retired_provider_identity.sql",
+  "148_supabase_service_role_grants.sql",
+  "149_supabase_client_role_grants.sql",
+  "150_unified_payment_service.sql",
+  "151_payment_projection_gateway_method.sql",
+  "152_cod_delivery_payment_lifecycle.sql",
+  "153_checkout_inventory_holds.sql",
+  "154_gateway_payment_lifecycle.sql",
+  "155_cod_rto_inventory_workflow.sql",
+  "156_cod_rto_inspection_restock.sql",
+  "157_storefront_home_tenant_scope.sql",
+  "158_storefront_cart_runtime_contract.sql",
+  "159_storefront_cart_table_namespace.sql",
+  "160_gateway_terminal_event_safety.sql",
+  "161_payment_webhook_event_organization_scope.sql",
+  "162_pancake_catalog_source_snapshot_safety.sql",
   "enable_rls.sql",
   "rls_deny_anon_sensitive.sql",
 ] as const;
 
-const MIGRATIONS_TABLE = "legacy_platform_schema_migrations";
+const MIGRATIONS_TABLE = "platform_schema_migrations";
+const LEGACY_MIGRATIONS_TABLE = "legacy_platform_schema_migrations";
 
 const databaseUrl = process.env.APP_DB_URL;
 if (!databaseUrl?.trim()) {
@@ -171,7 +203,7 @@ if (!databaseUrl?.trim()) {
     "APP_DB_URL is required (application/platform Supabase Postgres pooler URI).",
   );
   console.error(
-    "Set it in the repo root .env.local (see .env.example). Not the same as Medusa MEDUSA_DB_URL.",
+    "Set it in the repo root .env.local (see .env.example).",
   );
   process.exit(1);
 }
@@ -231,6 +263,33 @@ async function connectWithPoolerFallback(): Promise<{
 }
 
 async function ensureMigrationsTable(client: pg.Client): Promise<void> {
+  const [{ rows: canonicalRows }, { rows: legacyRows }] = await Promise.all([
+    client.query<{ present: boolean }>(
+      "SELECT to_regclass($1) IS NOT NULL AS present",
+      [`public.${MIGRATIONS_TABLE}`],
+    ),
+    client.query<{ present: boolean }>(
+      "SELECT to_regclass($1) IS NOT NULL AS present",
+      [`public.${LEGACY_MIGRATIONS_TABLE}`],
+    ),
+  ]);
+  const canonicalPresent = canonicalRows[0]?.present === true;
+  const legacyPresent = legacyRows[0]?.present === true;
+
+  if (!canonicalPresent && legacyPresent) {
+    await client.query(
+      `ALTER TABLE public.${LEGACY_MIGRATIONS_TABLE} RENAME TO ${MIGRATIONS_TABLE}`,
+    );
+  } else if (canonicalPresent && legacyPresent) {
+    await client.query(`
+      INSERT INTO public.${MIGRATIONS_TABLE} (filename, applied_at)
+      SELECT filename, applied_at
+      FROM public.${LEGACY_MIGRATIONS_TABLE}
+      ON CONFLICT (filename) DO NOTHING;
+      DROP TABLE public.${LEGACY_MIGRATIONS_TABLE};
+    `);
+  }
+
   await client.query(`
     CREATE TABLE IF NOT EXISTS public.${MIGRATIONS_TABLE} (
       filename text PRIMARY KEY,
@@ -239,7 +298,7 @@ async function ensureMigrationsTable(client: pg.Client): Promise<void> {
   `);
   await client.query(`
     COMMENT ON TABLE public.${MIGRATIONS_TABLE} IS
-      'Applied platform SQL migrations from packages/database (pnpm migrate). Separate from Medusa mikro_orm_migrations.';
+      'Applied platform SQL migrations from packages/database (pnpm migrate).';
   `);
 }
 
@@ -283,18 +342,12 @@ async function printStatusAndExit(
 async function main(): Promise<void> {
   const { client } = await connectWithPoolerFallback();
   try {
+    await ensureMigrationsTable(client);
     if (statusOnly) {
-      const table = await client.query<{ present: boolean }>(
-        "SELECT to_regclass($1) IS NOT NULL AS present",
-        [`public.${MIGRATIONS_TABLE}`],
-      );
-      const applied = table.rows[0]?.present
-        ? await getAppliedSet(client)
-        : new Set<string>();
+      const applied = await getAppliedSet(client);
       await printStatusAndExit(client, applied);
     }
 
-    await ensureMigrationsTable(client);
     const applied = await getAppliedSet(client);
     const dir = join(__dirname, "..", "supabase", "migrations");
     let ran = 0;

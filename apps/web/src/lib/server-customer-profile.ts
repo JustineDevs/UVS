@@ -1,8 +1,8 @@
 import type { StorefrontShippingAddress } from "@universal-music-store/validation";
-import { createHmac } from "node:crypto";
-import { getStorefrontSession } from "@/lib/auth";
+import { isStorefrontAuthDisabled } from "@/lib/auth";
 import { readResponseJson } from "@/lib/read-response-json";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getStorefrontWorkerAuth } from "@/lib/storefront-worker-auth";
+import { workerApiBaseUrl } from "@/lib/worker-api-url";
 
 export type ServerCustomerProfile = {
   displayName: string | null;
@@ -47,10 +47,11 @@ export function normalizeStorefrontShippingAddress(
     ...(stringValue(row.barangay) ? { barangay: stringValue(row.barangay) } : {}),
     city,
     province,
-    ...(stringValue(row.postalCode ?? row.postal_code)
-      ? { postalCode: stringValue(row.postalCode ?? row.postal_code) }
-      : {}),
-    country: stringValue(row.country ?? row.country_code) ?? "PH",
+    postalCode: stringValue(row.postalCode ?? row.postal_code) ?? "",
+    // The storefront currently supports Philippine delivery only. Normalize
+    // legacy lowercase values at the boundary instead of leaking arbitrary
+    // country strings into the strongly typed address model.
+    country: "PH",
   };
 }
 
@@ -74,50 +75,8 @@ const localE2eProfile: ServerCustomerProfile = {
 };
 
 function isLocalE2eProfileEnabled(): boolean {
-  return process.env.UVS_E2E_LOCAL === "1" && process.env.VERCEL !== "1";
-}
-
-function workerBaseUrl() {
-  return process.env.API_URL?.trim().replace(/\/$/, "") || null;
-}
-
-function internalStorefrontToken(userId: string, email: string): string | null {
-  if (!isLocalE2eProfileEnabled() || process.env.UVS_E2E_REAL_SESSION !== "1")
-    return null;
-  const secret = process.env.JWT_SECRET?.trim();
-  if (!secret) return null;
-  const header = Buffer.from(
-    JSON.stringify({ alg: "HS256", typ: "JWT" }),
-  ).toString("base64url");
-  const now = Math.floor(Date.now() / 1000);
-  const payload = Buffer.from(
-    JSON.stringify({
-      sub: userId,
-      email,
-      scope: "storefront:profile",
-      iss: "uvs.internal",
-      aud: "uvs-worker",
-      iat: now,
-      exp: now + 60,
-    }),
-  ).toString("base64url");
-  const input = `${header}.${payload}`;
-  const signature = createHmac("sha256", secret)
-    .update(input)
-    .digest("base64url");
-  return signature ? `${input}.${signature}` : null;
-}
-
-async function localE2eWorkerToken(email: string): Promise<string | null> {
-  if (!isLocalE2eProfileEnabled() || process.env.UVS_E2E_REAL_SESSION !== "1")
-    return null;
-  const session = await getStorefrontSession();
-  const sessionEmail = session?.user?.email?.trim().toLowerCase();
-  if (!sessionEmail || sessionEmail !== email.trim().toLowerCase()) return null;
-  return internalStorefrontToken(
-    session?.user?.id?.trim() || sessionEmail,
-    sessionEmail,
-  );
+  return process.env.VERCEL !== "1" &&
+    (process.env.UVS_E2E_LOCAL === "1" || isStorefrontAuthDisabled());
 }
 
 function mapProfile(value: unknown): ServerCustomerProfile | null {
@@ -151,16 +110,18 @@ export async function loadCustomerProfileResult(
   ) {
     return { profile: localE2eProfile, unavailable: false };
   }
-  const baseUrl = workerBaseUrl();
+  const baseUrl = workerApiBaseUrl();
   if (!baseUrl) return { profile: null, unavailable: true };
   try {
-    const supabase = await createSupabaseServerClient();
-    const { data } = await supabase.auth.getSession();
-    const token =
-      (await localE2eWorkerToken(email)) || data.session?.access_token?.trim();
-    if (!token) return { profile: null, unavailable: false };
+    const workerAuth = await getStorefrontWorkerAuth();
+    if (!workerAuth || workerAuth.email !== email.trim().toLowerCase()) {
+      return { profile: null, unavailable: false };
+    }
     const response = await fetch(`${baseUrl}/store/customers/me`, {
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      headers: {
+        Authorization: `Bearer ${workerAuth.token}`,
+        Accept: "application/json",
+      },
       cache: "no-store",
       signal: AbortSignal.timeout(15_000),
     });

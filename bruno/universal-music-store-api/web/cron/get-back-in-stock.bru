@@ -1,0 +1,19 @@
+meta {
+  name: Get Cron Back In Stock
+  type: http
+  seq: 111
+}
+
+get {
+  url: {{webBaseUrl}}/api/cron/back-in-stock
+  body: none
+}
+
+headers {
+  Accept: application/json
+  x-internal-api-key: {{storefrontInternalApiKey}}
+}
+
+docs {
+  Source: apps/web/src/app/api/cron/back-in-stock/route.ts
+}

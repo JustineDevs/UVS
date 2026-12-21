@@ -2,6 +2,7 @@ import type { User } from "@supabase/supabase-js";
 import { isStaffRole, resolveStaffPermissionsForUserId, tryCreateSupabaseClient, upsertOAuthUser } from "@universal-music-store/database";
 import { createSupabaseServerClient } from "./supabase/server";
 import { getE2eSessionEmail } from "./e2e-session";
+import { isLocalAuthBypassEnabled } from "./auth-policy";
 
 export type Session = { user: { id?: string; email?: string; name?: string | null; image?: string | null; role?: string; permissions?: string[] }; expires: string; authenticatedAt?: number };
 const localE2eAuthDisabled =
@@ -10,22 +11,11 @@ const localE2eAuthDisabled =
   process.env.VERCEL !== "1";
 const authDisabled =
   localE2eAuthDisabled ||
-  (process.env.NODE_ENV !== "production" &&
-    [
-      process.env.AUTH_DISABLED,
-      process.env.AUTH_DISABLE,
-      process.env.NEXT_PUBLIC_AUTH_DISABLED,
-      process.env.NEXT_PUBLIC_AUTH_DISABLE,
-    ].some((value) => value === "true"));
+  isLocalAuthBypassEnabled();
 export function isStorefrontAuthDisabled() {
   if (localE2eAuthDisabled) return true;
   if (process.env.NODE_ENV === "production") return false;
-  return [
-    process.env.AUTH_DISABLED,
-    process.env.AUTH_DISABLE,
-    process.env.NEXT_PUBLIC_AUTH_DISABLED,
-    process.env.NEXT_PUBLIC_AUTH_DISABLE,
-  ].some((value) => value === "true");
+  return isLocalAuthBypassEnabled();
 }
 function localAdminSession(): Session { return { user: { id: "local-admin", name: "Local admin", email: "local-admin@example.com", role: "admin", permissions: ["*"] }, expires: "2099-12-31T23:59:59.999Z" }; }
 
@@ -144,7 +134,7 @@ export async function getAdminSession(): Promise<Session | null> {
   const localE2e = await getLocalE2eSession();
   if (localE2e && isStaffRole(localE2e.user.role ?? "")) return localE2e;
   if (authDisabled) return localAdminSession();
-  if (!process.env.SUPABASE_URL?.trim() || !process.env.SUPABASE_ANON_KEY?.trim()) return null;
+  if (!process.env.SUPABASE_URL?.trim() || !process.env.SUPABASE_PUBLISHABLE_KEY?.trim()) return null;
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) return null;
@@ -168,7 +158,7 @@ export async function getStorefrontSession(): Promise<Session | null> {
   const localE2e = await getLocalE2eSession();
   if (localE2e) return localE2e;
   if (authDisabled) return { user: { id: "e2e-test-user", email: "e2e-test@example.com", name: "Local QA" }, expires: "2099-12-31T23:59:59.999Z" };
-  if (!process.env.SUPABASE_URL?.trim() || !process.env.SUPABASE_ANON_KEY?.trim()) return null;
+  if (!process.env.SUPABASE_URL?.trim() || !process.env.SUPABASE_PUBLISHABLE_KEY?.trim()) return null;
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) return null;

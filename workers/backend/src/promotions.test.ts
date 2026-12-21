@@ -19,7 +19,7 @@ function makeDatabase(options: {
       statements.push({ sql, values });
       let rows: Record<string, unknown>[] = [];
       if (sql.includes("SELECT id, currency_code, region_id")) rows = [{ id: "cart_1", currency_code: "php", region_id: "reg_1", customer_id: "cus_1", sales_channel_id: "sc_1", email: "buyer@example.com", metadata: { tier: "gold" } }];
-      else if (sql.includes("FROM public.cart_line_item") && sql.includes("variant_option_values")) rows = (options.lines ?? []).map((line) => ({ is_discountable: true, product_id: null, variant_id: null, product_title: null, product_type: null, product_collection: null, product_handle: null, variant_sku: null, variant_barcode: null, variant_title: null, variant_option_values: {}, metadata: {}, promotion_discounted_amount: 0, ...line }));
+      else if (sql.includes("FROM public.storefront_cart_line_item") && sql.includes("variant_option_values")) rows = (options.lines ?? []).map((line) => ({ is_discountable: true, product_id: null, variant_id: null, product_title: null, product_type: null, product_collection: null, product_handle: null, variant_sku: null, variant_barcode: null, variant_title: null, variant_option_values: {}, metadata: {}, promotion_discounted_amount: 0, ...line }));
       else if (sql.includes("FROM public.cart_promotion cp")) rows = options.appliedPromotions ?? [];
       else if (sql.includes("SELECT p.id, p.code")) rows = options.promotion ? [options.promotion] : [];
       else if (sql.includes("FROM public.promotion_promotion_rule link")) rows = options.orderRules ?? [];

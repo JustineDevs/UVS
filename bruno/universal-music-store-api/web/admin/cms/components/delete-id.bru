@@ -1,0 +1,20 @@
+meta {
+  name: Delete Admin Cms Components By Id
+  type: http
+  seq: 29
+}
+
+delete {
+  url: {{webBaseUrl}}/api/admin/cms/components/{{id}}
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/cms/components/[id]/route.ts
+}

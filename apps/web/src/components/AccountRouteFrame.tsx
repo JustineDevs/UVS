@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { AccountRouteNav } from "./AccountRouteNav";
+import { AccountSignOutButton } from "./AccountSignOutButton";
+import { CmsEditableStorefrontPage } from "@/components/storefront/CmsEditableStorefrontPage";
 
-export function AccountRouteFrame({
+export async function AccountRouteFrame({
   eyebrow = "My Account",
   title,
   description,
@@ -13,7 +15,8 @@ export function AccountRouteFrame({
   children: React.ReactNode;
 }) {
   return (
-    <main className="storefront-page-shell storefront-content-wide max-w-[1320px]">
+    <CmsEditableStorefrontPage slug="account" mode="prepend">
+      <main className="storefront-page-shell storefront-content-wide max-w-[1320px]">
       <div className="grid min-w-0 gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
         <aside className="min-w-0 self-start lg:sticky lg:top-28">
           <Link href="/account/profile" className="mb-6 flex items-center gap-3 rounded-xl p-2 hover:bg-surface-container-low">
@@ -32,18 +35,24 @@ export function AccountRouteFrame({
           <header className="mb-6 border-b border-outline-variant/15 pb-6">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">{eyebrow}</p>
             <h1 className="mt-2 font-headline text-3xl font-bold tracking-tight text-primary sm:text-4xl">{title}</h1>
-            {description ? <p className="mt-2 max-w-2xl text-sm leading-6 text-on-surface-variant">{description}</p> : null}
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                {description ? <p className="mt-2 max-w-2xl text-sm leading-6 text-on-surface-variant">{description}</p> : null}
+              </div>
+              <AccountSignOutButton />
+            </div>
           </header>
           {children}
         </div>
       </div>
-    </main>
+      </main>
+    </CmsEditableStorefrontPage>
   );
 }
 
 export function AccountSignInState({ message = "Sign in to manage this part of your account." }: { message?: string }) {
   return (
-    <section className="rounded-2xl border border-outline-variant/20 bg-surface-container-lowest p-6 shadow-sm sm:p-8">
+    <section className="rounded-lg border border-outline-variant/20 bg-surface-container-lowest p-6 sm:p-7">
       <h2 className="font-headline text-xl font-bold text-primary">Sign in required</h2>
       <p className="mt-2 text-sm leading-6 text-on-surface-variant">{message}</p>
       <Link href="/login?callbackUrl=%2Faccount%2Fprofile" className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-on-primary hover:opacity-90">
@@ -55,7 +64,7 @@ export function AccountSignInState({ message = "Sign in to manage this part of y
 
 export function AccountUnavailableState({ title, message, actionHref, actionLabel }: { title: string; message: string; actionHref?: string; actionLabel?: string }) {
   return (
-    <section className="rounded-2xl border border-outline-variant/20 bg-surface-container-lowest p-6 shadow-sm sm:p-8">
+    <section className="rounded-lg border border-outline-variant/20 bg-surface-container-lowest p-6 sm:p-7">
       <h2 className="font-headline text-xl font-bold text-primary">{title}</h2>
       <p className="mt-2 max-w-xl text-sm leading-6 text-on-surface-variant">{message}</p>
       {actionHref && actionLabel ? <Link href={actionHref} className="mt-5 inline-flex min-h-11 items-center rounded-xl border border-outline-variant/30 px-5 py-3 text-sm font-semibold text-primary hover:bg-surface-container-low">{actionLabel}</Link> : null}

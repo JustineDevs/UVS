@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { buildPageMetadata, SEO_KEYWORDS } from "@/lib/seo";
+import { HttpErrorPage } from "@/components/HttpErrorPage";
+import { CmsEditableStorefrontPage } from "@/components/storefront/CmsEditableStorefrontPage";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Maintenance",
@@ -9,16 +12,21 @@ export const metadata: Metadata = buildPageMetadata({
   noindex: true,
 });
 
+export const dynamic = "force-dynamic";
+
 export default function MaintenancePage() {
+  const maintenanceEnabled = ["true", "1"].includes(
+    process.env.NEXT_PUBLIC_MAINTENANCE_MODE?.trim().toLowerCase() ?? "",
+  );
+  if (!maintenanceEnabled) notFound();
+
   return (
-    <main className="storefront-page-shell flex min-h-[50vh] flex-col items-center justify-center px-4 text-center">
-      <h1 className="font-headline text-2xl font-bold text-primary sm:text-3xl">
-        We will be right back
-      </h1>
-      <p className="mt-4 max-w-md text-sm text-on-surface-variant leading-relaxed">
-        The shop is temporarily unavailable while we perform updates. Please try
-        again in a few minutes.
-      </p>
-    </main>
+    <CmsEditableStorefrontPage slug="maintenance" mode="prepend">
+      <HttpErrorPage
+        code={503}
+        title="We will be right back"
+        description="The shop is temporarily unavailable while we perform updates. Please try again in a few minutes."
+      />
+    </CmsEditableStorefrontPage>
   );
 }

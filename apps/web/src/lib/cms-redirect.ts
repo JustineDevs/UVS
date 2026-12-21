@@ -4,7 +4,7 @@ import { readResponseJson } from "./read-response-json";
 
 export async function tryCmsRedirect(request: NextRequest): Promise<NextResponse | null> {
   const url = process.env.SUPABASE_URL?.trim();
-  const key = process.env.SUPABASE_ANON_KEY?.trim();
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
   if (!url || !key) return null;
   const pathname = request.nextUrl.pathname;
   if (pathname.startsWith("/api") || pathname.startsWith("/_next")) return null;
@@ -16,7 +16,7 @@ export async function tryCmsRedirect(request: NextRequest): Promise<NextResponse
         Authorization: `Bearer ${key}`,
         Accept: "application/json",
       },
-      next: { revalidate: 120 },
+      next: { revalidate: 120, tags: ["cms:redirects"] },
     });
     if (!res.ok) return null;
     const rows = await readResponseJson<{

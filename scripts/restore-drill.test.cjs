@@ -14,7 +14,6 @@ function setup(t) {
   fs.writeFileSync(backup, "archive fixture");
   return {
     APP_DB_URL: "postgres://postgres.appref:app-secret@pooler.supabase.com:6543/postgres",
-    MEDUSA_DB_URL: "postgres://postgres.commerceref:commerce-secret@pooler.supabase.com:6543/postgres",
     RESTORE_DATABASE_URL: "postgres://postgres.restore:restore-secret@pooler.supabase.com:6543/postgres",
     RESTORE_BACKUP_FILE: backup,
     [confirmKey]: "YES",
@@ -36,11 +35,11 @@ test("refuses missing disposable-target acknowledgement before invoking pg_resto
   assert.equal(calls, 0);
 });
 
-test("refuses APP and commerce databases as restore targets", (t) => {
+test("refuses the application database as a restore target", (t) => {
   captureErrors(t);
   const env = setup(t);
   let calls = 0;
-  for (const source of [env.APP_DB_URL, env.MEDUSA_DB_URL]) {
+  for (const source of [env.APP_DB_URL]) {
     assert.equal(runRestoreDrill({ ...env, RESTORE_DATABASE_URL: source }, () => { calls += 1; }), 2);
   }
   assert.equal(calls, 0);

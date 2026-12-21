@@ -1,0 +1,20 @@
+meta {
+  name: Post Reviews
+  type: http
+  seq: 124
+}
+
+post {
+  url: {{webBaseUrl}}/api/reviews
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{customerSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/reviews/route.ts
+}

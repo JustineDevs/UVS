@@ -1,0 +1,19 @@
+meta {
+  name: Get Admin Reviews
+  type: http
+  seq: 79
+}
+
+get {
+  url: {{webBaseUrl}}/api/admin/reviews
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/reviews/route.ts
+}

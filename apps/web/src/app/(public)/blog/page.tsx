@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { loadCmsBlogListPublic } from "@universal-music-store/platform-data";
 import { buildPageMetadata, SEO_KEYWORDS } from "@/lib/seo";
+import { CmsEditableStorefrontPage } from "@/components/storefront/CmsEditableStorefrontPage";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Journal",
@@ -13,7 +14,8 @@ export const metadata: Metadata = buildPageMetadata({
 export default async function BlogIndexPage() {
   const posts = await loadCmsBlogListPublic("en");
   return (
-    <main className="storefront-page-shell max-w-3xl">
+    <CmsEditableStorefrontPage slug="blog">
+      <main className="storefront-page-shell max-w-3xl">
       <h1 className="font-headline text-3xl font-bold text-primary sm:text-4xl">Journal</h1>
       <p className="mt-3 text-sm text-on-surface-variant">
         News, product notes, and editorial posts from the team.
@@ -35,6 +37,7 @@ export default async function BlogIndexPage() {
       {posts.length === 0 ? (
         <p className="mt-8 text-sm text-on-surface-variant">No posts published yet.</p>
       ) : null}
-    </main>
+      </main>
+    </CmsEditableStorefrontPage>
   );
 }

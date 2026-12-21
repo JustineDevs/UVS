@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "slug": "faq",
+  "title": "FAQ",
+  "route": "/faq",
+  "renderer": "native-route",
+  "sections": []
+}

@@ -38,16 +38,13 @@ function postgresTargetIdentity(value, name) {
 function validateRestoreInputs(env) {
   if (env[CONFIRMATION] !== "YES")
     throw new Error(`${CONFIRMATION}=YES is required for a disposable restore target`);
-  if (!env.APP_DB_URL || !env.MEDUSA_DB_URL)
-    throw new Error("APP_DB_URL and MEDUSA_DB_URL are required to protect source databases");
+  if (!env.APP_DB_URL)
+    throw new Error("APP_DB_URL is required to protect the source database");
   if (!env.RESTORE_BACKUP_FILE || !env.RESTORE_DATABASE_URL)
     throw new Error("RESTORE_BACKUP_FILE and RESTORE_DATABASE_URL are required");
 
   const target = postgresTargetIdentity(env.RESTORE_DATABASE_URL, "RESTORE_DATABASE_URL");
-  for (const [name, source] of [
-    ["APP_DB_URL", env.APP_DB_URL],
-    ["MEDUSA_DB_URL", env.MEDUSA_DB_URL],
-  ]) {
+  for (const [name, source] of [["APP_DB_URL", env.APP_DB_URL]]) {
     if (target === postgresTargetIdentity(source, name))
       throw new Error(`RESTORE_DATABASE_URL must not identify ${name}`);
   }

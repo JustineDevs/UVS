@@ -1,5 +1,10 @@
 # Security Policy
 
+This policy applies to the Universal Music Store monorepo and its deployed
+storefront, admin/CMS UI, Cloudflare Workers, Supabase projects, Pancake POS
+integration, and HitPay integration. The mandatory repository rules in
+[AGENTS.md](AGENTS.md) are part of this policy.
+
 ## Supported Versions
 
 We release patches for security vulnerabilities for the current major version. Check the repository for the latest supported version.
@@ -43,29 +48,52 @@ Out-of-scope:
 
 The Universal Music Store Platform follows these security practices:
 
-### Payment and Webhooks
+### Payment and webhooks
 
-- **Payment webhooks** are verified using provider signature validation before any order or payment state change.
-- Orders are never marked as paid solely from client-side redirect state.
-- Webhook events are logged for idempotency and replay safety.
+- HitPay requests and webhook handling run server-to-server through the
+  Cloudflare Worker.
+- Webhook signatures are verified before any payment or order state change.
+- Amount, currency, order reference, replay, and idempotency checks are
+  required. A browser return or redirect is not payment confirmation.
+- Orders are marked paid only from a verified webhook or an authoritative,
+  matching reconciliation result.
+- Webhook events and reconciliation outcomes are recorded for auditability,
+  retry safety, and monotonic state transitions.
 
 ### Authentication and Authorization
 
 - Supabase Auth SSR with Google OAuth for staff and customers.
 - Role-based access control (admin, staff, customer) enforced on admin and POS routes.
-- Sensitive credentials stored in environment variables, never in client bundles.
+- Sensitive credentials are stored as server-side deployment secrets, never in
+  client bundles, Markdown, committed Bruno environments, logs, screenshots,
+  or chat.
 
 ### Data and Compliance
 
-- GDPR and Philippines Data Privacy Act (PDPA) compliance considerations as described in `internal/docs/privacy-terms.md`.
+- GDPR and Philippines Data Privacy Act (PDPA) considerations are documented in
+  [docs/privacy-terms.md](docs/privacy-terms.md).
 - Inventory movements are immutable and attributable for audit trails.
 - Database access uses Supabase with Row Level Security (RLS) where applicable.
 
 ### Infrastructure
 
 - HTTPS everywhere.
-- Secrets and API keys in environment variables.
+- Secrets and API keys in environment-specific secret stores.
+- Local/Preview use the dedicated non-production Pancake shop and HitPay
+  Sandbox; Production uses separate credentials and real business data.
+- All external input is validated at the Worker boundary and provider payloads
+  are normalized before reaching application code.
 - OWASP Top 10 awareness in development and hardening.
+
+## Release and incident rules
+
+- Changes follow `feature/fix branch → dev pull request → main pull request`.
+- Do not test against Production when a Preview/Sandbox workflow can provide
+  equivalent evidence.
+- If a secret may have been exposed, revoke and replace it before continuing;
+  removing the value from a file does not invalidate the old credential.
+- Security fixes and dependency findings are resolved on `dev`, verified, and
+  promoted only through the protected `dev` to `main` path.
 
 ## Acknowledgments
 

@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { parseBoundedJson } from "@/lib/bounded-request-body";
 import { correlatedJson } from "@/lib/staff-api-response";
 import { getCorrelationId } from "@/lib/request-correlation";
+import { revalidateCmsStorefront } from "@/lib/cms-local-revalidation";
 import {
   fetchWorkerCmsPagesForAdmin,
   saveWorkerCmsPageForAdmin,
@@ -22,9 +23,14 @@ export async function POST(req: NextRequest) {
   if (!parsed.valid || !parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
     return correlatedJson(correlationId, { error: "Invalid JSON" }, { status: 400 });
   }
+  const input = parsed.value as Record<string, unknown>;
   const response = await saveWorkerCmsPageForAdmin({
-    body: parsed.value as Record<string, unknown>,
+    body: input,
     idempotencyKey: req.headers.get("idempotency-key")?.trim() ?? "",
   });
-  return response ?? correlatedJson(correlationId, { error: "Worker backend is unavailable" }, { status: 503 });
+  if (!response) return correlatedJson(correlationId, { error: "Worker backend is unavailable" }, { status: 503 });
+  if (response.ok && typeof input.slug === "string" && input.slug.trim()) {
+    revalidateCmsStorefront({ slug: input.slug, kind: input.kind === "blog" ? "blog" : "page" });
+  }
+  return response;
 }

@@ -8,8 +8,8 @@ export {
   complianceEmailParamSchema,
   internalCustomerDataErasureBodySchema,
   internalCustomerDataExportBodySchema,
-  medusaCartIdSchema,
-  medusaResourceIdSchema,
+  commerceCartIdSchema,
+  commerceResourceIdSchema,
   storefrontProductSlugSchema,
   storefrontReviewPostBodySchema,
   storefrontReviewsListQuerySchema,
@@ -22,12 +22,7 @@ export {
 const PHILIPPINES_MOBILE_PHONE_ERROR =
   "Use a Philippine mobile (+63 or 09XXXXXXXXX).";
 
-function buildOptionalIntegerQuerySchema(
-  minimum: number,
-  maximum: number,
-): z.ZodOptional<
-  z.ZodPipeline<z.ZodEffects<z.ZodNumber, number, unknown>, z.ZodNumber>
-> {
+function buildOptionalIntegerQuerySchema(minimum: number, maximum: number) {
   return z.coerce
     .number()
     .transform((value) => Math.floor(value))
@@ -81,6 +76,7 @@ export const productListQuerySchema = z.object({
   type: z.string().trim().min(1).max(80).optional(),
   finish: z.string().trim().min(1).max(80).optional(),
   brand: z.string().trim().min(1).max(120).optional(),
+  tag: z.string().trim().min(1).max(80).optional(),
   pickupConfig: z.string().trim().min(1).max(80).optional(),
   bodyWood: z.string().trim().min(1).max(80).optional(),
   condition: z.string().trim().min(1).max(80).optional(),
@@ -126,12 +122,42 @@ export function isPhilippinesMobilePhone(raw: string): boolean {
   return /^(\+639|639|09|9)\d{9}$/.test(normalized);
 }
 
+const safeAddressText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(max)
+    .refine((value) => !/[\u0000-\u001F\u007F<>]/u.test(value), {
+      message: "Address text contains unsupported characters",
+    });
+
+const optionalAddressText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .refine((value) => !/[\u0000-\u001F\u007F<>]/u.test(value), {
+      message: "Address text contains unsupported characters",
+    });
+
+const personName = safeAddressText(120).regex(
+  /^(?=.*[\p{L}\p{M}])[\p{L}\p{M}0-9\s.'’\-]+$/u,
+  "Use a name with letters and common name characters",
+);
+
 export const storefrontShippingAddressSchema = z
   .object({
-    id: z.string().uuid().optional(),
-    label: z.string().trim().max(60).optional(),
+    id: z
+      .string()
+      .trim()
+      .min(1)
+      .max(100)
+      .regex(/^[A-Za-z0-9_-]+$/, "Invalid address identifier")
+      .optional(),
+    label: optionalAddressText(60).optional(),
     isDefault: z.boolean().optional(),
-    fullName: z.string().trim().min(1).max(120),
+    fullName: personName,
     phone: z
       .string()
       .trim()
@@ -140,13 +166,13 @@ export const storefrontShippingAddressSchema = z
       .refine((v) => isPhilippinesMobilePhone(v), {
         message: PHILIPPINES_MOBILE_PHONE_ERROR,
       }),
-    line1: z.string().trim().min(1).max(200),
-    line2: z.string().trim().max(200).optional(),
-    barangay: z.string().trim().max(120).optional(),
-    city: z.string().trim().min(1).max(100),
-    province: z.string().trim().min(1).max(100),
-    postalCode: z.string().trim().max(20).optional(),
-    country: z.string().trim().toUpperCase().length(2).default("PH"),
+    line1: safeAddressText(200),
+    line2: optionalAddressText(200).optional(),
+    barangay: safeAddressText(120).optional(),
+    city: safeAddressText(100),
+    province: safeAddressText(100),
+    postalCode: z.string().trim().regex(/^\d{4}$/, "Use a 4-digit Philippine postal code"),
+    country: z.string().trim().toUpperCase().refine((value) => value === "PH", "Only Philippine addresses are supported").default("PH"),
   })
   .superRefine((data, ctx) => {
     const cc = (data.country ?? "PH").toUpperCase();
@@ -207,7 +233,14 @@ export function isAllowedStorefrontAvatarUrl(value: string): boolean {
 export const storefrontCustomerProfilePatchSchema = z
   .object({
     updatedAt: z.string().datetime({ offset: true }).optional(),
-    displayName: z.string().trim().max(120).optional(),
+    displayName: z
+      .string()
+      .trim()
+      .max(120)
+      .refine((value) => !/[\u0000-\u001F\u007F<>]/u.test(value), {
+        message: "Display name contains unsupported characters",
+      })
+      .optional(),
     phone: z.string().trim().max(40).optional(),
     avatarUrl: z
       .string()
@@ -242,7 +275,7 @@ export type StorefrontCustomerProfilePatch = z.infer<
 export {
   stockedQuantityFromVariantRaw,
   availableQuantityFromVariantRaw,
-} from "./medusa-inventory-math";
+} from "./commerce-inventory-math";
 
 export { sanitizeCmsHtml } from "./sanitize-cms-html";
 export { applyCmsDomOverrides } from "./cms-dom-overrides";

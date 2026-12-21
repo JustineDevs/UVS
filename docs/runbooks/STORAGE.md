@@ -19,7 +19,7 @@ that is safe to recreate.
 pnpm storage:prune
 ```
 
-This removes local Next.js, Medusa, Turbo, test, coverage, and development
+This removes local Next.js, Worker, Turbo, test, coverage, and development
 runtime output. It does not remove `node_modules`, database volumes, or source.
 
 ## Package Caches
@@ -43,7 +43,8 @@ dependencies, databases, credentials, or user uploads as a side effect.
   container, removes completed containers, and caps each job at 4 GiB RAM, 2
   CPUs, and 512 processes. Run it only for the workflow you need; do not run
   Act, a full build, and the dev stack concurrently.
-- `ci:preflight` runs one Turbo task at a time and caps each Node child at
-  1536 MiB by default. `UVS_CI_MAX_OLD_SPACE_MB` may raise the cap on a larger
-  machine, but values below 1536 MiB are rejected because the cold web
-  TypeScript graph can exceed 1 GiB. `UVS_CI_CONCURRENCY` is bounded to 1-4.
+- `ci:preflight` runs up to two independent Turbo tasks concurrently and caps
+  each Node child at 1536 MiB by default. `UVS_CI_MAX_OLD_SPACE_MB` may raise
+  the cap on a larger machine, but values below 1536 MiB are rejected because
+  the cold web TypeScript graph can exceed 1 GiB. `UVS_CI_CONCURRENCY` is
+  bounded to 1-4 when a constrained machine needs a lower setting.

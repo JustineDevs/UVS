@@ -1,0 +1,40 @@
+meta {
+  name: Get Pancake catalog quality
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{workerBaseUrl}}/api/admin/integrations/pancake?resource=catalog_quality&shopId={{pancakeShopId}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{adminBearerToken}}
+}
+
+tests {
+  test("returns a bounded catalog quality contract", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 401, 403, 404, 503]);
+    if (res.getStatus() !== 200) return;
+    const body = res.getBody();
+    expect(body).to.have.property("summary").that.is.an("object");
+    expect(body.summary.rowsChecked).to.be.a("number");
+    expect(body.summary.issueCounts).to.be.an("object");
+    expect(body).to.have.property("data").that.is.an("array");
+    expect(body.data.length).to.be.at.most(100);
+  });
+}
+
+docs {
+  Read-only owner diagnostic for Pancake-backed catalog projection quality.
+  It reports blocked rows and source-data warnings without returning provider
+  credentials or raw customer/order data.
+  The adapter uses the configured PANCAKE_POS_API_URL rather than a browser-selected provider origin.
+  Source: workers/backend/src/pancake-admin.ts and pancake-catalog.ts
+}

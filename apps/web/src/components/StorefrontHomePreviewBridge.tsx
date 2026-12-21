@@ -78,17 +78,17 @@ export function StorefrontHomePreviewBridge({
   useEffect(() => {
     const parentOrigin = (() => {
       try {
-        return document.referrer ? new URL(document.referrer).origin : "";
+        return document.referrer ? new URL(document.referrer).origin : null;
       } catch {
-        return "";
+        return null;
       }
     })();
     const onMessage = (event: MessageEvent) => {
       if (event.source !== window.parent) return;
-      // The admin preview can be served from a different local port and may
-      // omit the referrer. The parent-window identity is the trust boundary;
-      // only enforce an origin when the embedded document can determine it.
-      if (parentOrigin && event.origin !== parentOrigin) return;
+      // Opaque sandboxed frames report a `null` origin. The exact WindowProxy
+      // check still authenticates the editor parent in that case; when a
+      // referrer is available, retain the stronger origin check as well.
+      if (parentOrigin ? event.origin !== parentOrigin : event.origin !== "null") return;
       const message = parseHomePreviewMessage(event.data);
       const raw = event.data && typeof event.data === "object"
         ? event.data as Record<string, unknown>
@@ -122,8 +122,8 @@ export function StorefrontHomePreviewBridge({
     window.addEventListener("message", onMessage);
     // The iframe may be served without a referrer, so its parent origin cannot
     // be derived reliably. The admin receiver validates the iframe origin and
-    // the message source before accepting this handshake.
-    window.parent.postMessage({ source: "cms-preview-ready" }, "*");
+    // both the exact iframe WindowProxy and its expected origin.
+    window.parent.postMessage({ source: "cms-preview-ready" }, parentOrigin ?? "*");
     return () => {
       window.removeEventListener("message", onMessage);
     };

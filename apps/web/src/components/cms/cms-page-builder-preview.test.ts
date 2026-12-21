@@ -4,9 +4,11 @@ import type { CmsComponentDefinition } from "@universal-music-store/platform-dat
 import {
   componentCanvasDocument,
   createComponentCanvasPreviewBlock,
+  cmsPreviewMutationNodeId,
   sanitizeVisualPropertyValue,
-} from "./CmsPageBuilder";
-import type { VisualBuilderProperty } from "@/lib/visual-builder/component-definitions";
+} from "./cms-page-builder-preview";
+import { createVisualPrimitiveBlock } from "./cms-page-builder-visual-utils";
+import type { VisualBuilderProperty } from "@/lib/visual-editor/component-definitions";
 
 const definition: CmsComponentDefinition = {
   id: "promo-banner",
@@ -102,4 +104,35 @@ test("visual property edits use the published CMS HTML policy", () => {
   assert.equal(sanitizeVisualPropertyValue(urlProperty, "/shop#new"), "/shop#new");
   assert.equal(sanitizeVisualPropertyValue(urlProperty, "javascript:alert(1)"), "");
   assert.equal(sanitizeVisualPropertyValue(urlProperty, "data:text/html,payload"), "");
+});
+
+test("preview mutation history uses the owning component id", () => {
+  assert.equal(cmsPreviewMutationNodeId("block-1::hero.title"), "block-1");
+  assert.equal(cmsPreviewMutationNodeId("block-1"), "block-1");
+});
+
+test("visual primitive construction keeps source metadata and markup aligned", () => {
+  const block = createVisualPrimitiveBlock(
+    {
+      type: "html/text",
+      name: "Text",
+      nodes: ["p"],
+      markup: "<p>Content</p>",
+      properties: [],
+      source: "test",
+      sourceParity: "ported",
+      sourceRegistration: "test",
+    },
+    "visual-1",
+  );
+  assert.deepEqual(block, {
+    id: "visual-1",
+    type: "visual_primitive",
+    componentId: "visual:html/text",
+    props: {
+      sourceType: "html/text",
+      sourceName: "Text",
+      markup: "<p>Content</p>",
+    },
+  });
 });

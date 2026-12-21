@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getRecaptchaToken } from "./RecaptchaScript";
+import { getRecaptchaToken } from "../lib/recaptcha-client";
 
 test("getRecaptchaToken fails closed when the browser API rejects during ready", async () => {
   const env = process.env;
   const previousWindow = (globalThis as { window?: unknown }).window;
-  process.env = { ...env, NEXT_PUBLIC_RECAPTCHA_SITE_KEY: "site-key", NEXT_PUBLIC_RECAPTCHA_PROVIDER: "standard" };
+  process.env = { ...env, NEXT_PUBLIC_RECAPTCHA_SITE_KEY: "site-key" };
   (globalThis as { window?: unknown }).window = {
     location: { hostname: "store.example" },
     setTimeout,
@@ -21,15 +21,15 @@ test("getRecaptchaToken fails closed when the browser API rejects during ready",
   }
 });
 
-test("getRecaptchaToken fails closed when the provider is incomplete", async () => {
+test("getRecaptchaToken fails closed when the browser API is incomplete", async () => {
   const env = process.env;
   const previousWindow = (globalThis as { window?: unknown }).window;
-  process.env = { ...env, NEXT_PUBLIC_RECAPTCHA_SITE_KEY: "site-key", NEXT_PUBLIC_RECAPTCHA_PROVIDER: "enterprise" };
+  process.env = { ...env, NEXT_PUBLIC_RECAPTCHA_SITE_KEY: "site-key" };
   (globalThis as { window?: unknown }).window = {
     location: { hostname: "store.example" },
     setTimeout,
     clearTimeout,
-    grecaptcha: { enterprise: {} },
+    grecaptcha: {},
   };
 
   try {
@@ -43,7 +43,7 @@ test("getRecaptchaToken fails closed when the provider is incomplete", async () 
 test("getRecaptchaToken fails closed when ready never invokes its callback", async () => {
   const env = process.env;
   const previousWindow = (globalThis as { window?: unknown }).window;
-  process.env = { ...env, NEXT_PUBLIC_RECAPTCHA_SITE_KEY: "site-key", NEXT_PUBLIC_RECAPTCHA_PROVIDER: "standard" };
+  process.env = { ...env, NEXT_PUBLIC_RECAPTCHA_SITE_KEY: "site-key" };
   (globalThis as { window?: unknown }).window = {
     location: { hostname: "store.example" },
     setTimeout,

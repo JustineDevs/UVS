@@ -1,4 +1,4 @@
--- Admin-created invoices are platform artifacts; Medusa remains the commerce source of truth.
+-- Admin-created invoices are platform artifacts; Webcake remains the commerce source of truth.
 create table if not exists public.admin_invoices (
   id uuid primary key default gen_random_uuid(),
   reference_number text not null,

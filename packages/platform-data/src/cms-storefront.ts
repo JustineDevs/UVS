@@ -28,17 +28,24 @@ function workerBaseUrl(): string | null {
   return value || null;
 }
 
+const CMS_WORKER_READ_TIMEOUT_MS = 5_000;
+
 async function workerGet<T>(path: string): Promise<T | null> {
   const base = workerBaseUrl();
   if (!base) return null;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), CMS_WORKER_READ_TIMEOUT_MS);
   try {
     const response = await fetch(`${base}${path}`, {
       headers: { Accept: "application/json" },
+      signal: controller.signal,
     });
     if (!response.ok) return null;
     return (await response.json()) as T;
   } catch {
     return null;
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
@@ -193,22 +200,31 @@ function workerBlog(value: unknown): CmsBlogPostRow | null {
   };
 }
 
-function anonClient() {
+function publishableClient() {
   const url = process.env.SUPABASE_URL?.trim();
-  const anonKey = process.env.SUPABASE_ANON_KEY?.trim();
-  if (!url || !anonKey) return null;
-  return createClient(url, anonKey);
+  const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
+  if (!url || !publishableKey) return null;
+  return createClient(url, publishableKey);
+}
+
+function previewClient() {
+  const url = process.env.SUPABASE_URL?.trim();
+  const secretKey = process.env.SUPABASE_SECRET_KEY?.trim();
+  if (!url || !secretKey) return null;
+  return createClient(url, secretKey, {
+    auth: { autoRefreshToken: false, detectSessionInUrl: false, persistSession: false },
+  });
 }
 
 function publicOrganizationId(): string | null {
-  const id = process.env.DEFAULT_ORGANIZATION_ID?.trim();
+  const id = process.env.CMS_ORGANIZATION_ID?.trim() || process.env.DEFAULT_ORGANIZATION_ID?.trim();
   return id || null;
 }
 
 export async function loadCmsPagePublic(slug: string, locale = "en"): Promise<CmsPageRow | null> {
   const worker = await workerGet<{ page?: unknown }>(`/store/pages/${encodeURIComponent(slug)}?locale=${encodeURIComponent(locale)}`);
   if (workerBaseUrl()) return workerPage(worker?.page);
-  const sb = anonClient();
+  const sb = publishableClient();
   const organizationId = publicOrganizationId();
   if (!sb || !organizationId) return null;
   return getCmsPageBySlugLocalePublic(sb, slug, locale, organizationId);
@@ -219,7 +235,7 @@ export async function loadCmsPagePreviewPublic(
   previewToken: string,
   locale = "en",
 ): Promise<CmsPageRow | null> {
-  const sb = anonClient();
+  const sb = previewClient() ?? publishableClient();
   const organizationId = publicOrganizationId();
   if (!sb || !organizationId) return null;
   const token = previewToken.trim();
@@ -230,7 +246,7 @@ export async function loadCmsPagePreviewPublic(
 export async function loadCmsNavigationPublic(): Promise<CmsNavigationPayload> {
   const worker = await workerGet<{ navigation?: unknown }>("/store/navigation");
   if (workerBaseUrl()) return workerNavigation(worker?.navigation) ?? emptyNavigation();
-  const sb = anonClient();
+  const sb = publishableClient();
   const organizationId = publicOrganizationId();
   if (!sb || !organizationId)
     return {
@@ -249,7 +265,7 @@ const DEFAULT_CMS_LOCALE = (process.env.NEXT_PUBLIC_CMS_LOCALE ?? "en").trim() |
 export async function loadCmsAnnouncementsPublic(locale = DEFAULT_CMS_LOCALE): Promise<CmsAnnouncementRow[]> {
   const worker = await workerGet<{ announcements?: unknown[] }>(`/store/announcements?locale=${encodeURIComponent(locale)}`);
   if (workerBaseUrl()) return (worker?.announcements ?? []).map(workerAnnouncement).filter((item): item is CmsAnnouncementRow => item !== null);
-  const sb = anonClient();
+  const sb = publishableClient();
   const organizationId = publicOrganizationId();
   if (!sb || !organizationId) return [];
   return listCmsAnnouncementsForLocalePublic(sb, locale, undefined, organizationId);
@@ -268,7 +284,7 @@ export async function loadCmsCategoryContentPublic(
 ): Promise<CmsCategoryContentRow | null> {
   const worker = await workerGet<{ content?: unknown }>(`/store/categories/${encodeURIComponent(collectionHandle)}?locale=${encodeURIComponent(locale)}`);
   if (workerBaseUrl()) return workerCategory(worker?.content);
-  const sb = anonClient();
+  const sb = publishableClient();
   const organizationId = publicOrganizationId();
   if (!sb || !organizationId) return null;
   return getCmsCategoryContentPublic(sb, collectionHandle, locale, organizationId, collectionId);
@@ -279,7 +295,7 @@ export async function loadCmsCategoryContentListPublic(
 ): Promise<CmsCategoryContentRow[]> {
   const worker = await workerGet<{ contents?: unknown[] }>(`/store/categories?locale=${encodeURIComponent(locale)}`);
   if (workerBaseUrl()) return (worker?.contents ?? []).map(workerCategory).filter((item): item is CmsCategoryContentRow => item !== null);
-  const sb = anonClient();
+  const sb = publishableClient();
   const organizationId = publicOrganizationId();
   if (!sb || !organizationId) return [];
   return (await listCmsCategoryContent(sb, organizationId)).filter(
@@ -290,7 +306,7 @@ export async function loadCmsCategoryContentListPublic(
 export async function loadCmsBlogListPublic(locale = "en"): Promise<CmsBlogPostRow[]> {
   const worker = await workerGet<{ posts?: unknown[] }>(`/store/blog?locale=${encodeURIComponent(locale)}`);
   if (workerBaseUrl()) return (worker?.posts ?? []).map(workerBlog).filter((item): item is CmsBlogPostRow => item !== null);
-  const sb = anonClient();
+  const sb = publishableClient();
   const organizationId = publicOrganizationId();
   if (!sb || !organizationId) return [];
   return listCmsBlogPostsPublic(sb, locale, 40, organizationId);
@@ -299,14 +315,41 @@ export async function loadCmsBlogListPublic(locale = "en"): Promise<CmsBlogPostR
 export async function loadCmsBlogPostPublic(slug: string, locale = "en"): Promise<CmsBlogPostRow | null> {
   const worker = await workerGet<{ post?: unknown }>(`/store/blog/${encodeURIComponent(slug)}?locale=${encodeURIComponent(locale)}`);
   if (workerBaseUrl()) return workerBlog(worker?.post);
-  const sb = anonClient();
+  const sb = publishableClient();
   const organizationId = publicOrganizationId();
   if (!sb || !organizationId) return null;
   return getCmsBlogPostBySlugPublic(sb, slug, locale, organizationId);
 }
 
 export async function loadCmsAbExperimentsActivePublic(): Promise<CmsAbExperimentRow[]> {
-  const sb = anonClient();
+  const worker = await workerGet<{ experiments?: unknown[] }>("/store/experiments");
+  if (workerBaseUrl()) {
+    const now = Date.now();
+    return (worker?.experiments ?? []).flatMap((value) => {
+      if (!record(value) || typeof value.experiment_key !== "string") return [];
+      const starts = typeof value.starts_at === "string" ? value.starts_at : null;
+      const ends = typeof value.ends_at === "string" ? value.ends_at : null;
+      if (starts && Date.parse(starts) > now) return [];
+      if (ends && Date.parse(ends) < now) return [];
+      return [{
+        id: `worker:${value.experiment_key}`,
+        organization_id: null,
+        experiment_key: value.experiment_key,
+        name: typeof value.name === "string" ? value.name : "",
+        variants: value.variants ?? [],
+        active: value.active === true,
+        updated_at: "",
+        starts_at: starts,
+        ends_at: ends,
+        traffic_cap_pct: value.traffic_cap_pct == null ? null : Number(value.traffic_cap_pct),
+        target_page_slug: typeof value.target_page_slug === "string" ? value.target_page_slug : null,
+        target_component_key: typeof value.target_component_key === "string" ? value.target_component_key : null,
+        impressions: 0,
+        conversions: 0,
+      } satisfies CmsAbExperimentRow];
+    });
+  }
+  const sb = publishableClient();
   const organizationId = publicOrganizationId();
   if (!sb || !organizationId) return [];
   const rows = await listCmsAbExperiments(sb, organizationId);
@@ -335,7 +378,7 @@ export async function loadCmsSitemapEntries(): Promise<{
     }
     return { pages, posts };
   }
-  const sb = anonClient();
+  const sb = publishableClient();
   const organizationId = publicOrganizationId();
   if (!sb || !organizationId) return { pages: [], posts: [] };
   const [pages, posts] = await Promise.all([

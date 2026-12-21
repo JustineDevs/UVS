@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "storefront": {
+    "/": {
+      "layouts": ["root", "public", "StorefrontPublicChrome"],
+      "tags": ["@smoke"]
+    },
+    "/shop": {
+      "layouts": ["public", "StorefrontPublicChrome"],
+      "tags": ["@smoke", "@workflow"]
+    },
+    "/shop/[slug]": {
+      "layouts": ["public"],
+      "components": ["AddToCartSection", "ProductGalleryCarousel"],
+      "tags": ["@workflow"]
+    },
+    "/checkout": {
+      "layouts": ["public"],
+      "components": ["CheckoutClient", "payment rows"],
+      "tags": ["@checkout"]
+    },
+    "/sign-in": { "tags": ["@workflow"] },
+    "/help": { "tags": ["@smoke"] },
+    "/collections": { "tags": ["@smoke"] },
+    "/blog": { "tags": ["@smoke"] },
+    "/p/[slug]": { "tags": ["@smoke"] }
+  },
+  "admin": {
+    "/admin": {
+      "layouts": ["dashboard", "AdminDashboardChrome"],
+      "tags": ["@admin"]
+    },
+    "/admin/cms": { "tags": ["@admin"] },
+    "/admin/settings/storefront": { "tags": ["@admin", "@cross-app"] }
+  }
+}

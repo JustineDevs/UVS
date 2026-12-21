@@ -6,9 +6,9 @@ import { fetchProductBySlug } from "@/lib/catalog-fetch";
 const PRODUCT_PAGE_REVALIDATE_SEC = 120;
 
 /**
- * Cross-request cache for PDP data so Medusa is not hit on every request.
+ * Cross-request cache for PDP data so the commerce API is not hit on every request.
  * Inventory shown on the page can be up to this many seconds stale; checkout
- * still enforces live availability on the Medusa cart.
+ * still enforces live availability at the Webcake boundary.
  */
 export function getCachedProductBySlug(slug: string): Promise<ProductBySlugResult> {
   const cached = unstable_cache(

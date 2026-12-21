@@ -1,0 +1,19 @@
+meta {
+  name: Get Cart Bind Token
+  type: http
+  seq: 97
+}
+
+get {
+  url: {{webBaseUrl}}/api/cart/bind-token
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{customerSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/cart/bind-token/route.ts
+}

@@ -1,12 +1,12 @@
 -- CRM integration mapping ledger for Nango-backed customer sync.
--- Medusa remains the system of record for customer identity; this table captures
+-- Webcake remains the system of record for customer identity; this table captures
 -- the mapping metadata needed by staff to understand sync health, operator intent,
 -- and external connection lineage.
 
 create table if not exists public.crm_nango_mappings (
   id uuid primary key default gen_random_uuid(),
   customer_email text not null,
-  medusa_customer_id text,
+  webcake_customer_id text,
   nango_provider text not null default 'nango',
   nango_connection_id text,
   nango_external_contact_id text,
@@ -35,9 +35,9 @@ create table if not exists public.crm_nango_mappings (
 create index if not exists idx_crm_nango_mappings_customer_email
   on public.crm_nango_mappings(customer_email, nango_provider, sync_state, updated_at desc);
 
-create index if not exists idx_crm_nango_mappings_medusa_customer
-  on public.crm_nango_mappings(medusa_customer_id, nango_provider, sync_state, updated_at desc)
-  where medusa_customer_id is not null;
+create index if not exists idx_crm_nango_mappings_webcake_customer
+  on public.crm_nango_mappings(webcake_customer_id, nango_provider, sync_state, updated_at desc)
+  where webcake_customer_id is not null;
 
 create index if not exists idx_crm_nango_mappings_external_contact
   on public.crm_nango_mappings(nango_external_contact_id)

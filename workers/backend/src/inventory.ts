@@ -6,6 +6,13 @@ type InventoryRow = {
   stocked_quantity: string | number;
   reserved_quantity: string | number;
   incoming_quantity: string | number;
+  available?: boolean | null;
+  availability?: string | null;
+};
+
+type InventoryScope = {
+  organizationId?: string;
+  shopId?: string;
 };
 
 export type InventoryAvailability = {
@@ -20,33 +27,57 @@ export type InventoryAvailability = {
 export async function getVariantAvailability(
   variantId: string,
   database: WorkerDatabaseClient,
+  scope: InventoryScope = {},
 ): Promise<InventoryAvailability | null> {
   const normalized = variantId.trim();
   if (!normalized || normalized.length > 255) return null;
+  const values: unknown[] = [normalized];
+  const filters = ["pancake_variation_id = $1"];
+  if (scope.organizationId?.trim()) {
+    values.push(scope.organizationId.trim());
+    filters.push(`organization_id = $${values.length}`);
+  }
+  if (scope.shopId?.trim()) {
+    values.push(scope.shopId.trim());
+    filters.push(`shop_id = $${values.length}`);
+  }
   const result = await database.query<InventoryRow>(
-    `SELECT v.id AS variant_id, v.manage_inventory,
-            COALESCE(SUM(il.stocked_quantity), 0) AS stocked_quantity,
-            COALESCE(SUM(il.reserved_quantity), 0) AS reserved_quantity,
-            COALESCE(SUM(il.incoming_quantity), 0) AS incoming_quantity
-     FROM public.product_variant_inventory_item pvi
-     JOIN public.product_variant v ON v.id = pvi.variant_id AND v.deleted_at IS NULL
-     JOIN public.inventory_level il ON il.inventory_item_id = pvi.inventory_item_id AND il.deleted_at IS NULL
-     WHERE pvi.variant_id = $1 AND pvi.deleted_at IS NULL
-     GROUP BY v.id`,
-    [normalized],
+    `SELECT v.pancake_variation_id AS variant_id,
+            true AS manage_inventory,
+            COALESCE(v.remain_quantity, 0) AS stocked_quantity,
+            0 AS reserved_quantity,
+            0 AS incoming_quantity,
+            v.available,
+            v.availability
+     FROM public.pancake_catalog_variation_projection v
+     JOIN public.pancake_catalog_shop_bindings b
+       ON b.organization_id=v.organization_id
+      AND b.shop_id=v.shop_id
+      AND b.enabled=true
+      AND b.reconcile_status='completed'
+     WHERE ${filters.map((filter) => filter.replaceAll("pancake_variation_id", "v.pancake_variation_id").replaceAll("organization_id", "v.organization_id").replaceAll("shop_id", "v.shop_id")).join(" AND ")}
+     ORDER BY v.updated_at DESC
+     LIMIT 1`,
+    values,
   );
   const row = result.rows[0];
   if (!row) return null;
   const stockedQuantity = Math.max(0, Number(row.stocked_quantity));
   const reservedQuantity = Math.max(0, Number(row.reserved_quantity));
   const incomingQuantity = Math.max(0, Number(row.incoming_quantity));
+  const providerAvailable =
+    row.available !== false &&
+    row.availability !== "unavailable" &&
+    row.availability !== "blocked";
   return {
     variantId: row.variant_id,
     manageInventory: row.manage_inventory !== false,
     stockedQuantity,
     reservedQuantity,
     incomingQuantity,
-    availableQuantity: Math.max(0, stockedQuantity - reservedQuantity),
+    availableQuantity: providerAvailable
+      ? Math.max(0, stockedQuantity - reservedQuantity)
+      : 0,
   };
 }
 
@@ -54,13 +85,14 @@ export async function handleInventoryAvailabilityRequest(
   request: Request,
   database: WorkerDatabaseClient,
   variantId: string,
+  scope: InventoryScope = {},
 ): Promise<Response> {
   if (request.method !== "GET")
     return new Response(JSON.stringify({ error: "method_not_allowed" }), {
       status: 405,
       headers: { "Content-Type": "application/json" },
     });
-  const availability = await getVariantAvailability(variantId, database);
+  const availability = await getVariantAvailability(variantId, database, scope);
   if (!availability)
     return new Response(
       JSON.stringify({ type: "not_found", message: "Variant not found" }),

@@ -1,0 +1,19 @@
+meta {
+  name: Post Cms Experiments Impression
+  type: http
+  seq: 108
+}
+
+post {
+  url: {{webBaseUrl}}/api/cms/experiments/impression
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+}
+
+docs {
+  Source: apps/web/src/app/api/cms/experiments/impression/route.ts
+}

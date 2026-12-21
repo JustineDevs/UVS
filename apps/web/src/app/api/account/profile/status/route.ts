@@ -10,6 +10,7 @@ import {
 import { accountProfileStatusResponseSchema } from "@/lib/admin-api-contracts";
 import { readResponseJson } from "@/lib/read-response-json";
 import { getStorefrontWorkerAuth } from "@/lib/storefront-worker-auth";
+import { workerApiUrl } from "@/lib/worker-api-url";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ function profileStatusJson(
 }
 
 export async function GET() {
-  const workerBaseUrl = process.env.API_URL?.trim().replace(/\/$/, "");
+  const workerBaseUrl = workerApiUrl("/store/customers/me");
   // Local E2E uses the deterministic storefront session/profile fixture even
   // when the app is started in production mode. Keep the status gate aligned
   // with the COD payload route instead of asking Supabase for a real session.
@@ -70,7 +71,7 @@ export async function GET() {
           { headers: privateNoStore },
         );
       }
-      const response = await fetch(`${workerBaseUrl}/store/customers/me`, {
+      const response = await fetch(workerBaseUrl, {
         headers: {
           Authorization: `Bearer ${workerAuth.token}`,
           Accept: "application/json",

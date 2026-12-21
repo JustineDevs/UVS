@@ -5,6 +5,7 @@ import { correlatedJson } from "@/lib/staff-api-response";
 import { proxyWorkerAdminRoute } from "@/lib/worker-admin-route-proxy";
 import { adminCmsMediaResponseSchema, adminCmsMediaItemResponseSchema } from "@/lib/admin-api-contracts";
 import { readResponseJson } from "@/lib/read-response-json";
+import { revalidateCmsStorefront } from "@/lib/cms-local-revalidation";
 
 const MAX_CMS_MEDIA_BODY_BYTES = 25 * 1024 * 1024 + 256 * 1024;
 
@@ -42,6 +43,7 @@ async function post(req: NextRequest) {
   const payload = await readResponseJson<unknown>(response, null);
   const parsed = adminCmsMediaItemResponseSchema.safeParse(payload);
   if (!parsed.success) return correlatedJson(cid, { error: "Invalid Worker media response" }, { status: 502 });
+  revalidateCmsStorefront();
   return correlatedJson(cid, parsed.data, { status: response.status });
 }
 

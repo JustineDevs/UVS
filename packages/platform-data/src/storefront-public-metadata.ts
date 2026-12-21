@@ -119,7 +119,7 @@ export async function upsertStorefrontPublicMetadata(
 }
 
 /**
- * Non-empty CMS field wins; otherwise uses NEXT_PUBLIC_* env (deploy-time fallback).
+ * Storefront profile and social links are owned by the CMS/database.
  */
 export function resolveStorefrontPublicMetadataWithEnv(
   cms: StorefrontPublicMetadataPayload,
@@ -127,14 +127,14 @@ export function resolveStorefrontPublicMetadataWithEnv(
   const env = (key: string) => process.env[key]?.trim() ?? "";
   return {
     storeName: cms.storeName || env("STORE_NAME"),
-    instagramUrl: cms.instagramUrl || env("NEXT_PUBLIC_INSTAGRAM_URL"),
-    facebookUrl: cms.facebookUrl || env("NEXT_PUBLIC_FACEBOOK_URL"),
-    tiktokUrl: cms.tiktokUrl || env("NEXT_PUBLIC_TIKTOK_URL"),
-    youtubeUrl: cms.youtubeUrl || env("NEXT_PUBLIC_YOUTUBE_URL"),
-    xUrl: cms.xUrl || env("NEXT_PUBLIC_X_URL"),
-    linkedinUrl: cms.linkedinUrl || env("NEXT_PUBLIC_LINKEDIN_URL"),
-    whatsappUrl: cms.whatsappUrl || env("NEXT_PUBLIC_WHATSAPP_URL"),
-    messengerUrl: cms.messengerUrl || env("NEXT_PUBLIC_MESSENGER_URL"),
+    instagramUrl: cms.instagramUrl,
+    facebookUrl: cms.facebookUrl,
+    tiktokUrl: cms.tiktokUrl,
+    youtubeUrl: cms.youtubeUrl,
+    xUrl: cms.xUrl,
+    linkedinUrl: cms.linkedinUrl,
+    whatsappUrl: cms.whatsappUrl,
+    messengerUrl: cms.messengerUrl,
     supportEmail: cms.supportEmail || env("NEXT_PUBLIC_SUPPORT_EMAIL"),
     supportPhone: cms.supportPhone || env("NEXT_PUBLIC_SUPPORT_PHONE"),
     shippingPolicyUrl: cms.shippingPolicyUrl || env("NEXT_PUBLIC_SHIPPING_POLICY_URL") || "/shipping",
@@ -196,12 +196,12 @@ export async function loadStorefrontPublicMetadataForPublic(): Promise<Storefron
     }
   }
   const url = process.env.SUPABASE_URL?.trim();
-  const anonKey = process.env.SUPABASE_ANON_KEY?.trim();
-  if (!url || !anonKey) {
+  const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
+  if (!url || !publishableKey) {
     return mergeStorefrontPublicMetadataPayload(null);
   }
   try {
-    const sb = createClient(url, anonKey);
+    const sb = createClient(url, publishableKey);
     return await getStorefrontPublicMetadata(sb);
   } catch (e) {
     console.warn("[storefront-public-metadata] loadStorefrontPublicMetadataForPublic", e);

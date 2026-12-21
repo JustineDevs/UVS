@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DEFAULT_PUBLIC_SITE_ORIGIN } from "@universal-music-store/sdk";
+import { DEFAULT_PUBLIC_SITE_ORIGIN } from "@/lib/platform";
 
 /** Legal / brand label for titles, footer, and structured data. */
 export const SITE_NAME = "Universal Music Store";
@@ -81,6 +81,24 @@ export const SEO_KEYWORDS = {
   ],
 } as const;
 
+const META_DESCRIPTION_MAX_LENGTH = 160;
+
+/** Keep snippets useful without cutting a word in half. */
+export function normalizeMetaDescription(value: string | undefined): string | undefined {
+  const description = value?.replace(/\s+/g, " ").trim();
+  if (!description) return undefined;
+  if (description.length <= META_DESCRIPTION_MAX_LENGTH) return description;
+  const clipped = description
+    .slice(0, META_DESCRIPTION_MAX_LENGTH - 1)
+    .replace(/\s+\S*$/, "");
+  return `${clipped || description.slice(0, META_DESCRIPTION_MAX_LENGTH - 1).trim()}…`;
+}
+
+function normalizeGtin(value: string | null | undefined): string | undefined {
+  const digits = value?.replace(/\D/g, "");
+  return digits && [8, 12, 13, 14].includes(digits.length) ? digits : undefined;
+}
+
 /** Serialize JSON-LD without allowing data to terminate the enclosing script element. */
 export function serializeJsonLd(value: unknown): string {
   return JSON.stringify(value)
@@ -148,15 +166,16 @@ export function buildPageMetadata({
 }: PageMetadataInput): Metadata {
   const canonical = path ? canonicalUrl(path) : undefined;
   const mergedKeywords = mergeKeywords([...SEO_KEYWORDS.sitewide], keywords);
+  const normalizedDescription = normalizeMetaDescription(description);
   const meta: Metadata = {
     title,
-    description,
+    description: normalizedDescription,
     keywords: mergedKeywords.length > 0 ? mergedKeywords : undefined,
     alternates: canonical ? { canonical } : undefined,
     openGraph: {
       type: openGraphType,
       title,
-      description,
+      description: normalizedDescription,
       url: canonical,
       siteName: SITE_NAME,
       images: image ? [{ url: image, alt: imageAlt ?? title }] : undefined,
@@ -164,7 +183,7 @@ export function buildPageMetadata({
     twitter: {
       card: image ? "summary_large_image" : "summary",
       title,
-      description,
+      description: normalizedDescription,
       images: image ? [image] : undefined,
     },
     referrer,
@@ -298,10 +317,13 @@ export function buildJsonLdProduct(product: {
   description: string | null;
   category: string | null;
   brand?: string | null;
+  material?: string | null;
+  attributes?: Array<{ name: string; value: string }>;
   images: { imageUrl: string }[];
   variants: {
     price: number;
     sku?: string;
+    barcode?: string | null;
     isActive?: boolean;
     inventoryQuantity?: number | null;
     manageInventory?: boolean;
@@ -327,6 +349,10 @@ export function buildJsonLdProduct(product: {
   const imageList = product.images.flatMap((i) => i.imageUrl ? [i.imageUrl] : []);
   const fallbackImage = `${base}/icons/android-chrome-512x512.png`;
   const primarySku = sellableVariants[0]?.sku ?? product.variants[0]?.sku;
+  const primaryBarcode = product.variants
+    .map((variant) => normalizeGtin(variant.barcode))
+    .find((barcode): barcode is string => Boolean(barcode));
+  const attributes = product.attributes ?? [];
   const priceValidUntil = new Date(
     Date.now() + 30 * 24 * 60 * 60 * 1000,
   )
@@ -339,15 +365,32 @@ export function buildJsonLdProduct(product: {
     name: product.name,
     url,
     description: product.description ?? product.name,
-    image: imageList.length > 0 ? imageList : [fallbackImage],
+    image: imageList.length > 0
+      ? imageList.map((image) => image.startsWith("http") ? image : canonicalUrl(image))
+      : [fallbackImage],
     category: product.category ?? undefined,
     ...(primarySku ? { sku: primarySku } : {}),
+    ...(primaryBarcode ? { gtin: primaryBarcode } : {}),
     ...(product.brand ? { brand: { "@type": "Brand", name: product.brand } } : {}),
+    ...(product.material || attributes.length > 0
+      ? {
+          additionalProperty: [
+            ...(product.material ? [{ "@type": "PropertyValue", name: "Material", value: product.material }] : []),
+            ...attributes
+              .filter((attribute) => attribute.name.trim() && attribute.value.trim())
+              .map((attribute) => ({
+                "@type": "PropertyValue",
+                name: attribute.name,
+                value: attribute.value,
+              })),
+          ],
+        }
+      : {}),
     offers: {
       "@type": "Offer",
       url,
       priceCurrency: "PHP",
-      price: minPrice,
+      price: String(minPrice),
       priceValidUntil,
       availability: hasStock
         ? "https://schema.org/InStock"

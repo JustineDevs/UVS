@@ -2,12 +2,7 @@ import {
   BackendEnv,
   handleBackendRequest,
 } from "./router.ts";
-import {
-  correlationIdFromJob as readCorrelationIdFromJob,
-  handleCommerceJobBatch,
-  type CommerceJob,
-} from "./queue.ts";
-import { finalizeNativeOrderAcrossDatabases } from "./order-finalization.ts";
+import { handleCommerceJobBatch, type CommerceJob } from "./queue.ts";
 import { withWorkerDatabase } from "./database.ts";
 import {
   handleInventoryReservationExpiryJob,
@@ -16,38 +11,36 @@ import {
   isNotificationDeliveryJob,
 } from "./jobs.ts";
 import { handleWorkerWebhookRequest, type QueuedWebhookPayload } from "./webhooks.ts";
+import { processPancakeCatalogEvent, processPancakeCatalogReconcile } from "./pancake-catalog.ts";
+import { handlePancakeOrderSagaEventJob } from "./pancake-order-saga.ts";
+import { handlePaymentLedgerEventJob, isPaymentLedgerEventJob } from "./payment-outbox.ts";
+export * from "./gateway-webhooks.ts";
+export * from "./hitpay.ts";
+export * from "./cod-cash-reconciliation.ts";
+export * from "./payment-settlement-reconciliation.ts";
 
 export { handleBackendRequest } from "./router.ts";
 export * from "./idempotency.ts";
-export * from "./catalog.ts";
 export * from "./cart.ts";
 export * from "./cart-merge.ts";
 export * from "./inventory.ts";
-export * from "./checkout.ts";
-export * from "./providers.ts";
 export * from "./queue.ts";
 export * from "./webhooks.ts";
 export * from "./auth.ts";
 export * from "./orders.ts";
 export * from "./profile.ts";
-export * from "./payment-attempts.ts";
 export * from "./cms-admin.ts";
 export * from "./navigation-admin.ts";
 export * from "./announcement-admin.ts";
 export * from "./blog-admin.ts";
 export * from "./category-admin.ts";
 export * from "./media-admin.ts";
-export * from "./order-finalization.ts";
-export * from "./order-mutations.ts";
-export * from "./admin-refund.ts";
 export * from "./compliance.ts";
-export * from "./wishlist.ts";
 export * from "./jobs.ts";
 export * from "./reviews.ts";
 export * from "./public-marketing.ts";
 export * from "./storefront-public.ts";
 export * from "./order-preferences.ts";
-export * from "./loyalty.ts";
 
 interface WorkerEnv extends BackendEnv {
   COMMERCE_QUEUE?: Queue<CommerceJob>;
@@ -58,13 +51,18 @@ async function handleNativeCommerceJob(
   job: CommerceJob,
   env: WorkerEnv,
 ): Promise<void> {
+  if (job.name === "pancake-catalog-event.v1") {
+    await withWorkerDatabase(env, (database) => processPancakeCatalogEvent(env, database, job), "app");
+    return;
+  }
+  if (job.name === "pancake-catalog-reconcile.v1") {
+    await withWorkerDatabase(env, (database) => processPancakeCatalogReconcile(env, database, job).then(() => undefined), "app");
+    return;
+  }
   if (job.name === "webhook-persistence") {
     const payload = job.payload as Partial<QueuedWebhookPayload>;
     if (
-      (payload.provider !== "stripe" &&
-        payload.provider !== "paypal" &&
-        payload.provider !== "xendit" &&
-        payload.provider !== "pancake") ||
+      payload.provider !== "pancake" ||
       typeof payload.rawBody !== "string" ||
       !payload.headers ||
       typeof payload.headers !== "object"
@@ -87,12 +85,19 @@ async function handleNativeCommerceJob(
           database,
           provider,
           env,
-          database,
         ),
       "app",
     );
     if (response.status >= 400)
       throw new Error(`webhook_persistence_failed:${response.status}`);
+    return;
+  }
+  if (job.name === "pancake-order-saga-event.v1") {
+    await withWorkerDatabase(env, (database) => handlePancakeOrderSagaEventJob(database, job), "app");
+    return;
+  }
+  if (isPaymentLedgerEventJob(job)) {
+    await withWorkerDatabase(env, (database) => handlePaymentLedgerEventJob(database, job), "app");
     return;
   }
   if (isInventoryReservationExpiryJob(job)) {
@@ -103,17 +108,7 @@ async function handleNativeCommerceJob(
     await handleNotificationDeliveryJob(env, job);
     return;
   }
-  if (job.name !== "webhook-finalization") {
-    throw new Error(`unsupported_commerce_job:${job.name}`);
-  }
-  const correlationId = readCorrelationIdFromJob(job);
-  await withWorkerDatabase(env, (appDatabase) =>
-    withWorkerDatabase(env, (commerceDatabase) =>
-      finalizeNativeOrderAcrossDatabases(appDatabase, commerceDatabase, correlationId).then(() => undefined),
-      "medusa",
-    ),
-    "app",
-  );
+  throw new Error(`unsupported_commerce_job:${job.name}`);
 }
 
 export default {

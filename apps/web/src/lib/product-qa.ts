@@ -9,12 +9,12 @@ export type ProductQaRow = {
 
 export async function fetchProductQaEntries(
   productSlug: string,
-  options?: { medusaProductId?: string; limit?: number },
+  options?: { webcakeProductId?: string; limit?: number },
 ): Promise<ProductQaRow[]> {
   const url = process.env.SUPABASE_URL?.trim();
-  const key = process.env.SUPABASE_ANON_KEY?.trim();
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
   const slug = productSlug.trim();
-  const mid = options?.medusaProductId?.trim();
+  const mid = options?.webcakeProductId?.trim();
   const limit = options?.limit ?? 40;
   if (!url || !key || !slug) return [];
   const sb = createClient(url, key);
@@ -41,7 +41,7 @@ export async function fetchProductQaEntries(
       .from("product_qa_entries")
       .select("id,question,answer,created_at,sort_order")
       .eq("status", "approved")
-      .eq("medusa_product_id", mid)
+      .eq("webcake_product_id", mid)
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: false })
       .limit(limit);

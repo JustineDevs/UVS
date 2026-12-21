@@ -5,9 +5,10 @@ node_modules/
 # Build outputs
 .next/
 .next-production/
+.next-dev/
+apps/web/public/application-map.json
 .wrangler/
 .turbo/
-.medusa/
 .cache/
 .jest-cache/
 *.jest-cache/
@@ -15,11 +16,16 @@ node_modules/
 dist/
 out/
 build/
+# The admin CMS route is source code, not a build artifact.
+!apps/web/src/app/(dashboard)/admin/build/
+!apps/web/src/app/(dashboard)/admin/build/page.tsx
 *.tsbuildinfo
 *.swc
 *.eslintcache
 
 # Environment and secrets
+# Keep every dotenv variant and Wrangler local secret file out of git. Only
+# explicitly named templates/examples below are safe to commit.
 .env
 .env.*
 .env.local
@@ -39,6 +45,12 @@ build/
 *.token
 secrets/
 credentials/
+
+# Cloudflare and Vercel local state
+.dev.vars
+.dev.vars.*
+.wrangler/
+.vercel/
 
 # IDE and editors
 .idea/
@@ -64,21 +76,26 @@ yarn-debug.log*
 yarn-error.log*
 artifacts
 
+# Local penetration-testing tools and generated findings
+.security-tools/
+strix_runs/
+security-reports/
+
 # Testing
 coverage/
 .nyc_output/
 
-# E2E / stress-test (all test outputs live under stress-test/)
-stress-test/playwright-report/
-stress-test/test-results/
-stress-test/blob-report/
-stress-test/.playwright-cache/
-stress-test/release-gate-logs/
-stress-test/checkout-provider-stress-logs/
-stress-test/e2e/.auth/
-stress-test/dogfood-output/**/*.png
-stress-test/dogfood-output/**/*.webm
-stress-test/dogfood-output/**/*.mp4
+# E2E / stress-test (source and outputs live under scripts/stress-test/)
+scripts/stress-test/playwright-report/
+scripts/stress-test/test-results/
+scripts/stress-test/blob-report/
+scripts/stress-test/.playwright-cache/
+scripts/stress-test/release-gate-logs/
+scripts/stress-test/checkout-provider-stress-logs/
+scripts/stress-test/e2e/.auth/
+scripts/stress-test/dogfood-output/**/*.png
+scripts/stress-test/dogfood-output/**/*.webm
+scripts/stress-test/dogfood-output/**/*.mp4
 
 # Legacy root paths (deprecated: use stress-test/ for all E2E outputs)
 playwright-report/
@@ -91,6 +108,7 @@ tmp/
 *.trace.zip
 *.webm
 *.mp4
+!apps/web/public/media/about/*.mp4
 *.cookies
 *.cookie
 
@@ -110,18 +128,22 @@ internal/admin/
 .cursor/
 docs/contracts/*
 .specify/extensions/.registry
+.21st/
 
 # Lockfile: pnpm only
 package-lock.json
 yarn.lock
 
-.vercel
-.env*.local
 .specify/
 .tmp-payflow-test/
 .uvs-dev-runtime/
-bruno/
+# Keep the generated, reviewable Bruno collection. Ignore only local/private
+# environment files that may contain tokens or credentials.
+bruno/**/environments/*.local.bru
+bruno/**/environments/*.private.bru
+bruno/**/environments/*.secrets.bru
+collections/**/environments/*.local.bru
+collections/**/environments/*.private.bru
+collections/**/environments/*.secrets.bru
 **/__pycache__/
 **/__MACOSX/
-.env*
-.dev.vars*

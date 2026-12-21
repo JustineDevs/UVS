@@ -58,16 +58,21 @@ export function RolesTable({ table }: { table: TableType<Role> }) {
 
   return (
     <>
-      <div className="w-full min-w-0 overflow-x-auto">
-        <Table className="w-full table-fixed border-collapse" style={{ minWidth: table.getTotalSize() }}>
+      <div
+        className="w-full min-w-0 overflow-x-auto overscroll-contain [scrollbar-gutter:stable]"
+        tabIndex={0}
+        role="region"
+        aria-label="Organization roles table"
+      >
+        <Table className="w-full table-fixed border-collapse" style={{ minWidth: table.getTotalSize() }} aria-label="Organization roles">
         <TableHeader>
           {table.getHeaderGroups().map((headerGroup) => (
-            <TableRow key={headerGroup.id} className="border-y hover:bg-transparent [&>:not(:last-child)]:border-r">
+              <TableRow key={headerGroup.id} className="border-y bg-muted/20 hover:bg-muted/20 [&>:not(:last-child)]:border-r">
               {headerGroup.headers.map((header) => (
                 <TableHead
                   key={header.id}
                   style={{ width: header.getSize() }}
-                  className="h-10 px-4 text-center font-medium text-foreground text-sm first:text-left"
+                    className="sticky top-0 z-10 h-11 bg-muted/95 px-4 text-center text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground backdrop-blur first:text-left"
                 >
                   {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
                 </TableHead>

@@ -10,8 +10,8 @@ CREATE TABLE IF NOT EXISTS public.inventory_reservations (
   commit_idempotency_key text,
   attach_idempotency_key text,
   close_idempotency_key text,
-  medusa_reservation_id text,
-  medusa_closed_at timestamptz,
+  webcake_reservation_id text,
+  webcake_closed_at timestamptz,
   reference_type text,
   reference_id text,
   metadata jsonb NOT NULL DEFAULT '{}',
@@ -64,7 +64,7 @@ CREATE OR REPLACE FUNCTION public.inventory_reservation_lifecycle(
   p_inventory_item_id text DEFAULT NULL,
   p_quantity integer DEFAULT NULL,
   p_available_quantity integer DEFAULT NULL,
-  p_medusa_reservation_id text DEFAULT NULL,
+  p_webcake_reservation_id text DEFAULT NULL,
   p_reference_type text DEFAULT NULL,
   p_reference_id text DEFAULT NULL,
   p_metadata jsonb DEFAULT '{}'::jsonb
@@ -93,8 +93,8 @@ BEGIN
       (p_operation = 'reserve' AND idempotency_key = trim(p_idempotency_key))
       OR (p_operation = 'release' AND release_idempotency_key = trim(p_idempotency_key))
       OR (p_operation = 'commit' AND commit_idempotency_key = trim(p_idempotency_key))
-      OR (p_operation = 'attach_medusa' AND attach_idempotency_key = trim(p_idempotency_key))
-      OR (p_operation = 'close_medusa' AND close_idempotency_key = trim(p_idempotency_key))
+      OR (p_operation = 'attach_webcake' AND attach_idempotency_key = trim(p_idempotency_key))
+      OR (p_operation = 'close_webcake' AND close_idempotency_key = trim(p_idempotency_key))
     );
   IF FOUND THEN
     RETURN existing;
@@ -166,9 +166,9 @@ BEGIN
     RAISE EXCEPTION 'reservation not found';
   END IF;
 
-  IF p_operation = 'attach_medusa' THEN
+  IF p_operation = 'attach_webcake' THEN
     UPDATE public.inventory_reservations
-    SET medusa_reservation_id = nullif(trim(coalesce(p_medusa_reservation_id, '')), ''),
+    SET webcake_reservation_id = nullif(trim(coalesce(p_webcake_reservation_id, '')), ''),
         attach_idempotency_key = trim(p_idempotency_key),
         updated_at = now()
     WHERE id = target.id
@@ -180,16 +180,16 @@ BEGIN
     RETURN target;
   END IF;
 
-  IF p_operation = 'close_medusa' THEN
+  IF p_operation = 'close_webcake' THEN
     UPDATE public.inventory_reservations
-    SET medusa_closed_at = coalesce(medusa_closed_at, now()),
+    SET webcake_closed_at = coalesce(webcake_closed_at, now()),
         close_idempotency_key = trim(p_idempotency_key),
         updated_at = now()
     WHERE id = target.id
       AND status IN ('released', 'committed')
     RETURNING * INTO target;
     IF NOT FOUND THEN
-      RAISE EXCEPTION 'reservation must be released or committed before closing Medusa reservation';
+      RAISE EXCEPTION 'reservation must be released or committed before closing Webcake reservation';
     END IF;
     RETURN target;
   END IF;

@@ -27,12 +27,12 @@ test("XML sitemap exposes canonical public URLs and published CMS entries", asyn
     new Request("https://worker.example/sitemap.xml"),
     database,
     "org_1",
-    "https://universalmusic.vercel.app",
+    "https://uvmusicstore.shop",
   );
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /application\/xml/);
   const xml = await response.text();
-  assert.match(xml, /https:\/\/universalmusic\.vercel\.app\/shop/);
-  assert.match(xml, /https:\/\/universalmusic\.vercel\.app\/p\/about-us/);
+  assert.match(xml, /https:\/\/uvmusicstore\.shop\/shop/);
+  assert.match(xml, /https:\/\/uvmusicstore\.shop\/p\/about-us/);
   assert.doesNotMatch(xml, /future/);
 });

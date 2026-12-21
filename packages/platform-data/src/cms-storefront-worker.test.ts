@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   loadCmsAnnouncementsPublic,
+  loadCmsAbExperimentsActivePublic,
   loadCmsBlogListPublic,
   loadCmsBlogPostPublic,
   loadCmsCategoryContentPublic,
@@ -20,6 +21,8 @@ test("public CMS reads use the Worker response contracts when API_URL is configu
     const url = String(input);
     const body = url.includes("/store/navigation")
       ? { navigation: { headerLinks: [{ href: "/shop", label: "Shop" }], headerLinksMobile: [], footerColumns: [], footerBottomLinks: [], socialLinks: [] } }
+      : url.includes("/store/experiments")
+        ? { experiments: [{ experiment_key: "hero-copy", name: "Hero copy", active: true, variants: [{ id: "a", weight: 100, componentId: "hero" }], target_page_slug: "home", target_component_key: "hero", traffic_cap_pct: 100, starts_at: null, ends_at: null }] }
       : url.includes("/store/announcements")
         ? { announcements: [{ id: "a1", body: "Sale", body_format: "plain", locale: "en", priority: 1, dismissible: true }] }
         : url.includes("/store/pages/about")
@@ -38,6 +41,7 @@ test("public CMS reads use the Worker response contracts when API_URL is configu
 
   try {
     assert.equal((await loadCmsNavigationPublic()).headerLinks[0]?.label, "Shop");
+    assert.equal((await loadCmsAbExperimentsActivePublic())[0]?.target_component_key, "hero");
     assert.equal((await loadCmsAnnouncementsPublic())[0]?.body, "Sale");
     assert.equal((await loadCmsPagePublic("about"))?.version, 2);
     assert.equal((await loadCmsCategoryContentPublic("guitars"))?.blocks[0]?.type, "hero");

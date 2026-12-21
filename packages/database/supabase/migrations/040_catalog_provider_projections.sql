@@ -1,10 +1,10 @@
 -- Provider projection ledger for catalog publishing.
--- Medusa owns the canonical product; this table tracks provider-specific mirrors,
+-- Webcake owns the canonical product; this table tracks provider-specific mirrors,
 -- checkout-only references, and sync state for the admin UI.
 
 create table if not exists public.catalog_provider_projections (
   id uuid primary key default gen_random_uuid(),
-  medusa_product_id text not null,
+  webcake_product_id text not null,
   provider text not null,
   artifact_type text not null,
   external_id text,
@@ -29,11 +29,11 @@ create table if not exists public.catalog_provider_projections (
   updated_by_email text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  unique (medusa_product_id, provider, artifact_type)
+  unique (webcake_product_id, provider, artifact_type)
 );
 
 create index if not exists idx_catalog_provider_projections_product
-  on public.catalog_provider_projections(medusa_product_id, provider, artifact_type);
+  on public.catalog_provider_projections(webcake_product_id, provider, artifact_type);
 
 create index if not exists idx_catalog_provider_projections_state
   on public.catalog_provider_projections(provider, sync_state, sync_mode, updated_at desc);

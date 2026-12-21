@@ -1,0 +1,18 @@
+meta {
+  name: Get Newsletter Confirm
+  type: http
+  seq: 118
+}
+
+get {
+  url: {{webBaseUrl}}/api/newsletter/confirm
+  body: none
+}
+
+headers {
+  Accept: application/json
+}
+
+docs {
+  Source: apps/web/src/app/api/newsletter/confirm/route.ts
+}

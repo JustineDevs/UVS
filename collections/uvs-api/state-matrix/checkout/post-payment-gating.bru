@@ -1,0 +1,67 @@
+meta {
+  name: Invalid checkout payload validation
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{workerBaseUrl}}/store/pancake/orders
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Idempotency-Key: state-matrix-{{scenario}}-{{event_id}}
+}
+
+body:json {
+  {
+    "paymentMethod": "{{payment_method}}",
+    "gatewayMethod": "{{gateway_method}}",
+    "fullName": "State Matrix Test",
+    "phone": "+639171234567",
+    "email": "state-matrix@example.test",
+    "shippingAddress": {
+      "address": "123 Test Street",
+      "fullName": "State Matrix Test",
+      "phoneNumber": "+639171234567",
+      "province": "Cavite",
+      "district": "General Trias",
+      "commune": "Navarro",
+      "postCode": "4107",
+      "countryCode": "PH"
+    },
+    "shippingMethodId": "nationwide",
+    "quoteFingerprint": "state-matrix-invalid-before-quote",
+    "lines": []
+  }
+}
+
+script:pre-request {
+  const scenario = bru.runner.iterationData.get("scenario");
+  if (scenario !== "cod_payment_gate" && scenario !== "hitpay_payment_gate") bru.runner.skipRequest();
+  req.setBody({
+    paymentMethod: scenario === "cod_payment_gate" ? "cod" : "gateway",
+    gatewayMethod: scenario === "hitpay_payment_gate" ? "card" : undefined,
+    fullName: "State Matrix Test",
+    phone: "+639171234567",
+    email: "state-matrix@example.test",
+    shippingAddress: { address: "123 Test Street", fullName: "State Matrix Test", phoneNumber: "+639171234567", province: "Cavite", district: "General Trias", commune: "Navarro", postCode: "4107", countryCode: "PH" },
+    shippingMethodId: "nationwide",
+    quoteFingerprint: "state-matrix-invalid-before-quote",
+    lines: []
+  });
+}
+
+tests {
+  test("invalid empty checkout is rejected before database, provider, or POS mutation", function () {
+    expect(res.getStatus()).to.equal(Number(bru.runner.iterationData.get("expected_checkout_status")));
+    expect(res.getBody()).to.have.property("error");
+  });
+}
+
+docs {
+  Sends one COD-shaped and one HitPay-shaped checkout with no lines. The request must fail at structural validation before the idempotency database claim, Pancake order creation, or HitPay payment request. Production order creation also requires the server-issued quoteFingerprint; this fixture intentionally fails earlier on empty lines. Payment feature flags and checkout orchestration are enforced in workers/backend/src/pancake-order.ts, while provider payload mapping and transport policy are isolated in workers/backend/src/pancake-order-client.ts. HitPay request persistence and idempotent reuse live in workers/backend/src/pancake-payment-attempts.ts. Native route database gating is derived from the dispatcher route-key set in workers/backend/src/native-route-dispatch.ts so recognized cart and customer-order routes cannot silently fall through to 404.
+}

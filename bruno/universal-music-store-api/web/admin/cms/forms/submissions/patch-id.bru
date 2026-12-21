@@ -1,0 +1,21 @@
+meta {
+  name: Patch Admin Cms Forms Submissions By Id
+  type: http
+  seq: 40
+}
+
+patch {
+  url: {{webBaseUrl}}/api/admin/cms/forms/submissions/{{id}}
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/cms/forms/submissions/[id]/route.ts
+  Payload hint: form submission fields defined by the form key.
+}

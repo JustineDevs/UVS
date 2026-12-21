@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  buildMedusaMetadataPatch,
+  buildStorefrontMetadataPatch,
   EMPTY_CATALOG_METADATA_FIELDS,
   mergeStorefrontProductMetadata,
 } from "./catalog-product-metadata";
 import { resolveCatalogMediaReferences } from "./catalog-product-media-db";
 
-test("buildMedusaMetadataPatch emits stable Medusa keys for storefront mapper", () => {
-  const patch = buildMedusaMetadataPatch({
+test("buildStorefrontMetadataPatch emits stable keys for storefront mapper", () => {
+  const patch = buildStorefrontMetadataPatch({
     ...EMPTY_CATALOG_METADATA_FIELDS,
     mediaIds: ["asset_1", "asset_1", "asset_2"],
     brand: "BrandX",

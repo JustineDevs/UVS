@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "slug": "terms",
+  "title": "Terms",
+  "route": "/terms",
+  "renderer": "native-route",
+  "sections": []
+}

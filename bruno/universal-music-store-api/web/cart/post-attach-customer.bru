@@ -1,0 +1,20 @@
+meta {
+  name: Post Cart Attach Customer
+  type: http
+  seq: 96
+}
+
+post {
+  url: {{webBaseUrl}}/api/cart/attach-customer
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{customerSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/cart/attach-customer/route.ts
+}

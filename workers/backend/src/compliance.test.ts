@@ -3,29 +3,29 @@ import assert from "node:assert/strict";
 import { handleComplianceRequest } from "./compliance.ts";
 import type { WorkerDatabaseClient } from "./database.ts";
 
-type Call = { role: "app" | "medusa"; text: string; values: readonly unknown[] };
+type Call = { role: "app"; text: string; values: readonly unknown[] };
 
 function fakeDatabases(calls: Call[]) {
-  const make = (role: "app" | "medusa"): WorkerDatabaseClient => ({
+  const make = (role: "app"): WorkerDatabaseClient => ({
     async query<T extends Record<string, unknown>>(text: string, values: readonly unknown[] = []) {
       calls.push({ role, text, values });
       if (role === "app" && text.includes("FROM public.users")) {
         return { rows: [{ value: { id: "user_1", email: "buyer@example.com" } }] as T[], rowCount: 1 };
       }
+      if (role === "app" && text.includes("pancake_order_read_projection") && text.includes("row_to_json")) {
+        return {
+          rows: [{ value: { id: "order_1", external_order_id: "pancake_1", items: [{ sku: "SKU-1", quantity: 1 }] } }] as T[],
+          rowCount: 1,
+        };
+      }
+      if (role === "app" && text.includes("jsonb_array_elements")) {
+        return { rows: [{ value: { city: "Cavite" } }] as T[], rowCount: 1 };
+      }
       if (role === "app" && text.includes("storefront_customer_profiles")) {
-        if (text.includes("SELECT medusa_customer_id")) {
-          return { rows: [{ medusa_customer_id: "cus_1" }] as T[], rowCount: 1 };
-        }
-        return { rows: [{ value: { email: "buyer@example.com", medusa_customer_id: "cus_1" } }] as T[], rowCount: 1 };
+        return { rows: [{ value: { email: "buyer@example.com", webcake_customer_id: "cus_1" } }] as T[], rowCount: 1 };
       }
-      if (role === "medusa" && text.includes("FROM public.customer")) {
-        if (text.includes("SELECT id FROM")) {
-          return { rows: [{ id: "cus_1" }] as T[], rowCount: 1 };
-        }
-        return { rows: [{ value: { id: "cus_1", email: "buyer@example.com" } }] as T[], rowCount: 1 };
-      }
-      if (role === "medusa" && text.includes('FROM public."order"')) {
-        return { rows: [{ value: { id: "order_1", email: "buyer@example.com" } }] as T[], rowCount: 1 };
+      if (role === "app" && text.includes("payment_attempts") && text.includes("row_to_json")) {
+        return { rows: [{ value: { id: "payment_1", status: "pending" } }] as T[], rowCount: 1 };
       }
       if (text.startsWith("SELECT") && text.includes("row_to_json")) {
         return { rows: [] as T[], rowCount: 0 };
@@ -34,7 +34,7 @@ function fakeDatabases(calls: Call[]) {
     },
     async end() {},
   });
-  return (role: "app" | "medusa") => make(role);
+  return (role: "app") => make(role);
 }
 
 test("compliance rejects requests without the internal API key", async () => {
@@ -55,7 +55,7 @@ test("compliance rejects a bearer token when the internal contract is required",
   assert.equal(response.status, 401);
 });
 
-test("compliance export aggregates APP and Medusa records with parameterized email", async () => {
+test("compliance export aggregates UVS records with parameterized email", async () => {
   const calls: Call[] = [];
   const response = await handleComplianceRequest(
     new Request("https://api.example.com/compliance/export?email=Buyer%40Example.com" , {
@@ -64,19 +64,19 @@ test("compliance export aggregates APP and Medusa records with parameterized ema
     { INTERNAL_API_KEY: "secret", databaseFactory: fakeDatabases(calls) },
   );
   assert.equal(response.status, 200);
-  const body = await response.json() as { email: string; app: Record<string, unknown[]>; medusa: { orders: unknown[] }; limits: { orders: number } };
+  const body = await response.json() as { email: string; app: Record<string, unknown[]>; limits: { orders: number } };
   assert.equal(body.email, "buyer@example.com");
   assert.equal(body.app.users.length, 1);
-  assert.equal(body.medusa.orders.length, 1);
+  assert.equal(body.app.orders.length, 1);
+  assert.deepEqual(body.app.order_items, [{ sku: "SKU-1", quantity: 1 }]);
+  assert.deepEqual(body.app.addresses, [{ city: "Cavite" }]);
+  assert.equal(body.app.payments.length, 1);
   assert.equal(body.limits.orders, 500);
-  assert.ok(calls.some((call) => call.text.includes('ORDER BY o.created_at DESC LIMIT 500')));
-  assert.ok(calls.some((call) => call.text.includes('LIMIT 5000')));
   assert.ok(calls.every((call) => !call.text.includes("buyer@example.com")));
   assert.ok(calls.some((call) => call.role === "app" && call.values.includes("buyer@example.com")));
-  assert.ok(calls.some((call) => call.role === "medusa" && call.values.includes("buyer@example.com")));
 });
 
-test("erasure uses separate transactions and reports Medusa anonymization", async () => {
+test("erasure uses one UVS transaction", async () => {
   const calls: Call[] = [];
   const response = await handleComplianceRequest(
     new Request("https://api.example.com/compliance/erasure", {
@@ -87,12 +87,11 @@ test("erasure uses separate transactions and reports Medusa anonymization", asyn
     { INTERNAL_API_KEY: "secret", databaseFactory: fakeDatabases(calls) },
   );
   assert.equal(response.status, 200);
-  const body = await response.json() as { ok: boolean; medusa: { customerAnonymized: boolean } };
+  const body = await response.json() as { ok: boolean };
   assert.equal(body.ok, true);
-  assert.equal(body.medusa.customerAnonymized, true);
   assert.ok(calls.some((call) => call.text === "BEGIN" && call.role === "app"));
-  assert.ok(calls.some((call) => call.text === "BEGIN" && call.role === "medusa"));
-  assert.ok(calls.some((call) => call.text.includes("UPDATE public.customer SET email")));
+  assert.ok(calls.some((call) => call.text.includes("pancake_order_read_projection") && call.text.startsWith("UPDATE")));
+  assert.ok(calls.some((call) => call.text.includes("payment_attempts") && call.values.includes("buyer@example.com")));
 });
 
 test("retention rejects unsafe windows before opening the database", async () => {

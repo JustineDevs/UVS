@@ -2,7 +2,11 @@ export type CommerceJobName =
   | "webhook-persistence"
   | "webhook-finalization"
   | "inventory-reservation-expiry"
-  | "notification-delivery";
+  | "notification-delivery"
+  | "pancake-order-saga-event.v1"
+  | "pancake-catalog-event.v1"
+  | "pancake-catalog-reconcile.v1"
+  | "payment-ledger-event.v1";
 
 export type CommerceJob<
   TPayload extends Record<string, unknown> = Record<string, unknown>,
@@ -29,12 +33,17 @@ export type WorkerQueue = {
 };
 
 const MAX_PAYLOAD_BYTES = 128 * 1024;
+const PANCAKE_MAX_PAYLOAD_BYTES = 32 * 1024;
 const MAX_ATTEMPTS = 8;
 const JOB_NAMES = new Set<CommerceJobName>([
   "webhook-persistence",
   "webhook-finalization",
   "inventory-reservation-expiry",
   "notification-delivery",
+  "pancake-order-saga-event.v1",
+  "pancake-catalog-event.v1",
+  "pancake-catalog-reconcile.v1",
+  "payment-ledger-event.v1",
 ]);
 
 function serializedSize(value: unknown): number {
@@ -46,7 +55,7 @@ export function createCommerceJob<TPayload extends Record<string, unknown>>(
   payload: TPayload,
   id = crypto.randomUUID(),
 ): CommerceJob<TPayload> {
-  if (serializedSize(payload) > MAX_PAYLOAD_BYTES)
+  if (serializedSize(payload) > MAX_PAYLOAD_BYTES || (name.startsWith("pancake-catalog-") && serializedSize(payload) > PANCAKE_MAX_PAYLOAD_BYTES))
     throw new Error("commerce_job_payload_too_large");
   return { id, name, payload, attempt: 0, createdAt: new Date().toISOString() };
 }

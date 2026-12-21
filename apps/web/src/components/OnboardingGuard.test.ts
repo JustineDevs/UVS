@@ -3,15 +3,12 @@ import test from "node:test";
 import {
   isExplicitGuestCheckout,
   requiresStorefrontOnboarding,
-} from "./OnboardingGuard";
+} from "./onboarding-guard-rules";
 
 test("onboarding only gates profile-dependent storefront flows", () => {
   assert.equal(requiresStorefrontOnboarding("/account"), true);
   assert.equal(requiresStorefrontOnboarding("/account/orders"), true);
-  assert.equal(requiresStorefrontOnboarding("/checkout"), true);
-  assert.equal(requiresStorefrontOnboarding("/checkout/hosted-return"), false);
-  assert.equal(requiresStorefrontOnboarding("/checkout/stripe-return"), false);
-  assert.equal(requiresStorefrontOnboarding("/wishlist"), true);
+  assert.equal(requiresStorefrontOnboarding("/checkout"), false);
   assert.equal(requiresStorefrontOnboarding("/shop/merch-pack"), false);
   assert.equal(requiresStorefrontOnboarding("/contact"), false);
   assert.equal(

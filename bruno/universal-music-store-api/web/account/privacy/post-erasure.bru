@@ -1,0 +1,20 @@
+meta {
+  name: Post Account Privacy Erasure
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{webBaseUrl}}/api/account/privacy/erasure
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{customerSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/account/privacy/erasure/route.ts
+}

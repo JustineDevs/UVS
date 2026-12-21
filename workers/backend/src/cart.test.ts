@@ -55,7 +55,7 @@ test("creates an empty cart with a server-generated identifier and idempotency",
   assert.equal(payload.cart.sales_channel_id, "sc-web");
   assert.deepEqual(payload.cart.items, []);
   assert.equal(
-    queries.filter((query) => query.includes("INSERT INTO public.cart")).length,
+    queries.filter((query) => query.includes("INSERT INTO public.storefront_cart")).length,
     1,
   );
 });
@@ -160,7 +160,7 @@ test("updates cart checkout identity and addresses transactionally", async () =>
             rows: [{ state: "claimed", request_hash: "" }] as Row[],
             rowCount: 1,
           };
-        if (text.startsWith("SELECT id FROM public.cart"))
+        if (text.startsWith("SELECT id FROM public.storefront_cart"))
           return { rows: [{ id: "cart-1" }] as Row[], rowCount: 1 };
         if (text.startsWith("SELECT c.id AS cart_id"))
           return {
@@ -188,12 +188,12 @@ test("updates cart checkout identity and addresses transactionally", async () =>
   );
   assert.ok(
     statements.some((statement) =>
-      statement.includes("INSERT INTO public.cart_address"),
+      statement.includes("INSERT INTO public.storefront_cart_address"),
     ),
   );
   assert.ok(
     statements.some((statement) =>
-      statement.includes("UPDATE public.cart SET"),
+      statement.includes("UPDATE public.storefront_cart SET"),
     ),
   );
   assert.ok(statements.includes("COMMIT"));
@@ -224,13 +224,13 @@ test("updates a line inside a transaction and removes it at quantity zero", asyn
   assert.match(statements[1] ?? "", /available_quantity/);
   assert.equal(
     statements[2],
-    "UPDATE public.cart_line_item SET quantity = $1, updated_at = now() WHERE id = $2",
+    "UPDATE public.storefront_cart_line_item SET quantity = $1, updated_at = now() WHERE id = $2",
   );
   assert.equal(statements[3], "COMMIT");
   assert.equal(statements[4], "BEGIN");
   assert.equal(
     statements[6],
-    "UPDATE public.cart_line_item SET deleted_at = now(), updated_at = now() WHERE id = $1",
+    "UPDATE public.storefront_cart_line_item SET deleted_at = now(), updated_at = now() WHERE id = $1",
   );
   assert.equal(statements[7], "COMMIT");
 });
@@ -324,7 +324,7 @@ test("adds one line with server-selected price and rejects requested quantity be
   assert.match(added.lineId, /^line_[0-9a-f-]+$/);
   assert.equal(added.quantity, 1);
   assert.equal(added.unitPrice, 5997);
-  assert.match(statements[2] ?? "", /INSERT INTO public\.cart_line_item/);
+  assert.match(statements[2] ?? "", /INSERT INTO public\.storefront_cart_line_item/);
 });
 
 test("defaults add-to-cart quantity to one", async () => {
@@ -343,7 +343,7 @@ test("defaults add-to-cart quantity to one", async () => {
         queries.push({ text, values });
         if (text.includes("INSERT INTO public.worker_idempotency_records"))
           return { rows: [], rowCount: 1 };
-        if (text.includes("FROM public.cart c"))
+        if (text.includes("FROM public.storefront_cart c"))
           return {
             rows: [
               {
@@ -380,7 +380,7 @@ test("defaults add-to-cart quantity to one", async () => {
   );
   assert.equal(
     queries.find((query) =>
-      query.text.includes("INSERT INTO public.cart_line_item"),
+      query.text.includes("INSERT INTO public.storefront_cart_line_item"),
     )?.values[5],
     1,
   );

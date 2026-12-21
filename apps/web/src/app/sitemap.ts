@@ -1,31 +1,33 @@
 import type { MetadataRoute } from "next";
-import { DEFAULT_PUBLIC_SITE_ORIGIN, loadCmsSitemapEntries } from "@universal-music-store/sdk";
-import { fetchCategorySummaries, fetchProductSlugsForSitemap } from "@/lib/catalog-fetch";
+import {
+  DEFAULT_PUBLIC_SITE_ORIGIN,
+  loadCmsSitemapEntries,
+} from "@/lib/platform";
+import {
+  fetchCategorySummaries,
+  fetchProductSlugsForSitemap,
+} from "@/lib/catalog-fetch";
 
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = (process.env.NEXT_PUBLIC_SITE_URL ?? DEFAULT_PUBLIC_SITE_ORIGIN).replace(/\/$/, "");
+  const base = (
+    process.env.NEXT_PUBLIC_SITE_URL ?? DEFAULT_PUBLIC_SITE_ORIGIN
+  ).replace(/\/$/, "");
   const staticPaths = [
     "",
     "/shop",
     "/collections",
     "/about",
-    "/search",
     "/blog",
-    "/contact",
     "/help",
-    "/faq",
     "/privacy",
     "/terms",
-    "/site-map",
     "/cookies",
     "/accessibility",
     "/shipping",
     "/returns",
     "/warranty",
-    "/variant-guide",
-    "/preferences",
   ];
   const out: MetadataRoute.Sitemap = [];
   const seen = new Set<string>();
@@ -37,7 +39,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const path of staticPaths) {
     add({
       url: `${base}${path}`,
-      lastModified: new Date(),
       changeFrequency: "weekly" as const,
       priority: path === "" ? 1.0 : path === "/shop" ? 0.9 : 0.6,
     });
@@ -51,7 +52,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const slug of slugs) {
       add({
         url: `${base}/shop/${encodeURIComponent(slug)}`,
-        lastModified: new Date(),
         changeFrequency: "daily" as const,
         priority: 0.8,
       });
@@ -60,14 +60,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       for (const category of categories.summaries) {
         add({
           url: `${base}/collections/${encodeURIComponent(category.handle)}`,
-          lastModified: new Date(),
           changeFrequency: "daily",
           priority: 0.7,
         });
       }
     }
   } catch {
-    /* Medusa optional at build time */
+    /* Worker catalog is optional at build time. */
   }
 
   try {

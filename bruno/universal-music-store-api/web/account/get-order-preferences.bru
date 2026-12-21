@@ -1,0 +1,19 @@
+meta {
+  name: Get Account Order Preferences
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{webBaseUrl}}/api/account/order-preferences
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{customerSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/account/order-preferences/route.ts
+}

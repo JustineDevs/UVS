@@ -1,5 +1,5 @@
 -- Add nullable image fields so staff can seed proof photos on reviews and customer profiles.
--- This keeps the legacy Supabase bridge flexible without changing Medusa commerce ownership.
+-- This keeps the legacy Supabase bridge flexible without changing Webcake commerce ownership.
 
 alter table public.product_reviews
   add column if not exists image_url text;
@@ -12,4 +12,3 @@ alter table public.storefront_customer_profiles
 
 create index if not exists idx_storefront_customer_profiles_email
   on public.storefront_customer_profiles(email);
-

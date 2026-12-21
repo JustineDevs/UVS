@@ -1,0 +1,19 @@
+meta {
+  name: Get Admin Integrations Pancake
+  type: http
+  seq: 75
+}
+
+get {
+  url: {{webBaseUrl}}/api/admin/integrations/pancake
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/integrations/pancake/route.ts
+}

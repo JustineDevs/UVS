@@ -1,0 +1,55 @@
+meta {
+  name: Create cart
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{workerBaseUrl}}/store/carts
+  body: json
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+}
+
+script:pre-request {
+  req.setHeader("Idempotency-Key", `api-test-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+}
+
+script:post-response {
+  if (res.getStatus() === 201) {
+    bru.setVar("cartId", res.getBody().cart.id);
+  }
+}
+
+body:json {
+  {
+    "currency_code": "php",
+    "sales_channel_id": "sc-web"
+  }
+}
+
+tests {
+  test("returns HTTP 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+
+  test("matches the cart creation response shape", function () {
+    const body = res.getBody();
+    expect(body).to.be.an("object");
+    expect(body).to.have.property("cart").that.is.an("object");
+    expect(body.cart).to.have.property("id").that.matches(/^cart_[A-Za-z0-9-]+$/);
+    expect(body.cart).to.have.property("currency_code").that.equals("php");
+    expect(body.cart).to.have.property("sales_channel_id").that.equals("sc-web");
+    expect(body.cart).to.have.property("items").that.is.an("array");
+  });
+}
+
+docs {
+  Create an empty idempotent Worker-native cart. This is safe for the sandbox
+  database and never calls Pancake directly.
+  Source: workers/backend/src/router.ts, workers/backend/src/cart.ts, and
+  packages/validation/src/http-schemas.ts
+}

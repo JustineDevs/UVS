@@ -1,0 +1,19 @@
+meta {
+  name: Get Admin Workflow Entities
+  type: http
+  seq: 88
+}
+
+get {
+  url: {{webBaseUrl}}/api/admin/workflow/entities
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/workflow/entities/route.ts
+}

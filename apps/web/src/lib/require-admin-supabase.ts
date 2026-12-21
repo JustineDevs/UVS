@@ -2,7 +2,7 @@ import { tryCreateSupabaseClient } from "@universal-music-store/platform-data";
 import { correlatedJson } from "@/lib/staff-api-response";
 
 const CONFIG_HINT =
-  "Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_ANON_KEY for local dev). Apply migrations: pnpm --filter @universal-music-store/database migrate";
+  "Set SUPABASE_URL and SUPABASE_SECRET_KEY (or SUPABASE_PUBLISHABLE_KEY for local dev). Apply migrations: pnpm --filter @universal-music-store/database migrate";
 
 type SupabaseClientNonNull = NonNullable<
   ReturnType<typeof tryCreateSupabaseClient>

@@ -1,0 +1,19 @@
+meta {
+  name: Get Admin Profile Avatar
+  type: http
+  seq: 76
+}
+
+get {
+  url: {{webBaseUrl}}/api/admin/profile/avatar
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/profile/avatar/route.ts
+}

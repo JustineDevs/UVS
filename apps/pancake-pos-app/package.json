@@ -1,0 +1,24 @@
+{
+  "name": "pancake-pos-app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pos-app dev",
+    "check": "pos-app check",
+    "build": "pos-app build",
+    "deploy": "pos-app deploy",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@pancake-pos/ui-extensions": "^2026.1.14",
+    "preact": "^10.29.0"
+  },
+  "devDependencies": {
+    "@pancake-pos/app-cli": "^2026.1.14",
+    "@pancake-pos/eslint-plugin": "^2026.1.14",
+    "eslint": "^10.0.0",
+    "typescript": "~5.9.0"
+  }
+}

@@ -2,7 +2,6 @@
 dist/
 build/
 .next/
-.medusa/
 .turbo/
 .pnpm-store/
 .env

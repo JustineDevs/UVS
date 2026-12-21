@@ -1,4 +1,4 @@
--- Durable POS command boundary. Medusa owns the order; this records the command
+-- Durable POS command boundary. Webcake owns the order; this records the command
 -- claim so reconnects and process crashes cannot blindly create another order.
 CREATE TABLE IF NOT EXISTS public.pos_sale_commands (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS public.pos_sale_commands (
   idempotency_key text NOT NULL,
   offline_sale_id text,
   status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'committed')),
-  medusa_order_id text,
+  webcake_order_id text,
   order_number text,
   created_at timestamptz NOT NULL DEFAULT now(),
   completed_at timestamptz,

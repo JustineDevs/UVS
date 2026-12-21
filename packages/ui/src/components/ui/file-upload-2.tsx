@@ -12,6 +12,17 @@ import {
   FaFileVideo,
   FaFileArchive,
 } from "react-icons/fa";
+
+type FileIcon = (props: { className?: string }) => React.ReactNode;
+const FileImageIcon = FaFileImage as unknown as FileIcon;
+const FilePdfIcon = FaFilePdf as unknown as FileIcon;
+const FileVideoIcon = FaFileVideo as unknown as FileIcon;
+const FileArchiveIcon = FaFileArchive as unknown as FileIcon;
+const FileAltIcon = FaFileAlt as unknown as FileIcon;
+const CloudUploadIcon = FaCloudUploadAlt as unknown as FileIcon;
+const CheckCircleIcon = FaCheckCircle as unknown as FileIcon;
+const ExclamationCircleIcon = FaExclamationCircle as unknown as FileIcon;
+const TrashIcon = FaTrashAlt as unknown as FileIcon;
 import { Card, CardContent, CardHeader } from "./card";
 import { Button } from "./button";
 import { Badge } from "./badge";
@@ -105,24 +116,24 @@ export function FileUpload({
 
   const getFileIcon = (fileType: string) => {
     if (fileType.includes("image/"))
-      return <FaFileImage className="text-oklch(0.205 0 0) h-5 w-5 dark:text-oklch(0.922 0 0)" />;
+      return <FileImageIcon className="text-oklch(0.205 0 0) h-5 w-5 dark:text-oklch(0.922 0 0)" />;
     if (fileType.includes("pdf"))
-      return <FaFilePdf className="text-oklch(0.577 0.245 27.325) h-5 w-5 dark:text-oklch(0.704 0.191 22.216)" />;
+      return <FilePdfIcon className="text-oklch(0.577 0.245 27.325) h-5 w-5 dark:text-oklch(0.704 0.191 22.216)" />;
     if (fileType.includes("video/"))
-      return <FaFileVideo className="text-oklch(0.205 0 0) h-5 w-5 dark:text-oklch(0.985 0 0)" />;
+      return <FileVideoIcon className="text-oklch(0.205 0 0) h-5 w-5 dark:text-oklch(0.985 0 0)" />;
     if (fileType.includes("zip") || fileType.includes("archive"))
-      return <FaFileArchive className="text-oklch(0.556 0 0) h-5 w-5 dark:text-oklch(0.708 0 0)" />;
-    return <FaFileAlt className="text-oklch(0.145 0 0) h-5 w-5 dark:text-oklch(0.985 0 0)" />;
+      return <FileArchiveIcon className="text-oklch(0.556 0 0) h-5 w-5 dark:text-oklch(0.708 0 0)" />;
+    return <FileAltIcon className="text-oklch(0.145 0 0) h-5 w-5 dark:text-oklch(0.985 0 0)" />;
   };
 
   return (
     <div
-      className={cn("mx-auto mt-40 w-full max-w-sm space-y-6", className)}
+      className={cn("mx-auto mt-40 flex w-full max-w-sm flex-col gap-6", className)}
       {...props}
     >
       <Card
         className={cn(
-          "group bg-oklch(1 0 0) border-oklch(0.97 0 0)/40 relative h-auto w-full max-w-sm cursor-pointer overflow-hidden rounded-[36px] px-2 py-2 transition-all duration-200 ease-in-out dark:bg-oklch(0.145 0 0) dark:border-oklch(0.269 0 0)/40",
+          "group bg-oklch(1 0 0) border-oklch(0.97 0 0)/40 relative h-auto w-full max-w-sm cursor-pointer overflow-hidden rounded-[36px] px-2 py-2 transition-[background-color,border-color,box-shadow,transform] duration-200 ease-in-out dark:bg-oklch(0.145 0 0) dark:border-oklch(0.269 0 0)/40",
         )}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
@@ -130,7 +141,7 @@ export function FileUpload({
         onClick={() => fileInputRef.current?.click()}
       >
         <CardHeader className="relative z-10">
-          <div className="space-y-2 text-center">
+          <div className="flex flex-col gap-2 text-center">
             <h2 className="text-oklch(0.145 0 0) text-2xl font-semibold tracking-tight dark:text-oklch(0.985 0 0)">
               Upload Documents
             </h2>
@@ -157,7 +168,7 @@ export function FileUpload({
             onChange={handleFileSelect}
           />
           <div className="bg-oklch(0.205 0 0)/10 text-oklch(0.205 0 0) group-hover:bg-oklch(0.205 0 0)/20 mt-6 mb-6 flex h-16 w-16 items-center justify-center rounded-full transition-colors dark:bg-oklch(0.922 0 0)/10 dark:text-oklch(0.922 0 0) dark:group-hover:bg-oklch(0.922 0 0)/20">
-            <FaCloudUploadAlt className="h-8 w-8" />
+            <CloudUploadIcon className="h-8 w-8" />
           </div>
           <h3 className="text-oklch(0.145 0 0) mb-2 text-xl font-semibold dark:text-oklch(0.985 0 0)">
             Click to upload{""}
@@ -196,7 +207,7 @@ export function FileUpload({
                   {fileItem.status === "uploading" && (
                     <div className="bg-oklch(0.97 0 0) absolute bottom-0 left-0 h-1 w-full dark:bg-oklch(0.269 0 0)">
                       <div
-                        className="bg-oklch(0.205 0 0) h-full transition-all duration-300 ease-in-out dark:bg-oklch(0.922 0 0)"
+                        className="bg-oklch(0.205 0 0) h-full transition-[width] duration-300 ease-in-out dark:bg-oklch(0.922 0 0)"
                         style={{ width: `${fileItem.progress}%` }}
                       />
                     </div>
@@ -217,12 +228,12 @@ export function FileUpload({
                             variant="secondary"
                             className="bg-oklch(0.205 0 0)/10 text-oklch(0.205 0 0) hover:bg-oklch(0.205 0 0)/20 gap-1 border-transparent dark:bg-oklch(0.922 0 0)/10 dark:text-oklch(0.922 0 0) dark:hover:bg-oklch(0.922 0 0)/20"
                           >
-                            <FaCheckCircle className="h-3 w-3" /> Done
+                            <CheckCircleIcon className="h-3 w-3" /> Done
                           </Badge>
                         )}
                         {fileItem.status === "error" && (
                           <Badge variant="destructive" className="gap-1">
-                            <FaExclamationCircle className="h-3 w-3" /> Failed
+                            <ExclamationCircleIcon className="h-3 w-3" /> Failed
                           </Badge>
                         )}
                         {fileItem.status === "uploading" && (
@@ -240,7 +251,7 @@ export function FileUpload({
                           }}
                           className="text-oklch(0.556 0 0) hover:bg-oklch(0.577 0.245 27.325)/10 hover:text-oklch(0.577 0.245 27.325) h-8 w-8 dark:text-oklch(0.708 0 0) dark:hover:bg-oklch(0.704 0.191 22.216)/10 dark:hover:text-oklch(0.704 0.191 22.216)"
                         >
-                          <FaTrashAlt className="h-3.5 w-3.5" />
+                          <TrashIcon className="h-3.5 w-3.5" />
                           <span className="sr-only">Remove file</span>
                         </Button>
                       </div>

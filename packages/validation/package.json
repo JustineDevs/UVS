@@ -11,12 +11,12 @@
   },
   "scripts": {
     "lint": "eslint src --ext .ts",
-    "test": "node --import tsx/esm --test src/shop-catalog.contract.test.ts src/validation.stress.test.ts src/http-schemas.test.ts src/medusa-inventory-math.test.ts src/sanitize-cms-html.test.ts"
+    "test": "node --import tsx/esm --test src/shop-catalog.contract.test.ts src/validation.stress.test.ts src/http-schemas.test.ts src/commerce-inventory-math.test.ts src/sanitize-cms-html.test.ts"
   },
   "dependencies": {
     "htmlparser2": "^12.0.0",
-    "sanitize-html": "^2.17.7",
-    "zod": "^3.23.0"
+    "sanitize-html": "^2.18.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/sanitize-html": "^2.16.0",

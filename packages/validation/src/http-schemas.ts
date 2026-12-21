@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-/** Medusa-style primary keys: prefix + underscore + alphanumerics (cart_, prod_, variant_, cus_, …). */
-export const medusaResourceIdSchema = z
+/** Commerce API primary keys: prefix + underscore + alphanumerics. */
+export const commerceResourceIdSchema = z
   .string()
   .trim()
   .min(6)
@@ -10,7 +10,7 @@ export const medusaResourceIdSchema = z
 
 export const storefrontProductSlugSchema = z.string().trim().min(1).max(220);
 
-export const medusaCartIdSchema = z
+export const commerceCartIdSchema = z
   .string()
   .trim()
   // Worker-native carts use UUID-backed IDs (`cart_<uuid>`), so hyphens are
@@ -30,7 +30,9 @@ export const cartMergePostBodySchema = z.object({
   guestLines: z
     .array(
       z.object({
-        variantId: medusaResourceIdSchema,
+        // Pancake variation ids are UUIDs, while native commerce variants
+        // use the prefixed resource-id format.
+        variantId: z.union([commerceResourceIdSchema, z.string().uuid()]),
         quantity: z.coerce.number().int().min(1).max(999),
       }),
     )
@@ -40,7 +42,7 @@ export const cartMergePostBodySchema = z.object({
 
 export const storefrontReviewPostBodySchema = z.object({
   productSlug: storefrontProductSlugSchema,
-  medusaProductId: medusaResourceIdSchema,
+  webcakeProductId: commerceResourceIdSchema,
   body: z.string().trim().min(5).max(2000),
   rating: z.coerce.number().int().min(1).max(5),
   csrfToken: z.string().trim().min(20).max(500),
@@ -53,23 +55,23 @@ export const storefrontReviewPostBodySchema = z.object({
 export const storefrontReviewsListQuerySchema = z
   .object({
     productSlug: storefrontProductSlugSchema.optional(),
-    medusaProductId: medusaResourceIdSchema.optional(),
+    webcakeProductId: commerceResourceIdSchema.optional(),
     cursor: z.string().trim().max(256).optional(),
     limit: z.coerce.number().int().min(1).max(50).default(20),
   })
-  .refine((q) => Boolean(q.productSlug?.length || q.medusaProductId?.length), {
-    message: "Provide productSlug and/or medusaProductId",
+  .refine((q) => Boolean(q.productSlug?.length || q.webcakeProductId?.length), {
+    message: "Provide productSlug and/or webcakeProductId",
   });
 
 const storefrontReturnRequestItemSchema = z.object({
-  item_id: medusaResourceIdSchema,
+  item_id: commerceResourceIdSchema,
   quantity: z.coerce.number().int().min(1).max(999),
-  reason_id: medusaResourceIdSchema.optional(),
+  reason_id: commerceResourceIdSchema.optional(),
   note: z.string().trim().max(500).optional(),
 });
 
 export const storefrontReturnRequestBodySchema = z.object({
-  orderId: medusaResourceIdSchema,
+  orderId: commerceResourceIdSchema,
   note: z.string().trim().max(1000).optional(),
   items: z.array(storefrontReturnRequestItemSchema).min(1).max(20),
 }).superRefine(({ items }, ctx) => {
@@ -130,7 +132,6 @@ const CMS_BLOCK_TYPES = [
   "contact_strip",
   "newsletter",
   "featured_products",
-  "payment_link",
 ] as const;
 
 const cmsComponentPropTypeSchema = z.enum([
@@ -250,7 +251,7 @@ export const cmsPagePutBodySchema = z.object({
 });
 
 export const internalCustomerDataExportBodySchema = z.object({
-  customerId: medusaResourceIdSchema,
+  customerId: commerceResourceIdSchema,
   email: complianceEmailParamSchema,
   includeOrders: z.boolean().optional(),
   includeReviews: z.boolean().optional(),
@@ -259,7 +260,7 @@ export const internalCustomerDataExportBodySchema = z.object({
 });
 
 export const internalCustomerDataErasureBodySchema = z.object({
-  customerId: medusaResourceIdSchema,
+  customerId: commerceResourceIdSchema,
   email: complianceEmailParamSchema,
   confirmationToken: z.string().trim().min(8).max(512),
   retainOrderRecords: z.boolean().default(false),

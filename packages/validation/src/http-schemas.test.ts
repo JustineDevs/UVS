@@ -8,8 +8,8 @@ import {
   complianceEmailParamSchema,
   internalCustomerDataErasureBodySchema,
   internalCustomerDataExportBodySchema,
-  medusaCartIdSchema,
-  medusaResourceIdSchema,
+  commerceCartIdSchema,
+  commerceResourceIdSchema,
   storefrontProductSlugSchema,
   storefrontReturnRequestBodySchema,
   storefrontReviewPostBodySchema,
@@ -17,17 +17,17 @@ import {
 } from "./http-schemas";
 
 describe("http-schemas", () => {
-  it("accepts Medusa-style resource ids", () => {
-    assert.ok(medusaResourceIdSchema.safeParse("prod_01HZABC").success);
-    assert.ok(medusaResourceIdSchema.safeParse("variant_01HZ").success);
-    assert.ok(!medusaResourceIdSchema.safeParse("nounderscore").success);
-    assert.ok(!medusaResourceIdSchema.safeParse("").success);
+  it("accepts Webcake-compatible resource ids", () => {
+    assert.ok(commerceResourceIdSchema.safeParse("prod_01HZABC").success);
+    assert.ok(commerceResourceIdSchema.safeParse("variant_01HZ").success);
+    assert.ok(!commerceResourceIdSchema.safeParse("nounderscore").success);
+    assert.ok(!commerceResourceIdSchema.safeParse("").success);
   });
 
   it("accepts cart ids", () => {
-    assert.ok(medusaCartIdSchema.safeParse("cart_01HZABC").success);
-    assert.ok(!medusaCartIdSchema.safeParse("prod_01HZ").success);
-    assert.ok(!medusaCartIdSchema.safeParse("cart_").success);
+    assert.ok(commerceCartIdSchema.safeParse("cart_01HZABC").success);
+    assert.ok(!commerceCartIdSchema.safeParse("prod_01HZ").success);
+    assert.ok(!commerceCartIdSchema.safeParse("cart_").success);
   });
 
   it("validates compliance email", () => {
@@ -39,13 +39,13 @@ describe("http-schemas", () => {
     assert.ok(!cartMergePostBodySchema.safeParse({}).success);
     assert.ok(
       cartMergePostBodySchema.safeParse({
-        mergeKey: "merge-key-0123456789",
+        mergeKey: "x".repeat(20),
         guestLines: [{ variantId: "variant_01ABC", quantity: 2 }],
       }).success,
     );
     assert.ok(
       !cartMergePostBodySchema.safeParse({
-        mergeKey: "merge-key-0123456789",
+        mergeKey: "x".repeat(20),
         guestLines: [{ variantId: "bad", quantity: 1 }],
       }).success,
     );
@@ -62,7 +62,7 @@ describe("http-schemas", () => {
     );
     assert.ok(
       storefrontReviewsListQuerySchema.safeParse({
-        medusaProductId: "prod_01HZ",
+        webcakeProductId: "prod_01HZ",
       }).success,
     );
     assert.ok(
@@ -84,10 +84,10 @@ describe("http-schemas", () => {
   it("validates review post body", () => {
     const ok = storefrontReviewPostBodySchema.safeParse({
       productSlug: "my-product",
-      medusaProductId: "prod_01HZABC",
+      webcakeProductId: "prod_01HZABC",
       body: "Great",
       rating: 5,
-      csrfToken: "csrf-token-that-is-long-enough",
+      csrfToken: "x".repeat(32),
       formStartedAt: Date.now(),
       proofMediaUrl: "https://example.com/proof.jpg",
     });
@@ -95,10 +95,10 @@ describe("http-schemas", () => {
     assert.ok(
       storefrontReviewPostBodySchema.safeParse({
         productSlug: "my-product",
-        medusaProductId: "prod_01HZABC",
+        webcakeProductId: "prod_01HZABC",
         body: "Great",
         rating: 5,
-        csrfToken: "csrf-token-that-is-long-enough",
+        csrfToken: "x".repeat(32),
         formStartedAt: Date.now(),
         proofMediaUrl: "",
       }).success,
@@ -106,10 +106,10 @@ describe("http-schemas", () => {
     assert.ok(
       storefrontReviewPostBodySchema.safeParse({
         productSlug: "my-product",
-        medusaProductId: "prod_01HZABC",
+        webcakeProductId: "prod_01HZABC",
         body: "Great",
         rating: 5,
-        csrfToken: "csrf-token-that-is-long-enough",
+        csrfToken: "x".repeat(32),
         formStartedAt: Date.now(),
         imageUrl: "https://example.com/proof.mp4",
       }).success,
@@ -117,7 +117,7 @@ describe("http-schemas", () => {
     assert.ok(
       !storefrontReviewPostBodySchema.safeParse({
         productSlug: "",
-        medusaProductId: "prod_01HZ",
+        webcakeProductId: "prod_01HZ",
         body: "x",
         rating: 5,
       }).success,
@@ -169,12 +169,12 @@ describe("http-schemas", () => {
     assert.ok(!cmsFormSubmissionPayloadSchema.safeParse(big).success);
   });
 
-  it("accepts payment link cms blocks", () => {
+  it("rejects retired checkout blocks", () => {
     assert.ok(
-      cmsBlockSchema.safeParse({
+      !cmsBlockSchema.safeParse({
         id: "blk_01",
-        type: "payment_link",
-        props: { paymentLinkId: "pl_01" },
+        type: "retired_checkout",
+        props: { checkoutId: "retired_01" },
       }).success,
     );
   });
@@ -198,7 +198,7 @@ describe("http-schemas", () => {
     const r = internalCustomerDataErasureBodySchema.safeParse({
       customerId: "cus_01HZ",
       email: "u@example.com",
-      confirmationToken: "tokentoken",
+      confirmationToken: "x".repeat(16),
     });
     assert.ok(r.success);
     assert.equal(r.data.retainOrderRecords, false);

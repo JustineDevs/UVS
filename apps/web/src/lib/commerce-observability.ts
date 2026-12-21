@@ -30,7 +30,6 @@ const ALLOWED_CLIENT_EVENTS = new Set<CommerceObservabilityEvent>([
 export function isAllowedClientCommerceEvent(value: unknown): value is CommerceObservabilityEvent {
   return typeof value === "string" && ALLOWED_CLIENT_EVENTS.has(value as CommerceObservabilityEvent);
 }
-
 const CLIENT_PROPERTY_KEYS = new Set([
   "provider_id",
   "region_id",
@@ -38,9 +37,9 @@ const CLIENT_PROPERTY_KEYS = new Set([
   "action_kind",
   "redirect_url_present",
   "embedded_intent_present",
-  "stripe_client_secret_present",
-  "paypal_order_id_present",
-  "xendit_components_sdk_key_present",
+  "provider_client_secret_present",
+  "provider_order_id_present",
+  "provider_sdk_key_present",
   "correlation_id",
   "reason",
   "fromFingerprint",
@@ -92,22 +91,4 @@ export function logCommerceObservabilityServer(
     ...safePayload,
   });
   console.log(line);
-}
-
-/** Fire-and-forget from browser (authenticated checkout routes). */
-export function emitCommerceObservabilityClient(
-  event: CommerceObservabilityEvent,
-  payload: Record<string, unknown>,
-): void {
-  if (typeof window === "undefined") return;
-  try {
-    void fetch("/api/checkout/commerce-telemetry", {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ event, ...payload }),
-    });
-  } catch {
-    /* ignore */
-  }
 }

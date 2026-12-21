@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "slug": "shop",
+  "title": "Shop",
+  "route": "/shop",
+  "renderer": "native-route",
+  "sections": []
+}

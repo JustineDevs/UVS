@@ -57,7 +57,7 @@ export async function handleReviewMutationRequest(request: Request, database: Wo
     const customerId = claims?.sub?.trim() || null;
     const result = await database.query<{ inserted: boolean; helpful_votes: number | null }>(
       `WITH inserted AS (
-        INSERT INTO public.review_helpful_votes (review_id, medusa_customer_id, voter_ip)
+        INSERT INTO public.review_helpful_votes (review_id, webcake_customer_id, voter_ip)
         VALUES ($1,$2,$3) ON CONFLICT DO NOTHING RETURNING review_id
       ), updated AS (
         UPDATE public.product_reviews pr SET helpful_votes=pr.helpful_votes+1

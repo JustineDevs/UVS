@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "slug": "about",
+  "title": "About",
+  "route": "/about",
+  "renderer": "native-route",
+  "sections": []
+}

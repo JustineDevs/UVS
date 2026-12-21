@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isCmsPubliclyVisible } from "./cms-public-visibility.js";
 import { isMissingTableOrSchemaError } from "./supabase-errors.js";
-import { resolveCmsMediaUrls, stripResolvedCmsMediaUrls } from "./cms-media.js";
+import { resolveCmsMediaUrlsForValues, stripResolvedCmsMediaUrls } from "./cms-media.js";
 import { componentInstanceFromBlock, getCmsComponentDefinition, validateCmsBlockInstance } from "./cms-component-registry.js";
 import type {
   CmsBlock,
@@ -17,8 +17,8 @@ export type { CmsNode } from "./cms-types.js";
 
 export type CmsPublishValidation = { ok: true } | { ok: false; errors: string[] };
 
-export const CMS_MAX_TREE_NODES = 200;
-export const CMS_MAX_TREE_DEPTH = 4;
+const CMS_MAX_TREE_NODES = 200;
+const CMS_MAX_TREE_DEPTH = 4;
 
 /** Rejects structural corruption before a page can become public. Unknown component IDs are retained for migration compatibility. */
 export function validateCmsPublishTree(nodes: readonly CmsNode[]): CmsPublishValidation {
@@ -377,11 +377,42 @@ function rowToPage(r: Record<string, unknown>): CmsPageRow {
 }
 
 async function resolvePageMedia(supabase: SupabaseClient, page: CmsPageRow): Promise<CmsPageRow> {
-  const [blocks, tree] = await Promise.all([
-    resolveCmsMediaUrls(supabase, page.blocks, page.organization_id ?? undefined),
-    resolveCmsMediaUrls(supabase, page.tree, page.organization_id ?? undefined),
-  ]);
-  return { ...page, blocks, tree };
+  const [resolved] = await resolveCmsMediaUrlsForValues(
+    supabase,
+    [{ blocks: page.blocks, tree: page.tree }],
+    page.organization_id ?? undefined,
+  );
+  return { ...page, blocks: resolved?.blocks ?? page.blocks, tree: resolved?.tree ?? page.tree };
+}
+
+async function resolvePagesMedia(
+  supabase: SupabaseClient,
+  pages: CmsPageRow[],
+): Promise<CmsPageRow[]> {
+  const groups = new Map<string, Array<{ page: CmsPageRow; index: number }>>();
+  pages.forEach((page, index) => {
+    const organizationId = page.organization_id ?? "";
+    const group = groups.get(organizationId) ?? [];
+    group.push({ page, index });
+    groups.set(organizationId, group);
+  });
+
+  const resolved = [...pages];
+  await Promise.all([...groups.entries()].map(async ([organizationId, group]) => {
+    const mediaPages = await resolveCmsMediaUrlsForValues(
+      supabase,
+      group.map(({ page }) => ({ blocks: page.blocks, tree: page.tree })),
+      organizationId || undefined,
+    );
+    group.forEach(({ page, index }, groupIndex) => {
+      resolved[index] = {
+        ...page,
+        blocks: mediaPages[groupIndex]?.blocks ?? page.blocks,
+        tree: mediaPages[groupIndex]?.tree ?? page.tree,
+      };
+    });
+  }));
+  return resolved;
 }
 
 export async function listCmsPages(
@@ -397,7 +428,10 @@ export async function listCmsPages(
     console.error("[cms-pages] listCmsPages", error.message);
     return [];
   }
-  return Promise.all((data ?? []).map((r) => resolvePageMedia(supabase, rowToPage(r as Record<string, unknown>))));
+  return resolvePagesMedia(
+    supabase,
+    (data ?? []).map((r) => rowToPage(r as Record<string, unknown>)),
+  );
 }
 
 export async function getCmsPageById(

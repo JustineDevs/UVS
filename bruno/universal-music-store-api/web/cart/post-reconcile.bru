@@ -1,0 +1,20 @@
+meta {
+  name: Post Cart Reconcile
+  type: http
+  seq: 102
+}
+
+post {
+  url: {{webBaseUrl}}/api/cart/reconcile
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{customerSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/cart/reconcile/route.ts
+}

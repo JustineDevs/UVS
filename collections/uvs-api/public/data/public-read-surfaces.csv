@@ -1,0 +1,13 @@
+public_path,expected_status,body_format
+/readyz,200,json
+/storefront/public-metadata,200,json
+/store/navigation,200,json
+/store/categories,200,json
+/store/reviews?productSlug=state-matrix-missing-product,200,json
+/store/announcements,200,json
+/store/blog,200,json
+/store/sitemap,200,json
+/sitemap.xml,200,xml
+/store/pancake/catalog,200,json
+/store/pancake/products/state-matrix-missing-product,404,json
+/store/inventory/state-matrix-missing-variation,404,json

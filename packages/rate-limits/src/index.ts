@@ -11,40 +11,19 @@ export function readPositiveIntEnv(name: string, fallback: number): number {
   return Math.floor(n);
 }
 
-/** Legacy env CHECKOUT_INTENT_PER_MIN, else RATE_LIMIT_CHECKOUT_INTENT_MAX, else default. */
 export function readCheckoutIntentMaxPerWindow(): number {
-  const legacy = process.env.CHECKOUT_INTENT_PER_MIN?.trim();
-  if (legacy) {
-    const n = Number(legacy);
-    if (Number.isFinite(n) && n > 0) return Math.floor(n);
-  }
   return readPositiveIntEnv("RATE_LIMIT_CHECKOUT_INTENT_MAX", 24);
 }
 
 export function readCheckoutBurstMaxPerWindow(): number {
-  const legacy = process.env.CHECKOUT_BURST_PER_MIN?.trim();
-  if (legacy) {
-    const n = Number(legacy);
-    if (Number.isFinite(n) && n > 0) return Math.floor(n);
-  }
   return readPositiveIntEnv("RATE_LIMIT_CHECKOUT_BURST_MAX", 8);
 }
 
 export function readCheckoutMaxPerLongWindow(): number {
-  const legacy = process.env.CHECKOUT_MAX_PER_15MIN?.trim();
-  if (legacy) {
-    const n = Number(legacy);
-    if (Number.isFinite(n) && n > 0) return Math.floor(n);
-  }
   return readPositiveIntEnv("RATE_LIMIT_CHECKOUT_MAX", 30);
 }
 
 export function readPublicTrackMaxPerWindow(): number {
-  const legacy = process.env.PUBLIC_TRACK_RATE_MAX?.trim();
-  if (legacy) {
-    const n = Number(legacy);
-    if (Number.isFinite(n) && n > 0) return Math.floor(n);
-  }
   return readPositiveIntEnv("RATE_LIMIT_PUBLIC_TRACK_MAX", 60);
 }
 
@@ -133,8 +112,8 @@ export function expressPublicTrackRateLimitOptions(): {
 }
 
 /**
- * Medusa store: stricter cap for POST /store/carts* and /store/payment-collections* (checkout velocity).
- * Duplicated in Medusa middlewares (same env names and defaults).
+ * Commerce store: stricter cap for cart and checkout mutations (checkout velocity).
+ * Applied at the Worker boundary so storefront and admin traffic share one policy.
  */
 export function readStoreCheckoutPostMaxPerWindow(): number {
   return readPositiveIntEnv("RATE_LIMIT_STORE_CHECKOUT_POST_MAX", 60);

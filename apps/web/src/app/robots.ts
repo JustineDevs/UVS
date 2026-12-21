@@ -1,8 +1,10 @@
 import type { MetadataRoute } from "next";
-import { DEFAULT_PUBLIC_SITE_ORIGIN } from "@universal-music-store/sdk";
+import { DEFAULT_PUBLIC_SITE_ORIGIN } from "@/lib/platform";
 
 export default function robots(): MetadataRoute.Robots {
-  const base = (process.env.NEXT_PUBLIC_SITE_URL ?? DEFAULT_PUBLIC_SITE_ORIGIN).replace(/\/$/, "");
+  const base = (
+    process.env.NEXT_PUBLIC_SITE_URL ?? DEFAULT_PUBLIC_SITE_ORIGIN
+  ).replace(/\/$/, "");
   return {
     rules: {
       userAgent: "*",
@@ -10,10 +12,15 @@ export default function robots(): MetadataRoute.Robots {
       disallow: [
         "/api/",
         "/account",
+        "/cart",
         "/checkout",
+        "/login",
         "/onboarding",
-        "/order-confirmation",
-        "/track",
+        "/preferences",
+        "/search",
+        "/sign-in",
+        "/site-map",
+        "/maintenance",
       ],
     },
     sitemap: `${base}/sitemap.xml`,

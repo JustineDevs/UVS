@@ -1,0 +1,19 @@
+meta {
+  name: Get Internal Dev Diagnostics
+  type: http
+  seq: 116
+}
+
+get {
+  url: {{webBaseUrl}}/api/internal/dev-diagnostics
+  body: none
+}
+
+headers {
+  Accept: application/json
+  x-internal-api-key: {{storefrontInternalApiKey}}
+}
+
+docs {
+  Source: apps/web/src/app/api/internal/dev-diagnostics/route.ts
+}

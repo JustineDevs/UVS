@@ -8,11 +8,11 @@ ALTER TABLE public.product_reviews
 CREATE TABLE IF NOT EXISTS public.review_helpful_votes (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   review_id uuid NOT NULL REFERENCES public.product_reviews(id) ON DELETE CASCADE,
-  medusa_customer_id text,
+  webcake_customer_id text,
   voter_ip text,
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT review_helpful_votes_review_customer_unique
-    UNIQUE (review_id, medusa_customer_id)
+    UNIQUE (review_id, webcake_customer_id)
 );
 
 CREATE INDEX IF NOT EXISTS idx_review_helpful_votes_review

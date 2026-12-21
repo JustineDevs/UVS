@@ -1,0 +1,36 @@
+meta {
+  name: Customer surfaces require authentication
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{workerBaseUrl}}{{customerPath}}
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+script:pre-request {
+  const path = bru.runner.iterationData.get("customer_path");
+  if (!path) throw new Error("customer_path is required");
+  bru.setVar("customerPath", path);
+}
+
+tests {
+  test("customer order or profile surface rejects anonymous access", function () {
+    expect(res.getStatus()).to.equal(401);
+  });
+
+  test("anonymous rejection is structured JSON", function () {
+    expect(res.getBody()).to.be.an("object");
+    expect(res.getBody()).to.have.property("error").that.equals("unauthorized");
+  });
+}
+
+docs {
+  Covers order history, order detail, receipt, profile, marketing preferences, and order preferences. These are the boundaries used by account, shipping status, and tracking views; no customer data is created or read anonymously.
+}

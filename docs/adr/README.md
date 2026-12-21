@@ -29,7 +29,7 @@ Serial audit notes with severity tables and file evidence. Index: **[gap-investi
 
 | Bundle | Contents |
 |--------|----------|
-| [production-hardening/](./production-hardening/README.md) | Checklist 1–26, [SPEC-VERDICT](./production-hardening/SPEC-VERDICT.md), [corrected audit / OSS gaps](./production-hardening/CORRECTED-AUDIT-AND-OSS-GAPS.md) |
+| [production-hardening/](./production-hardening/README.md) | Checklist 1–26 and the current hardening evidence |
 | [production-ecommerce-parity/](./production-ecommerce-parity/README.md) | Consumer-commerce gaps 1–19, [SPEC-VERDICT](./production-ecommerce-parity/SPEC-VERDICT.md) |
 
 ---
@@ -38,7 +38,7 @@ Serial audit notes with severity tables and file evidence. Index: **[gap-investi
 
 | Bundle | Notes |
 |--------|--------|
-| [payment-system-audit/](../archived/adr/payment-system-audit/README.md) | Storefront + Medusa payment audit (accepted; frozen under `docs/archived/adr/`) |
+| [payment-system-audit/](../archived/adr/payment-system-audit/README.md) | Historical payment audit (frozen under `docs/archived/adr/`) |
 | [production-ecommerce-parity/](../archived/adr/production-ecommerce-parity/) | Gaps 2–3–4–5–6–7–9–13–15–19 implemented and accepted |
 | [production-hardening/](../archived/adr/production-hardening/) | PH-26 CI strict E2E gate (accepted) |
 | [0001 data ownership](../archived/adr/0001-data-ownership.md), [0003 PII / boundaries](../archived/adr/0003-pii-handling-and-data-boundaries.md) | Single-file accepted ADRs |

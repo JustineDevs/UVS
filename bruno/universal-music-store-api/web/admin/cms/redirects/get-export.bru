@@ -1,0 +1,19 @@
+meta {
+  name: Get Admin Cms Redirects Export
+  type: http
+  seq: 60
+}
+
+get {
+  url: {{webBaseUrl}}/api/admin/cms/redirects/export
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/cms/redirects/export/route.ts
+}

@@ -1,0 +1,19 @@
+meta {
+  name: Get Admin Cms Redirects Resolve
+  type: http
+  seq: 64
+}
+
+get {
+  url: {{webBaseUrl}}/api/admin/cms/redirects/resolve
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/cms/redirects/resolve/route.ts
+}

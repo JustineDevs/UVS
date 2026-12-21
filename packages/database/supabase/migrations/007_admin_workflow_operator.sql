@@ -1,5 +1,5 @@
 -- 007: Admin operational workflow + operator notes (Supabase).
--- Commerce truth remains in Medusa; this stores review/publish workflow overlays and staff notes.
+-- Commerce truth remains in Webcake; this stores review/publish workflow overlays and staff notes.
 
 CREATE TABLE IF NOT EXISTS public.admin_entity_workflow (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
