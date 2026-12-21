@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import useSWR from "swr";
 import { Button } from "@/components/ui/button";
 
@@ -22,6 +22,79 @@ const fetcher = async (url: string) => {
     window.clearTimeout(timeout);
   }
 };
+
+type PancakeIntegrationContentProps = {
+  shopsResponse?: Response;
+  shopsError?: Error;
+  shops: Shop[];
+  selectedShop: string;
+  setShopId: Dispatch<SetStateAction<string>>;
+  resource: string;
+  setResource: Dispatch<SetStateAction<string>>;
+  onRefresh: () => void;
+  onBind: () => void;
+  action: "idle" | "binding" | "reconciling" | "error";
+  actionMessage: string | null;
+  resourceResponse: {
+    data?: Response;
+    error?: Error;
+    isLoading: boolean;
+  };
+};
+
+function PancakeIntegrationContent({
+  shopsResponse,
+  shopsError,
+  shops,
+  selectedShop,
+  setShopId,
+  resource,
+  setResource,
+  onRefresh,
+  onBind,
+  action,
+  actionMessage,
+  resourceResponse,
+}: PancakeIntegrationContentProps) {
+  if (!shopsResponse && !shopsError) {
+    return (
+      <div aria-label="Loading commerce connection" aria-live="polite" className="mt-4 space-y-3 rounded-md bg-neutral-50 p-3">
+        <div className="h-3 w-2/5 animate-pulse rounded bg-neutral-200" />
+        <div className="h-3 w-3/5 animate-pulse rounded bg-neutral-200" />
+      </div>
+    );
+  }
+  if (shopsError) {
+    return <p className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">{shopsError.message}</p>;
+  }
+  if (!shopsResponse?.configured) {
+    return <p className="mt-4 rounded-md bg-neutral-50 p-3 text-sm text-neutral-600">{shopsResponse?.message ?? "Commerce integration is not configured."}</p>;
+  }
+
+  return (
+    <>
+          <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+            <label className="text-xs font-medium text-neutral-600">Shop<select aria-label="Commerce shop" value={selectedShop} onChange={(event) => setShopId(event.target.value)} className="mt-1 block h-10 w-full rounded border border-neutral-300 px-2 py-2 text-sm"><option value="">Choose a shop</option>{shops.map((shop) => <option key={shop.id} value={shop.id}>{shop.name}</option>)}</select></label>
+            <label className="text-xs font-medium text-neutral-600">View<select aria-label="Commerce resource" value={resource} onChange={(event) => setResource(event.target.value)} className="mt-1 block h-10 w-full rounded border border-neutral-300 px-2 py-2 text-sm">{["orders", "customers", "products", "order_tags", "e_invoices", "warehouses", "inventory_histories", "order_source", "employees"].map((item) => <option key={item} value={item}>{item.replaceAll("_", " ")}</option>)}</select></label>
+            <div className="flex flex-wrap items-end gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={onRefresh} className="self-end">Refresh shops</Button>
+              <Button type="button" size="sm" onClick={onBind} disabled={!selectedShop || action === "binding" || action === "reconciling"} className="self-end">
+                {action === "binding" ? "Connecting…" : action === "reconciling" ? "Syncing…" : "Use for storefront"}
+              </Button>
+            </div>
+          </div>
+          <div className="mt-4 grid gap-3 rounded-md border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-600 sm:grid-cols-3">
+            <div><p className="font-semibold text-neutral-900">Storefront</p><p className="mt-1">Creates COD orders with the customer and delivery details.</p></div>
+            <div><p className="font-semibold text-neutral-900">Operations</p><p className="mt-1">Confirms, packs, and sends the order to J&amp;T through its shipment workflow.</p></div>
+            <div><p className="font-semibold text-neutral-900">CMS</p><p className="mt-1">Controls presentation and reads the synced catalog/order projection; it does not rewrite POS status.</p></div>
+          </div>
+          <div aria-live="polite" className="mt-3 rounded-md bg-neutral-50 p-3 text-xs text-neutral-600">
+            {resourceResponse.error ? <span className="text-red-600">{resourceResponse.error.message}</span> : resourceResponse.isLoading ? <span className="inline-block h-3 w-48 animate-pulse rounded bg-neutral-200" aria-label="Loading commerce data" /> : `${Array.isArray(resourceResponse.data?.data) ? resourceResponse.data?.data.length : 0} records available for this view.`}
+          </div>
+          {actionMessage ? <p className={`mt-3 text-xs ${action === "error" ? "text-red-600" : "text-green-700"}`} role="status">{actionMessage}</p> : null}
+    </>
+  );
+}
 
 export default function PancakeIntegrationCard({ onStatusChange }: { onStatusChange?: (_status: CommerceStatus) => void }) {
   const { data: shopsResponse, error: shopsError, mutate } = useSWR<Response>("/api/admin/integrations/pancake?resource=shops", fetcher, { revalidateOnFocus: false });
@@ -85,38 +158,20 @@ export default function PancakeIntegrationCard({ onStatusChange }: { onStatusCha
           {shopsError ? "Unavailable" : shopsResponse ? (shopsResponse.configured ? "Connected" : "Not connected") : "Checking"}
         </span>
       </div>
-      {!shopsResponse && !shopsError ? (
-        <div aria-label="Loading commerce connection" aria-live="polite" className="mt-4 space-y-3 rounded-md bg-neutral-50 p-3">
-          <div className="h-3 w-2/5 animate-pulse rounded bg-neutral-200" />
-          <div className="h-3 w-3/5 animate-pulse rounded bg-neutral-200" />
-        </div>
-      ) : shopsError ? (
-        <p className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">{shopsError.message}</p>
-      ) : !shopsResponse?.configured ? (
-        <p className="mt-4 rounded-md bg-neutral-50 p-3 text-sm text-neutral-600">{shopsResponse?.message ?? "Commerce integration is not configured."}</p>
-      ) : (
-        <>
-          <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
-            <label className="text-xs font-medium text-neutral-600">Shop<select aria-label="Commerce shop" value={selectedShop} onChange={(event) => setShopId(event.target.value)} className="mt-1 block h-10 w-full rounded border border-neutral-300 px-2 py-2 text-sm"><option value="">Choose a shop</option>{shops.map((shop) => <option key={shop.id} value={shop.id}>{shop.name}</option>)}</select></label>
-            <label className="text-xs font-medium text-neutral-600">View<select aria-label="Commerce resource" value={resource} onChange={(event) => setResource(event.target.value)} className="mt-1 block h-10 w-full rounded border border-neutral-300 px-2 py-2 text-sm">{["orders", "customers", "products", "order_tags", "e_invoices", "warehouses", "inventory_histories", "order_source", "employees"].map((item) => <option key={item} value={item}>{item.replaceAll("_", " ")}</option>)}</select></label>
-            <div className="flex flex-wrap items-end gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => void mutate()} className="self-end">Refresh shops</Button>
-              <Button type="button" size="sm" onClick={() => void bindAndReconcile()} disabled={!selectedShop || action === "binding" || action === "reconciling"} className="self-end">
-                {action === "binding" ? "Connecting…" : action === "reconciling" ? "Syncing…" : "Use for storefront"}
-              </Button>
-            </div>
-          </div>
-          <div className="mt-4 grid gap-3 rounded-md border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-600 sm:grid-cols-3">
-            <div><p className="font-semibold text-neutral-900">Storefront</p><p className="mt-1">Creates COD orders with the customer and delivery details.</p></div>
-            <div><p className="font-semibold text-neutral-900">Operations</p><p className="mt-1">Confirms, packs, and sends the order to J&amp;T through its shipment workflow.</p></div>
-            <div><p className="font-semibold text-neutral-900">CMS</p><p className="mt-1">Controls presentation and reads the synced catalog/order projection; it does not rewrite POS status.</p></div>
-          </div>
-          <div aria-live="polite" className="mt-3 rounded-md bg-neutral-50 p-3 text-xs text-neutral-600">
-            {resourceResponse.error ? <span className="text-red-600">{resourceResponse.error.message}</span> : resourceResponse.isLoading ? <span className="inline-block h-3 w-48 animate-pulse rounded bg-neutral-200" aria-label="Loading commerce data" /> : `${Array.isArray(resourceResponse.data?.data) ? resourceResponse.data?.data.length : 0} records available for this view.`}
-          </div>
-          {actionMessage ? <p className={`mt-3 text-xs ${action === "error" ? "text-red-600" : "text-green-700"}`} role="status">{actionMessage}</p> : null}
-        </>
-      )}
+      <PancakeIntegrationContent
+        shopsResponse={shopsResponse}
+        shopsError={shopsError}
+        shops={shops}
+        selectedShop={selectedShop}
+        setShopId={setShopId}
+        resource={resource}
+        setResource={setResource}
+        onRefresh={() => void mutate()}
+        onBind={() => void bindAndReconcile()}
+        action={action}
+        actionMessage={actionMessage}
+        resourceResponse={resourceResponse}
+      />
     </section>
   );
 }
