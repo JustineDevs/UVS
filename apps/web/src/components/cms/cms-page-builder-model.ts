@@ -10,7 +10,7 @@ import {
   listCmsComponentDefinitions,
 } from "@universal-music-store/platform-data";
 import { resolvedComponentProps } from "./cms-component-props";
-import { propertyLabel } from "./CmsBlockInspectorFields";
+import { propertyLabel } from "./CmsBlockInspectorConfig";
 import type { ComponentNode } from "./CmsBuilderTree";
 
 export const FIXED_CMS_COMPONENT_TYPES = new Set([

@@ -1,7 +1,7 @@
 "use client";
 
 import type { CmsPreviewTarget } from "./cms-preview-selection";
-import { inspectorInputClass, inspectorLabelClass } from "./CmsBlockInspectorFields";
+import { inspectorInputClass, inspectorLabelClass } from "./CmsBlockInspectorConfig";
 
 const ATTRIBUTES = [
   ["id", "ID"],

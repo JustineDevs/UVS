@@ -3,7 +3,7 @@ import {
   inspectorInputClass,
   inspectorLabelClass,
   inspectorTextareaClass,
-} from "./CmsBlockInspectorFields";
+} from "./CmsBlockInspectorConfig";
 
 const STYLE_PROPERTIES = [
   "width",

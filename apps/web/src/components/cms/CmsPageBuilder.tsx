@@ -79,10 +79,12 @@ import {
   BlockPropertyFields,
   LayoutFields,
   VisualPropertyFields,
+} from "./CmsBlockInspectorFields";
+import {
   inspectorInputClass,
   inspectorLabelClass,
   inspectorSelectClass,
-} from "./CmsBlockInspectorFields";
+} from "./CmsBlockInspectorConfig";
 import {
   applyDomMutation,
   type CmsPreviewTarget,
