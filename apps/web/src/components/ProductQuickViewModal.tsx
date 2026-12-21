@@ -143,20 +143,6 @@ export function ProductQuickViewModal({
       closedby="any"
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
-      onClick={(event) => {
-        if (event.target !== event.currentTarget) return;
-        const dialog = dialogRef.current;
-        if (!dialog) return;
-        const bounds = dialog.getBoundingClientRect();
-        if (
-          event.clientX < bounds.left ||
-          event.clientX > bounds.right ||
-          event.clientY < bounds.top ||
-          event.clientY > bounds.bottom
-        ) {
-          dialog.close();
-        }
-      }}
       className="m-0 max-h-[calc(100dvh - 1rem)] w-full max-w-none overflow-hidden border-0 bg-transparent p-2 text-primary outline-none backdrop:bg-inverse-surface/60 backdrop:backdrop-blur-sm sm:left-1/2 sm:top-1/2 sm:max-h-[calc(100dvh - 3rem)] sm:w-[min(92vw,72rem)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:p-0"
     >
       <div className="mx-auto flex max-h-[calc(100dvh - 1rem)] flex-col overflow-hidden rounded-2xl border border-outline-variant/20 bg-surface-container-lowest shadow-2xl sm:max-h-[calc(100dvh - 3rem)]">
