@@ -4,72 +4,21 @@ import {
   type WorkerDatabaseRole,
   type WorkerDatabaseClient,
 } from "./database.ts";
-import {
-  handleAddCartLineRequest,
-  handleCartLineQuantityRequest,
-  handleCreateCartRequest,
-  handleCartUpdateRequest,
-  handleCartRequest,
-} from "./cart.ts";
 import { handleCartReconcileRequest } from "./cart-reconcile.ts";
 import { handleCartMergeRequest } from "./cart-merge.ts";
-import { handleInventoryAvailabilityRequest } from "./inventory.ts";
 import {
   enqueueWorkerWebhookRequest,
   type WorkerWebhookEnv,
 } from "./webhooks.ts";
-import {
-  handleCustomerOrderDetailRequest,
-  handleCustomerOrdersRequest,
-  type OrderReadEnv,
-} from "./orders.ts";
-import { handleCustomerReceiptRequest } from "./orders.ts";
-import { handleCustomerProfileRequest } from "./profile.ts";
-import { handleCustomerMarketingPreferencesRequest } from "./marketing-preferences.ts";
-import { handleCustomerOrderPreferencesRequest } from "./order-preferences.ts";
-import { handleCmsPageRequest } from "./cms.ts";
-import {
-  handleStorefrontHomeRequest,
-  handleStorefrontMetadataRequest,
-} from "./storefront-public.ts";
-import { handleNavigationRequest } from "./navigation.ts";
-import { handleAnnouncementRequest } from "./announcement.ts";
-import { handleBlogRequest } from "./blog.ts";
-import { handleCategoryRequest } from "./category.ts";
-import { handleSitemapRequest, handleSitemapXmlRequest } from "./sitemap.ts";
-import {
-  handleCmsAdminPageMutationsRequest,
-  handleCmsAdminPageRequest,
-} from "./cms-admin.ts";
-import { handleCmsAdminNavigationRequest } from "./navigation-admin.ts";
-import { handleCmsAdminAnnouncementRequest } from "./announcement-admin.ts";
-import {
-  handleCmsAdminBlogBulkRequest,
-  handleCmsAdminBlogExportRequest,
-  handleCmsAdminBlogRequest,
-} from "./blog-admin.ts";
-import {
-  handleCmsAdminFormSubmissionsExportRequest,
-  handleCmsAdminFormSubmissionsRequest,
-} from "./forms-admin.ts";
+import type { OrderReadEnv } from "./orders.ts";
 import {
   handleCmsAdminCategoryGapsRequest,
-  handleCmsAdminCategoryRequest,
   handleCmsAdminCategorySyncRequest,
 } from "./category-admin.ts";
-import { handleAdminBlockPresetsRequest } from "./block-presets-admin.ts";
-import { handleAdminCmsFormSettingsRequest } from "./form-settings-admin.ts";
-import { handleAdminCmsExperimentsRequest } from "./cms-experiments-admin.ts";
-import { handleCmsExperimentsPublicRequest } from "./cms-experiments-public.ts";
-import { handleAdminCmsComponentsRequest } from "./cms-components-admin.ts";
-import { handleAdminCmsRedirectsRequest } from "./cms-redirects-admin.ts";
-import { handleAdminStorefrontHomeRequest } from "./storefront-home-admin.ts";
-import { handleAdminWorkflowEntitiesRequest } from "./workflow-admin.ts";
 import { handleAdminWorkflowTransitionRequest } from "./workflow-transition-admin.ts";
 import {
   handleCmsAdminMediaDetailRequest,
   handleCmsAdminMediaDeleteRequest,
-  handleCmsAdminMediaListRequest,
   handleCmsAdminMediaUploadRequest,
 } from "./media-admin.ts";
 import { handleComplianceRequest } from "./compliance.ts";
@@ -120,11 +69,8 @@ import {
 } from "./pancake-order.ts";
 import { handleHitPayWebhookRequest } from "./hitpay.ts";
 import {
-  handleSimulatedCustomerOrderDetailRequest,
-  handleSimulatedCustomerOrdersRequest,
   handleSimulatedOrderCancelRequest,
   persistSimulatedOrderCancellation,
-  isLocalSimulatedCommerce,
 } from "./stress-commerce.ts";
 import {
   cacheAsideResponse,
@@ -132,8 +78,8 @@ import {
   getWorkerEdgeCache,
   writeThroughResponse,
 } from "./edge-cache.ts";
-import { matchCmsAdminRoutes } from "./cms-admin-route-matches.ts";
 import { matchBackendRoutes } from "./route-matches.ts";
+import { dispatchNativeRoute } from "./native-route-dispatch.ts";
 
 export interface BackendEnv extends WorkerWebhookEnv, OrderReadEnv {
   ALLOWED_ORIGINS?: string;
@@ -1458,398 +1404,13 @@ export async function handleBackendRequest(
       const executeNativeRead = () =>
         withWorkerDatabase(
           env as BackendEnv & WorkerDatabaseEnv,
-          async (database) =>
-            cmsAdminFormSubmissionsExportMatch
-              ? handleCmsAdminFormSubmissionsExportRequest(
-                  request,
-                  database,
-                  env,
-                )
-              : cmsAdminFormSubmissionsMatch
-                ? handleCmsAdminFormSubmissionsRequest(
-                    request,
-                    database,
-                    env,
-                    typeof cmsAdminFormSubmissionsMatch === "object"
-                      ? decodeURIComponent(cmsAdminFormSubmissionsMatch[1])
-                      : undefined,
-                  )
-                : cmsAdminBlogExportMatch
-                  ? handleCmsAdminBlogExportRequest(request, database, env)
-                  : cmsAdminBlogBulkMatch
-                    ? handleCmsAdminBlogBulkRequest(request, database, env)
-                    : cmsAdminBlogMatch
-                      ? handleCmsAdminBlogRequest(request, database, env)
-                      : cmsAdminBlogDetailMatch
-                        ? handleCmsAdminBlogRequest(
-                            request,
-                            database,
-                            env,
-                            decodeURIComponent(cmsAdminBlogDetailMatch[1]),
-                          )
-                        : cmsAdminCategoryMatch
-                          ? handleCmsAdminCategoryRequest(
-                              request,
-                              database,
-                              env,
-                            )
-                          : cmsAdminBlockPresetsMatch
-                            ? handleAdminBlockPresetsRequest(
-                                request,
-                                database,
-                                env,
-                              )
-                            : cmsAdminBlockPresetDetailMatch
-                              ? handleAdminBlockPresetsRequest(
-                                  request,
-                                  database,
-                                  env,
-                                  decodeURIComponent(
-                                    cmsAdminBlockPresetDetailMatch[1],
-                                  ),
-                                )
-                              : cmsAdminFormSettingsMatch
-                                ? handleAdminCmsFormSettingsRequest(
-                                    request,
-                                    database,
-                                    env,
-                                  )
-                                : cmsAdminExperimentsMatch ||
-                                    cmsAdminExperimentCreateMatch
-                                  ? handleAdminCmsExperimentsRequest(
-                                      request,
-                                      database,
-                                      env,
-                                    )
-                                  : cmsAdminExperimentDetailMatch
-                                    ? handleAdminCmsExperimentsRequest(
-                                        request,
-                                        database,
-                                        env,
-                                        decodeURIComponent(
-                                          cmsAdminExperimentDetailMatch[1],
-                                        ),
-                                      )
-                                    : cmsAdminComponentsMatch
-                                      ? handleAdminCmsComponentsRequest(
-                                          request,
-                                          database,
-                                          env,
-                                        )
-                                      : cmsAdminComponentDetailMatch
-                                        ? handleAdminCmsComponentsRequest(
-                                            request,
-                                            database,
-                                            env,
-                                            decodeURIComponent(
-                                              cmsAdminComponentDetailMatch[1],
-                                            ),
-                                          )
-                                        : cmsAdminRedirectsMatch ||
-                                            cmsAdminRedirectDetailMatch ||
-                                            cmsAdminRedirectBulkMatch ||
-                                            cmsAdminRedirectExportMatch ||
-                                            cmsAdminRedirectImportMatch ||
-                                            cmsAdminRedirectResolveMatch
-                                          ? handleAdminCmsRedirectsRequest(
-                                              request,
-                                              database,
-                                              env,
-                                            )
-                                          : adminStorefrontHomeMatch
-                                            ? handleAdminStorefrontHomeRequest(
-                                                request,
-                                                database,
-                                                env,
-                                              )
-                                            : adminWorkflowEntitiesMatch
-                                              ? handleAdminWorkflowEntitiesRequest(
-                                                  request,
-                                                  database,
-                                                  env,
-                                                )
-                                              : cmsAdminMediaListMatch
-                                                ? handleCmsAdminMediaListRequest(
-                                                    request,
-                                                    database,
-                                                    env,
-                                                  )
-                                                : cmsAdminAnnouncementMatch
-                                                  ? handleCmsAdminAnnouncementRequest(
-                                                      request,
-                                                      database,
-                                                      env,
-                                                    )
-                                                  : cmsAdminNavigationMatch
-                                                    ? handleCmsAdminNavigationRequest(
-                                                        request,
-                                                        database,
-                                                        env,
-                                                      )
-                                                    : cmsAdminNavigationPublishMatch
-                                                      ? handleCmsAdminNavigationRequest(
-                                                          request,
-                                                          database,
-                                                          env,
-                                                          true,
-                                                        )
-                                                      : cmsAdminPageMutationsMatch
-                                                        ? handleCmsAdminPageMutationsRequest(
-                                                            request,
-                                                            database,
-                                                            env,
-                                                            decodeURIComponent(
-                                                              cmsAdminPageMutationsMatch[1],
-                                                            ),
-                                                          )
-                                                        : cmsAdminPageDetailMatch
-                                                          ? handleCmsAdminPageRequest(
-                                                              request,
-                                                              database,
-                                                              env,
-                                                              decodeURIComponent(
-                                                                cmsAdminPageDetailMatch[1],
-                                                              ),
-                                                            )
-                                                          : cmsAdminPageListMatch
-                                                            ? handleCmsAdminPageRequest(
-                                                                request,
-                                                                database,
-                                                                env,
-                                                              )
-                                                            : cmsAdminCreateMatch
-                                                              ? handleCmsAdminPageRequest(
-                                                                  request,
-                                                                  database,
-                                                                  env,
-                                                                )
-                                                              : cmsAdminUpdateMatch
-                                                                ? handleCmsAdminPageRequest(
-                                                                    request,
-                                                                    database,
-                                                                    env,
-                                                                    decodeURIComponent(
-                                                                      cmsAdminUpdateMatch[1],
-                                                                    ),
-                                                                  )
-                                                                : pancakeStorefrontProductMatch
-                                                                  ? handlePancakeStorefrontProductRequest(
-                                                                      request,
-                                                                      database,
-                                                                      env,
-                                                                      decodeURIComponent(
-                                                                        pancakeStorefrontProductMatch[1],
-                                                                      ),
-                                                                    )
-                                                                  : cartMatch
-                                                                    ? handleCartRequest(
-                                                                        request,
-                                                                        database,
-                                                                        decodeURIComponent(
-                                                                          cartMatch[1],
-                                                                        ),
-                                                                      )
-                                                                    : inventoryMatch
-                                                                      ? handleInventoryAvailabilityRequest(
-                                                                          request,
-                                                                          database,
-                                                                          decodeURIComponent(
-                                                                            inventoryMatch[1],
-                                                                          ),
-                                                                          {
-                                                                            organizationId:
-                                                                              env.DEFAULT_ORGANIZATION_ID ??
-                                                                              env.CMS_ORGANIZATION_ID,
-                                                                            shopId: env.PANCAKE_SHOP_ID,
-                                                                          },
-                                                                        )
-                                                                      : cartLineMatch
-                                                                        ? handleCartLineQuantityRequest(
-                                                                            request,
-                                                                            database,
-                                                                            decodeURIComponent(
-                                                                              cartLineMatch[1],
-                                                                            ),
-                                                                            decodeURIComponent(
-                                                                              cartLineMatch[2],
-                                                                            ),
-                                                                          )
-                                                                        : cartAddMatch
-                                                                          ? handleAddCartLineRequest(
-                                                                              request,
-                                                                              database,
-                                                                              decodeURIComponent(
-                                                                                cartAddMatch[1],
-                                                                              ),
-                                                                            )
-                                                                          : cartCreateMatch
-                                                                            ? handleCreateCartRequest(
-                                                                                request,
-                                                                                database,
-                                                                              )
-                                                                            : cartUpdateMatch
-                                                                              ? handleCartUpdateRequest(
-                                                                                  request,
-                                                                                  database,
-                                                                                  decodeURIComponent(
-                                                                                    cartUpdateMatch[1],
-                                                                                  ),
-                                                                                )
-                                                                              : customerOrdersMatch
-                                                                                ? isLocalSimulatedCommerce(
-                                                                                    env,
-                                                                                  )
-                                                                                  ? handleSimulatedCustomerOrdersRequest(
-                                                                                      request,
-                                                                                      env,
-                                                                                    )
-                                                                                  : handleCustomerOrdersRequest(
-                                                                                      request,
-                                                                                      database,
-                                                                                      env,
-                                                                                    )
-                                                                                : customerReceiptMatch
-                                                                                  ? handleCustomerReceiptRequest(
-                                                                                      request,
-                                                                                      database,
-                                                                                      env,
-                                                                                      decodeURIComponent(
-                                                                                        customerReceiptMatch[1],
-                                                                                      ),
-                                                                                    )
-                                                                                  : customerOrderDetailMatch
-                                                                                    ? isLocalSimulatedCommerce(
-                                                                                        env,
-                                                                                      )
-                                                                                      ? handleSimulatedCustomerOrderDetailRequest(
-                                                                                          request,
-                                                                                          env,
-                                                                                          customerOrderDetailMatch[1],
-                                                                                        )
-                                                                                      : handleCustomerOrderDetailRequest(
-                                                                                          request,
-                                                                                          database,
-                                                                                          env,
-                                                                                          decodeURIComponent(
-                                                                                            customerOrderDetailMatch[1],
-                                                                                          ),
-                                                                                        )
-                                                                                    : customerMarketingPreferencesMatch
-                                                                                      ? handleCustomerMarketingPreferencesRequest(
-                                                                                          request,
-                                                                                          database,
-                                                                                          env,
-                                                                                        )
-                                                                                      : customerOrderPreferencesMatch
-                                                                                        ? handleCustomerOrderPreferencesRequest(
-                                                                                            request,
-                                                                                            database,
-                                                                                            env,
-                                                                                          )
-                                                                                        : customerProfileMatch
-                                                                                          ? handleCustomerProfileRequest(
-                                                                                              request,
-                                                                                              database,
-                                                                                              env,
-                                                                                            )
-                                                                                          : sitemapXmlMatch
-                                                                                            ? handleSitemapXmlRequest(
-                                                                                                request,
-                                                                                                database,
-                                                                                                env.CMS_ORGANIZATION_ID ??
-                                                                                                  env.DEFAULT_ORGANIZATION_ID,
-                                                                                                env.PUBLIC_SITE_URL,
-                                                                                              )
-                                                                                            : sitemapMatch
-                                                                                              ? handleSitemapRequest(
-                                                                                                  request,
-                                                                                                  database,
-                                                                                                  env.CMS_ORGANIZATION_ID ??
-                                                                                                    env.DEFAULT_ORGANIZATION_ID,
-                                                                                                )
-                                                                                              : categoriesMatch
-                                                                                                ? handleCategoryRequest(
-                                                                                                    request,
-                                                                                                    database,
-                                                                                                    env.CMS_ORGANIZATION_ID ??
-                                                                                                      env.DEFAULT_ORGANIZATION_ID,
-                                                                                                  )
-                                                                                                : categoryMatch
-                                                                                                  ? handleCategoryRequest(
-                                                                                                      request,
-                                                                                                      database,
-                                                                                                      env.CMS_ORGANIZATION_ID ??
-                                                                                                        env.DEFAULT_ORGANIZATION_ID,
-                                                                                                      decodeURIComponent(
-                                                                                                        categoryMatch[1],
-                                                                                                      ),
-                                                                                                    )
-                                                                                                  : blogListMatch
-                                                                                                    ? handleBlogRequest(
-                                                                                                        request,
-                                                                                                        database,
-                                                                                                        env.CMS_ORGANIZATION_ID ??
-                                                                                                          env.DEFAULT_ORGANIZATION_ID,
-                                                                                                      )
-                                                                                                    : blogPostMatch
-                                                                                                      ? handleBlogRequest(
-                                                                                                          request,
-                                                                                                          database,
-                                                                                                          env.CMS_ORGANIZATION_ID ??
-                                                                                                            env.DEFAULT_ORGANIZATION_ID,
-                                                                                                          decodeURIComponent(
-                                                                                                            blogPostMatch[1],
-                                                                                                          ),
-                                                                                                        )
-                                                                                                      : storefrontMetadataMatch
-                                                                                                        ? handleStorefrontMetadataRequest(
-                                                                                                            request,
-                                                                                                            database,
-                                                                                                          )
-                                                                                                        : storefrontHomeMatch
-                                                                                                          ? handleStorefrontHomeRequest(
-                                                                                                              request,
-                                                                                                              database,
-                                                                                                              env.CMS_ORGANIZATION_ID ??
-                                                                                                                env.DEFAULT_ORGANIZATION_ID,
-                                                                                                            )
-                                                                                                          : announcementMatch
-                                                                                                            ? handleAnnouncementRequest(
-                                                                                                                request,
-                                                                                                                database,
-                                                                                                                env.CMS_ORGANIZATION_ID ??
-                                                                                                                  env.DEFAULT_ORGANIZATION_ID,
-                                                                                                              )
-                                                                                                              : navigationMatch
-                                                                                                              ? handleNavigationRequest(
-                                                                                                                  request,
-                                                                                                                  database,
-                                                                                                                  env.CMS_ORGANIZATION_ID ??
-                                                                                                                    env.DEFAULT_ORGANIZATION_ID,
-                                                                                                                  )
-                                                                                                              : experimentsMatch
-                                                                                                                ? handleCmsExperimentsPublicRequest(
-                                                                                                                    request,
-                                                                                                                    database,
-                                                                                                                    env.CMS_ORGANIZATION_ID ??
-                                                                                                                      env.DEFAULT_ORGANIZATION_ID,
-                                                                                                                  )
-                                                                                                              : cmsPageMatch
-                                                                                                                ? handleCmsPageRequest(
-                                                                                                                    request,
-                                                                                                                    database,
-                                                                                                                    decodeURIComponent(
-                                                                                                                      cmsPageMatch[1],
-                                                                                                                    ),
-                                                                                                                    env.CMS_ORGANIZATION_ID ??
-                                                                                                                      env.DEFAULT_ORGANIZATION_ID,
-                                                                                                                  )
-                                                                                                                : new Response(
-                                                                                                                    "Not Found",
-                                                                                                                    {
-                                                                                                                      status: 404,
-                                                                                                                    },
-                                                                                                                  ),
+          (database) =>
+            dispatchNativeRoute(
+              request,
+              database,
+              env,
+              nativeRouteMatches as unknown as ReturnType<typeof matchBackendRoutes>,
+            ),
           nativeDatabaseRole(nativeRouteMatches),
         );
       const publicReadKeyValue = publicReadKey(request, env);
