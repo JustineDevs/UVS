@@ -20,7 +20,17 @@ export function validateProtection(branch, protection) {
   const checks = checkNames(protection);
   for (const check of REQUIRED_CHECKS) if (!checks.has(check)) failures.push(`${branch}: required status check missing: ${check}`);
   if (branch === "main" && !checks.has("main changes must come from dev")) failures.push("main: promotion source check is missing");
-  if (!protection?.required_pull_request_reviews) failures.push(`${branch}: pull-request review policy is missing`);
+  const reviewPolicy = protection?.required_pull_request_reviews;
+  if (!reviewPolicy) {
+    failures.push(`${branch}: pull-request review policy is missing`);
+  } else {
+    if (Number(reviewPolicy.required_approving_review_count) < 1) {
+      failures.push(`${branch}: at least one approving review is required`);
+    }
+    if (reviewPolicy.require_last_push_approval !== true) {
+      failures.push(`${branch}: approval after the last push is required`);
+    }
+  }
   return failures;
 }
 

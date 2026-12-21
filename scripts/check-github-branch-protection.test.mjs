@@ -5,7 +5,7 @@ import { validateProtection } from "./check-github-branch-protection.mjs";
 const checks = ["gate", "pnpm-audit", "gitleaks", "trivy", "semgrep"];
 const valid = (branch) => ({
   required_status_checks: { strict: true, contexts: [...checks, ...(branch === "main" ? ["main changes must come from dev"] : [])] },
-  required_pull_request_reviews: { required_approving_review_count: 0 },
+  required_pull_request_reviews: { required_approving_review_count: 1, require_last_push_approval: true },
   required_conversation_resolution: { enabled: true },
   required_linear_history: { enabled: true },
   enforce_admins: { enabled: true },
@@ -34,4 +34,13 @@ test("branch protection audit rejects destructive branch settings", () => {
   protection.allow_deletions.enabled = true;
   const failures = validateProtection("dev", protection);
   assert.deepEqual(failures, ["dev: force pushes are allowed", "dev: branch deletion is allowed"]);
+});
+
+test("branch protection audit rejects a zero-approval or stale-last-push policy", () => {
+  const protection = valid("dev");
+  protection.required_pull_request_reviews.required_approving_review_count = 0;
+  protection.required_pull_request_reviews.require_last_push_approval = false;
+  const failures = validateProtection("dev", protection);
+  assert.match(failures.join("\n"), /at least one approving review is required/);
+  assert.match(failures.join("\n"), /approval after the last push is required/);
 });
