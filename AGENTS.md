@@ -18,6 +18,10 @@ Before editing files for a substantial task:
   `~/.agents/skills/` and `~/.codex/skills/`. Use the most specific applicable
   skill and follow its `SKILL.md` before editing; do not modify skill files as
   part of ordinary repository work.
+- For architecture, integrations, release readiness, security, stress testing,
+  destructive cleanup, or any multi-step change, explicitly invoke `$maestro`
+  before implementation. `$maestro` is the required planning and evidence gate;
+  do not skip it because the requested edit appears small after investigation.
 - When the task spans architecture, integrations, release readiness, security,
   stress testing, or multiple application surfaces, trigger the Maestro
   workflow when available. Maestro owns next-step selection and may route

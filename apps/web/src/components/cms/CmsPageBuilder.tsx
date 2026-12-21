@@ -11,7 +11,6 @@ import {
   resolveCmsComponentDefinition,
 } from "@universal-music-store/platform-data";
 import { cmsMutationHeaders } from "@/lib/cms-mutation-headers";
-import { sanitizeTrustedPublicUrl } from "@/lib/platform";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import Image from "next/image";
@@ -36,23 +35,15 @@ import {
   ChevronLeft,
   ChevronRight,
   Box,
-  Eye,
   FileText,
   Layers,
-  Maximize2,
   Menu,
   Minus,
   Paintbrush,
   Redo2,
-  Rocket,
-  Save,
-  Smartphone,
   Sparkles,
-  SunMoon,
   Undo2,
   X,
-  ZoomIn,
-  ZoomOut,
   MousePointer2,
 } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -111,6 +102,7 @@ import { CmsInspectorTabs, type CmsInspectorTab } from "./CmsInspectorTabs";
 import { CmsInspectorElementProperties } from "./CmsInspectorElementProperties";
 import { CmsInspectorAdvancedPanel } from "./CmsInspectorAdvancedPanel";
 import { CmsComponentCanvasPanel } from "./CmsComponentCanvasPanel";
+import { CmsBuilderViewportControls } from "./CmsBuilderViewportControls";
 import {
   CMS_PAGE_DOM_BLOCK_ID,
   createVisualPrimitiveBlock,
@@ -1559,152 +1551,37 @@ export function CmsPageBuilder({
             setPaletteTab("sections");
           }}
         />
-        <div className="ml-auto flex items-center gap-1 border-l border-slate-200 pl-2 max-sm:ml-0 max-sm:w-full max-sm:flex-wrap max-sm:justify-end max-sm:border-l-0 max-sm:pl-0">
-          <div className="relative">
-            <button
-              type="button"
-              className={`grid size-8 place-items-center rounded hover:bg-slate-100 ${breakpointsOpen || device ? "bg-slate-100 text-slate-900" : ""}`}
-              onClick={() => setBreakpointsOpen((open) => !open)}
-              aria-expanded={breakpointsOpen}
-              aria-label="Breakpoints"
-              title="Breakpoints"
-            >
-              <Smartphone className="size-3.5" />
-            </button>
-            {breakpointsOpen ? (
-              <div className="absolute right-0 top-9 z-50 w-44 rounded border border-slate-200 bg-white p-1 shadow-xl">
-                {CMS_CANVAS_DEVICES.map(([name, label, width, height, Icon]) => (
-                  <button
-                    key={name}
-                    type="button"
-                    onClick={() => {
-                      setDevice(name);
-                      setBreakpointsOpen(false);
-                    }}
-                    className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[11px] hover:bg-slate-100 ${device === name ? "bg-slate-100 text-slate-900" : "text-slate-600"}`}
-                    aria-label={`Preview at ${label}`}
-                    title={`${label} · ${width} × ${height}`}
-                  >
-                    <Icon className="size-3.5" />
-                    <span>{label}</span>
-                  </button>
-                ))}
-              </div>
-            ) : null}
-          </div>
-          <span className="mx-1 h-5 w-px bg-slate-200" />
-          <button
-            type="button"
-            className="grid size-8 place-items-center rounded hover:bg-slate-100"
-            onClick={() => setZoom((v) => Math.max(10, v - 10))}
-            aria-label="Zoom out"
-            title="Zoom out"
-          >
-            <ZoomOut className="size-3.5" />
-          </button>
-          <span className="w-9 text-center text-[10px] tabular-nums">
-            {zoom}%
-          </span>
-          <button
-            type="button"
-            className="grid size-8 place-items-center rounded hover:bg-slate-100"
-            onClick={() => setZoom((v) => Math.min(100, v + 10))}
-            aria-label="Zoom in"
-            title="Zoom in"
-          >
-            <ZoomIn className="size-3.5" />
-          </button>
-          <button
-            type="button"
-            className="grid size-8 place-items-center rounded hover:bg-slate-100"
-            onClick={() => void toggleFullscreen()}
-            aria-label="Fullscreen"
-            title="Fullscreen (F11)"
-          >
-            <Maximize2 className="size-3.5" />
-          </button>
-          <button
-            type="button"
-            className={`grid size-8 place-items-center rounded hover:bg-slate-100 ${styleTheme ? "bg-slate-100 text-slate-900" : ""}`}
-            onClick={() =>
-              setStyleTheme((current) =>
-                current === "dark" ? "light" : "dark",
-              )
+        <CmsBuilderViewportControls
+          device={device}
+          onDeviceChange={(nextDevice) => {
+            setDevice(nextDevice);
+            setBreakpointsOpen(false);
+          }}
+          breakpointsOpen={breakpointsOpen}
+          onToggleBreakpoints={() => setBreakpointsOpen((open) => !open)}
+          zoom={zoom}
+          onZoomChange={setZoom}
+          onToggleFullscreen={() => void toggleFullscreen()}
+          styleTheme={styleTheme}
+          onToggleTheme={() =>
+            setStyleTheme((current) => (current === "dark" ? "light" : "dark"))
+          }
+          toolbarActions={toolbarActions}
+          onSave={!toolbarActions && onSave ? () => onSave(blocks) : undefined}
+          previewUrl={previewUrl}
+          onPublish={onPublish ? () => onPublish(blocks) : undefined}
+          disabled={disabled}
+          codeOpen={rightOpen && rightTab === "code"}
+          onToggleCode={() => {
+            if (rightOpen && rightTab === "code") {
+              setRightOpen(false);
+              return;
             }
-            aria-label="Toggle color theme"
-            aria-pressed={styleTheme === "dark"}
-            title="Toggle color theme"
-          >
-            <SunMoon className="size-3.5" />
-          </button>
-          {!toolbarActions && onSave ? (
-            <button
-              type="button"
-              className="grid size-8 place-items-center rounded hover:bg-slate-100"
-              onClick={() => {
-                onSave(blocks);
-              }}
-              aria-label="Save"
-              title="Save (Ctrl/Cmd + S)"
-            >
-              <Save className="size-3.5" />
-            </button>
-          ) : null}
-          {previewUrl || onPublish ? (
-            <div className="ml-1 flex h-8 items-stretch overflow-hidden rounded-lg border border-slate-200 bg-white">
-              <button
-                type="button"
-                className={`inline-flex items-center gap-1.5 px-2.5 text-[11px] font-medium hover:bg-slate-50 ${rightOpen && rightTab === "code" ? "bg-slate-100 text-slate-900" : "text-slate-600"}`}
-                onClick={() => {
-                  if (rightOpen && rightTab === "code") {
-                    setRightOpen(false);
-                    return;
-                  }
-                  setRightTab("code");
-                  setRightOpen(true);
-                  setMessage("Edit the page body source, then save the page.");
-                }}
-                aria-expanded={rightOpen && rightTab === "code"}
-                aria-label="Code"
-                title="Open code editor"
-              >
-                <span className="font-mono text-[10px]" aria-hidden="true">&lt;/&gt;</span>
-                Code
-              </button>
-              <span className="my-1 w-px bg-slate-200" aria-hidden="true" />
-              {previewUrl ? (
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1.5 px-2.5 text-[11px] font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-inset"
-                  onClick={() => {
-                    const safePreviewUrl = sanitizeTrustedPublicUrl(previewUrl);
-                    if (safePreviewUrl)
-                      window.open(safePreviewUrl, "_blank", "noopener,noreferrer");
-                  }}
-                  aria-label="Preview"
-                  title="Open preview in a new tab"
-                >
-                  <Eye className="size-3.5" aria-hidden="true" />
-                  Preview
-                </button>
-              ) : null}
-              {onPublish ? (
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1.5 bg-slate-900 px-3 text-[11px] font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-inset"
-                  onClick={() => onPublish(blocks)}
-                  disabled={disabled}
-                  aria-label="Publish page"
-                  title="Publish page"
-                >
-                  <Rocket className="size-3.5" aria-hidden="true" />
-                  Publish
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-          {toolbarActions}
-        </div>
+            setRightTab("code");
+            setRightOpen(true);
+            setMessage("Edit the page body source, then save the page.");
+          }}
+        />
       </header>
       <div className="flex min-h-0 flex-1 pl-11">
         <BuilderNavigationRail
