@@ -188,6 +188,8 @@ export function publicReadKey(request: Request, env: BackendEnv): string | null 
     url.pathname !== "/store/navigation" &&
     url.pathname !== "/store/announcements" &&
     url.pathname !== "/store/experiments" &&
+    !/^\/store\/pages\/[^/]+$/.test(url.pathname) &&
+    !/^\/store\/categories(?:\/[^/]+)?$/.test(url.pathname) &&
     url.pathname !== "/storefront/home" &&
     url.pathname !== "/storefront/public-metadata"
   )

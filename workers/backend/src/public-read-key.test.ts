@@ -11,9 +11,24 @@ test("includes public CMS experiments in the tenant-scoped edge-read set", () =>
   );
 });
 
-test("does not cache CMS page reads through the shared public-read set", () => {
+test("includes published CMS page reads with their locale in the key", () => {
   assert.equal(
     publicReadKey(new Request("https://worker.test/store/pages/about?locale=en"), env),
+    "org_preview:/store/pages/about?locale=en",
+  );
+});
+
+test("keeps locale and route shape in category public-read keys", () => {
+  assert.equal(
+    publicReadKey(new Request("https://worker.test/store/categories/guitars?locale=fil"), env),
+    "org_preview:/store/categories/guitars?locale=fil",
+  );
+  assert.equal(
+    publicReadKey(new Request("https://worker.test/store/categories?locale=en"), env),
+    "org_preview:/store/categories?locale=en",
+  );
+  assert.equal(
+    publicReadKey(new Request("https://worker.test/store/categories/guitars/extra?locale=en"), env),
     null,
   );
 });
