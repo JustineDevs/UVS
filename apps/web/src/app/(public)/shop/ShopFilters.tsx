@@ -5,7 +5,7 @@ import { ShopPriceRangeForm } from "@/components/ShopPriceRangeForm";
 import { ShopFilterDrawer } from "@/components/ShopFilterDrawer";
 import { ShopFilterGroup } from "@/components/ShopFilterGroup";
 
-type ShopFacetValues = {
+export type ShopFacetValues = {
   types: string[];
   finishes: string[];
   brands: string[];
