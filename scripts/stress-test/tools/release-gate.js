@@ -87,9 +87,14 @@ function run(gateName, cmd, args = []) {
   const result = spawnSync(program, [...rest, ...args], {
     cwd: root,
     shell: true,
-    encoding: "utf8",
+    encoding: noReport ? undefined : "utf8",
+    stdio: noReport ? "inherit" : ["inherit", "pipe", "pipe"],
     maxBuffer: 256 * 1024 * 1024,
   });
+  if (noReport) {
+    emitLine(`[exit ${result.status ?? 1}] ${gateName}`);
+    return result.status ?? 1;
+  }
   const out = [result.stdout, result.stderr].filter(Boolean).join("");
   if (out) emit(out);
   const code = result.status;
@@ -109,10 +114,16 @@ function runAsync(gateName, cmd, args = []) {
       cwd: root,
       shell: true,
       env: process.env,
+      stdio: noReport ? ["inherit", "pipe", "pipe"] : undefined,
     });
     let output = "";
-    child.stdout?.on("data", (chunk) => { output += chunk.toString(); });
-    child.stderr?.on("data", (chunk) => { output += chunk.toString(); });
+    if (noReport) {
+      child.stdout?.pipe(process.stdout);
+      child.stderr?.pipe(process.stderr);
+    } else {
+      child.stdout?.on("data", (chunk) => { output += chunk.toString(); });
+      child.stderr?.on("data", (chunk) => { output += chunk.toString(); });
+    }
     child.on("error", (error) => {
       if (settled) return;
       settled = true;
