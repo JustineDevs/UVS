@@ -42,6 +42,22 @@ test("dev catalog reads refuse the production POS shop before network access", a
   assert.equal(fetchCalls, 0);
 });
 
+test("dev shop discovery refuses the production POS shop before network access", async () => {
+  let fetchCalls = 0;
+  const client = createPancakeCatalogClient({
+    APP_ENV: "dev",
+    DEFAULT_ORGANIZATION_ID: "uvs-preview",
+    PANCAKE_POS_API_KEY: "server-only",
+    PANCAKE_SHOP_ID: "430189493",
+    fetch: async () => {
+      fetchCalls += 1;
+      return new Response("unexpected", { status: 200 });
+    },
+  });
+  await assert.rejects(() => client.listShops(), /pancake_shop_environment_mismatch/);
+  assert.equal(fetchCalls, 0);
+});
+
 test("bounded Pancake page fetch does not prefetch later pages", async () => {
   const requests: string[] = [];
   const client = createPancakeCatalogClient({ PANCAKE_POS_API_KEY: "server-only", PANCAKE_SHOP_ID: "shop-a", fetch: async (input) => {
