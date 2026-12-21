@@ -13,7 +13,6 @@ import {
 import { cmsMutationHeaders } from "@/lib/cms-mutation-headers";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
-import Image from "next/image";
 import {
   DndContext,
   KeyboardSensor,
@@ -31,7 +30,6 @@ import {
 import { animate } from "animejs";
 import type { PickedMedia } from "@/components/catalog/CatalogMediaPickerDialog";
 import {
-  ArrowLeft,
   ChevronLeft,
   ChevronRight,
   Box,
@@ -65,9 +63,6 @@ import type { BuilderPage } from "./useCmsPageNavigation";
 import { resolvedComponentProps } from "./cms-component-props";
 import { useCmsPaneResize } from "./useCmsPaneResize";
 import { useCmsKeyboardShortcuts } from "./useCmsKeyboardShortcuts";
-import { CmsPageSwitcher } from "./CmsPageSwitcher";
-import { CmsBuilderLayoutDialog } from "./CmsBuilderLayoutDialog";
-import { CmsRevisionMenu } from "./CmsRevisionMenu";
 import { CmsConfigurationPanel } from "./CmsConfigurationPanel";
 import { useCmsPreviewDraftSync } from "./useCmsPreviewDraftSync";
 import { useCmsRevisions } from "./useCmsRevisions";
@@ -101,8 +96,7 @@ import { CmsInspectorTabs, type CmsInspectorTab } from "./CmsInspectorTabs";
 import { CmsInspectorElementProperties } from "./CmsInspectorElementProperties";
 import { CmsInspectorAdvancedPanel } from "./CmsInspectorAdvancedPanel";
 import { CmsComponentCanvasPanel } from "./CmsComponentCanvasPanel";
-import { CmsBuilderViewportControls } from "./CmsBuilderViewportControls";
-import { CmsBuilderHistoryControls } from "./CmsBuilderHistoryControls";
+import { CmsBuilderToolbar } from "./CmsBuilderToolbar";
 import {
   useCmsBuilderSelectionGuard,
   useCmsPropsDraft,
@@ -157,30 +151,6 @@ type CmsLeftTab =
   | "configuration"
   | "ai";
 type PreviewTarget = CmsPreviewTarget;
-function VisualEditorIcon({
-  name,
-  className = "size-4",
-}: {
-  name:
-    | "file-manager-layout"
-    | "left-column-layout"
-    | "right-column-layout"
-    | "folder"
-    | "icon-list"
-    | "file";
-  className?: string;
-}) {
-  return (
-    <Image
-      src={`/editor-icons/${name}.svg`}
-      alt=""
-      aria-hidden="true"
-      className={className}
-      width={16}
-      height={16}
-    />
-  );
-}
 
 function BuilderNavigationRail({
   open,
@@ -1388,172 +1358,101 @@ export function CmsPageBuilder({
       className={`${immersive && !fullscreen ? "fixed inset-0 z-50 h-screen w-screen" : "relative min-h-[760px] rounded-2xl"} flex flex-col overflow-hidden border border-slate-200/90 bg-slate-100 text-slate-700 shadow-[0_24px_80px_-32px_rgba(15,23,42,0.45)] ring-1 ring-slate-950/[0.03] ${resizingPane ? "cursor-col-resize" : ""}`}
       aria-label="Visual page builder"
     >
-      <header
-        className="relative z-50 flex min-h-14 shrink-0 flex-wrap items-center gap-1 overflow-y-auto border-b border-slate-200/90 bg-white/95 pl-12 pr-3 text-slate-500 backdrop-blur max-sm:max-h-24"
-        role="toolbar"
-        aria-label="CMS editor actions"
-        aria-controls="cms-editor-canvas"
-      >
-        <button
-          type="button"
-          className="absolute left-2 grid size-9 place-items-center rounded-lg hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
-          onClick={onClose}
-          aria-label="Back to admin"
-          title="Back to admin"
-        >
-          <ArrowLeft className="size-4 text-slate-600" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className="grid size-9 place-items-center rounded-lg hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
-          onClick={() => {
-            setLeftOpen(true);
-            setLeftTab("files");
-          }}
-          aria-label="Toggle file manager"
-          aria-pressed={leftOpen && leftTab === "files"}
-          title="Toggle file manager"
-        >
-          <VisualEditorIcon name="file-manager-layout" />
-        </button>
-        <button
-          type="button"
-          className="grid size-9 place-items-center rounded-lg hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
-          onClick={() => setLeftOpen((v) => !v)}
-          aria-label="Toggle left column"
-          aria-pressed={leftOpen}
-          title="Toggle left column"
-        >
-          <VisualEditorIcon name="left-column-layout" />
-        </button>
-        <div className="relative">
-          <button
-            type="button"
-            className={`grid size-9 place-items-center rounded-lg hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 ${layoutDialogOpen ? "bg-slate-100 text-slate-900" : ""}`}
-            onClick={() => setLayoutDialogOpen((open) => !open)}
-            aria-expanded={layoutDialogOpen}
-            aria-haspopup="dialog"
-            aria-label="Open layout options"
-            title="Layout options"
-          >
-            <VisualEditorIcon name="right-column-layout" />
-          </button>
-          {layoutDialogOpen ? (
-            <CmsBuilderLayoutDialog
-              leftOpen={leftOpen}
-              rightOpen={rightOpen}
-              navigatorVisible={leftOpen && leftTab === "layers" && navigatorOpen}
-              onApplyLayout={(showLeft, showRight) => {
-                setLeftOpen(showLeft);
-                setRightOpen(showRight);
-                setLayoutDialogOpen(false);
-              }}
-              onToggleNavigator={() => {
-                const visible = leftOpen && leftTab === "layers" && navigatorOpen;
-                if (visible) {
-                  setNavigatorOpen(false);
-                  setLeftOpen(false);
-                } else {
-                  setNavigatorOpen(true);
-                  setLeftOpen(true);
-                  setLeftTab("layers");
-                }
-                setLayoutDialogOpen(false);
-              }}
-            />
-          ) : null}
-        </div>
-        <div className="mx-2 h-5 w-px bg-slate-200" aria-hidden="true" />
-        <CmsBuilderHistoryControls
-          disabled={disabled}
-          canUndo={Boolean(history.past.length)}
-          canRedo={Boolean(history.future.length)}
-          onUndo={() => {
-            const result = undoCmsCommand(history, blocks);
-            if (result.state === blocks) return;
-            setHistory(result.history);
-            onChange(result.state);
-            const mutation = persistedCmsMutation(blocks, result.state);
-            if (mutation) onMutation?.(mutation);
-          }}
-          onRedo={() => {
-            const result = redoCmsCommand(history, blocks);
-            if (result.state === blocks) return;
-            setHistory(result.history);
-            onChange(result.state);
-            const mutation = persistedCmsMutation(blocks, result.state);
-            if (mutation) onMutation?.(mutation);
-          }}
-          navigatorActive={leftOpen && leftTab === "layers"}
-          onOpenNavigator={() => {
+      <CmsBuilderToolbar
+        disabled={disabled}
+        history={history}
+        blocks={blocks}
+        currentPageId={currentPageId}
+        revisions={revisions}
+        revisionsLoading={revisionsLoading}
+        revisionsOpen={revisionsOpen}
+        onToggleRevisions={() => setRevisionsOpen((open) => !open)}
+        onRestoreRevision={restoreRevision}
+        onChange={onChange}
+        onHistoryChange={setHistory}
+        onMutation={onMutation}
+        onClose={onClose}
+        leftOpen={leftOpen}
+        rightOpen={rightOpen}
+        navigatorActive={leftOpen && leftTab === "layers"}
+        navigatorVisible={leftOpen && leftTab === "layers" && navigatorOpen}
+        filesActive={leftOpen && leftTab === "files"}
+        layoutDialogOpen={layoutDialogOpen}
+        onToggleLeft={() => setLeftOpen((open) => !open)}
+        onOpenFiles={() => {
+          setLeftOpen(true);
+          setLeftTab("files");
+        }}
+        onToggleLayout={() => setLayoutDialogOpen((open) => !open)}
+        onApplyLayout={(showLeft, showRight) => {
+          setLeftOpen(showLeft);
+          setRightOpen(showRight);
+          setLayoutDialogOpen(false);
+        }}
+        onToggleNavigator={() => {
+          const visible = leftOpen && leftTab === "layers" && navigatorOpen;
+          if (visible) {
+            setNavigatorOpen(false);
+            setLeftOpen(false);
+          } else {
+            setNavigatorOpen(true);
             setLeftOpen(true);
             setLeftTab("layers");
-            setNavigatorOpen(true);
-          }}
-        />
-        {currentPageId ? (
-          <CmsRevisionMenu
-            revisions={revisions}
-            loading={revisionsLoading}
-            open={revisionsOpen}
-            onToggle={() => setRevisionsOpen((open) => !open)}
-            onRestore={restoreRevision}
-          />
-        ) : null}
-        <CmsPageSwitcher
-          key={currentPageId ?? "home"}
-          pages={pages}
-          currentPageId={currentPageId}
-          pageTitle={pageTitle}
-          settings={settings}
-          onSelectPage={onSelectPage}
-          onNewPage={onNewPage}
-          onDuplicatePage={onDuplicatePage}
-          onPreviewPage={onPreviewPage}
-          onMakeStorefrontEditable={onMakeStorefrontEditable}
-          onDeletePage={onDeletePage}
-          onOpenSettings={() => {
-            setRightTab("settings");
-            setRightOpen(true);
-          }}
-          onOpenSections={() => {
-            setLeftOpen(true);
-            setLeftTab("sections");
-            setPaletteTab("sections");
-          }}
-        />
-        <CmsBuilderViewportControls
-          device={device}
-          onDeviceChange={(nextDevice) => {
-            setDevice(nextDevice);
-            setBreakpointsOpen(false);
-          }}
-          breakpointsOpen={breakpointsOpen}
-          onToggleBreakpoints={() => setBreakpointsOpen((open) => !open)}
-          zoom={zoom}
-          onZoomChange={setZoom}
-          onToggleFullscreen={() => void toggleFullscreen()}
-          styleTheme={styleTheme}
-          onToggleTheme={() =>
-            setStyleTheme((current) => (current === "dark" ? "light" : "dark"))
           }
-          toolbarActions={toolbarActions}
-          onSave={!toolbarActions && onSave ? () => onSave(blocks) : undefined}
-          previewUrl={previewUrl}
-          onPublish={onPublish ? () => onPublish(blocks) : undefined}
-          disabled={disabled}
-          codeOpen={rightOpen && rightTab === "code"}
-          onToggleCode={() => {
-            if (rightOpen && rightTab === "code") {
-              setRightOpen(false);
-              return;
-            }
-            setRightTab("code");
-            setRightOpen(true);
-            setMessage("Edit the page body source, then save the page.");
-          }}
-        />
-      </header>
+          setLayoutDialogOpen(false);
+        }}
+        onOpenNavigator={() => {
+          setLeftOpen(true);
+          setLeftTab("layers");
+          setNavigatorOpen(true);
+        }}
+        pages={pages}
+        pageTitle={pageTitle}
+        settings={settings}
+        onSelectPage={onSelectPage}
+        onNewPage={onNewPage}
+        onDuplicatePage={onDuplicatePage}
+        onPreviewPage={onPreviewPage}
+        onMakeStorefrontEditable={onMakeStorefrontEditable}
+        onDeletePage={onDeletePage}
+        onOpenSettings={() => {
+          setRightTab("settings");
+          setRightOpen(true);
+        }}
+        onOpenSections={() => {
+          setLeftOpen(true);
+          setLeftTab("sections");
+          setPaletteTab("sections");
+        }}
+        device={device}
+        onDeviceChange={(nextDevice) => {
+          setDevice(nextDevice);
+          setBreakpointsOpen(false);
+        }}
+        breakpointsOpen={breakpointsOpen}
+        onToggleBreakpoints={() => setBreakpointsOpen((open) => !open)}
+        zoom={zoom}
+        onZoomChange={setZoom}
+        onToggleFullscreen={() => void toggleFullscreen()}
+        styleTheme={styleTheme}
+        onToggleTheme={() =>
+          setStyleTheme((current) => (current === "dark" ? "light" : "dark"))
+        }
+        toolbarActions={toolbarActions}
+        onSave={!toolbarActions && onSave ? () => onSave(blocks) : undefined}
+        previewUrl={previewUrl}
+        onPublish={onPublish ? () => onPublish(blocks) : undefined}
+        rightTab={rightTab}
+        onToggleCode={() => {
+          if (rightOpen && rightTab === "code") {
+            setRightOpen(false);
+            return;
+          }
+          setRightTab("code");
+          setRightOpen(true);
+          setMessage("Edit the page body source, then save the page.");
+        }}
+      />
       <div className="flex min-h-0 flex-1 pl-11">
         <BuilderNavigationRail
           open={leftOpen}
