@@ -35,7 +35,6 @@ import {
   Box,
   FileText,
   Menu,
-  Minus,
   Paintbrush,
   Sparkles,
   X,
@@ -63,7 +62,6 @@ import type { BuilderPage } from "./useCmsPageNavigation";
 import { resolvedComponentProps } from "./cms-component-props";
 import { useCmsPaneResize } from "./useCmsPaneResize";
 import { useCmsKeyboardShortcuts } from "./useCmsKeyboardShortcuts";
-import { CmsConfigurationPanel } from "./CmsConfigurationPanel";
 import { useCmsPreviewDraftSync } from "./useCmsPreviewDraftSync";
 import { useCmsRevisions } from "./useCmsRevisions";
 import { useCmsPreviewFrameSync } from "./useCmsPreviewFrameSync";
@@ -85,13 +83,9 @@ import {
   type CmsPreviewTarget,
   useCmsPreviewSelection,
 } from "./cms-preview-selection";
-import {
-  ComponentTree,
-  SortableSlotItem,
-  type ComponentNode,
-} from "./CmsBuilderTree";
+import { SortableSlotItem, type ComponentNode } from "./CmsBuilderTree";
 import { CmsBuilderNavigator } from "./CmsBuilderNavigator";
-import { CmsBuilderPalette } from "./CmsBuilderPalette";
+import { CmsBuilderSidebar } from "./CmsBuilderSidebar";
 import { CmsInspectorTabs, type CmsInspectorTab } from "./CmsInspectorTabs";
 import { CmsInspectorElementProperties } from "./CmsInspectorElementProperties";
 import { CmsInspectorAdvancedPanel } from "./CmsInspectorAdvancedPanel";
@@ -1464,253 +1458,67 @@ export function CmsPageBuilder({
           }}
         />
         {leftOpen ? (
-          <aside
-            className="z-30 flex min-h-0 w-[var(--cms-pane-width)] shrink-0 flex-col border-r border-slate-200 bg-slate-50/80 max-sm:absolute max-sm:left-11 max-sm:top-14 max-sm:bottom-0 max-sm:w-[min(290px,max(0px,calc(100vw_-_44px)))] max-sm:shadow-xl"
-            style={{ "--cms-pane-width": `${leftPaneWidth}px` } as CSSProperties}
-          >
-            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
-              {leftTab === "layers" ? navigatorPanel : null}
-              {leftTab === "files" ? (
-                <div className="-m-4 min-h-full">
-                  <CmsMediaManager />
-                </div>
-              ) : null}
-              {leftTab === "configuration" ? (
-                <CmsConfigurationPanel
-                  cssVariables={cssVariables}
-                  tab={configurationTab}
-                  query={configurationQuery}
-                  stylesBaseOpen={stylesBaseOpen}
-                  onTabChange={setConfigurationTab}
-                  onQueryChange={setConfigurationQuery}
-                  onToggleStylesBase={() => setStylesBaseOpen((open) => !open)}
-                />
-              ) : null}
-              {leftTab === "ai" ? (
-                <section
-                  aria-label="AI assistant (temporarily unavailable)"
-                  className="space-y-3 opacity-75"
-                >
-                  <p className="rounded border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] text-amber-800">
-                    AI assistant is temporarily unavailable. This panel remains
-                    visible for the planned workflow.
-                  </p>
-                  <p className="rounded border border-slate-200 bg-slate-50 px-2.5 py-3 text-[11px] leading-4 text-slate-500">
-                    The assistant is not configured for this workspace yet. Use
-                    the Components and Blocks panels to edit the page.
-                  </p>
-                </section>
-              ) : null}
-              {leftTab === "components" || leftTab === "sections" ? (
-                <>
-                  {leftTab === "components" ? (
-                    <div
-                      role="tablist"
-                      aria-label="Component palette"
-                      className="mb-3 flex items-center gap-1 border-b border-slate-200 pb-2"
-                    >
-                      {(
-                        [
-                          ["components", "Components"],
-                          ["sections", "Blocks"],
-                        ] as const
-                      ).map(([tab, label]) => (
-                        <button
-                          key={tab}
-                          type="button"
-                          onClick={() => setPaletteTab(tab)}
-                          role="tab"
-                          aria-selected={paletteTab === tab}
-                          className={`rounded px-2 py-1 text-[11px] capitalize ${paletteTab === tab ? "bg-slate-100 font-medium text-slate-900" : "text-slate-500 hover:bg-slate-50"}`}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                  ) : (
-                    <div
-                      role="tablist"
-                      aria-label="Section palette"
-                      className="mb-3 flex items-center gap-1 border-b border-slate-200 pb-2"
-                    >
-                      {(
-                        [
-                          ["sections", "Sections"],
-                          ["page-sections", "Page Sections"],
-                        ] as const
-                      ).map(([tab, label]) => (
-                        <button
-                          key={tab}
-                          type="button"
-                          onClick={() => setSectionPaletteTab(tab)}
-                          role="tab"
-                          aria-selected={sectionPaletteTab === tab}
-                          className={`rounded px-2 py-1 text-[11px] ${sectionPaletteTab === tab ? "bg-slate-100 font-medium text-slate-900" : "text-slate-500 hover:bg-slate-50"}`}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {leftTab !== "sections" ||
-                  sectionPaletteTab === "sections" ? (
-                    <div className="mb-3 flex items-center gap-1">
-                      <button
-                        type="button"
-                        className="grid size-7 place-items-center rounded text-slate-500 hover:bg-slate-100"
-                        aria-label={
-                          leftTab === "sections"
-                            ? "Collapse section palette"
-                            : "Collapse component palette"
-                        }
-                        title={
-                          leftTab === "sections"
-                            ? "Collapse section palette"
-                            : "Collapse component palette"
-                        }
-                        onClick={() => setLeftOpen(false)}
-                      >
-                        <Minus className="size-3" />
-                      </button>
-                      <input
-                        type="search"
-                        value={paletteQuery}
-                        onChange={(event) =>
-                          setPaletteQuery(event.target.value)
-                        }
-                        placeholder={
-                          leftTab === "sections"
-                            ? sectionPaletteTab === "page-sections"
-                              ? "Search page sections"
-                              : "Search sections"
-                            : paletteTab === "sections"
-                              ? "Search blocks"
-                              : "Search components"
-                        }
-                        aria-label={
-                          leftTab === "sections"
-                            ? sectionPaletteTab === "page-sections"
-                              ? "Search page sections"
-                              : "Search sections"
-                            : paletteTab === "sections"
-                              ? "Search blocks"
-                              : "Search components"
-                        }
-                        className="h-8 min-w-0 flex-1 rounded border border-slate-200 bg-white px-2.5 text-xs text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 placeholder:text-slate-400 focus:border-slate-400"
-                      />
-                      <button
-                        type="button"
-                        className="grid size-7 place-items-center rounded text-slate-500 hover:bg-slate-100"
-                        aria-label="Clear palette search"
-                        title="Clear search"
-                        onClick={() => setPaletteQuery("")}
-                      >
-                        <X className="size-3" />
-                      </button>
-                    </div>
-                  ) : null}
-                  <CmsBuilderPalette
-                    paletteTab={paletteTab}
-                    query={paletteQuery}
-                    disabled={disabled}
-                    paletteGroups={paletteGroups}
-                    groupedDefinitions={groupedDefinitions}
-                    groupedSourceDefinitions={groupedSourceDefinitions}
-                    groupedBlocks={grouped}
-                    fixedComponentTypes={FIXED_COMPONENT_TYPES}
-                    collapsedGroups={collapsedPaletteGroups}
-                    onToggleGroup={(group) =>
-                      setCollapsedPaletteGroups((current) => {
-                        const next = new Set(current);
-                        if (next.has(group)) next.delete(group);
-                        else next.add(group);
-                        return next;
-                      })
-                    }
-                    onAddBlock={(type) => addBlock(type)}
-                    onMessage={setMessage}
-                  />
-                </>
-              ) : null}
-              {leftTab === "sections" &&
-              sectionPaletteTab === "page-sections" ? (
-                <div className="min-h-0 flex-1 overflow-y-auto">
-                  <ComponentTree
-                    nodes={componentTree}
-                    selectedId={selectedComponentId}
-                    expandedIds={expandedNodeIds}
-                    onToggle={(id) =>
-                      setExpandedNodeIds((current) => {
-                        const next = new Set(current);
-                        if (next.has(id)) next.delete(id);
-                        else next.add(id);
-                        return next;
-                      })
-                    }
-                    onSelect={(node) => {
-                      setSelectedId(node.blockId);
-                      setSelectedComponentId(node.id);
-                      setRightTab("content");
-                      setRightOpen(true);
-                    }}
-                  />
-                </div>
-              ) : null}
-              {(leftTab === "components" || leftTab === "sections") &&
-              (leftTab === "components"
-                ? paletteTab === "sections"
-                : sectionPaletteTab === "sections") ? (
-                <div className="border-t border-slate-200 pt-4">
-                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-                    Reusable
-                  </p>
-                  <label
-                    htmlFor="cms-reusable-section-preset"
-                    className="sr-only"
-                  >
-                    Reusable section preset
-                  </label>
-                  <select
-                    id="cms-reusable-section-preset"
-                    aria-label="Reusable section preset"
-                    className="h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs text-slate-600"
-                    value={presetId}
-                    onChange={(e) => setPresetId(e.target.value)}
-                  >
-                    <option value="">Select reusable section</option>
-                    {presets.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    className="mt-2 h-8 w-full rounded border border-slate-200 text-xs hover:bg-slate-50"
-                    onClick={appendPreset}
-                    disabled={disabled || !presetId}
-                  >
-                    Add reusable section
-                  </button>
-                  <input
-                    aria-label="New reusable section name"
-                    className="mt-3 h-8 w-full rounded border border-slate-200 bg-white px-2 text-xs"
-                    value={presetName}
-                    onChange={(e) => setPresetName(e.target.value)}
-                    placeholder="New reusable section name"
-                  />
-                  <button
-                    type="button"
-                    className="mt-2 h-8 w-full rounded bg-primary text-xs font-medium text-primary-foreground"
-                    onClick={() => void savePreset()}
-                    disabled={disabled}
-                  >
-                    Save reusable section
-                  </button>
-                </div>
-              ) : null}
-            </div>
-          </aside>
+          <CmsBuilderSidebar
+            leftPaneWidth={leftPaneWidth}
+            leftTab={leftTab}
+            disabled={disabled}
+            navigatorPanel={navigatorPanel}
+            mediaManager={<CmsMediaManager />}
+            cssVariables={cssVariables}
+            configurationTab={configurationTab}
+            configurationQuery={configurationQuery}
+            stylesBaseOpen={stylesBaseOpen}
+            paletteTab={paletteTab}
+            sectionPaletteTab={sectionPaletteTab}
+            paletteQuery={paletteQuery}
+            paletteGroups={paletteGroups}
+            groupedDefinitions={groupedDefinitions}
+            groupedSourceDefinitions={groupedSourceDefinitions}
+            groupedBlocks={grouped}
+            fixedComponentTypes={FIXED_COMPONENT_TYPES}
+            collapsedPaletteGroups={collapsedPaletteGroups}
+            componentTree={componentTree}
+            selectedComponentId={selectedComponentId}
+            expandedNodeIds={expandedNodeIds}
+            presets={presets}
+            presetId={presetId}
+            presetName={presetName}
+            onConfigurationTabChange={setConfigurationTab}
+            onConfigurationQueryChange={setConfigurationQuery}
+            onToggleStylesBase={() => setStylesBaseOpen((open) => !open)}
+            onPaletteTabChange={setPaletteTab}
+            onSectionPaletteTabChange={setSectionPaletteTab}
+            onPaletteQueryChange={setPaletteQuery}
+            onTogglePaletteGroup={(group) =>
+              setCollapsedPaletteGroups((current) => {
+                const next = new Set(current);
+                if (next.has(group)) next.delete(group);
+                else next.add(group);
+                return next;
+              })
+            }
+            onAddBlock={addBlock}
+            onMessage={setMessage}
+            onToggleExpandedNode={(id) =>
+              setExpandedNodeIds((current) => {
+                const next = new Set(current);
+                if (next.has(id)) next.delete(id);
+                else next.add(id);
+                return next;
+              })
+            }
+            onSelectNode={(node) => {
+              setSelectedId(node.blockId);
+              setSelectedComponentId(node.id);
+              setRightTab("content");
+              setRightOpen(true);
+            }}
+            onPresetIdChange={setPresetId}
+            onPresetNameChange={setPresetName}
+            onAppendPreset={appendPreset}
+            onSavePreset={() => void savePreset()}
+            onClose={() => setLeftOpen(false)}
+          />
         ) : null}
         {leftOpen ? (
           <button
