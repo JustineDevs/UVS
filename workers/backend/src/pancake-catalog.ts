@@ -397,8 +397,22 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
   const maxPriceParam = url.searchParams.get("maxPrice");
   const maxPrice = maxPriceParam === null || maxPriceParam.trim() === "" ? null : Number(maxPriceParam);
   if (maxPrice !== null && Number.isFinite(maxPrice) && maxPrice >= 0) { values.push(maxPrice); filters.push(`COALESCE(v.price_major::numeric,0)<=$${values.length}`); }
-  const orderBy = sort === "name_asc" ? "v.name ASC" : sort === "price_asc" ? "v.price_major::numeric ASC NULLS LAST" : sort === "price_desc" ? "v.price_major::numeric DESC NULLS LAST" : "v.updated_at DESC";
-  const rows = await database.query<Record<string, unknown>>(`SELECT v.pancake_product_id,v.pancake_variation_id,v.name,v.sku,v.barcode,v.price_major,v.price_minor_unit_scale,v.currency_code,GREATEST(COALESCE(v.remain_quantity,0)-COALESCE(checkout_holds.reserved_quantity,0),0) AS remain_quantity,v.availability,v.metadata AS variation_metadata,p.images,p.metadata AS product_metadata FROM public.pancake_catalog_variation_projection v LEFT JOIN public.pancake_catalog_read_projection p ON p.organization_id=v.organization_id AND p.shop_id=v.shop_id AND p.pancake_product_id=v.pancake_product_id LEFT JOIN LATERAL (SELECT COALESCE(SUM(h.quantity),0) AS reserved_quantity FROM public.checkout_inventory_holds h WHERE h.organization_id=v.organization_id AND h.variant_id=v.pancake_variation_id AND h.status='active' AND h.expires_at>now()) checkout_holds ON true WHERE ${filters.join(" AND ")} ORDER BY ${orderBy} LIMIT $${values.length + 1} OFFSET $${values.length + 2}`, [...values, requestedLimit * 10, offset]);
+  const orderBy = sort === "name_asc" ? "name ASC" : sort === "price_asc" ? "price_major::numeric ASC NULLS LAST" : sort === "price_desc" ? "price_major::numeric DESC NULLS LAST" : "updated_at DESC";
+  // Return the page and its product count in one database round trip. The old
+  // implementation ran an identical filtered join again for COUNT(DISTINCT),
+  // which doubled the remote database latency for every catalog request.
+  const rows = await database.query<Record<string, unknown>>(`WITH filtered AS (
+    SELECT v.pancake_product_id,v.pancake_variation_id,v.name,v.sku,v.barcode,v.price_major,v.price_minor_unit_scale,v.currency_code,
+      GREATEST(COALESCE(v.remain_quantity,0)-COALESCE(checkout_holds.reserved_quantity,0),0) AS remain_quantity,
+      v.availability,v.metadata AS variation_metadata,p.images,p.metadata AS product_metadata,v.updated_at
+    FROM public.pancake_catalog_variation_projection v
+    LEFT JOIN public.pancake_catalog_read_projection p ON p.organization_id=v.organization_id AND p.shop_id=v.shop_id AND p.pancake_product_id=v.pancake_product_id
+    LEFT JOIN LATERAL (SELECT COALESCE(SUM(h.quantity),0) AS reserved_quantity FROM public.checkout_inventory_holds h WHERE h.organization_id=v.organization_id AND h.variant_id=v.pancake_variation_id AND h.status='active' AND h.expires_at>now()) checkout_holds ON true
+    WHERE ${filters.join(" AND ")}
+  ), paged AS (
+    SELECT * FROM filtered ORDER BY ${orderBy} LIMIT $${values.length + 1} OFFSET $${values.length + 2}
+  )
+  SELECT paged.*,(SELECT COUNT(DISTINCT pancake_product_id)::text FROM filtered) AS total_count FROM paged`, [...values, requestedLimit * 10, offset]);
   const freshImages = new Map<string, Array<{ url: string; alt?: string }>>();
   if (fresh) {
     try {
@@ -426,7 +440,6 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
     (current.variants as unknown[]).push({ id: String(row.pancake_variation_id), product_id: id, sku: row.sku ?? row.barcode ?? null, title: String(row.name ?? current.title), prices: [{ amount: row.price_major ?? null, currency_code: String(row.currency_code ?? "PHP"), price_minor_unit_scale: Number(row.price_minor_unit_scale ?? 2) }], inventory_quantity: row.remain_quantity ?? null, available: row.availability === "available", metadata: record(row.variation_metadata) ? row.variation_metadata : {} });
     products.set(id, current);
   }
-  const count = await database.query<{ count: string }>(`SELECT COUNT(DISTINCT v.pancake_product_id)::text AS count FROM public.pancake_catalog_variation_projection v LEFT JOIN public.pancake_catalog_read_projection p ON p.organization_id=v.organization_id AND p.shop_id=v.shop_id AND p.pancake_product_id=v.pancake_product_id WHERE ${filters.join(" AND ")}`, values);
   const allProducts = [...products.values()];
   const visibleProducts = allProducts.slice(0, requestedLimit);
   const catalogMetadata = url.searchParams.get("includeMetadata") === "1"
@@ -434,7 +447,7 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
     : undefined;
   return json({
     products: visibleProducts,
-    count: Number(count.rows[0]?.count ?? 0),
+    count: Number(rows.rows[0]?.total_count ?? 0),
     limit: requestedLimit,
     offset,
     ...(catalogMetadata ? { catalogMetadata } : {}),
