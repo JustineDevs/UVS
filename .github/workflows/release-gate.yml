@@ -38,4 +38,4 @@ jobs:
         # validation deterministic and non-mutating; the Worker promotion
         # workflow runs the database-backed critical E2E gate after injecting
         # the target environment's APP_DB_URL.
-        run: UVS_TEST_CONCURRENCY=1 pnpm release-gate --no-report
+        run: UVS_TEST_CONCURRENCY=1 UVS_WEB_TEST_CONCURRENCY=4 pnpm release-gate --no-report
