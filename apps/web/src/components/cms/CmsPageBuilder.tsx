@@ -36,13 +36,10 @@ import {
   ChevronRight,
   Box,
   FileText,
-  Layers,
   Menu,
   Minus,
   Paintbrush,
-  Redo2,
   Sparkles,
-  Undo2,
   X,
   MousePointer2,
 } from "lucide-react";
@@ -103,6 +100,7 @@ import { CmsInspectorElementProperties } from "./CmsInspectorElementProperties";
 import { CmsInspectorAdvancedPanel } from "./CmsInspectorAdvancedPanel";
 import { CmsComponentCanvasPanel } from "./CmsComponentCanvasPanel";
 import { CmsBuilderViewportControls } from "./CmsBuilderViewportControls";
+import { CmsBuilderHistoryControls } from "./CmsBuilderHistoryControls";
 import {
   CMS_PAGE_DOM_BLOCK_ID,
   createVisualPrimitiveBlock,
@@ -1471,55 +1469,33 @@ export function CmsPageBuilder({
           ) : null}
         </div>
         <div className="mx-2 h-5 w-px bg-slate-200" aria-hidden="true" />
-        <button
-          type="button"
-          className="grid size-9 place-items-center rounded-lg hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:opacity-30"
-          onClick={() => {
+        <CmsBuilderHistoryControls
+          disabled={disabled}
+          canUndo={Boolean(history.past.length)}
+          canRedo={Boolean(history.future.length)}
+          onUndo={() => {
             const result = undoCmsCommand(history, blocks);
-            if (result.state !== blocks) {
-              setHistory(result.history);
-              onChange(result.state);
-              const mutation = persistedCmsMutation(blocks, result.state);
-              if (mutation) onMutation?.(mutation);
-            }
+            if (result.state === blocks) return;
+            setHistory(result.history);
+            onChange(result.state);
+            const mutation = persistedCmsMutation(blocks, result.state);
+            if (mutation) onMutation?.(mutation);
           }}
-          disabled={disabled || !history.past.length}
-          aria-label="Undo"
-          title="Undo (Ctrl/Cmd + Z)"
-        >
-          <Undo2 className="size-4" />
-        </button>
-        <button
-          type="button"
-          className="grid size-9 place-items-center rounded-lg hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:opacity-30"
-          onClick={() => {
+          onRedo={() => {
             const result = redoCmsCommand(history, blocks);
-            if (result.state !== blocks) {
-              setHistory(result.history);
-              onChange(result.state);
-              const mutation = persistedCmsMutation(blocks, result.state);
-              if (mutation) onMutation?.(mutation);
-            }
+            if (result.state === blocks) return;
+            setHistory(result.history);
+            onChange(result.state);
+            const mutation = persistedCmsMutation(blocks, result.state);
+            if (mutation) onMutation?.(mutation);
           }}
-          disabled={disabled || !history.future.length}
-          aria-label="Redo"
-          title="Redo (Ctrl/Cmd + Shift + Y)"
-        >
-          <Redo2 className="size-4" />
-        </button>
-        <button
-          type="button"
-          className={`grid size-8 place-items-center rounded hover:bg-slate-100 ${leftOpen && leftTab === "layers" ? "bg-slate-100 text-slate-900" : ""}`}
-          onClick={() => {
+          navigatorActive={leftOpen && leftTab === "layers"}
+          onOpenNavigator={() => {
             setLeftOpen(true);
             setLeftTab("layers");
             setNavigatorOpen(true);
           }}
-          aria-label="Open Navigator"
-          title="Open Navigator"
-        >
-          <Layers className="size-3.5" aria-hidden="true" />
-        </button>
+        />
         {currentPageId ? (
           <CmsRevisionMenu
             revisions={revisions}
