@@ -5782,7 +5782,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200]
-      x-source-sha256: 31976a0fd056e0ad9741582e219276f2c2472ace363d7e494f49557f668e9d1c
+      x-source-sha256: 42f0aee4a85cc8044fe06b945e38bb38bfb7c00792a1e78606206a3d95c00086
       security: []
       responses:
         "200":
@@ -6837,7 +6837,7 @@ components:
       type: object
       additionalProperties: true
       description: "Response contract for GET /health/sop. Runtime source: apps/web/src/app/api/health/sop/route.ts."
-      x-source-sha256: 31976a0fd056e0ad9741582e219276f2c2472ace363d7e494f49557f668e9d1c
+      x-source-sha256: 42f0aee4a85cc8044fe06b945e38bb38bfb7c00792a1e78606206a3d95c00086
       x-contract-inference: runtime-zod
       x-contract-status: executable
     get_healthResponse:

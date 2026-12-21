@@ -19,9 +19,10 @@ test("preview Storefront is pinned to the preview Worker and domain", () => {
   assert.throws(() => assertStorefrontDeploymentBoundary({ ...base, NEXT_PUBLIC_SITE_URL: "https://uvmusicstore.shop" }), /must use/);
 });
 
-test("production Storefront is pinned to the production Worker and domain", () => {
-  assert.deepEqual(assertStorefrontDeploymentBoundary({ ...base, VERCEL_ENV: "production", API_URL: "https://uvs-backend-production.pcg0255.workers.dev", NEXT_PUBLIC_SITE_URL: "https://uvmusicstore.shop", PUBLIC_STOREFRONT_URL: "https://uvmusicstore.shop", NEXT_PUBLIC_STOREFRONT_URL: "https://uvmusicstore.shop" }), { checked: true, target: "production" });
-  assert.throws(() => assertStorefrontDeploymentBoundary({ ...base, VERCEL_ENV: "production" }), /production must use/);
+test("production Storefront is pinned to the production Worker/domain and main branch", () => {
+  assert.deepEqual(assertStorefrontDeploymentBoundary({ ...base, VERCEL_ENV: "production", VERCEL_GIT_COMMIT_REF: "main", API_URL: "https://uvs-backend-production.pcg0255.workers.dev", NEXT_PUBLIC_SITE_URL: "https://uvmusicstore.shop", PUBLIC_STOREFRONT_URL: "https://uvmusicstore.shop", NEXT_PUBLIC_STOREFRONT_URL: "https://uvmusicstore.shop" }), { checked: true, target: "production" });
+  assert.throws(() => assertStorefrontDeploymentBoundary({ ...base, VERCEL_ENV: "production", VERCEL_GIT_COMMIT_REF: "dev", API_URL: "https://uvs-backend-production.pcg0255.workers.dev", NEXT_PUBLIC_SITE_URL: "https://uvmusicstore.shop", PUBLIC_STOREFRONT_URL: "https://uvmusicstore.shop", NEXT_PUBLIC_STOREFRONT_URL: "https://uvmusicstore.shop" }), /main branch/);
+  assert.throws(() => assertStorefrontDeploymentBoundary({ ...base, VERCEL_ENV: "production" }), /main branch/);
 });
 
 test("local and non-Vercel builds do not inherit the Vercel deployment gate", () => {

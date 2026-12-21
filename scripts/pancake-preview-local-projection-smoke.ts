@@ -50,7 +50,7 @@ async function main(): Promise<void> {
   }
 
   const response = await handlePancakeStorefrontCatalogRequest(
-    new Request("http://127.0.0.1/store/pancake/catalog?limit=100"),
+    new Request(`http://127.0.0.1/store/pancake/catalog?limit=100&q=${encodeURIComponent(prefix)}`),
     database,
     env,
   );
@@ -60,7 +60,17 @@ async function main(): Promise<void> {
   if (expected === "present") {
     if (response.status !== 200 || products.length !== productCount || variants.length !== variationCount || !variants.every((variant) => Number(variant.inventory_quantity) === 7)) {
       const diagnostics = await database.query("SELECT pancake_product_id,pancake_variation_id,name,remain_quantity,availability,purchase_mapping,available FROM public.pancake_catalog_variation_projection WHERE organization_id=$1 AND name ILIKE $2 ORDER BY name,pancake_variation_id", [env.DEFAULT_ORGANIZATION_ID, `${prefix}%`]);
-      throw new Error(JSON.stringify({ error: "local_storefront_projection_mismatch", responseStatus: response.status, products: products.length, variants: variants.length, quantities: variants.map((variant) => variant.inventory_quantity), projection: diagnostics.rows }));
+      throw new Error(JSON.stringify({
+        error: "local_storefront_projection_mismatch",
+        responseStatus: response.status,
+        products: products.length,
+        variants: variants.length,
+        quantityValues: [...new Set(variants.map((variant) => variant.inventory_quantity))],
+        projectionProducts: new Set(diagnostics.rows.map((row) => String(row.pancake_product_id))).size,
+        projectionVariations: diagnostics.rows.length,
+        projectionQuantityValues: [...new Set(diagnostics.rows.map((row) => row.remain_quantity))],
+        sample: diagnostics.rows.slice(0, 5),
+      }));
     }
   } else if (products.length !== 0) {
     throw new Error(JSON.stringify({ error: "local_storefront_cleanup_mismatch", remainingProducts: products.length, remainingVariants: variants.length }));

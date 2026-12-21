@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createPancakeCatalogClient, evaluatePancakeCatalogPublication, normalizePancakeProduct, previewDto, pancakeCatalogHealthError, handlePancakeCatalogWebhook, handlePancakeBindingAdmin, handlePancakePreviewRequest, handlePancakeStorefrontCatalogRequest, handlePancakeStorefrontProductRequest, processPancakeCatalogReconcile } from "./pancake-catalog.ts";
+import { createPancakeCatalogClient, evaluatePancakeCatalogPublication, normalizePancakeProduct, previewDto, pancakeCatalogHealthError, handlePancakeCatalogWebhook, handlePancakeBindingAdmin, handlePancakePreviewRequest, handlePancakeStorefrontCatalogRequest, handlePancakeStorefrontProductRequest, processPancakeCatalogEvent, processPancakeCatalogReconcile } from "./pancake-catalog.ts";
 
 function b64(value: unknown): string { return btoa(JSON.stringify(value)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_"); }
 async function internalToken(claims: Record<string, unknown>): Promise<string> {
@@ -114,10 +114,92 @@ test("Pancake reconciliation writes the complete read projection row", async () 
   assert.deepEqual(result, { fetched: 1, applied: 1 });
   assert.ok(insert);
   assert.match(insert.sql, /VALUES \(\$1,\$2,\$3::uuid,\$4,\$5,\$6,\$7,\$8,\$9,\$10,\$11,\$12,\$13,\$14::jsonb,\$15::jsonb,\$16,\$17::jsonb,\$18::jsonb,\$19,\$20\)/);
-  assert.equal(insert.values.length, 21);
-  assert.equal(insert.values[19], false);
+  assert.equal(insert.values.length, 20);
+  assert.match(insert.sql, /WHERE public\.pancake_catalog_read_projection\.source_updated_at IS NULL OR \(EXCLUDED\.source_updated_at IS NOT NULL AND EXCLUDED\.source_updated_at >= public\.pancake_catalog_read_projection\.source_updated_at\)/);
+  const variationInsert = statements.find((entry) => entry.sql.includes("INSERT INTO public.pancake_catalog_variation_projection"));
+  assert.ok(variationInsert);
+  assert.equal(variationInsert.values.length, 18);
+  assert.match(variationInsert.sql, /WHERE public\.pancake_catalog_variation_projection\.source_updated_at IS NULL OR \(EXCLUDED\.source_updated_at IS NOT NULL AND EXCLUDED\.source_updated_at >= public\.pancake_catalog_variation_projection\.source_updated_at\)/);
   assert.ok(statements.some((entry) => entry.sql.includes("UPDATE public.pancake_catalog_read_projection SET available=false")));
   assert.ok(statements.some((entry) => entry.sql.includes("UPDATE public.pancake_catalog_variation_projection SET available=false")));
+});
+
+test("hard stress: 1,000 out-of-order POS catalog events keep the newest projection", async () => {
+  let currentUpdatedAt: string | null = null;
+  let currentName = "";
+  let claimed = 0;
+  const pendingUpdates = Array.from({ length: 1_000 }, (_, index) => 1_000 - index);
+  const database = {
+    async query<T extends Record<string, unknown>>(sql: string, values: readonly unknown[] = []) {
+      if (sql.startsWith("UPDATE public.pancake_catalog_event_inbox SET status='processing'")) {
+        claimed += 1;
+        return { rows: [{ id: `event-${claimed}` }] as unknown as T[], rowCount: 1 };
+      }
+      if (sql.startsWith("SELECT currency_code,id::text FROM public.pancake_catalog_shop_bindings")) {
+        return { rows: [{ id: "00000000-0000-4000-8000-000000000003", currency_code: "PHP" }] as unknown as T[], rowCount: 1 };
+      }
+      if (sql.includes("INSERT INTO public.pancake_catalog_read_projection")) {
+        const incomingUpdatedAt = typeof values[15] === "string" ? values[15] : null;
+        const incomingName = String(values[4]);
+        if (currentUpdatedAt === null || (incomingUpdatedAt !== null && Date.parse(incomingUpdatedAt) >= Date.parse(currentUpdatedAt))) {
+          currentUpdatedAt = incomingUpdatedAt;
+          currentName = incomingName;
+        }
+      }
+      return { rows: [] as unknown as T[], rowCount: 1 };
+    },
+    async end() {},
+  };
+  const env = {
+    APP_ENV: "dev",
+    DEFAULT_ORGANIZATION_ID: "uvs-preview",
+    PANCAKE_SHOP_ID: "1943092442",
+    PANCAKE_POS_API_KEY: "server-only",
+    fetch: async () => {
+      const sequence = pendingUpdates.shift();
+      if (!sequence) throw new Error("catalog_event_sequence_exhausted");
+      const updatedAt = new Date(Date.UTC(2026, 0, 1, 0, 0, sequence)).toISOString();
+      return new Response(JSON.stringify({ data: [{ id: "v1", product_id: "p1", variation_id: "v1", name: `POS-${sequence}`, retail_price: "12999", remain_quantity: sequence, sellable: true, images: ["https://cdn.test/piano.jpg"], updated_at: updatedAt }], total_pages: 1 }), { status: 200 });
+    },
+  };
+  await Promise.all(Array.from({ length: 1_000 }, (_, index) => processPancakeCatalogEvent(env, database, {
+    id: `catalog-event-job-${index}`,
+    name: "pancake-catalog-event.v1",
+    payload: { inboxId: `event-${index}`, organizationId: "uvs-preview", shopId: "1943092442", sourceProductId: "p1" },
+    attempt: 0,
+    createdAt: new Date().toISOString(),
+  })));
+  assert.equal(claimed, 1_000);
+  assert.equal(pendingUpdates.length, 0);
+  assert.equal(currentUpdatedAt, new Date(Date.UTC(2026, 0, 1, 0, 0, 1_000)).toISOString());
+  assert.equal(currentName, "POS-1000");
+});
+
+test("product deletion events retire the POS projection without refetching a deleted product", async () => {
+  const statements: Array<{ sql: string; values: readonly unknown[] }> = [];
+  const database = {
+    async query<T extends Record<string, unknown>>(sql: string, values: readonly unknown[] = []) {
+      statements.push({ sql, values });
+      if (sql.startsWith("UPDATE public.pancake_catalog_event_inbox SET status='processing'")) return { rows: [{ id: "inbox-delete" }] as unknown as T[], rowCount: 1 };
+      if (sql.startsWith("SELECT currency_code,id::text FROM public.pancake_catalog_shop_bindings")) return { rows: [{ id: "binding-delete", currency_code: "PHP" }] as unknown as T[], rowCount: 1 };
+      return { rows: [] as unknown as T[], rowCount: 1 };
+    },
+    async end() {},
+  };
+  await processPancakeCatalogEvent({ PANCAKE_POS_API_KEY: "must-not-be-used", fetch: async () => { throw new Error("deleted_product_must_not_be_refetched"); } }, database, {
+    id: "delete-event-job",
+    name: "pancake-catalog-event.v1",
+    payload: { inboxId: "inbox-delete", organizationId: "uvs-preview", shopId: "1943092442", sourceProductId: "deleted-product", eventType: "product.deleted", sourceUpdatedAt: "2026-12-22T00:00:00Z" },
+    attempt: 0,
+    createdAt: new Date().toISOString(),
+  });
+  const productDelete = statements.find((entry) => entry.sql.includes("pancake_catalog_read_projection SET available=false"));
+  const variationDelete = statements.find((entry) => entry.sql.includes("pancake_catalog_variation_projection SET available=false"));
+  assert.ok(productDelete);
+  assert.ok(variationDelete);
+  assert.deepEqual(productDelete.values, ["uvs-preview", "1943092442", "deleted-product", "2026-12-22T00:00:00Z"]);
+  assert.ok(statements.some((entry) => entry.sql.includes("SET status='done'")));
+  assert.equal(statements.some((entry) => entry.sql.includes("INSERT INTO public.pancake_catalog_read_projection")), false);
 });
 
 test("empty full POS reconciliation deactivates stale published inventory", async () => {

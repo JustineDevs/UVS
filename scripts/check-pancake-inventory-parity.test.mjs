@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { compareInventoryParity, inventoryParityWorkerOrigin, sourceVariation, validateInventoryParityRuntime } from "./check-pancake-inventory-parity.mjs";
+import { compareInventoryParity, inventoryParityWorkerOrigin, sourceVariation, storefrontVariationRows, validateInventoryParityRuntime } from "./check-pancake-inventory-parity.mjs";
 
 const row = (variationId, quantity) => ({
   productId: "product-1",
@@ -59,6 +59,16 @@ test("inventory parity accepts exact POS and Storefront variation quantities", (
       invalidQuantities: [],
     },
   );
+});
+
+test("inventory parity flattens every projected variation on a paginated response", () => {
+  assert.deepEqual(storefrontVariationRows({ products: [
+    { id: "product-1", variants: [{ id: "variation-1", inventory_quantity: 4, available: true }] },
+    { id: "product-2", variants: [{ id: "variation-2", inventory_quantity: 7, available: false }] },
+  ] }), [
+    { productId: "product-1", variationId: "variation-1", quantity: 4, available: true },
+    { productId: "product-2", variationId: "variation-2", quantity: 7, available: false },
+  ]);
 });
 
 test("inventory parity derives POS availability from hidden, locked, and unpublished flags", () => {

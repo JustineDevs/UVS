@@ -97,12 +97,12 @@ async function listFixtures(ctx, prefix) {
   return result.filter((row) => String(row?.product?.name || row?.product_name || row?.name || "").startsWith(prefix));
 }
 
-async function waitForFixtures(ctx, prefix, expected, quantity, present) {
+async function waitForFixtures(ctx, prefix, expected, quantity, present, predicate = () => true) {
   let last = [];
   for (let attempt = 0; attempt < 20; attempt += 1) {
     last = await listFixtures(ctx, prefix);
     const matched = present
-      ? last.length === expected && (quantity == null || last.every((row) => Number(row?.remain_quantity) === quantity))
+      ? last.length === expected && (quantity == null || last.every((row) => Number(row?.remain_quantity) === quantity)) && last.every(predicate)
       : last.length === 0;
     if (matched) return last;
     await new Promise((resolve) => setTimeout(resolve, 2_000));
@@ -113,7 +113,7 @@ async function waitForFixtures(ctx, prefix, expected, quantity, present) {
 async function verifyStorefront(ctx, prefix, expected, quantity) {
   let observed = { products: 0, variations: 0 };
   for (let attempt = 0; attempt < 20; attempt += 1) {
-    const response = await fetch(`${ctx.worker}/store/pancake/catalog?limit=100`, { headers: { Accept: "application/json" }, redirect: "error", signal: AbortSignal.timeout(20_000) });
+    const response = await fetch(`${ctx.worker}/store/pancake/catalog?limit=100&q=${encodeURIComponent(prefix)}`, { headers: { Accept: "application/json" }, redirect: "error", signal: AbortSignal.timeout(20_000) });
     const body = await response.json().catch(() => null);
     if (!response.ok) throw new Error(`storefront_projection_http_${response.status}`);
     const products = Array.isArray(body?.products) ? body.products.filter((product) => String(product?.title || product?.name || "").startsWith(prefix)) : [];
@@ -194,7 +194,14 @@ async function main() {
       await request(ctx, `/shops/${ctx.shop}/products/${encodeURIComponent(productId)}`, { method: "PUT", body: JSON.stringify({ product: { name: `${prefix}EDITED-${productId}`, type: "product", is_published: true, variations: variations.map((row) => ({ id: row.id, fields: row.fields || [], images: [IMAGE], retail_price: Number(row.retail_price || 101), is_hidden: false, variations_warehouses: [{ remain_quantity: 0, warehouse_id: ctx.warehouse }] })) } }) }, "pancake_fixture_edit");
     }
     await request(ctx, `/shops/${ctx.shop}/variations/update_quantity`, { method: "POST", body: JSON.stringify({ is_actual_remain_quantity: true, variations_warehouses: created.map((row) => ({ variation_id: row.id, remain_quantity: 7, warehouse_id: ctx.warehouse })) }) }, "pancake_fixture_inventory_update");
-    await waitForFixtures(ctx, prefix, variationCount, 7, true);
+    await waitForFixtures(
+      ctx,
+      prefix,
+      variationCount,
+      7,
+      true,
+      (row) => String(row?.product?.name || row?.product_name || row?.name || "").includes(`${prefix}EDITED-`),
+    );
     let storefront;
     if (ctx.persistent) {
       const deletePrefix = `UVS-SMOKE-DELETE-${Date.now()}-`;

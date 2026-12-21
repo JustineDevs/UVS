@@ -1,0 +1,41 @@
+name: pancake-sandbox-commerce-canary
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+# The canary writes to the same Preview POS shop as the fixture workflows.
+# Never let order creation race catalog mutation/reconciliation.
+concurrency:
+  group: uvs-preview-pos-mutating-smoke
+  cancel-in-progress: false
+
+jobs:
+  sandbox-canary:
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: preview-sandbox
+    permissions:
+      contents: read
+    env:
+      APP_ENV: dev
+      DEFAULT_ORGANIZATION_ID: uvs-preview
+      PANCAKE_SHOP_ID: "1943092442"
+      PANCAKE_ORDER_CREATION_ENABLED: "true"
+      UVS_STRESS_SANDBOX_ORGANIZATION_ID: uvs-preview
+      UVS_STRESS_SANDBOX_SHOP_ID: "1943092442"
+      UVS_STRESS_PROFILE: sandbox-mutation
+      UVS_STRESS_ALLOW_EXTERNAL_MUTATION: "1"
+      UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED: "1"
+      UVS_STRESS_WORKER_ORIGIN: https://uvs-backend-preview-sandbox.pcg0255.workers.dev
+      INTERNAL_API_KEY: ${{ secrets.INTERNAL_API_KEY }}
+      UVS_STRESS_SANDBOX_PERMIT: ${{ secrets.UVS_STRESS_SANDBOX_PERMIT }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+      - name: Run one-order sandbox canary
+        run: node scripts/pancake-sandbox-commerce-canary.mjs

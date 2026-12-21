@@ -57,5 +57,10 @@ docs {
   checkout preview and order creation.
   This is a read-only route and is dispatched through the Worker `app-read`
   database role, falling back to `app` only when no read replica is configured.
+  Catalog event projection applies only newer source timestamps and publishes
+  only products that pass the normalized quality gate, so late or incomplete
+  provider payloads cannot roll back a newer storefront projection. A
+  `product.deleted` event retires the product and its variations directly
+  without refetching the deleted POS object.
   Source: workers/backend/src/router.ts and workers/backend/src/pancake-catalog.ts
 }

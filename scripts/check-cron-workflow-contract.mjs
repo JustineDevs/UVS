@@ -27,6 +27,11 @@ export function validateCronWorkflowContract(workflow, worker) {
   if (!workflow.includes("CRON_SECRET: ${{ secrets.STOREFRONT_CRON_SECRET }}")) {
     errors.push("workflow must use the protected STOREFRONT_CRON_SECRET secret");
   }
+  if (!workflow.includes("- name: Require the production branch") ||
+      !workflow.includes("REF_NAME: ${{ github.ref_name }}") ||
+      !workflow.includes('[[ "$REF_NAME" != "main" ]]')) {
+    errors.push("workflow must refuse production cron from any ref other than main");
+  }
   if (missingFromWorkflow.length) errors.push(`Worker tasks missing from workflow: ${missingFromWorkflow.join(", ")}`);
   if (missingFromWorker.length) errors.push(`Workflow tasks missing from Worker: ${missingFromWorker.join(", ")}`);
 

@@ -39,7 +39,9 @@ type SandboxPermit = {
   organizationId: string;
   shopId: string;
   paymentMode: "sandbox";
-  logisticsMode: "held" | "sandbox";
+  // Direct courier writes are not approved yet. The canary may only prove the
+  // order/payment path while fulfillment remains held inside UVS.
+  logisticsMode: "held";
   fulfillmentEnabled: false;
   orderPrefix: "UVS-TEST-";
   maxOrders: 1;
@@ -50,7 +52,7 @@ function parseSandboxPermit(value: string | undefined): SandboxPermit | null {
   if (!value?.trim()) return null;
   try {
     const parsed = JSON.parse(value) as Record<string, unknown>;
-    if (parsed.version !== 1 || typeof parsed.organizationId !== "string" || typeof parsed.shopId !== "string" || parsed.paymentMode !== "sandbox" || (parsed.logisticsMode !== "held" && parsed.logisticsMode !== "sandbox") || parsed.fulfillmentEnabled !== false || parsed.orderPrefix !== "UVS-TEST-" || parsed.maxOrders !== 1 || typeof parsed.expiresAt !== "string") return null;
+    if (parsed.version !== 1 || typeof parsed.organizationId !== "string" || typeof parsed.shopId !== "string" || parsed.paymentMode !== "sandbox" || parsed.logisticsMode !== "held" || parsed.fulfillmentEnabled !== false || parsed.orderPrefix !== "UVS-TEST-" || parsed.maxOrders !== 1 || typeof parsed.expiresAt !== "string") return null;
     const expiresAt = Date.parse(parsed.expiresAt);
     if (!Number.isFinite(expiresAt) || expiresAt <= Date.now() || expiresAt > Date.now() + 24 * 60 * 60 * 1000) return null;
     return parsed as unknown as SandboxPermit;
@@ -184,7 +186,9 @@ export function externalMutationBlockReason(env: ExternalMutationSafetyEnv, prov
   if (!permit) return "sandbox_permit_missing_or_invalid";
   if (permit.organizationId.trim() !== runtimeOrganization) return "sandbox_permit_organization_mismatch";
   if (permit.shopId.trim() !== runtimeShop) return "sandbox_permit_shop_mismatch";
-  if (provider === "logistics" && permit.logisticsMode !== "sandbox") return "logistics_external_mutation_not_permitted";
+  // There is deliberately no direct courier writer in this Worker. A flag or
+  // permit must never turn the generic guard into an unreviewed shipment API.
+  if (provider === "logistics") return "logistics_external_mutation_not_approved";
   if (provider === "pancake" && normalizedOrigin(env.PANCAKE_POS_API_URL, PANCAKE_POS_ORIGIN) !== PANCAKE_POS_ORIGIN) return "sandbox_pancake_endpoint_required";
   if (provider === "hitpay" && normalizedOrigin(env.HITPAY_API_BASE_URL, LIVE_HITPAY_ORIGIN) !== SANDBOX_HITPAY_ORIGIN) return "sandbox_hitpay_endpoint_required";
   return null;
