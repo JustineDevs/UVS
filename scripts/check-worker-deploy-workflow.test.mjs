@@ -57,6 +57,12 @@ test("Worker deploy workflow validates external integrations before migration", 
   assert.equal(hasExternalCheckBeforeMigration(source), true);
 });
 
+test("Worker deploy does not run browser E2E without an isolated local database", () => {
+  const source = readFileSync(".github/workflows/worker-deploy.yml", "utf8");
+  assert.doesNotMatch(source, /pnpm release-gate --include-e2e/);
+  assert.match(source, /pnpm release-gate --no-report/);
+});
+
 test("Worker deploy workflow contract detects migration before external validation", () => {
   assert.equal(
     hasExternalCheckBeforeMigration(
@@ -87,7 +93,7 @@ test("Worker deploy workflow contract reports missing deployment guards", () => 
     "run: pnpm exec wrangler deploy --env dev --var DEPLOYMENT_COMMIT_SHA:${{ github.sha }}",
     "pnpm exec wrangler deploy --env production",
     "worker_name=\"${{ needs.resolve-target.outputs.target == 'preview' && 'uvs-backend-preview' || 'uvs-backend-production' }}\"",
-    "run: pnpm release-gate --include-e2e --no-report",
+    "run: pnpm release-gate --no-report",
     "- name: Prime and verify deployed catalog",
     "/internal/cron/pancake-catalog-reconcile",
     "Deployed Worker did not become catalog-ready after reconciliation.",
