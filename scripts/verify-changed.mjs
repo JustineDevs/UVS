@@ -10,6 +10,7 @@ import { classifyChangedFiles, missingApiContract } from "./verify-changed-lib.m
 const root = process.cwd();
 const args = new Set(process.argv.slice(2));
 const skipApi = args.has("--skip-api");
+const stagedOnly = args.has("--staged");
 
 function run(label, command, commandArgs) {
   console.log(`\n━━━ ${label} ━━━\n`);
@@ -23,11 +24,13 @@ function gitLines(commandArgs) {
     .filter(Boolean);
 }
 
-const files = [...new Set([
-  ...gitLines(["diff", "--name-only"]),
-  ...gitLines(["diff", "--cached", "--name-only"]),
-  ...gitLines(["ls-files", "--others", "--exclude-standard"]),
-])];
+const files = stagedOnly
+  ? gitLines(["diff", "--cached", "--name-only"])
+  : [...new Set([
+      ...gitLines(["diff", "--name-only"]),
+      ...gitLines(["diff", "--cached", "--name-only"]),
+      ...gitLines(["ls-files", "--others", "--exclude-standard"]),
+    ])];
 
 if (files.length === 0) {
   console.log("[verify-changed] no uncommitted files; nothing to verify");
