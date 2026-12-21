@@ -42,7 +42,7 @@ type CmsPagesManagerContentProps = {
   newPageDialog: ReactNode;
   onCloseHome: () => void;
   onNewPage: () => void;
-  onMakeStorefrontEditable: (_page: { title: string; slug: string }) => void;
+  onMakeStorefrontEditable: (_page: StorefrontCmsPage) => void;
   onSelectHomePage: (_id: string) => void;
   onCreateSlugRedirect: () => void;
   onRemove: () => void;

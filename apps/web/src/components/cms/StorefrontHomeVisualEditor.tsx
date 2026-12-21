@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from "react";
 import { DEFAULT_PUBLIC_SITE_ORIGIN } from "@/lib/platform";
 import { cmsMutationHeaders } from "@/lib/cms-mutation-headers";
 import { readResponseJson } from "@/lib/read-response-json";
+import type { StorefrontCmsPage } from "./storefront-cms-pages";
 
 const StorefrontPublicMetadataEditor = dynamic(
   () => import("@/components/StorefrontPublicMetadataEditor").then((module) => module.StorefrontPublicMetadataEditor),
@@ -116,7 +117,7 @@ export function StorefrontHomeVisualEditor({
 }: {
   onClose: () => void;
   onNewPage?: () => void;
-  onMakeStorefrontEditable?: (_page: { title: string; slug: string }) => void;
+  onMakeStorefrontEditable?: (_page: StorefrontCmsPage) => void;
   pages?: Array<{ id: string; title: string; slug: string; status: string }>;
   onSelectPage?: (_id: string) => void;
 }) {
