@@ -9,7 +9,7 @@ itself an authorization to write to a provider.
 | --- | --- | --- | --- | --- | --- |
 | `local-readonly` | localhost only | blocked | blocked | blocked | catalog, auth, API, and security stress |
 | `local-simulated` | localhost only | simulated in the local commerce path | simulated HitPay state | blocked | full Storefront checkout and lifecycle without provider side effects |
-| `sandbox-mutation` | explicitly named sandbox runtime | allowed only after exact org/shop match and logistics sandbox verification | allowed only after the same sandbox gate | blocked in local runtimes | one-provider canary and bounded mutation tests |
+| `sandbox-mutation` | explicitly named sandbox runtime | allowed only after exact org/shop match and logistics boundary verification | allowed only after the same sandbox gate | blocked in local runtimes | one-provider canary and bounded mutation tests; logistics remains held |
 | `production-preflight` | production origins | blocked | blocked | blocked | production read-only readiness checks |
 
 ## Hard safety invariants
@@ -22,11 +22,12 @@ itself an authorization to write to a provider.
   `UVS_STRESS_SANDBOX_SHOP_ID`; each must exactly match the runtime's
   `DEFAULT_ORGANIZATION_ID` and `PANCAKE_SHOP_ID`.
 - Sandbox mutation also requires `UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED=1`.
-  This is an explicit assertion that fulfillment is held or isolated in a
-  disposable logistics sandbox; a POS sandbox alone is not sufficient.
+  This is an explicit assertion that fulfillment is held inside UVS. A POS or
+  payment sandbox is not sufficient to authorize a courier-side write, and this
+  Worker currently has no approved direct logistics mutation adapter.
 - Sandbox mutation additionally requires `UVS_STRESS_SANDBOX_PERMIT` as a
   short-lived JSON permit. It must bind the exact organization and shop, use
-  `paymentMode: "sandbox"`, set `logisticsMode` to `"held"` or `"sandbox"`,
+  `paymentMode: "sandbox"` and `logisticsMode: "held"`,
   set `fulfillmentEnabled: false`, use `orderPrefix: "UVS-TEST-"`, allow only
   one order, and expire within 24 hours. The checkout adapter enforces the
   `UVS-TEST-` prefix too.
@@ -63,7 +64,8 @@ external mutation disabled by default.
 2. Run a bounded sandbox canary with a dedicated Pancake shop and organization.
    Create one `UVS-TEST-*` order, verify the POS read-back and webhook/status
    projection, verify payment behavior in the payment sandbox, and stop before
-   any fulfillment action unless logistics has its own sandbox.
+   any fulfillment action. Direct logistics mutation is rejected until a
+   separate courier sandbox adapter and endpoint allowlist exist.
 3. Run production-preflight as read-only. Never use production credentials for
    a stress mutation.
 
@@ -71,3 +73,20 @@ The repository currently contains a logistics ledger and fulfillment status
 projection, but that is not proof of a real courier-side sandbox. Real
 logistics testing remains gated on a separately confirmed non-production
 courier/POS configuration.
+
+The repository now includes the guarded canary workflow:
+
+```text
+.github/workflows/pancake-sandbox-commerce-canary.yml
+```
+
+It is manual-only, restricted to `dev`, requires the `preview-sandbox` GitHub
+environment and the dedicated `uvs-backend-preview-sandbox` Worker, consumes a short-lived one-order permit, creates a sandbox
+gateway checkout from the retained Preview fixture catalog, and explicitly
+requires `logisticsMode: "held"` with `fulfillmentEnabled: false`. It does not
+claim to test a courier-side sandbox. Before passing, it replays the same
+checkout with the same idempotency key and requires the identical order and
+checkout URL, preventing a provider-side duplicate from being treated as a
+successful canary. It also submits a changed payload with that key and requires
+`409 idempotency_key_reused`. The static contract is checked by
+`pnpm check:sandbox-canary-workflow`.

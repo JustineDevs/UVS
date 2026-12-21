@@ -45,6 +45,14 @@ jobs:
             echo "Worker deployments are only allowed from dev or main." >&2
             exit 1
           fi
+          case "$target" in
+            preview|production)
+              ;;
+            *)
+              echo "Unknown Worker deployment target: $target" >&2
+              exit 1
+              ;;
+          esac
           echo "target=$target" >> "$GITHUB_OUTPUT"
 
   deploy:
@@ -183,7 +191,9 @@ jobs:
           UVS_HEALTH_SCOPE: ${{ needs.resolve-target.outputs.target == 'preview' && 'preview' || 'production' }}
           UVS_REQUIRE_CATALOG_PRODUCTS: "1"
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
-          EXPECTED_STOREFRONT_COMMIT: ${{ github.sha }}
+          # This workflow deploys only the Worker. The Storefront is deployed
+          # independently; its own release workflow owns commit identity.
+          EXPECTED_STOREFRONT_COMMIT: ""
           EXPECTED_WORKER_COMMIT: ${{ github.sha }}
         run: pnpm exec node scripts/check-deployed-health-contract.mjs
       - name: Verify deployed Worker

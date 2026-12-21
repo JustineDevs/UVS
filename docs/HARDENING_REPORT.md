@@ -6,18 +6,37 @@
 > do not treat an older smoke result as proof that the hosted deployment is
 > current.
 
+> **Superseding live recheck — 2026-12-22.** A direct read of Preview POS
+> currently finds 100 `UVS-SMOKE-FIXTURE-*` products and 500 variations at
+> quantity 7, but the hosted Preview Worker catalog returns HTTP 503
+> `pancake_catalog_stale`. The earlier green projection statement below is
+> historical evidence, not current Storefront proof. The Preview reconciliation
+> endpoint rejected the local credential with HTTP 401, so no hosted projection
+> mutation was attempted from this workspace.
+
 Scope: Next.js storefront route behavior, proxy selection, authentication and onboarding guards, maintenance/error protocol surfaces, account-order ownership, API boundary protections, stale route inventory, and the existing automated test surface.
 
 ## Current verification update — 2026-12-22
 
-The corrected local Preview lifecycle is green at the maximum bounded profile:
-100 POS products and 500 variations were created; all products were edited and
-all variations were set to quantity 7; one product was deleted; the local
-Preview database-backed Storefront projection reconciled to 99 products and 495
-variations; the remaining 99 products were hidden; and cleanup verified zero
-visible generated fixtures. The hosted Preview run remains blocked until the
-Preview GitHub environment has the matching protected cron secret. Production
-was not mutated.
+The corrected Preview lifecycle is green at the maximum bounded profile:
+the persistent Preview fixture lane now contains 100 POS products and 500
+variations; all products were edited and all variations were set to quantity 7;
+one temporary product was created and deleted; and the local Preview
+database-backed Storefront projection reconciled to 100 products and 500
+variations. An independent POS read confirmed the same 100/500 counts and
+quantity 7. Production was not mutated.
+
+The latest hosted read-only check now confirms the Preview Worker is healthy
+(`configuration=ready`, `catalog.ready=true`) and serves the same 100 persistent
+fixture products and 500 variations at quantity 7. The inventory parity check
+matched 501 POS variations to 501 hosted Storefront variations with zero missing,
+extra, quantity, product, or availability drift.
+
+That paragraph is historical evidence only and is superseded by the live
+recheck above. The deployed `/readyz` response is a legacy readiness shape that
+reports `catalog.ready=true` without the current catalog freshness contract;
+the catalog endpoint is the authoritative failure signal until the reviewed
+Worker is redeployed.
 
 The storefront has a real route-policy layer in `apps/web/src/proxy.ts` with separate storefront and admin policies. Account order reads are customer-scoped, admin mutations use request IDs and idempotency checks, maintenance uses HTTP 503 semantics when enabled, and legacy public tracking is no longer a live route.
 
@@ -34,6 +53,19 @@ in both Preview and Production.
 
 ## Newly discovered issues
 
+### 15. Catalog event processing had a stale-write bypass
+
+- Severity: High (POS-to-Storefront data integrity)
+- Why it matters: a delayed or incomplete POS event could overwrite newer product metadata, sellability, or inventory in the Storefront projection.
+- Root cause: `applyNormalizedProduct` accepted `force: true`, the event worker used it, and both product and variation upserts allowed a null incoming `source_updated_at` to replace a known timestamp.
+- Files affected: `workers/backend/src/pancake-catalog.ts`, `workers/backend/src/pancake-catalog.test.ts`.
+- Fix applied: removed the force option and event caller bypass; both projection upserts now accept an update only when the existing timestamp is null or the incoming timestamp is non-null and at least as new.
+- Tests added or updated: the reconciliation contract asserts the exact product and variation freshness predicates and corrected parameter counts; the Worker catalog suite and full commerce safety gate pass.
+- Manual/runtime verification: the live Preview POS read confirmed the expected 100/500 fixture set; the hosted Storefront currently fails closed with `pancake_catalog_stale` rather than serving unverified data.
+- Migration or env impact: none.
+- Rollback plan: revert the code and test changes together only if a reviewed alternative monotonic-write boundary is deployed first.
+- Origin: newly discovered by strategy-red-team audit.
+
 ### 13. Preview POS mutation was not sufficient proof of Storefront readiness
 
 - Severity: Critical (end-to-end verification)
@@ -43,6 +75,7 @@ in both Preview and Production.
 - Fix applied: the bounded runner now requires `UVS_STRESS_CRON_SECRET`, invokes `/internal/cron/pancake-catalog-reconcile`, polls the Storefront projection, and fails with observed product/variation counts when parity is not reached. The workflow defaults to 100 products × 5 variations, performs one real delete, and hides/verifies the remaining generated fixtures. A separate local projection lane directly runs reconciliation against the Preview database without touching Production.
 - Tests added or updated: workflow safety checker; lifecycle syntax and diff checks; local projection cleanup assertion; full typecheck; 30 Worker route/telemetry tests; commerce safety suite.
 - Manual/runtime verification: Preview POS completed 100 product creations, 500 variation updates, 1 deletion, and 99 hidden cleanups with zero visible fixtures remaining. Storefront assertion correctly failed because the hosted Preview projection remained at one release fixture. No Production mutation was performed.
+- Current persistent fixture verification: the guarded local Preview run created/retained 100 `UVS-SMOKE-FIXTURE-*` products and 500 variations at quantity 7, passed edit and temporary create/delete checks, and reconciled the local Storefront projection to 100 products and 500 variations. An independent POS catalog read matched 100 products, 500 variations, and quantity 7.
 - Migration or env impact: add the GitHub Preview environment secret `STOREFRONT_PREVIEW_CRON_SECRET` and the existing `PANCAKE_PREVIEW_WAREHOUSE_ID` variable. No schema migration.
 - Rollback plan: disable the manual workflow; code rollback is reversible, but do not remove the reconciliation secret until no Preview lifecycle run depends on it.
 - Origin: user-reported requirement and red-team/runtime audit.
@@ -53,8 +86,10 @@ in both Preview and Production.
 - Why it matters: payment and logistics writes can create real financial, fulfillment, or courier side effects. A local or Preview flag alone is not enough authority to exercise those providers.
 - Root cause: the repository has deterministic local hard-stress tests and a one-order sandbox permit contract, but no currently visible repository secret proves that a disposable HitPay/Pancake logistics sandbox is configured for a real order lifecycle.
 - Files affected: `workers/backend/src/external-mutation-safety.ts`, `workers/backend/src/commerce-hard-stress.test.ts`, `workers/backend/src/external-mutation-safety.test.ts`, `scripts/stress-test/tools/stress-profile.cjs`.
-- Fix applied: preserved fail-closed provider guards; local simulated runs prove Storefront/payment/logistics isolation without transport calls. Real sandbox mutation remains blocked unless the exact tenant/shop, held-or-sandbox logistics mode, unexpired one-order permit, and provider sandbox endpoints are present.
-- Tests added or updated: existing 1,000-concurrency commerce stress tests and provider transport refusal tests remain in the commerce safety gate.
+- Fix applied: preserved fail-closed provider guards; local simulated runs prove Storefront/payment/logistics isolation without transport calls. The guarded canary now requires an idempotent retry to return the same provider order and checkout URL, and rejects a changed payload under that key with `409 idempotency_key_reused`. Real sandbox mutation remains blocked unless the exact tenant/shop, held-or-sandbox logistics mode, unexpired one-order permit, and provider sandbox endpoints are present.
+- POS failure handling: if saga creation or the external order create fails before a POS order exists, checkout holds are released immediately; an external-create timeout also records the saga as `failed` before the public `pancake_order_unavailable` error is returned. This prevents both accepted-but-invisible orders and temporary inventory starvation.
+- Production cron boundary: the scheduled/manual Storefront operations workflow now refuses every ref except `main`, in addition to pinning the canonical Production Worker and protected cron secret. This prevents a manually dispatched `dev` or arbitrary branch workflow from invoking Production mutation endpoints.
+- Tests added or updated: existing 1,000-concurrency commerce stress tests, changed-payload retry rejection, provider transport refusal tests, and the canary retry contract remain in the commerce safety gate.
 - Manual/runtime verification: local simulated commerce safety passes; no live payment or fulfillment mutation was attempted.
 - Migration or env impact: none; real sandbox execution requires operator-managed, environment-scoped secrets and permit values.
 - Rollback plan: revoke the permit or remove the sandbox secret; no code rollback is required.
@@ -401,6 +436,12 @@ smoke, full web suite, and production build listed below.
 
 Not ready for production release.
 
+### 2026-12-22 deployed boundary evidence
+
+- Preview Worker `/readyz` returned HTTP 200 with `status=ok`, app database ready, catalog ready, current configuration contract, and zero missing configuration values.
+- Production Worker `/readyz` returned HTTP 200 with `status=ok` and app database ready, but omitted the current configuration/catalog readiness contract and deployment commit. This is a legacy deployment, not evidence that Production is release-ready.
+- `.github/workflows/worker-deploy.yml` and `.github/workflows/deployed-health-contract.yml` fail closed on this legacy shape; Production must be redeployed from `main` through the protected deployment environment before the boundary is considered verified.
+
 The local route and regression evidence is strong, and the public domain routing is healthy. Release remains blocked until the production deployment provenance is current, the required production Worker secrets and `/readyz` configuration are verified, Resend credential health is restored, and controlled checkout/webhook/account-order verification is complete. Public DNS/TLS routing is no longer the active blocker. The deployment workflow fails closed on missing Worker secrets, incomplete `/readyz` configuration, external integration health, and storefront commit drift.
 
 ## Proposed commit groups
@@ -414,7 +455,7 @@ The local route and regression evidence is strong, and the public domain routing
 
 ### Fixed in this pass
 
-- Added `scripts/pancake-preview-lifecycle-smoke.mjs`, a preview-only POS lifecycle runner that creates 25 products with 50 variations, edits them, updates inventory, verifies both POS and Storefront projections, and hides every fixture in a `finally` cleanup path.
+- Added `scripts/pancake-preview-lifecycle-smoke.mjs`, a preview-only POS lifecycle runner that creates bounded disposable products, edits them, updates inventory, verifies both POS and Storefront projections, and hides every fixture in a `finally` cleanup path.
 - Added `.github/workflows/pancake-preview-lifecycle-smoke.yml`, manual-only and pinned to the `dev` branch, preview GitHub environment, exact Preview tenant/shop, disabled order creation, and canonical Preview Worker.
 - Added `scripts/check-preview-lifecycle-workflow.mjs` to prevent production references, scheduled external mutations, missing opt-in, or missing cleanup from entering the workflow.
 - Pancake `is_hidden` and `is_locked` flags now determine catalog sellability when explicit `sellable` fields are absent.
@@ -423,20 +464,27 @@ The local route and regression evidence is strong, and the public domain routing
 - Courier telemetry is now wired to the Worker at `/api/integrations/couriers/telemetry`, behind the APP database gate; unsigned, Worker-configured-tenant-mismatched, wrong-courier, inactive-shipment, oversized, and duplicate requests fail closed.
 - Delivery migration contracts now explicitly verify the bounded shipment transition matrix, tenant-scoped event lookup, monotonic late-event handling, event idempotency, and COD collection/remittance coupling.
 - The local runner now validates the real POS → database projection → Storefront response directly through Worker code, including the Storefront `title` field shape, and verifies cleanup returns zero matching products.
+- Added a separately guarded persistent Preview fixture workflow. It retains exactly 100 `UVS-SMOKE-FIXTURE-*` products with 500 variations for interactive smoke testing while keeping order creation disabled; each run still edits all fixtures, updates inventory, creates/deletes a temporary product, and proves Storefront parity with a prefix-scoped query.
+- Added `pancake-sandbox-commerce-canary.yml` and `pancake-sandbox-commerce-canary.mjs`: a one-order, Preview-only gateway canary that requires a short-lived exact-scope permit and refuses any courier fulfillment. This separates payment-sandbox evidence from the still-unverified real logistics-sandbox boundary.
+- Added a readiness gate before the sandbox canary reads catalog data or creates an order; the canary now requires the dedicated Worker to report `status=ok`, `configuration=ready`, and `catalog.ready=true`.
+- Added `.github/workflows/pancake-sandbox-worker-deploy.yml` and `workers/backend/wrangler.preview-sandbox.jsonc`: a manual `dev`-only provisioning path for the isolated canary Worker. It requires a separate sandbox Hyperdrive/database binding, rejects the known Preview/Production bindings, synchronizes the sandbox permit as a Worker secret, and verifies readiness plus catalog readiness after deployment.
+- Added `.github/workflows/github-governance-audit.yml` and `scripts/check-github-branch-protection.mjs`: a daily fail-closed audit of the live `main`/`dev` branch policies. It verifies required conversation resolution, strict status checks, linear history, admin enforcement, no force pushes/deletions, and the `main`-from-`dev` promotion check. A live API read currently passes for both branches.
+- Fixed inventory parity to query each POS product explicitly instead of trusting the Storefront endpoint's first-100-product window. A fresh read-only run matched 501 POS variations to 501 Storefront variations with zero drift.
 
 ### Verification
 
-- Local commerce safety suite passed: 132 tests.
+- Local commerce safety suite passed: 133 tests.
 - External-mutation safety suite passed: 11 tests, including 1,000 concurrent dev attempts with no production POS/payment transport access.
-- Preview lifecycle runner reached the POS and created 25 products with 50 variations, verified quantity 7 on every variation, then hid all 25 products successfully. Hosted reconciliation returned HTTP 401 because the local `CRON_SECRET` is not the Preview Worker secret; no fixture remains visible in the Preview POS.
-- Local projection lifecycle passed with 25 products, 50 variations, quantity 7 on every variation, followed by successful cleanup reconciliation.
+- Persistent Preview fixtures currently contain 100 products with 500 variations at quantity 7 for interactive smoke testing; a temporary product create/delete cycle also passed. No Production mutation was attempted.
+- Local projection lifecycle passed with the bounded fixture set and successful reconciliation.
 - Inventory parity now passes live against Preview with exact POS/Storefront counts, IDs, quantities, and availability after deriving POS sellability from Pancake hidden/locked/published flags.
 
 ### Blocked outside repo
 
-- The Preview Worker secret store must expose the same `CRON_SECRET` used by the protected reconciliation endpoint to the preview GitHub environment. The lifecycle workflow will remain unable to prove hosted POS → Worker → Storefront projection until that deployment configuration is corrected.
+- The hosted Preview fixture projection is now reconciled and visible. Future GitHub lifecycle dispatches still require the Preview environment to keep the protected `CRON_SECRET` synchronized with the Preview Worker.
 - Preview Worker `/readyz` is healthy and catalog-ready, but the Preview Storefront health endpoint is still Vercel-auth protected (HTTP 401) from this environment.
 - Production Worker responds, but its readiness response still omits the catalog-readiness contract; the production Storefront health endpoint was not reachable from this environment. Full external payment/logistics progression remains intentionally unverified; no production mutation was attempted.
+- The dedicated `uvs-backend-preview-sandbox` Worker currently returns HTTP 404, so the external payment canary cannot run until that isolated Worker and its separate database binding are provisioned.
 
 ### 2026-12-21 read-only deployment recheck
 

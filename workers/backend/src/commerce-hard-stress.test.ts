@@ -3,7 +3,7 @@ import test from "node:test";
 import { getVariantAvailability } from "./inventory.ts";
 import { handlePancakeStorefrontCatalogRequest } from "./pancake-catalog.ts";
 import { handlePancakeOrderCreateRequest } from "./pancake-order.ts";
-import { mapPancakeOrderStatus } from "./pancake-order-projection.ts";
+import { mapPancakeOrderStatus, persistPancakeOrderProjection } from "./pancake-order-projection.ts";
 import {
   createSimulatedOrder,
   handleSimulatedCustomerOrderDetailRequest,
@@ -31,6 +31,29 @@ test("hard stress: concurrent retries create one simulated order per idempotency
   assert.equal(successful.length, 1_000);
   assert.equal(new Set(successful).size, 1);
   assert.equal(attempts.filter((attempt) => attempt.conflict).length, 0);
+});
+
+test("hard stress: concurrent changed-payload retries cannot create a second order", async () => {
+  const base = {
+    idempotencyKey: "UVS-TEST-CONCURRENT-CONFLICT-001",
+    email: "e2e-test@example.com",
+    fullName: "Local Stress",
+    phone: "+639171234567",
+    customerEmailHash: "a".repeat(64),
+    storeId: "dev-shop",
+    shippingAddress: { province: "Metro Manila" },
+    items: [{ id: "variation-1", title: "Test item", quantity: 1, unit_price: 100, thumbnail: null }],
+    total: 100,
+    paymentMethod: "gateway" as const,
+  };
+  const attempts = await Promise.all(
+    Array.from({ length: 1_000 }, (_, index) =>
+      Promise.resolve(createSimulatedOrder({ ...base, requestHash: index === 0 ? "original" : "tampered" })),
+    ),
+  );
+  assert.equal(attempts.filter((attempt) => attempt.order).length, 1);
+  assert.equal(attempts.filter((attempt) => attempt.conflict).length, 999);
+  assert.equal(new Set(attempts.flatMap((attempt) => attempt.order ? [attempt.order.id] : [])).size, 1);
 });
 
 test("hard stress: Storefront checkout/payment path stays provider-free under concurrency", async () => {
@@ -216,4 +239,47 @@ test("hard stress: POS/payment/logistics lifecycle invariants hold across 1,000 
       assert.deepEqual(cancelled, { storefrontStatus: "cancelled", paymentStatus: "failed", fulfillmentStatus: "cancelled" });
     }
   }
+});
+
+test("hard stress: 1,000 out-of-order POS status events keep only the newest projection", async () => {
+  let currentUpdatedAt: string | null = null;
+  let currentStatus: number | null = null;
+  const statements: string[] = [];
+  const database = {
+    async query<T extends Record<string, unknown>>(sql: string, values: readonly unknown[] = []) {
+      statements.push(sql);
+      const incomingUpdatedAt = typeof values[23] === "string" ? values[23] : null;
+      if (currentUpdatedAt === null || (incomingUpdatedAt !== null && incomingUpdatedAt >= currentUpdatedAt)) {
+        currentUpdatedAt = incomingUpdatedAt;
+        currentStatus = typeof values[9] === "number" ? values[9] : null;
+      }
+      return { rows: [] as T[], rowCount: 1 };
+    },
+  };
+  const events = Array.from({ length: 1_000 }, (_, index) => ({
+    status: index === 999 ? 3 : [0, 1, 8, 9, 2][index % 5],
+    updatedAt: new Date(Date.UTC(2026, 0, 1, 0, 0, index)).toISOString(),
+  })).reverse();
+  await Promise.all(events.map((event, index) => persistPancakeOrderProjection(database, {
+    organizationId: "dev-org",
+    shopId: "dev-shop",
+    externalOrderId: "pancake-stress-order",
+    idempotencyKey: `stress-event-${index}`,
+    customerEmail: "stress@example.test",
+    customerName: "Stress Order",
+    customerPhone: "+639171234567",
+    paymentMethod: "gateway",
+    pancakeStatus: event.status,
+    pancakeStatusName: String(event.status),
+    currencyCode: "PHP",
+    items: [{ id: "variation-1", title: "Stress item", quantity: 1, unitPrice: 100 }],
+    shippingAddress: { province: "Metro Manila" },
+    shippingFee: 0,
+    totalDiscount: 0,
+    sourceUpdatedAt: event.updatedAt,
+  })));
+  assert.equal(statements.length, 1_000);
+  assert.ok(statements.every((sql) => sql.includes("EXCLUDED.source_updated_at >= public.pancake_order_read_projection.source_updated_at")));
+  assert.equal(currentUpdatedAt, new Date(Date.UTC(2026, 0, 1, 0, 16, 39)).toISOString());
+  assert.equal(currentStatus, 3);
 });

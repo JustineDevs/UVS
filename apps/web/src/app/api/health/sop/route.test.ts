@@ -13,9 +13,10 @@ test("SOP health fails closed when Worker readiness is unavailable", async () =>
   try {
     const response = await GET();
     assert.equal(response.status, 503);
-    const body = (await response.json()) as { status: string; worker: { readyReachable: boolean }; deployment: { commitSha: string } };
+    const body = (await response.json()) as { status: string; worker: { readyReachable: boolean; origin: string | null }; deployment: { commitSha: string } };
     assert.equal(body.status, "degraded");
     assert.equal(body.worker.readyReachable, false);
+    assert.equal(body.worker.origin, "https://worker.test");
     assert.equal(body.deployment.commitSha, "unknown");
   } finally {
     if (previous.apiUrl === undefined) delete process.env.API_URL;
@@ -39,9 +40,10 @@ test("SOP health returns ready only when Worker readiness succeeds", async () =>
   try {
     const response = await GET();
     assert.equal(response.status, 200);
-    const body = (await response.json()) as { status: string; worker: { readyReachable: boolean }; deployment: { commitSha: string } };
+    const body = (await response.json()) as { status: string; worker: { readyReachable: boolean; origin: string | null }; deployment: { commitSha: string } };
     assert.equal(body.status, "ok");
     assert.equal(body.worker.readyReachable, true);
+    assert.equal(body.worker.origin, "https://worker.test");
     assert.equal(body.deployment.commitSha, "unknown");
     assert.equal(target, "https://worker.test/readyz");
   } finally {

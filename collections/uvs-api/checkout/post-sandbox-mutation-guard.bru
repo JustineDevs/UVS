@@ -40,5 +40,8 @@ docs {
   input must fail before a sandbox Pancake order slot or HitPay payment request
   can be claimed. This request is intentionally safe to run in local simulation.
   The provider adapters additionally require the durable permit slot covered by
-  workers/backend/src/external-mutation-safety.test.ts.
+  workers/backend/src/external-mutation-safety.test.ts. A provider timeout after
+  the external order is not acknowledged must leave the Pancake saga failed and
+  release the checkout inventory hold; it must not leave an accepted-but-hidden
+  order or a permanently reserved stock row.
 }

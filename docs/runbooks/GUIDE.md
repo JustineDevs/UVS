@@ -18,9 +18,9 @@ The backend runs as a Worker with Hyperdrive and Cloudflare Queues.
 2. Configure the required Worker secrets listed in the Cloudflare deployment checklist. Route handlers run in the Worker runtime; no separate commerce origin is configured.
    The `AUTH_SECRET` value must match the Vercel server-side `AUTH_SECRET`; it authenticates signed storefront-to-Worker forwarding for cart abandonment and review CSRF assertions. Receipt uploads additionally require `SUPABASE_STORAGE_URL` (or `SUPABASE_URL`) and `SUPABASE_SECRET_KEY`. Keep these as Wrangler secrets, never vars.
    Before deployment, the repository checks that the Worker has `AUTH_SECRET`, `CMS_ADMIN_JWT_SECRET`, `CRON_SECRET`, `HITPAY_API_KEY`, `HITPAY_SALT`, `INTERNAL_API_KEY`, `JWT_SECRET`, `PANCAKE_POS_API_KEY`, `PANCAKE_POS_API_URL`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `SUPABASE_SECRET_KEY`, and `SUPABASE_URL`.
-3. Deploy the preview Worker from the `dev` branch with `pnpm backend:worker:deploy`.
+3. The `worker-deploy` workflow automatically deploys the Preview Worker after a push to `dev`; manual dispatch remains available for an explicitly selected target.
 4. Replace the production organization placeholder in `wrangler.jsonc` with the real production organization ID before deploying. The repository intentionally refuses `e2e`, test, local, development, or placeholder tenants.
-5. Deploy production only after the reviewed `dev` to `main` pull request with `pnpm backend:worker:deploy:production`. The GitHub Actions Worker deployment also refuses production unless it is dispatched from `main` (and preview unless dispatched from `dev`) and runs `pnpm release-gate --include-e2e --no-report` before touching secrets or deploying.
+5. Merge production only through the reviewed `dev` to `main` pull request. A push to `main` automatically deploys the Production Worker; the workflow refuses any target/branch mismatch and runs `pnpm release-gate --include-e2e --no-report` before touching secrets or deploying.
 6. Verify `${API_URL}/healthz` returns HTTP 200 before pointing Vercel at it.
 
 The GitHub Actions `worker-deploy` environment must contain the Cloudflare API

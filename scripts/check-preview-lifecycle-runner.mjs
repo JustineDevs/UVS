@@ -14,6 +14,9 @@ const required = [
   'UVS_PREVIEW_SMOKE_LOCAL_PROJECTION',
   'pancake-preview-local-projection-smoke.ts',
   'UVS_STRESS_CRON_SECRET',
+  'quantity == null || last.every',
+  'last.every(predicate)',
+  'ctx.persistent ? null : 0',
   'remainingVisible: remaining.length',
 ];
 const missing = required.filter((fragment) => !runner.includes(fragment));

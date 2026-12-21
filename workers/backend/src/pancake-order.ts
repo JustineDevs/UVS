@@ -147,6 +147,17 @@ async function commitCheckoutInventoryHolds(
   );
 }
 
+async function releaseCheckoutInventoryHolds(
+  database: { query<T extends Record<string, unknown>>(_sql: string, _values?: readonly unknown[]): Promise<{ rows: T[]; rowCount: number | null }> },
+  organizationId: string,
+  idempotencyKey: string,
+): Promise<void> {
+  await database.query(
+    "SELECT public.release_checkout_inventory_holds($1,$2)",
+    [organizationId, idempotencyKey],
+  );
+}
+
 function text(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
@@ -683,6 +694,7 @@ export async function handlePancakeOrderCreateRequest(
           },
         });
       } catch (error) {
+        await releaseCheckoutInventoryHolds(database, organizationId, key).catch(() => undefined);
         if (error instanceof Error && error.message === "pancake_order_saga_conflict")
           return json({ error: "idempotency_key_reused" }, 409);
         throw error;
@@ -768,26 +780,37 @@ export async function handlePancakeOrderCreateRequest(
           201,
         );
       }
-      const order = await createPancakeOrder(
-        sandboxPermitKey
-          ? { ...env, UVS_STRESS_SANDBOX_ORDER_SLOT_CLAIMED: "1" }
-          : env,
-        {
-          shopId,
-          billFullName: fullName,
-          billPhoneNumber: phone,
-          billEmail: email,
-          items,
-          shippingAddress: normalizedAddress,
-          shippingFee: selectedShipping.fee,
-          totalDiscount: 0,
-          isFreeShipping: selectedShipping.fee === 0,
-          status: 0,
-          cash: 0,
-          note: typeof input.note === "string" ? input.note.slice(0, 2_000) : "",
-          customId: `${sandboxOrderPrefix(env) ?? "uvs-"}${key}`,
-        },
-      );
+      let order: PancakeOrderResult;
+      try {
+        order = await createPancakeOrder(
+          sandboxPermitKey
+            ? { ...env, UVS_STRESS_SANDBOX_ORDER_SLOT_CLAIMED: "1" }
+            : env,
+          {
+            shopId,
+            billFullName: fullName,
+            billPhoneNumber: phone,
+            billEmail: email,
+            items,
+            shippingAddress: normalizedAddress,
+            shippingFee: selectedShipping.fee,
+            totalDiscount: 0,
+            isFreeShipping: selectedShipping.fee === 0,
+            status: 0,
+            cash: 0,
+            note: typeof input.note === "string" ? input.note.slice(0, 2_000) : "",
+            customId: `${sandboxOrderPrefix(env) ?? "uvs-"}${key}`,
+          },
+        );
+      } catch (error) {
+        await markPancakeOrderSagaFailed(database, {
+          organizationId,
+          sagaId: saga.id,
+          error: error instanceof Error ? error.message : "pancake_order_create_failed",
+        }).catch(() => undefined);
+        await releaseCheckoutInventoryHolds(database, organizationId, key).catch(() => undefined);
+        throw error;
+      }
       await markPancakeOrderExternalCreated(database, {
         organizationId,
         sagaId: saga.id,
