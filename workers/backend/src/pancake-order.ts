@@ -109,6 +109,14 @@ function stableUuidFromHash(hash: string): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(18, 20)}-${hex.slice(20)}`;
 }
 
+function safeInventoryQuantity(value: unknown): number | null {
+  if (typeof value === "number")
+    return Number.isSafeInteger(value) && value >= 0 ? value : null;
+  if (typeof value !== "string" || !/^\d+$/u.test(value.trim())) return null;
+  const quantity = Number(value.trim());
+  return Number.isSafeInteger(quantity) && quantity >= 0 ? quantity : null;
+}
+
 async function reserveCheckoutInventoryHolds(
   database: { query<T extends Record<string, unknown>>(_sql: string, _values?: readonly unknown[]): Promise<{ rows: T[]; rowCount: number | null }> },
   organizationId: string,
@@ -119,8 +127,8 @@ async function reserveCheckoutInventoryHolds(
   try {
     for (const line of lines) {
       const row = byVariation.get(line.variantId);
-      const available = row?.remain_quantity;
-      if (typeof available !== "number" || !Number.isSafeInteger(available)) continue;
+      const available = safeInventoryQuantity(row?.remain_quantity);
+      if (available == null) continue;
       await database.query(
         "SELECT public.reserve_checkout_inventory_hold($1,$2,$3,$4,$5,$6)",
         [organizationId, idempotencyKey, line.variantId, line.quantity, available, 900],
@@ -358,9 +366,9 @@ export async function handlePancakeCheckoutPreviewRequest(
   const lineSubtotalsByVariantId: Record<string, number> = {};
   for (const line of validLines) {
     const row = byVariation.get(line.variantId)!;
-    const stock =
-      row.remain_quantity == null ? null : Number(row.remain_quantity);
-    if (stock != null && line.quantity > stock)
+    const stock = safeInventoryQuantity(row.remain_quantity);
+    if (stock == null) return json({ error: "inventory_unavailable" }, 503);
+    if (line.quantity > stock)
       return json({ error: "insufficient_stock" }, 409);
     if (row.availability === "blocked" || row.availability === "unavailable")
       return json({ error: "variant_unavailable" }, 409);
@@ -537,9 +545,9 @@ export async function handlePancakeOrderCreateRequest(
       const items: PancakeOrderItem[] = [];
       for (const line of lines) {
         const row = byVariation.get(line.variantId)!;
-        const stock =
-          row.remain_quantity == null ? null : Number(row.remain_quantity);
-        if (stock != null && line.quantity > stock)
+        const stock = safeInventoryQuantity(row.remain_quantity);
+        if (stock == null) return json({ error: "inventory_unavailable" }, 503);
+        if (line.quantity > stock)
           return json({ error: "insufficient_stock" }, 409);
         if (
           row.availability === "blocked" ||
