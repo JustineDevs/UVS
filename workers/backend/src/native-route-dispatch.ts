@@ -32,7 +32,7 @@ import { isLocalSimulatedCommerce, handleSimulatedCustomerOrderDetailRequest, ha
 import { handlePancakeStorefrontProductRequest } from "./pancake-catalog.ts";
 import { matchBackendRoutes } from "./route-matches.ts";
 
-type NativeRouteMatches = ReturnType<typeof matchBackendRoutes>;
+type NativeRouteMatches = Partial<ReturnType<typeof matchBackendRoutes>>;
 
 const decode = (value: string) => decodeURIComponent(value);
 
