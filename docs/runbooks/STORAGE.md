@@ -48,3 +48,7 @@ dependencies, databases, credentials, or user uploads as a side effect.
   the cap on a larger machine, but values below 1536 MiB are rejected because
   the cold web TypeScript graph can exceed 1 GiB. `UVS_CI_CONCURRENCY` is
   bounded to 1-4 when a constrained machine needs a lower setting.
+- `pnpm build` uses two bounded Turbo workers by default, reducing cold build
+  time without allowing unbounded memory growth. Set
+  `UVS_BUILD_CONCURRENCY=1` on a memory-constrained machine; values above 2
+  are rejected.
