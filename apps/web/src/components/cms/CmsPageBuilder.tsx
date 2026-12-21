@@ -13,20 +13,8 @@ import {
 import { cmsMutationHeaders } from "@/lib/cms-mutation-headers";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
-import {
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  SortableContext,
-  sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
+import { KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
+import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { animate } from "animejs";
 import type { PickedMedia } from "@/components/catalog/CatalogMediaPickerDialog";
 import {
@@ -83,9 +71,10 @@ import {
   type CmsPreviewTarget,
   useCmsPreviewSelection,
 } from "./cms-preview-selection";
-import { SortableSlotItem, type ComponentNode } from "./CmsBuilderTree";
+import { type ComponentNode } from "./CmsBuilderTree";
 import { CmsBuilderNavigator } from "./CmsBuilderNavigator";
 import { CmsBuilderSidebar } from "./CmsBuilderSidebar";
+import { CmsInspectorSlotsPanel } from "./CmsInspectorSlotsPanel";
 import { CmsInspectorTabs, type CmsInspectorTab } from "./CmsInspectorTabs";
 import { CmsInspectorElementProperties } from "./CmsInspectorElementProperties";
 import { CmsInspectorAdvancedPanel } from "./CmsInspectorAdvancedPanel";
@@ -1820,84 +1809,23 @@ export function CmsPageBuilder({
                           ))}
                         </select>
                       </label>
-                      <div>
-                        <div className="flex items-center justify-between">
-                          <p className="text-[11px] font-semibold text-slate-700">Slots</p>
-                          <span className="text-[10px] text-slate-400">Drag to reorder</span>
-                        </div>
-                        <div className="mt-1 space-y-2">
-                          {selectedDefinition.slots.length ? (
-                            selectedDefinition.slots.map((slot) => (
-                              <div
-                                key={slot.name}
-                                data-testid={`cms-slot-${selected.id}-${slot.name}`}
-                                className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-2.5 transition-colors hover:border-slate-400 hover:bg-slate-50"
-                                onDragOver={(event) => event.preventDefault()}
-                                onDrop={(event) => onDropSlot(event, slot.name)}
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="text-[11px] font-medium text-slate-700">
-                                    {slot.label}
-                                  </span>
-                                  <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-medium text-slate-400 shadow-sm">
-                                    {selectedEditorBlock?.slots?.[slot.name]
-                                      ?.length ?? 0}
-                                  </span>
-                                </div>
-                                <DndContext
-                                  sensors={slotSensors}
-                                  collisionDetection={closestCenter}
-                                  onDragEnd={({ active, over }: DragEndEvent) => {
-                                    if (!over || active.id === over.id) return;
-                                    const items = selectedEditorBlock?.slots?.[slot.name] ?? [];
-                                    const from = items.findIndex((item) => item.id === active.id);
-                                    const to = items.findIndex((item) => item.id === over.id);
-                                    if (from >= 0 && to >= 0) {
-                                      moveInstanceInSlot(slot.name, from, to - from);
-                                    }
-                                  }}
-                                >
-                                  <SortableContext
-                                    items={(selectedEditorBlock?.slots?.[slot.name] ?? []).map((child) => child.id)}
-                                    strategy={verticalListSortingStrategy}
-                                  >
-                                    <div className="mt-2 space-y-1.5">
-                                      {(selectedEditorBlock?.slots?.[slot.name] ?? []).map((child, index, items) => {
-                                        const childDefinition = componentDefinitions.find(
-                                          (definition) => definition.id === child.componentId,
-                                        );
-                                        const childLabel = childDefinition?.name ?? child.componentId;
-                                        return (
-                                          <SortableSlotItem
-                                            key={child.id}
-                                            id={child.id}
-                                            label={childLabel}
-                                            disabled={disabled}
-                                            selected={selectedComponentId === child.id}
-                                            canMoveUp={index > 0}
-                                            canMoveDown={index < items.length - 1}
-                                            onSelect={() => {
-                                              setSelectedId(selected.id);
-                                              setSelectedComponentId(child.id);
-                                              setRightTab("content");
-                                            }}
-                                            onMove={(direction) => moveInstanceInSlot(slot.name, index, direction)}
-                                            onRemove={() => removeInstanceFromSlot(slot.name, index)}
-                                          />
-                                        );
-                                      })}
-                                    </div>
-                                  </SortableContext>
-                                </DndContext>
-                              </div>
-                            ))
-                          ) : (
-                            <span className="text-[10px] text-slate-400">
-                              No slots defined
-                            </span>
-                          )}
-                        </div>
-                      </div>
+                      <CmsInspectorSlotsPanel
+                        selected={selected}
+                        selectedDefinition={selectedDefinition}
+                        selectedEditorBlock={selectedEditorBlock}
+                        selectedComponentId={selectedComponentId}
+                        componentDefinitions={componentDefinitions}
+                        disabled={disabled}
+                        sensors={slotSensors}
+                        onDropSlot={onDropSlot}
+                        onMoveInstance={moveInstanceInSlot}
+                        onRemoveInstance={removeInstanceFromSlot}
+                        onSelectInstance={(id) => {
+                          setSelectedId(selected.id);
+                          setSelectedComponentId(id);
+                          setRightTab("content");
+                        }}
+                      />
                       <p className="rounded-lg bg-slate-50 px-2.5 py-2 text-[10px] leading-4 text-slate-500">
                         Structure and style tokens are owned by the main
                         component. This instance can change props, slots, and
