@@ -40,4 +40,5 @@ docs {
   Sandbox mutation additionally requires an unexpired exact-scope permit with the UVS-TEST- order prefix; this request intentionally remains a no-mutation validation case.
   HitPay payment-request creation is covered by the same external-mutation boundary and must not contact HitPay in local-simulated mode.
   Production guards also reject the preview Pancake shop and HitPay sandbox endpoint if either is accidentally injected into production.
+  Checkout inventory reservation normalizes PostgreSQL numeric quantities before admission; a numeric-string quantity must still create a durable hold rather than silently bypassing reservation.
 }

@@ -1,6 +1,9 @@
 name: pancake-sandbox-worker-deploy
 
 on:
+  push:
+    branches:
+      - dev
   workflow_dispatch:
 
 permissions: {}

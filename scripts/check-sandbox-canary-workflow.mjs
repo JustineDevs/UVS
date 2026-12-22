@@ -5,10 +5,17 @@ import { readFileSync } from "node:fs";
 const workflow = readFileSync(".github/workflows/pancake-sandbox-commerce-canary.yml", "utf8");
 const runner = readFileSync("scripts/pancake-sandbox-commerce-canary.mjs", "utf8");
 const requiredWorkflow = [
+  "workflow_run:",
+  "workflows:\n      - pancake-sandbox-worker-deploy",
+  "types:\n      - completed",
   "workflow_dispatch:",
   "group: uvs-preview-pos-mutating-smoke",
   "cancel-in-progress: false",
-  "if: github.ref == 'refs/heads/dev'",
+  "github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev'",
+  "github.event_name == 'workflow_run'",
+  "github.event.workflow_run.conclusion == 'success'",
+  "github.event.workflow_run.head_branch == 'dev'",
+  "github.event.workflow_run.head_sha || github.sha",
   "environment: preview-sandbox",
   "APP_ENV: dev",
   "DEFAULT_ORGANIZATION_ID: uvs-preview",

@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 const workflow = readFileSync(".github/workflows/pancake-sandbox-worker-deploy.yml", "utf8");
 const template = readFileSync("workers/backend/wrangler.preview-sandbox.jsonc", "utf8");
 const required = [
+  "push:",
+  "branches:\n      - dev",
   "workflow_dispatch:",
   "if: github.ref == 'refs/heads/dev'",
   "environment: preview-sandbox",
