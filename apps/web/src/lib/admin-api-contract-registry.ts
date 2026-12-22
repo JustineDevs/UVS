@@ -137,6 +137,7 @@ export const adminResponseContracts = {
   "get /reviews": schemas.storefrontReviewsResponseSchema,
   "post /reviews": schemas.storefrontReviewCreateResponseSchema,
   "get /shop/product": schemas.shopProductResponseSchema,
+  "get /shop/products": schemas.shopProductsResponseSchema,
   "get /cart/bind-token": schemas.cartBindTokenResponseSchema,
   "get /admin/cms/pages/{id}/mutations": schemas.cmsPageMutationsResponseSchema,
   "get /account/profile/status": schemas.accountProfileStatusResponseSchema,

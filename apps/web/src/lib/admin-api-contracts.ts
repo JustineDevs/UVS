@@ -961,6 +961,30 @@ const storefrontProductResponseSchema = z
 export const shopProductResponseSchema = z
   .object({ product: storefrontProductResponseSchema })
   .strict();
+const checkoutCatalogProductSchema = z
+  .object({
+    slug: z.string().trim().min(1).max(240),
+    name: z.string().max(500),
+    thumbnail: z.string().max(8192).nullable(),
+    images: z
+      .array(z.object({ imageUrl: z.string().max(8192) }).strict())
+      .max(100),
+    variants: z
+      .array(
+        z
+          .object({
+            id: z.string().trim().min(1).max(200),
+            price: z.number().finite().nonnegative(),
+            currencyCode: z.string().trim().max(8).optional(),
+          })
+          .strict(),
+      )
+      .max(500),
+  })
+  .strict();
+export const shopProductsResponseSchema = z
+  .object({ products: z.array(checkoutCatalogProductSchema).max(50) })
+  .strict();
 export const cartBindTokenResponseSchema = z
   .object({ token: z.string().trim().min(16).max(512) })
   .strict();
