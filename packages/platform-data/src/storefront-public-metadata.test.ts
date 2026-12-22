@@ -44,12 +44,18 @@ it("uses the Worker public metadata contract when API_URL is configured", async 
   const previousUrl = process.env.API_URL;
   const previousFetch = globalThis.fetch;
   process.env.API_URL = "https://worker.example.test";
-  globalThis.fetch = async (input) => {
+  let requestInit: RequestInit | undefined;
+  globalThis.fetch = async (input, init) => {
     assert.equal(String(input), "https://worker.example.test/storefront/public-metadata");
+    requestInit = init;
     return new Response(JSON.stringify({ metadata: { storeName: "UVS" } }), { status: 200 });
   };
   try {
     assert.equal((await loadStorefrontPublicMetadataForPublic()).storeName, "UVS");
+    assert.deepEqual((requestInit as { next?: unknown } | undefined)?.next, {
+      revalidate: 30,
+      tags: ["storefront:metadata"],
+    });
   } finally {
     globalThis.fetch = previousFetch;
     if (previousUrl === undefined) delete process.env.API_URL;

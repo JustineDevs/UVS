@@ -81,7 +81,12 @@ export function mergeStorefrontPublicMetadataPayload(
 }
 
 const ROW_ID = "default";
+const STOREFRONT_METADATA_CACHE_REVALIDATE_SECONDS = 30;
 const unavailableLocalWorkerUrls = new Set<string>();
+
+type NextWorkerRequestInit = RequestInit & {
+  next?: { revalidate?: number; tags?: string[] };
+};
 
 function isLocalWorkerUrl(workerUrl: string): boolean {
   try {
@@ -203,9 +208,14 @@ export async function loadStorefrontPublicMetadataForPublic(): Promise<Storefron
       return mergeStorefrontPublicMetadataPayload(null);
     }
     try {
-      const response = await fetch(`${workerUrl}/storefront/public-metadata`, {
+      const requestInit: NextWorkerRequestInit = {
         headers: { Accept: "application/json" },
-      });
+        next: {
+          revalidate: STOREFRONT_METADATA_CACHE_REVALIDATE_SECONDS,
+          tags: ["storefront:metadata"],
+        },
+      };
+      const response = await fetch(`${workerUrl}/storefront/public-metadata`, requestInit);
       if (!response.ok) throw new Error(`worker_metadata_${response.status}`);
       const body = (await response.json()) as { metadata?: unknown };
       return mergeStorefrontPublicMetadataPayload(body.metadata);
