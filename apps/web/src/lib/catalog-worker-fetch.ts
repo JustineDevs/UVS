@@ -638,9 +638,12 @@ async function fetchProductBySlugUncoalesced(
     if (response.status === 404) {
       // Some Worker catalog snapshots expose a short public handle in the
       // listing but require the source product id for the detail endpoint.
-      // Resolve that mismatch through the already-published catalog index.
+      // Resolve that mismatch through the bounded published catalog lookup.
       await response.body?.cancel();
-      const index = await fetchProductsPage(100);
+      const index = await fetchProductsPage(1, {
+        handles: [requestedSlug],
+        fresh: true,
+      });
       if (index.kind !== "ok") return index;
       const indexedProduct = index.products.find(
         (product) => product.slug.trim().toLowerCase() === requestedSlug,
