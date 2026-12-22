@@ -642,7 +642,6 @@ async function fetchProductBySlugUncoalesced(
       await response.body?.cancel();
       const index = await fetchProductsPage(1, {
         handles: [requestedSlug],
-        fresh: true,
       });
       if (index.kind !== "ok") return index;
       const indexedProduct = index.products.find(
