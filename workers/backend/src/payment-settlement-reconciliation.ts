@@ -65,8 +65,9 @@ export async function runGatewayPaymentSettlementReconciliation(
 ): Promise<SettlementReconciliationRun> {
   const to = new Date(now);
   const from = new Date(to.getTime() - 24 * 60 * 60 * 1_000);
-  const internal = await database.query<InternalSettlementRow>(
-    `SELECT COALESCE(pa.provider_payment_id, pa.provider_payload->>'provider_reference', pa.provider_payload->>'payment_reference') AS payment_reference,
+  const [internal, gateway] = await Promise.all([
+    database.query<InternalSettlementRow>(
+      `SELECT COALESCE(pa.provider_payment_id, pa.provider_payload->>'provider_reference', pa.provider_payload->>'payment_reference') AS payment_reference,
             pa.amount_minor,
             (SELECT CASE WHEN plt.metadata->>'fee_minor' ~ '^[0-9]+$'
                          THEN (plt.metadata->>'fee_minor')::bigint END
@@ -82,9 +83,10 @@ export async function runGatewayPaymentSettlementReconciliation(
         AND COALESCE(pa.settled_at, pa.updated_at) >= $1
         AND COALESCE(pa.settled_at, pa.updated_at) < $2
         AND COALESCE(pa.provider_payment_id, pa.provider_payload->>'provider_reference', pa.provider_payload->>'payment_reference') IS NOT NULL`,
-    [from.toISOString(), to.toISOString()],
-  );
-  const gateway = await provider.listSettlements({ from, to });
+      [from.toISOString(), to.toISOString()],
+    ),
+    provider.listSettlements({ from, to }),
+  ]);
   const gatewayByReference = new Map(gateway.map((row) => [row.paymentReference, row]));
   const internalByReference = new Map(internal.rows.map((row) => [row.payment_reference, row]));
   const differences = internal.rows.map((row) => compareSettlement(row, gatewayByReference.get(row.payment_reference) ?? null));
