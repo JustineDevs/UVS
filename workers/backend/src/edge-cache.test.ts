@@ -49,6 +49,24 @@ test("cache-aside does not retain private responses and invalidation is best eff
   assert.equal(values.size, 0);
 });
 
+test("cache-aside retains explicitly public not-found responses", async () => {
+  const values = new Map<string, Response>();
+  const cache: EdgeCacheStore = {
+    async match(request) { return values.get(request.url)?.clone(); },
+    async put(request, value) { values.set(request.url, value.clone()); },
+    async delete(request) { return values.delete(request.url); },
+  };
+  const key = edgeCacheRequest("tenant:missing-cms-page");
+  const first = await cacheAsideResponse(cache, key, async () => new Response("missing", {
+    status: 404,
+    headers: { "Cache-Control": "public, max-age=5, s-maxage=10" },
+  }));
+  const second = await cacheAsideResponse(cache, key, async () => new Response("unexpected", { status: 404 }));
+  assert.equal(first.status, 404);
+  assert.equal(await second.text(), "missing");
+  assert.equal(values.size, 1);
+});
+
 test("write-through mirrors a successful durable response after the command write", async () => {
   const values = new Map<string, Response>();
   const cache: EdgeCacheStore = {

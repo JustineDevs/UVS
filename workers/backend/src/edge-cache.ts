@@ -36,7 +36,7 @@ export async function cacheAsideResponse(
   }
 
   const response = await loader();
-  if (response.ok && response.headers.get("Cache-Control")?.includes("public")) {
+  if (response.headers.get("Cache-Control")?.includes("public")) {
     try {
       await cache.put(request, response.clone());
     } catch {
