@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import {
   getCmsPageAncestorTrail,
@@ -24,10 +25,16 @@ async function previewSession(slug: string) {
   return session;
 }
 
+// Metadata and the page body are rendered in the same request. Keep the
+// preview session and draft read request-scoped so a preview navigation does
+// not repeat the same cookie and CMS lookups.
+const getPreviewSession = cache(previewSession);
+const getCmsPagePreview = cache(loadCmsPagePreviewPublic);
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const session = await previewSession(slug);
-  const page = session ? await loadCmsPagePreviewPublic(slug, session.token, session.locale) : null;
+  const session = await getPreviewSession(slug);
+  const page = session ? await getCmsPagePreview(slug, session.token, session.locale) : null;
   if (!page) return { title: "Preview", robots: { index: false, follow: false } };
   return {
     title: page.meta_title?.trim() || page.title || slug,
@@ -39,9 +46,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function CmsPreviewPage({ params }: Props) {
   const { slug } = await params;
-  const session = await previewSession(slug);
+  const session = await getPreviewSession(slug);
   if (!session) return <CmsPreviewBootstrapBridge slug={slug} kind="page" />;
-  const page = await loadCmsPagePreviewPublic(slug, session.token, session.locale);
+  const page = await getCmsPagePreview(slug, session.token, session.locale);
   if (!page) notFound();
 
   const sb = createStorefrontPublishableSupabase();

@@ -371,6 +371,18 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
   const offset = Math.min(Math.max(Number(url.searchParams.get("offset") ?? 0) || 0, 0), 100_000);
   const query = url.searchParams.get("q")?.trim() ?? "";
   const productId = url.searchParams.get("id")?.trim() ?? "";
+  let names: string[] = [];
+  try {
+    const parsedNames = JSON.parse(url.searchParams.get("names") ?? "[]");
+    names = [...new Set(
+      (Array.isArray(parsedNames) ? parsedNames : [])
+        .filter((value): value is string => typeof value === "string")
+        .map((value) => value.trim())
+        .filter((value) => value.length > 0 && value.length <= 160),
+    )].slice(0, 50);
+  } catch {
+    names = [];
+  }
   const handles = [...new Set(
     (url.searchParams.get("handles") ?? "")
       .split(",")
@@ -387,6 +399,10 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
   const filters = ["v.organization_id=$1", "v.shop_id=$2", "v.available=true", "v.purchase_mapping='mapped'"];
   if (query) { values.push(`%${query}%`); filters.push(`(v.name ILIKE $${values.length} OR v.sku ILIKE $${values.length} OR v.barcode ILIKE $${values.length})`); }
   if (productId) { values.push(productId); filters.push(`v.pancake_product_id=$${values.length}`); }
+  if (names.length) {
+    values.push(names.map((name) => name.toLowerCase()));
+    filters.push(`(lower(v.name)=ANY($${values.length}::text[]) OR lower(COALESCE(p.name,v.name))=ANY($${values.length}::text[]))`);
+  }
   if (handles.length) {
     const handleFilters = handles.map((handle) => {
       values.push(handle);
@@ -415,7 +431,7 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
   const maxPrice = maxPriceParam === null || maxPriceParam.trim() === "" ? null : Number(maxPriceParam);
   if (maxPrice !== null && Number.isFinite(maxPrice) && maxPrice >= 0) { values.push(maxPrice); filters.push(`COALESCE(v.price_major::numeric,0)<=$${values.length}`); }
   const orderBy = sort === "name_asc" ? "name ASC" : sort === "price_asc" ? "price_major::numeric ASC NULLS LAST" : sort === "price_desc" ? "price_major::numeric DESC NULLS LAST" : "updated_at DESC";
-  const includeTotalCount = handles.length === 0 && url.searchParams.get("includeCount") !== "0";
+  const includeTotalCount = handles.length === 0 && names.length === 0 && url.searchParams.get("includeCount") !== "0";
   // Return the page and its product count in one database round trip. The old
   // implementation ran an identical filtered join again for COUNT(DISTINCT),
   // which doubled the remote database latency for every catalog request.

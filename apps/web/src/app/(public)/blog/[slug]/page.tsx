@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { loadCmsBlogPostPublic, loadCmsSitemapEntries } from "@universal-music-store/platform-data";
 import { sanitizeCmsHtml } from "@universal-music-store/validation";
 import {
@@ -17,6 +18,10 @@ export const revalidate = 60;
 
 type Props = { params: Promise<{ slug: string }> };
 
+// Metadata and the article body share the same request. Coalesce the CMS
+// lookup so one blog navigation does not fetch the identical post twice.
+const getCmsBlogPostPublic = cache(loadCmsBlogPostPublic);
+
 export async function generateStaticParams(): Promise<{ slug: string }[]> {
   try {
     const { posts } = await loadCmsSitemapEntries();
@@ -28,7 +33,7 @@ export async function generateStaticParams(): Promise<{ slug: string }[]> {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const post = await loadCmsBlogPostPublic(slug, "en");
+  const post = await getCmsBlogPostPublic(slug, "en");
   if (!post) return { title: "Post" };
   const title = post.meta_title?.trim() || post.title;
   return buildPageMetadata({
@@ -44,7 +49,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function BlogPostPage({ params }: Props) {
   const { slug } = await params;
-  const post = await loadCmsBlogPostPublic(slug, "en");
+  const post = await getCmsBlogPostPublic(slug, "en");
   if (!post) notFound();
 
   const jsonLd =

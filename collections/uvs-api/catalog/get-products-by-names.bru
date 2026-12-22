@@ -1,0 +1,39 @@
+meta {
+  name: Resolve products by exact names
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{workerBaseUrl}}/store/pancake/catalog?limit=20&offset=0&includeCount=0&names=%5B%22V-Black%20EA%22%2C%22V-Chocobrown%20EA%22%5D
+  body: none
+}
+
+headers {
+  Accept: application/json
+}
+
+tests {
+  test("returns HTTP 200", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 404]);
+    if (res.getStatus() === 404) {
+      expect(res.getBody()).to.have.property("error").that.equals("pancake_shop_not_configured");
+    }
+  });
+
+  test("matches the bounded product-list response shape", function () {
+    if (res.getStatus() === 404) return;
+    const body = res.getBody();
+    expect(body).to.be.an("object");
+    expect(body).to.have.property("products").that.is.an("array");
+    expect(body).to.have.property("count").that.is.a("number");
+    expect(body).to.have.property("limit").that.is.a("number");
+    expect(body).to.have.property("offset").that.is.a("number");
+  });
+}
+
+docs {
+  Resolve a bounded set of exact published product names in one catalog read.
+  This is used by customer order detail image hydration and deliberately does
+  not fall back to fuzzy search.
+}

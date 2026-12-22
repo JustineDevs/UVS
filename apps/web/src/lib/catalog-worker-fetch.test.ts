@@ -248,6 +248,7 @@ test("forwards every server-side catalog filter to the Worker", async () => {
   try {
     const result = await fetchWorkerProducts(20, {
       handles: [" Piano-P1 ", "GUITAR-P2", " ", "x".repeat(161)],
+      names: [" V-Black EA ", "", "x".repeat(161)],
       category: "studio",
       type: "Electric",
       finish: "Natural",
@@ -268,6 +269,7 @@ test("forwards every server-side catalog filter to the Worker", async () => {
     assert.equal(params.get("category"), "studio");
     assert.equal(params.get("limit"), "20");
     assert.equal(params.get("handles"), "piano-p1,guitar-p2");
+    assert.deepEqual(JSON.parse(params.get("names") ?? "[]"), ["V-Black EA"]);
     assert.equal(params.get("type"), "Electric");
     assert.equal(params.get("finish"), "Natural");
     assert.equal(params.get("brand"), "Yamaha");

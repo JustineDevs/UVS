@@ -56,6 +56,9 @@ docs {
   The optional `handles` query parameter accepts up to eight comma-separated
   published product handles or IDs so PDP related products can resolve in one
   bounded read instead of issuing one request per related item.
+  The optional `names` query parameter accepts a JSON array of up to fifty
+  exact product names so order-detail image hydration can resolve all missing
+  thumbnails in one bounded read without fuzzy matches.
   The same reconciliation health boundary is enforced before catalog-backed
   checkout preview and order creation.
   This is a read-only route and is dispatched through the Worker `app-read`
