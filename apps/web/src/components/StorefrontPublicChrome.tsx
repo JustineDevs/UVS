@@ -1,8 +1,6 @@
 import {
   EMPTY_STOREFRONT_PUBLIC_METADATA,
-  loadCmsAbExperimentsActivePublic,
-  loadCmsAnnouncementsPublic,
-  loadCmsNavigationPublic,
+  loadCmsStorefrontChromePublic,
   storefrontSocialLinks,
 } from "@universal-music-store/platform-data";
 import { CmsAnnouncementStack } from "./CmsAnnouncementBar";
@@ -14,16 +12,7 @@ import {
   type StorefrontHeaderSections,
   type StorefrontNavigationSource,
 } from "./StorefrontHeader";
-import { getCachedPublicSiteMetadata } from "@/lib/public-site-metadata";
-
-const PUBLIC_READ_DEADLINE_MS = 1_500;
-
-function withinPublicReadDeadline<T>(read: Promise<T>, fallback: T): Promise<T> {
-  return Promise.race([
-    read,
-    new Promise<T>((resolve) => setTimeout(() => resolve(fallback), PUBLIC_READ_DEADLINE_MS)),
-  ]);
-}
+import { withinPublicReadDeadline } from "@/lib/public-read-deadline";
 
 const EMPTY_NAVIGATION = {
   headerLinks: [],
@@ -50,12 +39,16 @@ export async function StorefrontPublicChrome({
   /** Page-context composition options. Omitted sections keep the storefront defaults. */
   sections?: StorefrontChromeSections;
 }) {
-  const [nav, announcements, experiments, publicSite] = await Promise.all([
-    withinPublicReadDeadline(loadCmsNavigationPublic(), EMPTY_NAVIGATION),
-    withinPublicReadDeadline(loadCmsAnnouncementsPublic(), []),
-    withinPublicReadDeadline(loadCmsAbExperimentsActivePublic(), []),
-    withinPublicReadDeadline(getCachedPublicSiteMetadata(), EMPTY_STOREFRONT_PUBLIC_METADATA),
-  ]);
+  const chrome = await withinPublicReadDeadline(
+    loadCmsStorefrontChromePublic(),
+    {
+      navigation: EMPTY_NAVIGATION,
+      announcements: [],
+      experiments: [],
+      metadata: EMPTY_STOREFRONT_PUBLIC_METADATA,
+    },
+  );
+  const { navigation: nav, announcements, experiments, metadata: publicSite } = chrome;
 
   const announcementBars = announcements.map((ann) => ({
     id: ann.id,

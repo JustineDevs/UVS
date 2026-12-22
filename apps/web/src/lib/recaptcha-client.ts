@@ -1,3 +1,5 @@
+import { withinPublicReadDeadline } from "@/lib/public-read-deadline";
+
 const READY_TIMEOUT_MS = 4_000;
 
 function isLocalRecaptchaBypassEnabled(): boolean {
@@ -44,12 +46,11 @@ export async function getRecaptchaToken(action: string): Promise<string | null> 
   if (!ready) return null;
 
   try {
-    const token = await Promise.race([
+    const token = await withinPublicReadDeadline(
       execute.call(grecaptcha, siteKey, { action }),
-      new Promise<string | null>((resolve) =>
-        setTimeout(() => resolve(null), READY_TIMEOUT_MS),
-      ),
-    ]);
+      null,
+      READY_TIMEOUT_MS,
+    );
     return typeof token === "string" && token.trim() ? token : null;
   } catch {
     return null;

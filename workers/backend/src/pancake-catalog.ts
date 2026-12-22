@@ -9,6 +9,9 @@ const PANCAKE_CATALOG_BODY_LIMIT = 32 * 1024;
 const DEFAULT_BASE = "https://pos.pages.fm/api/v1";
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const APPROVED_PRODUCT_IMAGE_FALLBACK = "/brand/uvs-logo-mark.png";
+const PUBLIC_CATALOG_CACHE_CONTROL =
+  "public, max-age=30, s-maxage=60, stale-while-revalidate=300";
+const CATALOG_METADATA_CACHE_TTL_MS = 30_000;
 
 export type PancakeCatalogEnv = {
   APP_ENV?: string;
@@ -368,6 +371,12 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
   const offset = Math.min(Math.max(Number(url.searchParams.get("offset") ?? 0) || 0, 0), 100_000);
   const query = url.searchParams.get("q")?.trim() ?? "";
   const productId = url.searchParams.get("id")?.trim() ?? "";
+  const handles = [...new Set(
+    (url.searchParams.get("handles") ?? "")
+      .split(",")
+      .map((value) => value.trim().toLowerCase())
+      .filter((value) => value.length > 0 && value.length <= 160),
+  )].slice(0, 8);
   const sort = url.searchParams.get("sort")?.trim() ?? "newest";
   const fresh = url.searchParams.get("fresh") === "1";
   const binding = await database.query<{ shop_id: string; reconcile_status?: string; reconcile_completed_at?: string | null; reconcile_last_fetched_count?: number | null }>("SELECT shop_id,reconcile_status,reconcile_completed_at,reconcile_last_fetched_count FROM public.pancake_catalog_shop_bindings WHERE organization_id=$1 AND enabled=true ORDER BY shop_id LIMIT 1", [organizationId]);
@@ -378,6 +387,14 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
   const filters = ["v.organization_id=$1", "v.shop_id=$2", "v.available=true", "v.purchase_mapping='mapped'"];
   if (query) { values.push(`%${query}%`); filters.push(`(v.name ILIKE $${values.length} OR v.sku ILIKE $${values.length} OR v.barcode ILIKE $${values.length})`); }
   if (productId) { values.push(productId); filters.push(`v.pancake_product_id=$${values.length}`); }
+  if (handles.length) {
+    const handleFilters = handles.map((handle) => {
+      values.push(handle);
+      const parameter = values.length;
+      return `(lower(v.pancake_product_id)=lower($${parameter}) OR (lower(regexp_replace(COALESCE(p.name,v.name),'[^a-zA-Z0-9]+','-','g')) || '-' || left(lower(regexp_replace(v.pancake_product_id,'[^a-zA-Z0-9]+','-','g')),32))=lower($${parameter}))`;
+    });
+    filters.push(`(${handleFilters.join(" OR ")})`);
+  }
   const metadataFilters: Record<string, string> = { category: "category", brand: "brand", type: "type", finish: "finish", pickupConfig: "pickup_config", bodyWood: "body_wood", condition: "condition", skillLevel: "skill_level", shippingSpeed: "shipping_speed" };
   for (const [queryKey, metadataKey] of Object.entries(metadataFilters)) {
     const filterValue = url.searchParams.get(queryKey)?.trim();
@@ -397,8 +414,32 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
   const maxPriceParam = url.searchParams.get("maxPrice");
   const maxPrice = maxPriceParam === null || maxPriceParam.trim() === "" ? null : Number(maxPriceParam);
   if (maxPrice !== null && Number.isFinite(maxPrice) && maxPrice >= 0) { values.push(maxPrice); filters.push(`COALESCE(v.price_major::numeric,0)<=$${values.length}`); }
-  const orderBy = sort === "name_asc" ? "v.name ASC" : sort === "price_asc" ? "v.price_major::numeric ASC NULLS LAST" : sort === "price_desc" ? "v.price_major::numeric DESC NULLS LAST" : "v.updated_at DESC";
-  const rows = await database.query<Record<string, unknown>>(`SELECT v.pancake_product_id,v.pancake_variation_id,v.name,v.sku,v.barcode,v.price_major,v.price_minor_unit_scale,v.currency_code,GREATEST(COALESCE(v.remain_quantity,0)-COALESCE(checkout_holds.reserved_quantity,0),0) AS remain_quantity,v.availability,v.metadata AS variation_metadata,p.images,p.metadata AS product_metadata FROM public.pancake_catalog_variation_projection v LEFT JOIN public.pancake_catalog_read_projection p ON p.organization_id=v.organization_id AND p.shop_id=v.shop_id AND p.pancake_product_id=v.pancake_product_id LEFT JOIN LATERAL (SELECT COALESCE(SUM(h.quantity),0) AS reserved_quantity FROM public.checkout_inventory_holds h WHERE h.organization_id=v.organization_id AND h.variant_id=v.pancake_variation_id AND h.status='active' AND h.expires_at>now()) checkout_holds ON true WHERE ${filters.join(" AND ")} ORDER BY ${orderBy} LIMIT $${values.length + 1} OFFSET $${values.length + 2}`, [...values, requestedLimit * 10, offset]);
+  const orderBy = sort === "name_asc" ? "name ASC" : sort === "price_asc" ? "price_major::numeric ASC NULLS LAST" : sort === "price_desc" ? "price_major::numeric DESC NULLS LAST" : "updated_at DESC";
+  const includeTotalCount = handles.length === 0 && url.searchParams.get("includeCount") !== "0";
+  // Return the page and its product count in one database round trip. The old
+  // implementation ran an identical filtered join again for COUNT(DISTINCT),
+  // which doubled the remote database latency for every catalog request.
+  const catalogMetadataPromise = url.searchParams.get("includeMetadata") === "1"
+    ? storefrontCatalogMetadata(database, env)
+    : undefined;
+  const [rows, catalogMetadata] = await Promise.all([
+    database.query<Record<string, unknown>>(`WITH eligible AS (
+    SELECT v.pancake_product_id,v.pancake_variation_id,v.name,v.sku,v.barcode,v.price_major,v.price_minor_unit_scale,v.currency_code,
+      v.remain_quantity,v.availability,v.metadata AS variation_metadata,p.images,p.metadata AS product_metadata,v.updated_at,
+      v.organization_id
+    FROM public.pancake_catalog_variation_projection v
+    LEFT JOIN public.pancake_catalog_read_projection p ON p.organization_id=v.organization_id AND p.shop_id=v.shop_id AND p.pancake_product_id=v.pancake_product_id
+    WHERE ${filters.join(" AND ")}
+  ), paged AS (
+    SELECT * FROM eligible ORDER BY ${orderBy} LIMIT $${values.length + 1} OFFSET $${values.length + 2}
+  ), paged_with_inventory AS (
+    SELECT paged.*, GREATEST(COALESCE(paged.remain_quantity,0)-COALESCE(checkout_holds.reserved_quantity,0),0) AS computed_remain_quantity
+    FROM paged
+    LEFT JOIN LATERAL (SELECT COALESCE(SUM(h.quantity),0) AS reserved_quantity FROM public.checkout_inventory_holds h WHERE h.organization_id=paged.organization_id AND h.variant_id=paged.pancake_variation_id AND h.status='active' AND h.expires_at>now()) checkout_holds ON true
+  )
+  SELECT paged_with_inventory.*${includeTotalCount ? ",(SELECT COUNT(DISTINCT pancake_product_id)::text FROM eligible) AS total_count" : ""} FROM paged_with_inventory`, [...values, requestedLimit * 10, offset]),
+    catalogMetadataPromise ?? Promise.resolve(undefined),
+  ]);
   const freshImages = new Map<string, Array<{ url: string; alt?: string }>>();
   if (fresh) {
     try {
@@ -423,18 +464,16 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
     const productMetadata = record(row.product_metadata) ? row.product_metadata : {};
     const categories = metadataCategories(productMetadata);
     const current = products.get(id) ?? { id, title: String(row.name ?? "Unnamed product"), handle: storefrontSlug(String(row.name ?? "product"), id), subtitle: null, description: metadataTextValue(productMetadata, ["description", "product_description", "details", "note", "note_product"]), thumbnail: displayImages[0]?.url ?? null, status: "published", metadata: productMetadata, ...(categories.length ? { categories } : {}), images: displayImages, variants: [] };
-    (current.variants as unknown[]).push({ id: String(row.pancake_variation_id), product_id: id, sku: row.sku ?? row.barcode ?? null, title: String(row.name ?? current.title), prices: [{ amount: row.price_major ?? null, currency_code: String(row.currency_code ?? "PHP"), price_minor_unit_scale: Number(row.price_minor_unit_scale ?? 2) }], inventory_quantity: row.remain_quantity ?? null, available: row.availability === "available", metadata: record(row.variation_metadata) ? row.variation_metadata : {} });
+    (current.variants as unknown[]).push({ id: String(row.pancake_variation_id), product_id: id, sku: row.sku ?? row.barcode ?? null, title: String(row.name ?? current.title), prices: [{ amount: row.price_major ?? null, currency_code: String(row.currency_code ?? "PHP"), price_minor_unit_scale: Number(row.price_minor_unit_scale ?? 2) }], inventory_quantity: row.computed_remain_quantity ?? row.remain_quantity ?? null, available: row.availability === "available", metadata: record(row.variation_metadata) ? row.variation_metadata : {} });
     products.set(id, current);
   }
-  const count = await database.query<{ count: string }>(`SELECT COUNT(DISTINCT v.pancake_product_id)::text AS count FROM public.pancake_catalog_variation_projection v LEFT JOIN public.pancake_catalog_read_projection p ON p.organization_id=v.organization_id AND p.shop_id=v.shop_id AND p.pancake_product_id=v.pancake_product_id WHERE ${filters.join(" AND ")}`, values);
   const allProducts = [...products.values()];
   const visibleProducts = allProducts.slice(0, requestedLimit);
-  const catalogMetadata = url.searchParams.get("includeMetadata") === "1"
-    ? await storefrontCatalogMetadata(database, env)
-    : undefined;
   return json({
     products: visibleProducts,
-    count: Number(count.rows[0]?.count ?? 0),
+    count: includeTotalCount
+      ? Number(rows.rows[0]?.total_count ?? 0)
+      : allProducts.length,
     limit: requestedLimit,
     offset,
     ...(catalogMetadata ? { catalogMetadata } : {}),
@@ -444,7 +483,7 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
       productsWithoutAttributes: visibleProducts.filter((product) => !productMetadataHasAttributes(product.metadata)).length,
       productsWithoutMappedVariants: visibleProducts.filter((product) => !Array.isArray(product.variants) || product.variants.length === 0).length,
     },
-  });
+  }, 200, fresh ? {} : { "Cache-Control": PUBLIC_CATALOG_CACHE_CONTROL });
 }
 
 export async function handlePancakeStorefrontProductRequest(request: Request, database: WorkerDatabaseClient, env: PancakeCatalogEnv, handle: string): Promise<Response> {
@@ -510,6 +549,14 @@ type StorefrontCatalogMetadata = {
   quality: { rawProducts: number; mappedProducts: number; facetValuesSeen: number; invalidFacetValues: number };
 };
 
+type CatalogMetadataCacheEntry = {
+  expiresAt: number;
+  value: StorefrontCatalogMetadata;
+};
+
+const catalogMetadataCache = new Map<string, CatalogMetadataCacheEntry>();
+const catalogMetadataInFlight = new Map<string, Promise<StorefrontCatalogMetadata>>();
+
 function metadataText(row: Record<string, unknown>, keys: string[]): string | null {
   for (const source of [row.variation_metadata, row.product_metadata]) {
     for (const metadata of metadataSources(source)) {
@@ -528,7 +575,7 @@ function catalogBrand(row: Record<string, unknown>): string | null {
     (/^v[- ]/i.test(name) ? "Venus" : /^d[- ]/i.test(name) ? "Davis" : null);
 }
 
-async function storefrontCatalogMetadata(database: WorkerDatabaseClient, env: PancakeCatalogEnv): Promise<StorefrontCatalogMetadata> {
+async function computeStorefrontCatalogMetadata(database: WorkerDatabaseClient, env: PancakeCatalogEnv): Promise<StorefrontCatalogMetadata> {
   const rows = await storefrontProjectionRows(database, env);
   const categories = new Map<string, { id: string; handle: string; category: string; count: number; parentId: null }>();
   const facets: Record<string, string[]> = { types: [], finishes: [], brands: [], tags: [], pickupConfigs: [], bodyWoods: [], conditions: [], skillLevels: [], shippingSpeeds: [] };
@@ -564,16 +611,45 @@ async function storefrontCatalogMetadata(database: WorkerDatabaseClient, env: Pa
   };
 }
 
+async function storefrontCatalogMetadata(database: WorkerDatabaseClient, env: PancakeCatalogEnv): Promise<StorefrontCatalogMetadata> {
+  const organizationId = env.DEFAULT_ORGANIZATION_ID?.trim();
+  if (!organizationId) {
+    return {
+      categories: [],
+      facets: {},
+      quality: { rawProducts: 0, mappedProducts: 0, facetValuesSeen: 0, invalidFacetValues: 0 },
+    };
+  }
+  const now = Date.now();
+  const cached = catalogMetadataCache.get(organizationId);
+  if (cached && cached.expiresAt > now) return cached.value;
+  const inFlight = catalogMetadataInFlight.get(organizationId);
+  if (inFlight) return inFlight;
+  const request = computeStorefrontCatalogMetadata(database, env).then((value) => {
+    catalogMetadataCache.set(organizationId, {
+      expiresAt: Date.now() + CATALOG_METADATA_CACHE_TTL_MS,
+      value,
+    });
+    return value;
+  }).finally(() => {
+    if (catalogMetadataInFlight.get(organizationId) === request) {
+      catalogMetadataInFlight.delete(organizationId);
+    }
+  });
+  catalogMetadataInFlight.set(organizationId, request);
+  return request;
+}
+
 export async function handlePancakeStorefrontCategoriesRequest(request: Request, database: WorkerDatabaseClient, env: PancakeCatalogEnv): Promise<Response> {
   if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
   const metadata = await storefrontCatalogMetadata(database, env);
-  return json({ categories: metadata.categories });
+  return json({ categories: metadata.categories }, 200, { "Cache-Control": PUBLIC_CATALOG_CACHE_CONTROL });
 }
 
 export async function handlePancakeStorefrontFacetsRequest(request: Request, database: WorkerDatabaseClient, env: PancakeCatalogEnv): Promise<Response> {
   if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
   const metadata = await storefrontCatalogMetadata(database, env);
-  return json({ facets: metadata.facets, quality: metadata.quality });
+  return json({ facets: metadata.facets, quality: metadata.quality }, 200, { "Cache-Control": PUBLIC_CATALOG_CACHE_CONTROL });
 }
 
 function canonical(value: unknown): string { if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`; if (record(value)) return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`).join(",")}}`; return JSON.stringify(value); }

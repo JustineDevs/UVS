@@ -1,4 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
+import {
+  loadStorefrontPublicMetadataForPublic,
+  mergeStorefrontPublicMetadataPayload,
+  type StorefrontPublicMetadataPayload,
+} from "./storefront-public-metadata.js";
 import { getCmsNavigationPayload } from "./cms-navigation.js";
 import { listCmsAnnouncementsForLocalePublic } from "./cms-announcement.js";
 import {
@@ -29,6 +34,11 @@ function workerBaseUrl(): string | null {
 }
 
 const CMS_WORKER_READ_TIMEOUT_MS = 5_000;
+const CMS_WORKER_CACHE_REVALIDATE_SECONDS = 30;
+
+type NextWorkerRequestInit = RequestInit & {
+  next?: { revalidate?: number; tags?: string[] };
+};
 
 async function workerGet<T>(path: string): Promise<T | null> {
   const base = workerBaseUrl();
@@ -36,10 +46,15 @@ async function workerGet<T>(path: string): Promise<T | null> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), CMS_WORKER_READ_TIMEOUT_MS);
   try {
-    const response = await fetch(`${base}${path}`, {
+    const requestInit: NextWorkerRequestInit = {
       headers: { Accept: "application/json" },
       signal: controller.signal,
-    });
+      next: {
+        revalidate: CMS_WORKER_CACHE_REVALIDATE_SECONDS,
+        tags: ["storefront:cms"],
+      },
+    };
+    const response = await fetch(`${base}${path}`, requestInit);
     if (!response.ok) return null;
     return (await response.json()) as T;
   } catch {
@@ -200,6 +215,35 @@ function workerBlog(value: unknown): CmsBlogPostRow | null {
   };
 }
 
+function workerExperiments(value: unknown): CmsAbExperimentRow[] {
+  const now = Date.now();
+  return Array.isArray(value)
+    ? value.flatMap((item) => {
+        if (!record(item) || typeof item.experiment_key !== "string") return [];
+        const starts = typeof item.starts_at === "string" ? item.starts_at : null;
+        const ends = typeof item.ends_at === "string" ? item.ends_at : null;
+        if (starts && Date.parse(starts) > now) return [];
+        if (ends && Date.parse(ends) < now) return [];
+        return [{
+          id: `worker:${item.experiment_key}`,
+          organization_id: null,
+          experiment_key: item.experiment_key,
+          name: typeof item.name === "string" ? item.name : "",
+          variants: item.variants ?? [],
+          active: item.active === true,
+          updated_at: "",
+          starts_at: starts,
+          ends_at: ends,
+          traffic_cap_pct: item.traffic_cap_pct == null ? null : Number(item.traffic_cap_pct),
+          target_page_slug: typeof item.target_page_slug === "string" ? item.target_page_slug : null,
+          target_component_key: typeof item.target_component_key === "string" ? item.target_component_key : null,
+          impressions: 0,
+          conversions: 0,
+        } satisfies CmsAbExperimentRow];
+      })
+    : [];
+}
+
 function publishableClient() {
   const url = process.env.SUPABASE_URL?.trim();
   const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
@@ -323,32 +367,7 @@ export async function loadCmsBlogPostPublic(slug: string, locale = "en"): Promis
 
 export async function loadCmsAbExperimentsActivePublic(): Promise<CmsAbExperimentRow[]> {
   const worker = await workerGet<{ experiments?: unknown[] }>("/store/experiments");
-  if (workerBaseUrl()) {
-    const now = Date.now();
-    return (worker?.experiments ?? []).flatMap((value) => {
-      if (!record(value) || typeof value.experiment_key !== "string") return [];
-      const starts = typeof value.starts_at === "string" ? value.starts_at : null;
-      const ends = typeof value.ends_at === "string" ? value.ends_at : null;
-      if (starts && Date.parse(starts) > now) return [];
-      if (ends && Date.parse(ends) < now) return [];
-      return [{
-        id: `worker:${value.experiment_key}`,
-        organization_id: null,
-        experiment_key: value.experiment_key,
-        name: typeof value.name === "string" ? value.name : "",
-        variants: value.variants ?? [],
-        active: value.active === true,
-        updated_at: "",
-        starts_at: starts,
-        ends_at: ends,
-        traffic_cap_pct: value.traffic_cap_pct == null ? null : Number(value.traffic_cap_pct),
-        target_page_slug: typeof value.target_page_slug === "string" ? value.target_page_slug : null,
-        target_component_key: typeof value.target_component_key === "string" ? value.target_component_key : null,
-        impressions: 0,
-        conversions: 0,
-      } satisfies CmsAbExperimentRow];
-    });
-  }
+  if (workerBaseUrl()) return workerExperiments(worker?.experiments);
   const sb = publishableClient();
   const organizationId = publicOrganizationId();
   if (!sb || !organizationId) return [];
@@ -360,6 +379,42 @@ export async function loadCmsAbExperimentsActivePublic(): Promise<CmsAbExperimen
     if (r.ends_at && new Date(r.ends_at).getTime() < now) return false;
     return true;
   });
+}
+
+export type CmsStorefrontChromePayload = {
+  navigation: CmsNavigationPayload;
+  announcements: CmsAnnouncementRow[];
+  experiments: CmsAbExperimentRow[];
+  metadata: StorefrontPublicMetadataPayload;
+};
+
+export async function loadCmsStorefrontChromePublic(
+  locale = DEFAULT_CMS_LOCALE,
+): Promise<CmsStorefrontChromePayload> {
+  const worker = await workerGet<{
+    navigation?: unknown;
+    announcements?: unknown[];
+    experiments?: unknown[];
+    metadata?: unknown;
+  }>(`/store/chrome?locale=${encodeURIComponent(locale)}`);
+  if (workerBaseUrl()) {
+    return {
+      navigation: workerNavigation(worker?.navigation) ?? emptyNavigation(),
+      announcements: (worker?.announcements ?? [])
+        .map(workerAnnouncement)
+        .filter((item): item is CmsAnnouncementRow => item !== null),
+      experiments: workerExperiments(worker?.experiments),
+      metadata: mergeStorefrontPublicMetadataPayload(worker?.metadata),
+    };
+  }
+
+  const [navigation, announcements, experiments, metadata] = await Promise.all([
+    loadCmsNavigationPublic(),
+    loadCmsAnnouncementsPublic(locale),
+    loadCmsAbExperimentsActivePublic(),
+    loadStorefrontPublicMetadataForPublic(),
+  ]);
+  return { navigation, announcements, experiments, metadata };
 }
 
 export async function loadCmsSitemapEntries(): Promise<{

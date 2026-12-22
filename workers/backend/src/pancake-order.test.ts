@@ -411,6 +411,9 @@ test("POS timeout records a failed saga instead of leaving an accepted order inv
   );
   assert.ok(queries.some((sql) => sql.includes("SET state='failed'")));
   assert.ok(queries.some((sql) => sql.includes("release_checkout_inventory_holds")));
+  const catalogValidation = queries.find((sql) => sql.includes("pancake_catalog_variation_projection"));
+  assert.ok(catalogValidation?.includes("GROUP BY h.organization_id,h.variant_id"));
+  assert.ok(!catalogValidation?.includes("LEFT JOIN LATERAL"));
 });
 
 test("production checkout rejects a stale server-side shipping quote", async () => {

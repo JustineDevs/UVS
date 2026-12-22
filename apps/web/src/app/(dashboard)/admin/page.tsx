@@ -163,10 +163,9 @@ export default async function AdminDashboardPage({
 }: {
   searchParams: Promise<{ denied?: string }>;
 }) {
-  const [{ denied }, session, reviewOverview] = await Promise.all([
+  const [{ denied }, session] = await Promise.all([
     searchParams,
     getAdminSession(),
-    getReviewOverview(),
   ]);
   const authDisabled = isLocalAuthBypassEnabled();
   if (
@@ -199,6 +198,8 @@ export default async function AdminDashboardPage({
       </AdminPageShell>
     );
   }
+
+  const reviewOverview = await getReviewOverview();
 
   return (
     <AdminPageShell

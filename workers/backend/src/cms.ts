@@ -1,5 +1,7 @@
 import type { WorkerDatabaseClient } from "./database.ts";
 
+const PUBLIC_NOT_FOUND_CACHE_CONTROL = "public, max-age=5, s-maxage=10, stale-while-revalidate=30";
+
 type CmsPageRow = {
   id: string;
   organization_id: string;
@@ -80,7 +82,7 @@ export async function handleCmsPageRequest(
   if (!page) {
     return new Response(JSON.stringify({ type: "not_found", message: "Page not found" }), {
       status: 404,
-      headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+      headers: { "Content-Type": "application/json", "Cache-Control": PUBLIC_NOT_FOUND_CACHE_CONTROL },
     });
   }
   return new Response(JSON.stringify({ page }), {

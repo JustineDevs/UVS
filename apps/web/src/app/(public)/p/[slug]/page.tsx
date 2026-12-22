@@ -52,15 +52,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CmsDynamicPage({ params }: Props) {
   const { slug } = await params;
   const locale = "en";
-  const page = await loadCmsPagePublic(slug, locale);
-  if (!page) notFound();
-
   const sb = createStorefrontPublishableSupabase();
   const organizationId = process.env.CMS_ORGANIZATION_ID?.trim() || process.env.DEFAULT_ORGANIZATION_ID?.trim() || undefined;
-  let crumbs: { label: string; href: string }[] = [];
-  if (sb) {
-    crumbs = await getCmsPageBreadcrumbTrail(sb, slug, locale, 8, organizationId);
-  }
+  const [page, crumbs] = await Promise.all([
+    loadCmsPagePublic(slug, locale),
+    sb
+      ? getCmsPageBreadcrumbTrail(sb, slug, locale, 8, organizationId)
+      : Promise.resolve([] as { label: string; href: string }[]),
+  ]);
+  if (!page) notFound();
 
   const jsonLd = page.json_ld;
   return (

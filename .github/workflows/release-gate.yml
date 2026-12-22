@@ -28,9 +28,14 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - name: Install
         run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Restore Turbo cache
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: .turbo/cache
+          key: turbo-\${{ runner.os }}-\${{ hashFiles('pnpm-lock.yaml') }}-\${{ github.workflow }}
       - name: Release gate
         # This workflow has no database credentials by design. Keep branch/PR
         # validation deterministic and non-mutating; the Worker promotion
         # workflow runs the database-backed critical E2E gate after injecting
         # the target environment's APP_DB_URL.
-        run: UVS_TEST_CONCURRENCY=1 pnpm release-gate --no-report
+        run: UVS_TEST_CONCURRENCY=1 UVS_WEB_TEST_CONCURRENCY=4 pnpm release-gate --no-report

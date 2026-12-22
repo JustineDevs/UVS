@@ -47,7 +47,7 @@ export async function GET(req: Request) {
       imageUrl?: string;
     }>();
     const results = await Promise.all(
-      expandSearchQueries(q).map((searchQuery) => fetchProductsPage(24, { q: searchQuery })),
+      expandSearchQueries(q).map((searchQuery) => fetchProductsPage(24, { q: searchQuery, includeCount: false })),
     );
     for (const result of results) {
       if (result.kind !== "ok") throw new Error(result.kind === "service_error" ? result.message : result.detail);

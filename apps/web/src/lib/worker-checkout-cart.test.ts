@@ -24,17 +24,23 @@ test("checkout cart creation derives stable keys for replayed cart and line writ
       { variantId: "variant_1", quantity: 1 },
       { variantId: "variant_2", quantity: 2 },
     ];
-    await createWorkerCheckoutCart("https://worker.test", lines, "checkout-attempt-1");
-    await createWorkerCheckoutCart("https://worker.test", lines, "checkout-attempt-1");
+    await createWorkerCheckoutCart(
+      "https://worker.test",
+      lines,
+      "checkout-attempt-1",
+    );
+    await createWorkerCheckoutCart(
+      "https://worker.test",
+      lines,
+      "checkout-attempt-1",
+    );
     assert.deepEqual(
       requests.map((request) => request.key),
       [
         "checkout-attempt-1-cart",
-        "checkout-attempt-1-line-0",
-        "checkout-attempt-1-line-1",
+        "checkout-attempt-1-lines",
         "checkout-attempt-1-cart",
-        "checkout-attempt-1-line-0",
-        "checkout-attempt-1-line-1",
+        "checkout-attempt-1-lines",
       ],
     );
   } finally {

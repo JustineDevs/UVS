@@ -185,9 +185,6 @@ test("hard stress: Storefront inventory projection stays identical across concur
       if (sql.includes("FROM public.pancake_catalog_shop_bindings")) {
         return { rows: [{ shop_id: "dev-shop", reconcile_status: "completed" }] as unknown as T[], rowCount: 1 };
       }
-      if (sql.includes("COUNT(DISTINCT")) {
-        return { rows: [{ count: "1" }] as unknown as T[], rowCount: 1 };
-      }
       return {
         rows: [{
           pancake_product_id: "product-1",
@@ -202,6 +199,7 @@ test("hard stress: Storefront inventory projection stays identical across concur
           variation_metadata: {},
           images: [{ url: "https://cdn.test/stress.jpg" }],
           product_metadata: {},
+          total_count: "1",
         }] as unknown as T[],
         rowCount: 1,
       };

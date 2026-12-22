@@ -28,8 +28,8 @@ import {
 } from "@/lib/seo";
 import { ShopPageContent } from "./ShopPageContent";
 
-// Read the POS-backed catalog fresh so newly added product images appear as
-// soon as the Worker projection has been updated.
+// Read the published Worker projection. Pancake freshness is maintained by
+// reconciliation/webhooks; customer-facing page loads must not call Pancake.
 export const revalidate = 0;
 
 type ShopSearchParams = Record<string, string | string[] | undefined>;
@@ -101,23 +101,28 @@ export default async function ShopPage({
   const offset = q.offset ?? 0;
   const limit = q.limit ?? SHOP_PRODUCT_PAGE_SIZE;
 
-  const pageRes = await fetchProductsPage(limit, {
-    category,
-    type,
-    finish,
-    brand,
-    tag,
-    pickupConfig,
-    bodyWood,
-    condition,
-    minPrice,
-    maxPrice,
-    q: searchQ,
-    sort,
-    offset,
-    includeMetadata: true,
-    revalidate: 0,
-  });
+  const [pageRes, cmsCategory] = await Promise.all([
+    fetchProductsPage(limit, {
+      category,
+      type,
+      finish,
+      brand,
+      tag,
+      pickupConfig,
+      bodyWood,
+      condition,
+      minPrice,
+      maxPrice,
+      q: searchQ,
+      sort,
+      offset,
+      includeMetadata: true,
+      revalidate: 30,
+    }),
+    category
+      ? loadCmsCategoryContentPublic(category, cmsLocale)
+      : Promise.resolve(null),
+  ]);
 
   const blockingFailure = primaryCommerceFailure(pageRes);
   if (blockingFailure) {
@@ -142,13 +147,6 @@ export default async function ShopPage({
   }
   const categories = okPage.catalogMetadata?.categories ??
     (fallbackCategories?.kind === "ok" ? fallbackCategories.summaries : []);
-  const cmsCategory = category
-    ? await loadCmsCategoryContentPublic(
-        category,
-        cmsLocale,
-        categories.find((item) => item.handle === category)?.id,
-      )
-    : null;
   const facets =
     okPage.catalogMetadata?.facets ??
     (fallbackFacets?.kind === "ok"

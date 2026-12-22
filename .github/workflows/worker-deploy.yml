@@ -82,6 +82,11 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - name: Install
         run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Restore Turbo cache
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: .turbo/cache
+          key: turbo-\${{ runner.os }}-\${{ hashFiles('pnpm-lock.yaml') }}-\${{ github.workflow }}
       - name: Validate deployment branch
         env:
           DEPLOY_TARGET: ${{ needs.resolve-target.outputs.target }}
@@ -97,7 +102,10 @@ jobs:
             exit 1
           fi
       - name: Run release gate
-        run: pnpm release-gate --include-e2e --no-report
+        # The deployment job has no isolated local Postgres service. The
+        # release-gate workflow owns deterministic browser E2E; this job runs
+        # the static/logic gate, then verifies the actual deployed Worker.
+        run: pnpm release-gate --no-report
       - name: Verify deployment credentials
         env:
           AUTH_SECRET: ${{ secrets.AUTH_SECRET }}

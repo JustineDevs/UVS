@@ -4,6 +4,7 @@ import {
   fetchCategorySummaries,
   fetchFeaturedProducts,
   fetchProductBySlug,
+  fetchRelatedProducts,
   fetchWorkerProducts,
   fetchProductsPage,
   fetchVariantFacets,
@@ -54,6 +55,27 @@ test("puts products without photos after products with photos", () => {
   assert.ok(noPhoto);
   assert.ok(withPhoto);
   assert.deepEqual([noPhoto, withPhoto].sort(sortImageAvailableFirst).map((product) => product?.slug), ["with-photo", "no-photo"]);
+});
+
+test("can skip the catalog total for product-only reads", async () => {
+  const previousApiUrl = process.env.API_URL;
+  const previousFetch = globalThis.fetch;
+  process.env.API_URL = "https://worker.test";
+  let requestUrl = "";
+  globalThis.fetch = async (input) => {
+    requestUrl = String(input);
+    return new Response(JSON.stringify({ products: [], count: 0 }), { status: 200 });
+  };
+
+  try {
+    const result = await fetchProductsPage(6, { includeCount: false });
+    assert.equal(result.kind, "ok");
+    assert.match(requestUrl, /includeCount=0/);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousApiUrl === undefined) delete process.env.API_URL;
+    else process.env.API_URL = previousApiUrl;
+  }
 });
 
 test("does not fall back to a retired commerce runtime when Worker URL is absent", async () => {
@@ -199,9 +221,9 @@ test("resolves a public handle through the catalog index when the detail endpoin
     assert.equal(result.kind, "ok");
     if (result.kind === "ok") assert.equal(result.product.id, "prod_1");
     assert.deepEqual(requests, [
-      "https://worker.test/store/pancake/products/public-guitar?fresh=1",
-      "https://worker.test/store/pancake/catalog?limit=100&offset=0",
-      "https://worker.test/store/pancake/products/prod_1?fresh=1",
+      "https://worker.test/store/pancake/products/public-guitar",
+      "https://worker.test/store/pancake/catalog?limit=1&offset=0&handles=public-guitar",
+      "https://worker.test/store/pancake/products/prod_1",
     ]);
   } finally {
     globalThis.fetch = previousFetch;
@@ -225,6 +247,7 @@ test("forwards every server-side catalog filter to the Worker", async () => {
 
   try {
     const result = await fetchWorkerProducts(20, {
+      handles: [" Piano-P1 ", "GUITAR-P2", " ", "x".repeat(161)],
       category: "studio",
       type: "Electric",
       finish: "Natural",
@@ -244,6 +267,7 @@ test("forwards every server-side catalog filter to the Worker", async () => {
     const params = new URL(requestUrl).searchParams;
     assert.equal(params.get("category"), "studio");
     assert.equal(params.get("limit"), "20");
+    assert.equal(params.get("handles"), "piano-p1,guitar-p2");
     assert.equal(params.get("type"), "Electric");
     assert.equal(params.get("finish"), "Natural");
     assert.equal(params.get("brand"), "Yamaha");
@@ -260,7 +284,31 @@ test("forwards every server-side catalog filter to the Worker", async () => {
   }
 });
 
-test("refreshes featured catalog images in one catalog request", async () => {
+test("uses the published projection when a storefront read has bounded revalidation", async () => {
+  const previousApiUrl = process.env.API_URL;
+  const previousFetch = globalThis.fetch;
+  process.env.API_URL = "https://worker.test";
+  let requestUrl = "";
+  globalThis.fetch = async (input) => {
+    requestUrl = String(input);
+    return new Response(JSON.stringify({ products: [], count: 0 }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  };
+
+  try {
+    const result = await fetchWorkerProducts(24, { revalidate: 30 });
+    assert.equal(result.kind, "ok");
+    assert.equal(new URL(requestUrl).searchParams.has("fresh"), false);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousApiUrl === undefined) delete process.env.API_URL;
+    else process.env.API_URL = previousApiUrl;
+  }
+});
+
+test("uses the published projection for featured catalog reads by default", async () => {
   const previousApiUrl = process.env.API_URL;
   const previousFetch = globalThis.fetch;
   process.env.API_URL = "https://worker.test";
@@ -290,7 +338,73 @@ test("refreshes featured catalog images in one catalog request", async () => {
     assert.equal(result.kind, "ok");
     assert.equal(result.products.length, 1);
     assert.deepEqual(requests, [
-      "https://worker.test/store/pancake/catalog?limit=24&offset=0&sort=newest&fresh=1",
+      "https://worker.test/store/pancake/catalog?limit=24&offset=0&sort=newest&includeCount=0",
+    ]);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousApiUrl === undefined) delete process.env.API_URL;
+    else process.env.API_URL = previousApiUrl;
+  }
+});
+
+test("can skip category fallback when the caller already owns the category read", async () => {
+  const previousApiUrl = process.env.API_URL;
+  const previousFetch = globalThis.fetch;
+  process.env.API_URL = "https://worker.test";
+  const requests: string[] = [];
+  globalThis.fetch = async (input) => {
+    requests.push(String(input));
+    return new Response(JSON.stringify({ products: [] }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  };
+
+  try {
+    const result = await fetchRelatedProducts({
+      id: "current",
+      slug: "current",
+      name: "Current",
+      category: "guitars",
+      relatedHandles: [],
+    } as unknown as Parameters<typeof fetchRelatedProducts>[0], 4, { fallbackCategory: false });
+    assert.deepEqual(result, { kind: "ok", products: [] });
+    assert.deepEqual(requests, []);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousApiUrl === undefined) delete process.env.API_URL;
+    else process.env.API_URL = previousApiUrl;
+  }
+});
+
+test("refreshes featured catalog images only when explicitly requested", async () => {
+  const previousApiUrl = process.env.API_URL;
+  const previousFetch = globalThis.fetch;
+  process.env.API_URL = "https://worker.test";
+  const requests: string[] = [];
+  globalThis.fetch = async (input) => {
+    requests.push(String(input));
+    return new Response(
+      JSON.stringify({
+        products: [{
+          id: "prod_1",
+          title: "Studio Guitar",
+          handle: "studio-guitar",
+          images: [{ url: "https://cdn.test/fresh.jpg" }],
+          variants: [{ id: "variant_1", calculated_price: { calculated_amount: 129900 } }],
+          metadata: { category: "guitars" },
+        }],
+        count: 1,
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    );
+  };
+
+  try {
+    const result = await fetchFeaturedProducts(1, { fresh: true });
+    assert.equal(result.kind, "ok");
+    assert.deepEqual(requests, [
+      "https://worker.test/store/pancake/catalog?limit=24&offset=0&sort=newest&fresh=1&includeCount=0",
     ]);
   } finally {
     globalThis.fetch = previousFetch;

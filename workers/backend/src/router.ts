@@ -182,11 +182,21 @@ export async function coalescePublicRead(
   }
 }
 
-function publicReadKey(request: Request, env: BackendEnv): string | null {
+export function publicReadKey(request: Request, env: BackendEnv): string | null {
   const url = new URL(request.url);
   if (
     url.pathname !== "/store/navigation" &&
+    url.pathname !== "/store/chrome" &&
     url.pathname !== "/store/announcements" &&
+    url.pathname !== "/store/experiments" &&
+    !/^\/store\/pages\/[^/]+$/.test(url.pathname) &&
+    !/^\/store\/categories(?:\/[^/]+)?$/.test(url.pathname) &&
+    !/^\/store\/blog(?:\/[^/]+)?$/.test(url.pathname) &&
+    url.pathname !== "/store/sitemap" &&
+    url.pathname !== "/sitemap.xml" &&
+    url.pathname !== "/store/pancake/catalog" &&
+    url.pathname !== "/store/pancake/catalog/categories" &&
+    url.pathname !== "/store/pancake/catalog/facets" &&
     url.pathname !== "/storefront/home" &&
     url.pathname !== "/storefront/public-metadata"
   )
@@ -465,6 +475,7 @@ export function nativeDatabaseRole(
   const readRouteKeys = [
     "cmsPageMatch",
     "navigationMatch",
+    "storefrontChromeMatch",
     "experimentsMatch",
     "storefrontHomeMatch",
     "storefrontMetadataMatch",
@@ -484,6 +495,7 @@ export function nativeDatabaseRole(
   const appRouteKeys = [
     "cmsPageMatch",
     "navigationMatch",
+    "storefrontChromeMatch",
     "storefrontHomeMatch",
     "storefrontMetadataMatch",
     "announcementMatch",
@@ -711,6 +723,7 @@ export async function handleBackendRequest(
     cmsAdminMediaUploadMatch,
     cmsAdminMediaDetailMatch,
     navigationMatch,
+    storefrontChromeMatch,
     experimentsMatch,
     storefrontHomeMatch,
     storefrontMetadataMatch,
@@ -1340,6 +1353,7 @@ export async function handleBackendRequest(
       (pancakeStorefrontProductMatch ||
         cmsPageMatch ||
         navigationMatch ||
+        storefrontChromeMatch ||
         storefrontHomeMatch ||
         storefrontMetadataMatch ||
         announcementMatch ||

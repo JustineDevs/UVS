@@ -4,8 +4,9 @@
  * Route/schema changes always include the Bruno API contract; unrelated
  * documentation or UI-only edits do not pay the cost of the full suite.
  */
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { classifyChangedFiles, missingApiContract } from "./verify-changed-lib.mjs";
+import { resolveScriptTestFiles } from "./run-changed-script-tests.mjs";
 
 const root = process.cwd();
 const args = new Set(process.argv.slice(2));
@@ -15,6 +16,56 @@ const stagedOnly = args.has("--staged");
 function run(label, command, commandArgs) {
   console.log(`\n━━━ ${label} ━━━\n`);
   execFileSync(command, commandArgs, { cwd: root, stdio: "inherit", env: process.env });
+}
+
+function runConcurrent(label, commands) {
+  console.log(`\n━━━ ${label} ━━━\n`);
+  const children = new Set();
+  const stopChildren = () => {
+    for (const child of children) {
+      try {
+        child.kill("SIGTERM");
+      } catch {
+        // The child may have exited between the failure and cleanup pass.
+      }
+    }
+  };
+  return Promise.all(
+    commands.map(
+      ([command, commandArgs, childLabel]) =>
+        new Promise((resolve, reject) => {
+          console.log(`[verify-changed] start ${childLabel}`);
+          const child = spawn(command, commandArgs, {
+            cwd: root,
+            env: process.env,
+            stdio: "inherit",
+            shell: process.platform === "win32",
+          });
+          children.add(child);
+          let settled = false;
+          const finish = (error) => {
+            if (settled) return;
+            settled = true;
+            children.delete(child);
+            if (error) reject(error);
+            else resolve();
+          };
+          child.once("error", (error) => finish(error));
+          child.once("close", (code, signal) => {
+            if (settled) return;
+            if (code === 0) {
+              console.log(`[verify-changed] passed ${childLabel}`);
+              finish();
+            } else {
+              finish(new Error(`${childLabel} failed with ${signal ?? `exit code ${code ?? 1}`}`));
+            }
+          });
+        }),
+    ),
+  ).catch((error) => {
+    stopChildren();
+    throw error;
+  });
 }
 
 function gitLines(commandArgs) {
@@ -58,13 +109,19 @@ run("whitespace and merge-marker check (unstaged)", "git", ["diff", "--check"]);
 run("whitespace and merge-marker check (staged)", "git", ["diff", "--cached", "--check"]);
 
 if (workerChanged) {
-  run("Worker unit tests", "pnpm", ["test:backend:worker:all"]);
+  run("focused Worker unit tests", "pnpm", ["test:backend:worker:changed", "--", ...files]);
   run("Worker typecheck", "pnpm", ["typecheck:backend:worker"]);
 }
 
 if (webChanged || configChanged) {
-  run("web lint", "pnpm", ["lint"]);
-  run("web typecheck", "pnpm", ["--filter", "web", "typecheck"]);
+  await runConcurrent("web lint and typecheck", [
+    ["pnpm", ["lint"], "web lint"],
+    ["pnpm", ["--filter", "web", "typecheck"], "web typecheck"],
+  ]);
+}
+
+if (webChanged) {
+  run("affected web tests", "pnpm", ["test:web:changed", "--", ...files]);
 }
 
 if (databaseChanged) {
@@ -84,7 +141,12 @@ if (apiContractChanged || stateMatrixChanged) {
 }
 
 if (files.some((file) => file.startsWith("scripts/"))) {
-  run("stress safety", "pnpm", ["test:stress-safety"]);
+  const focusedScriptTests = resolveScriptTestFiles(files, root);
+  if (focusedScriptTests) {
+    run("focused script tests", "node", ["--test", ...focusedScriptTests]);
+  } else {
+    run("stress safety", "pnpm", ["test:stress-safety"]);
+  }
 }
 
 if (docsOnly) console.log("[verify-changed] documentation-only change; runtime suites intentionally skipped");

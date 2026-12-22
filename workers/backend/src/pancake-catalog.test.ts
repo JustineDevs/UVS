@@ -365,43 +365,101 @@ test("Pancake binding management requires the explicit integration permission", 
 });
 
 test("public storefront catalog returns only mapped Webcake variations", async () => {
-  const valuesSeen: readonly unknown[][] = [];
+  const valuesSeen: unknown[][] = [];
   let catalogSql = "";
   const database = { async query<T extends Record<string, unknown>>(sql: string, values: readonly unknown[] = []) {
     if (sql.includes("SELECT v.pancake_product_id")) catalogSql = sql;
     valuesSeen.push(values);
     if (sql.includes("platform_runtime_settings")) return { rows: [{ payload: { featureFlags: { pancakeCatalogReadPreview: true } } }] as unknown as T[], rowCount: 1 };
     if (sql.includes("pancake_catalog_shop_bindings")) return { rows: [{ shop_id: "shop-a", reconcile_status: "completed" }] as unknown as T[], rowCount: 1 };
-    if (sql.includes("COUNT(DISTINCT")) return { rows: [{ count: "1" }] as unknown as T[], rowCount: 1 };
-    return { rows: [{ pancake_product_id: "p1", pancake_variation_id: "v1", name: "Piano", sku: "PIANO-1", price_major: "12999", price_minor_unit_scale: 0, currency_code: "PHP", remain_quantity: 4, availability: "available", variation_metadata: {}, images: [{ url: "https://cdn.test/piano.jpg" }], product_metadata: {} }] as unknown as T[], rowCount: 1 };
+    return { rows: [{ pancake_product_id: "p1", pancake_variation_id: "v1", name: "Piano", sku: "PIANO-1", price_major: "12999", price_minor_unit_scale: 0, currency_code: "PHP", remain_quantity: 4, availability: "available", variation_metadata: {}, images: [{ url: "https://cdn.test/piano.jpg" }], product_metadata: {}, total_count: "1" }] as unknown as T[], rowCount: 1 };
   }, async end() {} };
   const response = await handlePancakeStorefrontCatalogRequest(new Request("https://store.test/store/pancake/catalog?q=Piano"), database, { DEFAULT_ORGANIZATION_ID: "org-a" });
   assert.equal(response.status, 200);
+  assert.match(response.headers.get("Cache-Control") ?? "", /public/);
   assert.deepEqual(await response.json(), { products: [{ id: "p1", title: "Piano", handle: "piano-p1", subtitle: null, description: null, thumbnail: "https://cdn.test/piano.jpg", status: "published", metadata: {}, images: [{ url: "https://cdn.test/piano.jpg" }], variants: [{ id: "v1", product_id: "p1", sku: "PIANO-1", title: "Piano", prices: [{ amount: "12999", currency_code: "PHP", price_minor_unit_scale: 0 }], inventory_quantity: 4, available: true, metadata: {} }] }], count: 1, limit: 20, offset: 0, quality: { productsReturned: 1, productsWithoutImages: 0, productsWithoutAttributes: 1, productsWithoutMappedVariants: 0 } });
+  assert.equal(valuesSeen.length, 2, "catalog listing and count should share one database query");
   assert.deepEqual(valuesSeen[1]?.slice(0, 3), ["org-a", "shop-a", "%Piano%"]);
   assert.match(catalogSql, /checkout_inventory_holds/);
-  assert.match(catalogSql, /GREATEST\(COALESCE\(v\.remain_quantity,0\)/);
+  assert.match(catalogSql, /total_count/);
+  assert.match(catalogSql, /GREATEST\(COALESCE\(paged\.remain_quantity,0\)/);
+  assert.match(catalogSql, /FROM paged/);
+  const freshResponse = await handlePancakeStorefrontCatalogRequest(new Request("https://store.test/store/pancake/catalog?fresh=1"), database, { DEFAULT_ORGANIZATION_ID: "org-a" });
+  assert.equal(freshResponse.headers.get("Cache-Control"), "no-store");
 });
 
 test("public storefront catalog can include shared category and facet metadata", async () => {
+  let metadataProjectionReads = 0;
   const database = { async query<T extends Record<string, unknown>>(sql: string) {
     if (sql.includes("pancake_catalog_shop_bindings")) return { rows: [{ shop_id: "shop-a", reconcile_status: "completed" }] as unknown as T[], rowCount: 1 };
-    if (sql.includes("COUNT(DISTINCT")) return { rows: [{ count: "1" }] as unknown as T[], rowCount: 1 };
-    return { rows: [{ pancake_product_id: "p1", pancake_variation_id: "v1", name: "Piano", price_major: "12999", currency_code: "PHP", price_minor_unit_scale: 0, remain_quantity: 4, availability: "available", variation_metadata: {}, images: [{ url: "https://cdn.test/piano.jpg" }], product_metadata: { category: "Keyboards", brand: "Yamaha", tags: ["Featured"] } }] as unknown as T[], rowCount: 1 };
+    if (sql.includes("LIMIT 10000")) metadataProjectionReads += 1;
+    return { rows: [{ pancake_product_id: "p1", pancake_variation_id: "v1", name: "Piano", price_major: "12999", currency_code: "PHP", price_minor_unit_scale: 0, remain_quantity: 4, availability: "available", variation_metadata: {}, images: [{ url: "https://cdn.test/piano.jpg" }], product_metadata: { category: "Keyboards", brand: "Yamaha", tags: ["Featured"] }, total_count: "1" }] as unknown as T[], rowCount: 1 };
   }, async end() {} };
   const response = await handlePancakeStorefrontCatalogRequest(new Request("https://store.test/store/pancake/catalog?includeMetadata=1"), database, { DEFAULT_ORGANIZATION_ID: "org-a" });
   assert.equal(response.status, 200);
+  assert.match(response.headers.get("Cache-Control") ?? "", /s-maxage=60/);
   const body = await response.json() as { catalogMetadata?: { categories: Array<{ handle: string }>; facets: Record<string, string[]> } };
   assert.equal(body.catalogMetadata?.categories[0]?.handle, "keyboards");
   assert.ok(body.catalogMetadata?.facets.brands.includes("Yamaha"));
   assert.ok(body.catalogMetadata?.facets.tags.includes("Featured"));
+  const second = await handlePancakeStorefrontCatalogRequest(new Request("https://store.test/store/pancake/catalog?includeMetadata=1"), database, { DEFAULT_ORGANIZATION_ID: "org-a" });
+  assert.equal(second.status, 200);
+  assert.equal(metadataProjectionReads, 1, "catalog metadata projection is cached across public reads");
+});
+
+test("public storefront catalog starts its page and metadata reads together", async () => {
+  const started: string[] = [];
+  let releaseReads: (() => void) | undefined;
+  const readsReady = new Promise<void>((resolve) => { releaseReads = resolve; });
+  const database = { async query<T extends Record<string, unknown>>(sql: string) {
+    if (sql.includes("pancake_catalog_shop_bindings")) {
+      return { rows: [{ shop_id: "shop-concurrent", reconcile_status: "completed" }] as unknown as T[], rowCount: 1 };
+    }
+    const kind = sql.includes("LIMIT 10000") ? "metadata" : "catalog";
+    started.push(kind);
+    if (started.length === 2) releaseReads?.();
+    await readsReady;
+    return { rows: [{ pancake_product_id: "p1", pancake_variation_id: "v1", name: "Piano", price_major: "12999", currency_code: "PHP", price_minor_unit_scale: 2, remain_quantity: 4, availability: "available", variation_metadata: {}, images: [], product_metadata: {}, total_count: "1" }] as unknown as T[], rowCount: 1 };
+  }, async end() {} };
+  const response = await handlePancakeStorefrontCatalogRequest(new Request("https://store.test/store/pancake/catalog?includeMetadata=1"), database, { DEFAULT_ORGANIZATION_ID: "org-concurrent" });
+  assert.equal(response.status, 200);
+  assert.deepEqual(started.sort(), ["catalog", "metadata"]);
+});
+
+test("public storefront catalog batch-resolves bounded related handles", async () => {
+  let catalogSql = "";
+  const valuesSeen: readonly unknown[][] = [];
+  const database = { async query<T extends Record<string, unknown>>(sql: string, values: readonly unknown[] = []) {
+    if (sql.includes("SELECT v.pancake_product_id")) {
+      catalogSql = sql;
+      valuesSeen.push(values);
+    }
+    if (sql.includes("pancake_catalog_shop_bindings")) return { rows: [{ shop_id: "shop-related", reconcile_status: "completed" }] as unknown as T[], rowCount: 1 };
+    return { rows: [{ pancake_product_id: "piano-p1", pancake_variation_id: "v1", name: "Piano", price_major: "12999", currency_code: "PHP", price_minor_unit_scale: 0, remain_quantity: 4, availability: "available", variation_metadata: {}, images: [], product_metadata: {}, total_count: "1" }] as unknown as T[], rowCount: 1 };
+  }, async end() {} };
+  const response = await handlePancakeStorefrontCatalogRequest(new Request("https://store.test/store/pancake/catalog?handles=piano-p1,guitar-p2"), database, { DEFAULT_ORGANIZATION_ID: "org-related" });
+  assert.equal(response.status, 200);
+  assert.match(catalogSql, /regexp_replace/);
+  assert.doesNotMatch(catalogSql, /total_count/);
+  assert.ok(valuesSeen.some((values) => values.includes("piano-p1") && values.includes("guitar-p2")));
+});
+
+test("public storefront catalog skips the filtered total when explicitly disabled", async () => {
+  let catalogSql = "";
+  const database = { async query<T extends Record<string, unknown>>(sql: string) {
+    if (sql.includes("SELECT v.pancake_product_id")) catalogSql = sql;
+    if (sql.includes("pancake_catalog_shop_bindings")) return { rows: [{ shop_id: "shop-a", reconcile_status: "completed" }] as unknown as T[], rowCount: 1 };
+    return { rows: [{ pancake_product_id: "p1", pancake_variation_id: "v1", name: "Piano", price_major: "12999", price_minor_unit_scale: 0, currency_code: "PHP", remain_quantity: 4, availability: "available", variation_metadata: {}, images: [], product_metadata: {} }] as unknown as T[], rowCount: 1 };
+  }, async end() {} };
+  const response = await handlePancakeStorefrontCatalogRequest(new Request("https://store.test/store/pancake/catalog?includeCount=0"), database, { DEFAULT_ORGANIZATION_ID: "org-a" });
+  assert.equal(response.status, 200);
+  assert.doesNotMatch(catalogSql, /total_count/);
 });
 
 test("public storefront catalog recovers POS nested image metadata and reports content gaps", async () => {
   const database = { async query<T extends Record<string, unknown>>(sql: string) {
     if (sql.includes("pancake_catalog_shop_bindings")) return { rows: [{ shop_id: "shop-a", reconcile_status: "completed" }] as unknown as T[], rowCount: 1 };
-    if (sql.includes("COUNT(DISTINCT")) return { rows: [{ count: "1" }] as unknown as T[], rowCount: 1 };
-    return { rows: [{ pancake_product_id: "p1", pancake_variation_id: "v1", name: "Piano", price_major: "12999", currency_code: "PHP", price_minor_unit_scale: 0, remain_quantity: 4, availability: "available", variation_metadata: {}, images: [], product_metadata: { product: { image: { url: "https://cdn.test/nested-piano.jpg" }, description: "A POS-authored piano description", category: "Keyboards", tags: ["Featured", "Stage"], product_attributes: [{ name: "Instrument type", value: "Electric acoustic" }] } } }] as unknown as T[], rowCount: 1 };
+    return { rows: [{ pancake_product_id: "p1", pancake_variation_id: "v1", name: "Piano", price_major: "12999", currency_code: "PHP", price_minor_unit_scale: 0, remain_quantity: 4, availability: "available", variation_metadata: {}, images: [], product_metadata: { product: { image: { url: "https://cdn.test/nested-piano.jpg" }, description: "A POS-authored piano description", category: "Keyboards", tags: ["Featured", "Stage"], product_attributes: [{ name: "Instrument type", value: "Electric acoustic" }] } }, total_count: "1" }] as unknown as T[], rowCount: 1 };
   }, async end() {} };
   const response = await handlePancakeStorefrontCatalogRequest(new Request("https://store.test/store/pancake/catalog"), database, { DEFAULT_ORGANIZATION_ID: "org-a" });
   assert.equal(response.status, 200);
@@ -417,8 +475,7 @@ test("public storefront catalog recovers POS nested image metadata and reports c
 test("public storefront catalog uses the approved brand fallback while retaining the image gap diagnostic", async () => {
   const database = { async query<T extends Record<string, unknown>>(sql: string) {
     if (sql.includes("pancake_catalog_shop_bindings")) return { rows: [{ shop_id: "shop-a", reconcile_status: "completed" }] as unknown as T[], rowCount: 1 };
-    if (sql.includes("COUNT(DISTINCT")) return { rows: [{ count: "1" }] as unknown as T[], rowCount: 1 };
-    return { rows: [{ pancake_product_id: "p1", pancake_variation_id: "v1", name: "Piano", price_major: "12999", currency_code: "PHP", price_minor_unit_scale: 0, remain_quantity: 4, availability: "available", variation_metadata: {}, images: [], product_metadata: {} }] as unknown as T[], rowCount: 1 };
+    return { rows: [{ pancake_product_id: "p1", pancake_variation_id: "v1", name: "Piano", price_major: "12999", currency_code: "PHP", price_minor_unit_scale: 0, remain_quantity: 4, availability: "available", variation_metadata: {}, images: [], product_metadata: {}, total_count: "1" }] as unknown as T[], rowCount: 1 };
   }, async end() {} };
   const response = await handlePancakeStorefrontCatalogRequest(new Request("https://store.test/store/pancake/catalog"), database, { DEFAULT_ORGANIZATION_ID: "org-a" });
   assert.equal(response.status, 200);
@@ -439,15 +496,17 @@ test("public storefront catalog does not misreport an unreconciled source as emp
 });
 
 test("public storefront product detail resolves only from the Pancake projection", async () => {
+  let providerCalls = 0;
   const database = { async query<T extends Record<string, unknown>>(sql: string) {
     if (sql.includes("pancake_catalog_shop_bindings")) return { rows: [{ shop_id: "shop-a" }] as unknown as T[], rowCount: 1 };
     return { rows: [{ pancake_product_id: "p1", pancake_variation_id: "v1", name: "Piano", sku: "PIANO-1", price_major: "12999", price_minor_unit_scale: 0, currency_code: "PHP", remain_quantity: 4, availability: "available", purchase_mapping: "mapped", variation_metadata: {}, images: [{ url: "https://cdn.test/piano.jpg" }], product_metadata: {} }] as unknown as T[], rowCount: 1 };
   }, async end() {} };
-  const response = await handlePancakeStorefrontProductRequest(new Request("https://store.test/store/pancake/products/piano-p1"), database, { DEFAULT_ORGANIZATION_ID: "org-a" }, "piano-p1");
+  const response = await handlePancakeStorefrontProductRequest(new Request("https://store.test/store/pancake/products/piano-p1"), database, { DEFAULT_ORGANIZATION_ID: "org-a", PANCAKE_POS_API_KEY: "server-only", PANCAKE_SHOP_ID: "shop-a", fetch: async () => { providerCalls += 1; throw new Error("provider_should_not_be_called"); } }, "piano-p1");
   assert.equal(response.status, 200);
   const body = await response.json() as { product?: { handle?: string; variants?: Array<{ available?: boolean }> } };
   assert.equal(body.product?.handle, "piano-p1");
   assert.equal(body.product?.variants?.[0]?.available, true);
+  assert.equal(providerCalls, 0);
 });
 
 test("public product detail refuses to serve while POS reconciliation is not complete", async () => {

@@ -14,6 +14,8 @@ import { readResponseJson } from "./read-response-json";
 export type CatalogQuery = {
   limit?: number;
   offset?: number;
+  /** Resolve a bounded set of published product handles in one catalog read. */
+  handles?: string[];
   category?: string;
   type?: string;
   finish?: string;
@@ -32,6 +34,8 @@ export type CatalogQuery = {
   fresh?: boolean;
   /** Include the shared category/facet metadata needed by the shop page. */
   includeMetadata?: boolean;
+  /** Skip the global filtered count when the caller only renders products. */
+  includeCount?: boolean;
   revalidate?: number;
 };
 
@@ -372,6 +376,12 @@ export async function fetchWorkerProducts(
     offset: String(options.offset ?? 0),
   });
   if (options.q?.trim()) params.set("q", options.q.trim());
+  const handles = [...new Set(
+    (options.handles ?? [])
+      .map((handle) => handle.trim().toLowerCase())
+      .filter((handle) => handle.length > 0 && handle.length <= 160),
+  )].slice(0, 8);
+  if (handles.length) params.set("handles", handles.join(","));
   const category = options.category?.trim().toLowerCase();
   const localCategoryFilter =
     category === "guitars" ||
@@ -406,6 +416,7 @@ export async function fetchWorkerProducts(
     params.set("shippingSpeed", options.shippingSpeed.trim());
   if (options.fresh || options.revalidate === 0) params.set("fresh", "1");
   if (options.includeMetadata) params.set("includeMetadata", "1");
+  if (options.includeCount === false) params.set("includeCount", "0");
   const request = async (requestParams: URLSearchParams) =>
     fetchCatalog(`${base}?${requestParams}`, {
       headers: { Accept: "application/json" },
@@ -545,11 +556,15 @@ export async function fetchProductsPage(
 
 export async function fetchFeaturedProducts(
   limit = 4,
-  options: Pick<CatalogQuery, "revalidate"> = {},
+  options: Pick<CatalogQuery, "revalidate" | "fresh"> = {},
 ): Promise<FeaturedProductsResult> {
   const result = await fetchProductsPage(Math.max(limit * 6, 24), {
     sort: "newest",
-    fresh: true,
+    includeCount: false,
+    // Published projection images are the storefront read source of truth.
+    // Live POS refresh is opt-in because it adds provider latency to every
+    // homepage/promotions request.
+    ...(options.fresh ? { fresh: true } : {}),
     revalidate: options.revalidate,
   });
   if (result.kind !== "ok") return result;
@@ -566,25 +581,38 @@ export async function fetchFeaturedProducts(
 export async function fetchRelatedProducts(
   current: Product,
   limit = 4,
+  options: { fallbackCategory?: boolean } = {},
 ): Promise<FeaturedProductsResult> {
-  const relatedResults = await Promise.all(
+  const fallbackCategory = options.fallbackCategory !== false;
+  const explicitHandles = [...new Set(
     current.relatedHandles
-      .flatMap((value) => {
-        const normalized = value.trim();
-        return normalized ? [normalized] : [];
+      .map((value) => value.trim().toLowerCase())
+      .filter(Boolean),
+  )].slice(0, 8);
+  const relatedResult = explicitHandles.length
+    ? await fetchProductsPage(explicitHandles.length, {
+        handles: explicitHandles,
+        includeCount: false,
+        revalidate: 30,
       })
-      .slice(0, 8)
-      .map((handle) => fetchProductBySlug(handle)),
-  );
-  const related = relatedResults.flatMap((result) =>
-    result.kind === "ok" && result.product.id !== current.id
-      ? [result.product]
+    : { kind: "ok" as const, products: [] };
+  const relatedByHandle = new Map(
+    relatedResult.kind === "ok"
+      ? relatedResult.products.flatMap((product) => [
+          [product.slug.trim().toLowerCase(), product] as const,
+          [product.id.trim().toLowerCase(), product] as const,
+        ])
       : [],
   );
-  if (related.length >= limit || !current.category?.trim())
+  const related = explicitHandles.flatMap((handle) => {
+    const product = relatedByHandle.get(handle);
+    return product && product.id !== current.id ? [product] : [];
+  });
+  if (!fallbackCategory || related.length >= limit || !current.category?.trim())
     return { kind: "ok", products: related.slice(0, limit) };
   const catalog = await fetchProductsPage(limit + 10, {
     category: current.category,
+    includeCount: false,
   });
   if (catalog.kind !== "ok") return catalog;
   return {
@@ -607,7 +635,7 @@ async function fetchProductBySlugUncoalesced(
     return misconfigured("Set API_URL to the deployed Worker address.");
 
   async function requestProduct(identifier: string) {
-    return fetchCatalog(`${base}/${encodeURIComponent(identifier)}?fresh=1`, {
+    return fetchCatalog(`${base}/${encodeURIComponent(identifier)}`, {
       headers: { Accept: "application/json" },
       cache: "no-store",
     });
@@ -618,9 +646,11 @@ async function fetchProductBySlugUncoalesced(
     if (response.status === 404) {
       // Some Worker catalog snapshots expose a short public handle in the
       // listing but require the source product id for the detail endpoint.
-      // Resolve that mismatch through the already-published catalog index.
+      // Resolve that mismatch through the bounded published catalog lookup.
       await response.body?.cancel();
-      const index = await fetchProductsPage(100);
+      const index = await fetchProductsPage(1, {
+        handles: [requestedSlug],
+      });
       if (index.kind !== "ok") return index;
       const indexedProduct = index.products.find(
         (product) => product.slug.trim().toLowerCase() === requestedSlug,

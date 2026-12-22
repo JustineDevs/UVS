@@ -346,11 +346,12 @@ export async function handlePancakeCheckoutPreviewRequest(
             GREATEST(COALESCE(v.remain_quantity, 0) - COALESCE(checkout_holds.reserved_quantity, 0), 0) AS remain_quantity,v.availability
        FROM public.pancake_catalog_variation_projection v
        JOIN public.pancake_catalog_shop_bindings b ON b.organization_id=v.organization_id AND b.shop_id=v.shop_id AND b.enabled=true AND b.reconcile_status='completed'
-       LEFT JOIN LATERAL (
-         SELECT COALESCE(SUM(h.quantity), 0) AS reserved_quantity
+       LEFT JOIN (
+         SELECT h.organization_id,h.variant_id,COALESCE(SUM(h.quantity), 0) AS reserved_quantity
          FROM public.checkout_inventory_holds h
-         WHERE h.organization_id=v.organization_id AND h.variant_id=v.pancake_variation_id AND h.status='active' AND h.expires_at > now()
-       ) checkout_holds ON true
+         WHERE h.organization_id=$1 AND h.variant_id=ANY($2::text[]) AND h.status='active' AND h.expires_at > now()
+         GROUP BY h.organization_id,h.variant_id
+       ) checkout_holds ON checkout_holds.organization_id=v.organization_id AND checkout_holds.variant_id=v.pancake_variation_id
       WHERE v.organization_id=$1 AND v.available=true AND v.purchase_mapping='mapped' AND v.pancake_variation_id=ANY($2::text[])`,
     [organizationId, [...new Set(validLines.map((line) => line.variantId))]],
   );
@@ -529,11 +530,12 @@ export async function handlePancakeOrderCreateRequest(
                 GREATEST(COALESCE(v.remain_quantity, 0) - COALESCE(checkout_holds.reserved_quantity, 0), 0) AS remain_quantity,v.availability
            FROM public.pancake_catalog_variation_projection v
            JOIN public.pancake_catalog_shop_bindings b ON b.organization_id=v.organization_id AND b.shop_id=v.shop_id AND b.enabled=true AND b.reconcile_status='completed'
-           LEFT JOIN LATERAL (
-             SELECT COALESCE(SUM(h.quantity), 0) AS reserved_quantity
+           LEFT JOIN (
+             SELECT h.organization_id,h.variant_id,COALESCE(SUM(h.quantity), 0) AS reserved_quantity
              FROM public.checkout_inventory_holds h
-             WHERE h.organization_id=v.organization_id AND h.variant_id=v.pancake_variation_id AND h.status='active' AND h.expires_at > now()
-           ) checkout_holds ON true
+             WHERE h.organization_id=$1 AND h.variant_id=ANY($2::text[]) AND h.status='active' AND h.expires_at > now()
+             GROUP BY h.organization_id,h.variant_id
+           ) checkout_holds ON checkout_holds.organization_id=v.organization_id AND checkout_holds.variant_id=v.pancake_variation_id
           WHERE v.organization_id=$1 AND v.available=true AND v.purchase_mapping='mapped' AND v.pancake_variation_id=ANY($2::text[])`,
         [organizationId, [...new Set(lines.map((line) => line.variantId))]],
       );

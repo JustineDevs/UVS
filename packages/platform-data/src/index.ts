@@ -403,6 +403,7 @@ export {
   loadCmsBlogListPublic,
   loadCmsBlogPostPublic,
   loadCmsAbExperimentsActivePublic,
+  loadCmsStorefrontChromePublic,
   loadCmsSitemapEntries,
 } from "./cms-storefront.js";
 

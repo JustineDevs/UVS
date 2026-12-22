@@ -53,6 +53,9 @@ docs {
   no longer returned by Pancake, so this route cannot serve stale inventory rows.
   A local or preview runtime with no matching tenant/shop binding fails closed with
   `pancake_shop_not_configured` instead of reading another environment's catalog.
+  The optional `handles` query parameter accepts up to eight comma-separated
+  published product handles or IDs so PDP related products can resolve in one
+  bounded read instead of issuing one request per related item.
   The same reconciliation health boundary is enforced before catalog-backed
   checkout preview and order creation.
   This is a read-only route and is dispatched through the Worker `app-read`
@@ -65,5 +68,9 @@ docs {
   POS page into one product upsert and one variation upsert while retaining the
   monotonic timestamp predicate. Published quantities subtract active,
   unexpired checkout holds before they are exposed to Storefront or checkout.
+  The catalog page and shared category/facet metadata are resolved in parallel;
+  both remain part of this single response contract.
+  Inventory holds are applied after pagination, so the bounded page remains
+  tenant-scoped without changing the published quantity contract.
   Source: workers/backend/src/router.ts and workers/backend/src/pancake-catalog.ts
 }

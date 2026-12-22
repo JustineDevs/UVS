@@ -35,8 +35,8 @@ test("search suggestions expand catalog queries, deduplicate, rank, and use the 
       ],
     });
     assert.deepEqual(requests, [
-      "https://worker.test/store/pancake/catalog?limit=24&offset=0&q=amp",
-      "https://worker.test/store/pancake/catalog?limit=24&offset=0&q=amplifier",
+      "https://worker.test/store/pancake/catalog?limit=24&offset=0&q=amp&includeCount=0",
+      "https://worker.test/store/pancake/catalog?limit=24&offset=0&q=amplifier&includeCount=0",
     ]);
   } finally {
     if (previousApiUrl === undefined) delete process.env.API_URL;

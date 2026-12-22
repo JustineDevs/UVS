@@ -2,6 +2,7 @@
 "use strict";
 
 const { spawn, spawnSync } = require("node:child_process");
+const os = require("node:os");
 const { acquire, release } = require("./uvs-runtime-lock.cjs");
 
 const setupCommands = [
@@ -21,13 +22,24 @@ const parallelCommands = [
   "pnpm --filter @universal-music-store/web exec node scripts/run-all-tests.cjs",
 ];
 
-const concurrency = boundedInteger(process.env.UVS_TEST_CONCURRENCY, 4, 1, parallelCommands.length);
 const children = new Set();
 
 function boundedInteger(value, fallback, min, max) {
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed >= min && parsed <= max ? parsed : fallback;
 }
+
+function resolveConcurrency(
+  configuredValue,
+  availableParallelism = os.availableParallelism(),
+  stageCount = parallelCommands.length,
+) {
+  const detectedDefault = Math.min(6, Math.max(2, Math.floor(availableParallelism / 2)));
+  const selected = boundedInteger(configuredValue, detectedDefault, 1, stageCount);
+  return Math.min(selected, stageCount);
+}
+
+const concurrency = resolveConcurrency(process.env.UVS_TEST_CONCURRENCY);
 
 function runSetupCommand(command) {
   const result = spawnSync(command, {
@@ -114,7 +126,11 @@ async function main() {
   process.exit(await runParallel(parallelCommands));
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
+}
+
+module.exports = { resolveConcurrency };

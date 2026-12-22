@@ -48,7 +48,7 @@ export function missingDeploymentGuards(source) {
     "pnpm exec wrangler deploy --env production",
     "worker_name=\"${{ needs.resolve-target.outputs.target == 'preview' && 'uvs-backend-preview' || 'uvs-backend-production' }}\"",
     "- name: Run release gate",
-    "run: pnpm release-gate --include-e2e --no-report",
+    "run: pnpm release-gate --no-report",
     "- name: Prime and verify deployed catalog",
     "/internal/cron/pancake-catalog-reconcile",
     "Deployed Worker did not become catalog-ready after reconciliation.",

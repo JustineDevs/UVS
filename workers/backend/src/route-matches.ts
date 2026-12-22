@@ -225,6 +225,8 @@ export function matchBackendRoutes(request: Request) {
       : null;
     const navigationMatch =
       request.method === "GET" && path === "/store/navigation";
+    const storefrontChromeMatch =
+      request.method === "GET" && path === "/store/chrome";
     const experimentsMatch =
       request.method === "GET" && path === "/store/experiments";
     const storefrontHomeMatch =
@@ -346,6 +348,7 @@ export function matchBackendRoutes(request: Request) {
     cmsAdminMediaUploadMatch,
     cmsAdminMediaDetailMatch,
     navigationMatch,
+    storefrontChromeMatch,
     experimentsMatch,
     storefrontHomeMatch,
     storefrontMetadataMatch,

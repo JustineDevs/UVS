@@ -1017,6 +1017,15 @@
       "signals": []
     },
     {
+      "route": "/shop/products",
+      "methods": [
+        "get"
+      ],
+      "source": "apps/web/src/app/api/shop/products/route.ts",
+      "owner": "web-runtime",
+      "signals": []
+    },
+    {
       "route": "/shop/search-suggest",
       "methods": [
         "get"

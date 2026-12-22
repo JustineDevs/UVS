@@ -84,7 +84,7 @@ async function currentCartLines(database: WorkerDatabaseClient, cartId: string):
   });
 }
 
-async function mergeInCommerceDatabase(
+export async function mergeInCommerceDatabase(
   database: WorkerDatabaseClient,
   cartId: string,
   email: string,
@@ -128,36 +128,44 @@ async function mergeInCommerceDatabase(
     if (additions.size > 100) throw new CartMergeOutcomeError("line_limit");
 
     const currencyCode = String(cart.currency_code ?? "php").toLowerCase();
+    const requested = Array.from(additions, ([variantId, addedQuantity]) => {
+      const prior = existingByVariant.get(variantId) ?? [];
+      const quantity = prior.reduce((sum, line) => sum + line.quantity, 0) + addedQuantity;
+      if (quantity > 1000) throw new CartMergeOutcomeError("quantity_limit");
+      return { variantId, quantity, prior };
+    });
+    const catalogResult = await transaction.query<Row>(
+      `WITH requested(variant_id, quantity) AS (
+         SELECT * FROM unnest($1::text[], $2::integer[])
+       )
+       SELECT p.id AS product_id, p.title AS product_title, p.handle AS product_handle,
+              p.description AS product_description, p.thumbnail, v.id AS variant_id,
+              v.title AS variant_title, v.sku AS variant_sku, v.allow_backorder,
+              requested.quantity AS requested_quantity,
+              (SELECT pr.amount FROM public.product_variant_price_set pvps
+                JOIN public.price pr ON pr.price_set_id = pvps.price_set_id
+               WHERE pvps.variant_id = v.id AND pvps.deleted_at IS NULL AND pr.deleted_at IS NULL
+                 AND pr.currency_code = $3
+                 AND (pr.min_quantity IS NULL OR pr.min_quantity <= requested.quantity)
+                 AND (pr.max_quantity IS NULL OR pr.max_quantity >= requested.quantity)
+               ORDER BY pr.amount ASC LIMIT 1) AS unit_price,
+              COALESCE((SELECT SUM(il.stocked_quantity - il.reserved_quantity)
+                FROM public.product_variant_inventory_item pvi
+                JOIN public.inventory_level il ON il.inventory_item_id = pvi.inventory_item_id AND il.deleted_at IS NULL
+               WHERE pvi.variant_id = v.id AND pvi.deleted_at IS NULL), 0) AS available_quantity
+         FROM requested
+         JOIN public.product_variant v ON v.id = requested.variant_id AND v.deleted_at IS NULL
+         JOIN public.product p ON p.id = v.product_id AND p.status = 'published' AND p.deleted_at IS NULL`,
+      [requested.map((line) => line.variantId), requested.map((line) => line.quantity), currencyCode],
+    );
+    const catalogByVariant = new Map(catalogResult.rows.map((item) => [String(item.variant_id), item]));
     const prepared: Array<{
       quantity: number;
       prior: Array<{ id: string; quantity: number }>;
       catalog: Row;
     }> = [];
-    for (const [variantId, addedQuantity] of additions) {
-      const prior = existingByVariant.get(variantId) ?? [];
-      const quantity = prior.reduce((sum, line) => sum + line.quantity, 0) + addedQuantity;
-      if (quantity > 1000) throw new CartMergeOutcomeError("quantity_limit");
-      const catalog = await transaction.query<Row>(
-        `SELECT p.id AS product_id, p.title AS product_title, p.handle AS product_handle,
-                p.description AS product_description, p.thumbnail, v.id AS variant_id,
-                v.title AS variant_title, v.sku AS variant_sku, v.allow_backorder,
-                (SELECT pr.amount FROM public.product_variant_price_set pvps
-                  JOIN public.price pr ON pr.price_set_id = pvps.price_set_id
-                 WHERE pvps.variant_id = v.id AND pvps.deleted_at IS NULL AND pr.deleted_at IS NULL
-                   AND pr.currency_code = $2
-                   AND (pr.min_quantity IS NULL OR pr.min_quantity <= $3)
-                   AND (pr.max_quantity IS NULL OR pr.max_quantity >= $3)
-                 ORDER BY pr.amount ASC LIMIT 1) AS unit_price,
-                COALESCE((SELECT SUM(il.stocked_quantity - il.reserved_quantity)
-                  FROM public.product_variant_inventory_item pvi
-                  JOIN public.inventory_level il ON il.inventory_item_id = pvi.inventory_item_id AND il.deleted_at IS NULL
-                 WHERE pvi.variant_id = v.id AND pvi.deleted_at IS NULL), 0) AS available_quantity
-           FROM public.product_variant v
-           JOIN public.product p ON p.id = v.product_id AND p.status = 'published' AND p.deleted_at IS NULL
-          WHERE v.id = $1 AND v.deleted_at IS NULL LIMIT 1`,
-        [variantId, currencyCode, quantity],
-      );
-      const item = catalog.rows[0];
+    for (const { variantId, quantity, prior } of requested) {
+      const item = catalogByVariant.get(variantId);
       if (!item || item.unit_price === null || !Number.isFinite(Number(item.unit_price)))
         throw new CartMergeOutcomeError("variant_unavailable");
       if (!item.allow_backorder && Number(item.available_quantity) < quantity)

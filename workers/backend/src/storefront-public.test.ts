@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { WorkerDatabaseClient } from "./database.ts";
 import {
+  handleStorefrontChromeRequest,
   handleStorefrontHomeRequest,
   handleStorefrontMetadataRequest,
 } from "./storefront-public.ts";
@@ -25,6 +26,32 @@ test("public metadata reads the bounded Worker projection", async () => {
   assert.equal(response.status, 200);
   assert.match(sql, /SELECT payload FROM public\.storefront_public_metadata/);
   assert.deepEqual(await response.json(), { metadata: { storeName: " UVS " } });
+});
+
+test("storefront chrome combines only public read projections", async () => {
+  const response = await handleStorefrontChromeRequest(
+    new Request("https://worker.test/store/chrome?locale=en"),
+    database(async (text) => {
+      if (text.includes("FROM public.cms_navigation")) {
+        return { rows: [{ header_links: [{ href: "/shop", label: "Shop" }], header_links_mobile: [], footer_columns: [], footer_bottom_links: [], social_links: [] }], rowCount: 1 };
+      }
+      if (text.includes("FROM public.cms_announcement")) {
+        return { rows: [{ id: "a1", body: "Sale", body_format: "plain", link_url: null, link_label: null, dismissible: true, starts_at: null, ends_at: null, locale: "en", priority: 1, stack_group: null, region_code: null }], rowCount: 1 };
+      }
+      if (text.includes("FROM public.cms_ab_experiments")) {
+        return { rows: [{ experiment_key: "hero", name: "Hero", variants: [], active: true, starts_at: null, ends_at: null, traffic_cap_pct: 100, target_page_slug: "home", target_component_key: "hero" }], rowCount: 1 };
+      }
+      return { rows: [{ payload: { storeName: "UVS" } }], rowCount: 1 };
+    }),
+    "org-1",
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    navigation: { headerLinks: [{ href: "/shop", label: "Shop" }], headerLinksMobile: [], footerColumns: [], footerBottomLinks: [], socialLinks: [] },
+    announcements: [{ id: "a1", body: "Sale", body_format: "plain", link_url: null, link_label: null, dismissible: true, starts_at: null, ends_at: null, locale: "en", priority: 1, stack_group: null, region_code: null }],
+    experiments: [{ experiment_key: "hero", name: "Hero", variants: [], active: true, starts_at: null, ends_at: null, traffic_cap_pct: 100, target_page_slug: "home", target_component_key: "hero" }],
+    metadata: { storeName: "UVS" },
+  });
 });
 
 test("published CMS home content is preferred over the legacy home row", async () => {

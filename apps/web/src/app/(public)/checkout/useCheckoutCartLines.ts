@@ -10,6 +10,7 @@ import {
 import { cartCatalogSyncKey } from "./checkout-state";
 
 type CatalogProduct = {
+  slug?: unknown;
   name?: unknown;
   thumbnail?: unknown;
   images?: unknown[];
@@ -20,53 +21,66 @@ type UseCheckoutCartLinesResult = {
   lines: CartLine[];
 };
 
-async function refreshCatalogLine(
-  line: CartLine,
+async function refreshCatalogLines(
+  lines: CartLine[],
   signal: AbortSignal,
-): Promise<CartLine> {
-  if (!line.slug) return line;
+): Promise<CartLine[]> {
+  const slugs = [...new Set(lines.map((line) => line.slug.trim()).filter(Boolean))];
+  if (!slugs.length) return lines;
 
   try {
-    const response = await fetch(
-      `/api/shop/product?slug=${encodeURIComponent(line.slug)}`,
-      { cache: "no-store", signal },
+    const params = new URLSearchParams();
+    for (const slug of slugs) params.append("slug", slug);
+    const response = await fetch(`/api/shop/products?${params}`, {
+      cache: "no-store",
+      signal,
+    });
+    if (!response.ok) return lines;
+
+    const body = (await response.json()) as { products?: CatalogProduct[] };
+    const products = Array.isArray(body.products) ? body.products : [];
+    const productsBySlug = new Map(
+      products.flatMap((product) =>
+        typeof product.slug === "string"
+          ? [[product.slug.trim().toLowerCase(), product] as const]
+          : [],
+      ),
     );
-    if (!response.ok) return line;
 
-    const body = (await response.json()) as { product?: CatalogProduct };
-    const product = body.product;
-    if (!product) return line;
+    return lines.map((line) => {
+      const product = productsBySlug.get(line.slug.trim().toLowerCase());
+      if (!product) return line;
+      const variant = Array.isArray(product.variants)
+        ? (product.variants.find(
+            (item) =>
+              item &&
+              typeof item === "object" &&
+              (item as { id?: unknown }).id === line.variantId,
+          ) as { price?: unknown; currencyCode?: unknown } | undefined)
+        : undefined;
+      const firstImage = Array.isArray(product.images)
+        ? (product.images.find(
+            (item) =>
+              item &&
+              typeof item === "object" &&
+              typeof (item as { imageUrl?: unknown }).imageUrl === "string",
+          ) as { imageUrl: string } | undefined)
+        : undefined;
 
-    const variant = Array.isArray(product.variants)
-      ? (product.variants.find(
-          (item) =>
-            item &&
-            typeof item === "object" &&
-            (item as { id?: unknown }).id === line.variantId,
-        ) as { price?: unknown; currencyCode?: unknown } | undefined)
-      : undefined;
-    const firstImage = Array.isArray(product.images)
-      ? (product.images.find(
-          (item) =>
-            item &&
-            typeof item === "object" &&
-            typeof (item as { imageUrl?: unknown }).imageUrl === "string",
-        ) as { imageUrl: string } | undefined)
-      : undefined;
-
-    return {
-      ...line,
-      ...(typeof product.name === "string" ? { name: product.name } : {}),
-      thumbnail:
-        firstImage?.imageUrl ??
-        (typeof product.thumbnail === "string" ? product.thumbnail : undefined),
-      ...(typeof variant?.price === "number" ? { price: variant.price } : {}),
-      ...(typeof variant?.currencyCode === "string"
-        ? { currencyCode: variant.currencyCode }
-        : {}),
-    };
+      return {
+        ...line,
+        ...(typeof product.name === "string" ? { name: product.name } : {}),
+        thumbnail:
+          firstImage?.imageUrl ??
+          (typeof product.thumbnail === "string" ? product.thumbnail : undefined),
+        ...(typeof variant?.price === "number" ? { price: variant.price } : {}),
+        ...(typeof variant?.currencyCode === "string"
+          ? { currencyCode: variant.currencyCode }
+          : {}),
+      };
+    });
   } catch {
-    return line;
+    return lines;
   }
 }
 
@@ -88,9 +102,7 @@ export function useCheckoutCartLines(): UseCheckoutCartLinesResult {
     let active = true;
     const controller = new AbortController();
 
-    void Promise.all(
-      lines.map((line) => refreshCatalogLine(line, controller.signal)),
-    ).then((syncedLines) => {
+    void refreshCatalogLines(lines, controller.signal).then((syncedLines) => {
       if (!active) return;
       const latestLines = readCart();
       const latestByVariant = new Map(

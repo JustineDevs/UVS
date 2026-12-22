@@ -1,0 +1,40 @@
+meta {
+  name: Reject unsigned cart merge writes
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{workerBaseUrl}}/store/cart/merge
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "cartId": "cart_bruno_fixture",
+    "mergeKey": "bruno-merge-key-123456789",
+    "guestLines": [{"variantId": "variant_fixture", "quantity": 1}]
+  }
+}
+
+tests {
+  test("rejects a direct unsigned merge before catalog or cart writes", function () {
+    expect(res.getStatus()).to.equal(401);
+    expect(res.getBody()).to.have.property("error").that.equals("unauthorized");
+  });
+}
+
+docs {
+  Covers the authenticated guest-cart merge boundary. The fixture intentionally
+  omits the storefront bearer token, so it is safe in every environment and
+  proves the route rejects unsigned traffic before opening the commerce merge.
+  The merge implementation validates all distinct variants in one bounded
+  catalog query, then keeps the transaction's line consolidation writes ordered.
+  Source: workers/backend/src/router.ts and workers/backend/src/cart-merge.ts
+}

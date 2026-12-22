@@ -56,14 +56,16 @@ export default async function CollectionByHandlePage({ params, searchParams }: P
   const sortLabel = collectionSorts.find((option) => option.value === sort)?.label ?? "Newest";
   const pageSize = 24;
 
-  const [categories, page] = await Promise.all([
+  const [categories, page, cms] = await Promise.all([
     getCategorySummaries(),
     fetchProductsPage(pageSize, {
       category: h,
       sort,
       offset: (currentPage - 1) * pageSize,
-      revalidate: 0,
+      includeCount: true,
+      revalidate: 30,
     }),
+    loadCmsCategoryContentPublic(h, locale.trim() || "en"),
   ]);
   const category = categories.kind === "ok"
     ? categories.summaries.find((c) => c.handle.toLowerCase() === h.toLowerCase())
@@ -71,8 +73,6 @@ export default async function CollectionByHandlePage({ params, searchParams }: P
   if (categories.kind === "ok" && !category) notFound();
   const categoryLabel = category?.category ?? h;
   if (page.kind !== "ok") return <main className="storefront-page-shell"><StorefrontCommerceAlert failure={page} /></main>;
-  const cms = await loadCmsCategoryContentPublic(h, locale.trim() || "en", category?.id);
-
   const collectionUrl = canonicalUrl(`/collections/${encodeURIComponent(h)}`);
   const structuredData = {
     "@context": "https://schema.org",

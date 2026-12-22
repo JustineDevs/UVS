@@ -4,11 +4,17 @@
 
 The pre-commit hook runs `pnpm verify:changed` automatically; you can also run
 it before committing. It detects affected surfaces and
-runs only the smallest trustworthy checks: Worker changes run Worker tests and
+runs only the smallest trustworthy checks: Worker changes run the affected
+Worker tests when a matching test exists, and conservatively fall back to the
+full Worker suite for shared or untested modules; Worker changes also run
 typecheck, database changes run the migration boundary and database tests, and
 route or validation changes run the Bruno API contract. Pass `--skip-api` only
 when the local API server is unavailable; the route/schema rule in `AGENTS.md`
 still requires `pnpm test:api` before the change is complete.
+
+Changes under `scripts/` use the same rule: a script with a matching test runs
+that test locally, while an untested or shared script conservatively runs the
+full `pnpm test:stress-safety` gate.
 
 This directory contains the operating documentation for Universal Music Store.
 
