@@ -11,6 +11,7 @@ const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const APPROVED_PRODUCT_IMAGE_FALLBACK = "/brand/uvs-logo-mark.png";
 const PUBLIC_CATALOG_CACHE_CONTROL =
   "public, max-age=30, s-maxage=60, stale-while-revalidate=300";
+const CATALOG_METADATA_CACHE_TTL_MS = 30_000;
 
 export type PancakeCatalogEnv = {
   APP_ENV?: string;
@@ -525,6 +526,14 @@ type StorefrontCatalogMetadata = {
   quality: { rawProducts: number; mappedProducts: number; facetValuesSeen: number; invalidFacetValues: number };
 };
 
+type CatalogMetadataCacheEntry = {
+  expiresAt: number;
+  value: StorefrontCatalogMetadata;
+};
+
+const catalogMetadataCache = new Map<string, CatalogMetadataCacheEntry>();
+const catalogMetadataInFlight = new Map<string, Promise<StorefrontCatalogMetadata>>();
+
 function metadataText(row: Record<string, unknown>, keys: string[]): string | null {
   for (const source of [row.variation_metadata, row.product_metadata]) {
     for (const metadata of metadataSources(source)) {
@@ -543,7 +552,7 @@ function catalogBrand(row: Record<string, unknown>): string | null {
     (/^v[- ]/i.test(name) ? "Venus" : /^d[- ]/i.test(name) ? "Davis" : null);
 }
 
-async function storefrontCatalogMetadata(database: WorkerDatabaseClient, env: PancakeCatalogEnv): Promise<StorefrontCatalogMetadata> {
+async function computeStorefrontCatalogMetadata(database: WorkerDatabaseClient, env: PancakeCatalogEnv): Promise<StorefrontCatalogMetadata> {
   const rows = await storefrontProjectionRows(database, env);
   const categories = new Map<string, { id: string; handle: string; category: string; count: number; parentId: null }>();
   const facets: Record<string, string[]> = { types: [], finishes: [], brands: [], tags: [], pickupConfigs: [], bodyWoods: [], conditions: [], skillLevels: [], shippingSpeeds: [] };
@@ -577,6 +586,35 @@ async function storefrontCatalogMetadata(database: WorkerDatabaseClient, env: Pa
       invalidFacetValues: 0,
     },
   };
+}
+
+async function storefrontCatalogMetadata(database: WorkerDatabaseClient, env: PancakeCatalogEnv): Promise<StorefrontCatalogMetadata> {
+  const organizationId = env.DEFAULT_ORGANIZATION_ID?.trim();
+  if (!organizationId) {
+    return {
+      categories: [],
+      facets: {},
+      quality: { rawProducts: 0, mappedProducts: 0, facetValuesSeen: 0, invalidFacetValues: 0 },
+    };
+  }
+  const now = Date.now();
+  const cached = catalogMetadataCache.get(organizationId);
+  if (cached && cached.expiresAt > now) return cached.value;
+  const inFlight = catalogMetadataInFlight.get(organizationId);
+  if (inFlight) return inFlight;
+  const request = computeStorefrontCatalogMetadata(database, env).then((value) => {
+    catalogMetadataCache.set(organizationId, {
+      expiresAt: Date.now() + CATALOG_METADATA_CACHE_TTL_MS,
+      value,
+    });
+    return value;
+  }).finally(() => {
+    if (catalogMetadataInFlight.get(organizationId) === request) {
+      catalogMetadataInFlight.delete(organizationId);
+    }
+  });
+  catalogMetadataInFlight.set(organizationId, request);
+  return request;
 }
 
 export async function handlePancakeStorefrontCategoriesRequest(request: Request, database: WorkerDatabaseClient, env: PancakeCatalogEnv): Promise<Response> {

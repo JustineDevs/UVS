@@ -388,8 +388,10 @@ test("public storefront catalog returns only mapped Webcake variations", async (
 });
 
 test("public storefront catalog can include shared category and facet metadata", async () => {
+  let metadataProjectionReads = 0;
   const database = { async query<T extends Record<string, unknown>>(sql: string) {
     if (sql.includes("pancake_catalog_shop_bindings")) return { rows: [{ shop_id: "shop-a", reconcile_status: "completed" }] as unknown as T[], rowCount: 1 };
+    if (sql.includes("LIMIT 10000")) metadataProjectionReads += 1;
     return { rows: [{ pancake_product_id: "p1", pancake_variation_id: "v1", name: "Piano", price_major: "12999", currency_code: "PHP", price_minor_unit_scale: 0, remain_quantity: 4, availability: "available", variation_metadata: {}, images: [{ url: "https://cdn.test/piano.jpg" }], product_metadata: { category: "Keyboards", brand: "Yamaha", tags: ["Featured"] }, total_count: "1" }] as unknown as T[], rowCount: 1 };
   }, async end() {} };
   const response = await handlePancakeStorefrontCatalogRequest(new Request("https://store.test/store/pancake/catalog?includeMetadata=1"), database, { DEFAULT_ORGANIZATION_ID: "org-a" });
@@ -399,6 +401,9 @@ test("public storefront catalog can include shared category and facet metadata",
   assert.equal(body.catalogMetadata?.categories[0]?.handle, "keyboards");
   assert.ok(body.catalogMetadata?.facets.brands.includes("Yamaha"));
   assert.ok(body.catalogMetadata?.facets.tags.includes("Featured"));
+  const second = await handlePancakeStorefrontCatalogRequest(new Request("https://store.test/store/pancake/catalog?includeMetadata=1"), database, { DEFAULT_ORGANIZATION_ID: "org-a" });
+  assert.equal(second.status, 200);
+  assert.equal(metadataProjectionReads, 1, "catalog metadata projection is cached across public reads");
 });
 
 test("public storefront catalog recovers POS nested image metadata and reports content gaps", async () => {
