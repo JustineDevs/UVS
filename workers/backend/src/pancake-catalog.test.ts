@@ -382,7 +382,8 @@ test("public storefront catalog returns only mapped Webcake variations", async (
   assert.deepEqual(valuesSeen[1]?.slice(0, 3), ["org-a", "shop-a", "%Piano%"]);
   assert.match(catalogSql, /checkout_inventory_holds/);
   assert.match(catalogSql, /total_count/);
-  assert.match(catalogSql, /GREATEST\(COALESCE\(v\.remain_quantity,0\)/);
+  assert.match(catalogSql, /GREATEST\(COALESCE\(paged\.remain_quantity,0\)/);
+  assert.match(catalogSql, /FROM paged/);
   const freshResponse = await handlePancakeStorefrontCatalogRequest(new Request("https://store.test/store/pancake/catalog?fresh=1"), database, { DEFAULT_ORGANIZATION_ID: "org-a" });
   assert.equal(freshResponse.headers.get("Cache-Control"), "no-store");
 });
