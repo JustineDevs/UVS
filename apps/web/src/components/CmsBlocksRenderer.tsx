@@ -13,6 +13,7 @@ import { cloneElement, isValidElement, type CSSProperties, type ReactElement } f
 import { applyCmsDomOverrides, sanitizeCmsHtml } from "@universal-music-store/validation";
 import { CatalogProductCard } from "@/components/CatalogProductCard";
 import { getCachedProductBySlug } from "@/lib/cached-product";
+import { fetchProductsPage } from "@/lib/catalog-fetch";
 import { isDirectVideoUrl, youtubeEmbedUrl } from "@/lib/product-media";
 import { shouldUnoptimizeImage } from "@/lib/image-helpers";
 
@@ -185,9 +186,26 @@ async function renderCmsBlocks(
     for (const slug of productSlugsFromCmsProps(props)) productSlugs.add(slug);
   }
   const productsBySlug = new Map<string, CmsProductResult>();
+  const requestedProductSlugs = [...productSlugs];
+  const catalogResult = requestedProductSlugs.length
+    ? await fetchProductsPage(requestedProductSlugs.length, {
+        handles: requestedProductSlugs,
+        revalidate: 120,
+      })
+    : { kind: "ok" as const, products: [] };
+  if (catalogResult.kind === "ok") {
+    for (const product of catalogResult.products) {
+      const result = { kind: "ok" as const, product };
+      productsBySlug.set(product.slug.trim().toLowerCase(), result);
+      productsBySlug.set(product.id.trim().toLowerCase(), result);
+    }
+  }
+  const missingProductSlugs = requestedProductSlugs.filter(
+    (slug) => !productsBySlug.has(slug.trim().toLowerCase()),
+  );
   await Promise.all(
-    [...productSlugs].map(async (slug) => {
-      productsBySlug.set(slug, await getCachedProductBySlug(slug));
+    missingProductSlugs.map(async (slug) => {
+      productsBySlug.set(slug.trim().toLowerCase(), await getCachedProductBySlug(slug));
     }),
   );
   const renderSlot = async (instances: CmsComponentInstance[] | undefined) => {
@@ -724,7 +742,7 @@ async function renderCmsBlocks(
         const slugs = productSlugsFromCmsProps(b.props);
         const columns = Math.min(4, Math.max(2, Number(b.props.columns) || 4));
         const productResults = await Promise.all(
-          slugs.map((slug) => productsBySlug.get(slug) ?? getCachedProductBySlug(slug)),
+          slugs.map((slug) => productsBySlug.get(slug.trim().toLowerCase()) ?? getCachedProductBySlug(slug)),
         );
         const products = productResults
           .filter((res): res is Extract<typeof res, { kind: "ok" }> => res.kind === "ok")
@@ -744,7 +762,7 @@ async function renderCmsBlocks(
       case "featured_products": {
         const slugs = productSlugsFromCmsProps(b.props);
         const productResults = await Promise.all(
-          slugs.map((slug) => productsBySlug.get(slug) ?? getCachedProductBySlug(slug)),
+          slugs.map((slug) => productsBySlug.get(slug.trim().toLowerCase()) ?? getCachedProductBySlug(slug)),
         );
         const products = productResults
           .filter((res): res is Extract<typeof res, { kind: "ok" }> => res.kind === "ok")
