@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default async function AccountPromotionsPage() {
   const session = await getStorefrontSession();
-  const featured = session ? await fetchFeaturedProducts(6) : null;
+  const featured = session ? await fetchFeaturedProducts(6, { revalidate: 30 }) : null;
   const products = featured?.kind === "ok" ? featured.products : [];
 
   return (

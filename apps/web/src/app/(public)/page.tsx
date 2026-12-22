@@ -55,7 +55,7 @@ function loadFeaturedProductsWithinDeadline() {
     // The published Worker projection is the storefront read source. Avoid
     // forcing a live provider image refresh on the homepage critical path;
     // that provider call can be slow even when the catalog database is healthy.
-    fetchFeaturedProducts(4),
+    fetchFeaturedProducts(4, { revalidate: 30 }),
     { kind: "service_error", message: "Catalog request timed out" },
     HOME_CONTENT_DEADLINE_MS,
   );
