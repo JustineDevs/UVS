@@ -220,9 +220,9 @@ test("resolves a public handle through the catalog index when the detail endpoin
     assert.equal(result.kind, "ok");
     if (result.kind === "ok") assert.equal(result.product.id, "prod_1");
     assert.deepEqual(requests, [
-      "https://worker.test/store/pancake/products/public-guitar?fresh=1",
+      "https://worker.test/store/pancake/products/public-guitar",
       "https://worker.test/store/pancake/catalog?limit=1&offset=0&handles=public-guitar",
-      "https://worker.test/store/pancake/products/prod_1?fresh=1",
+      "https://worker.test/store/pancake/products/prod_1",
     ]);
   } finally {
     globalThis.fetch = previousFetch;

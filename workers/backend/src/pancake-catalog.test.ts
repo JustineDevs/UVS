@@ -476,15 +476,17 @@ test("public storefront catalog does not misreport an unreconciled source as emp
 });
 
 test("public storefront product detail resolves only from the Pancake projection", async () => {
+  let providerCalls = 0;
   const database = { async query<T extends Record<string, unknown>>(sql: string) {
     if (sql.includes("pancake_catalog_shop_bindings")) return { rows: [{ shop_id: "shop-a" }] as unknown as T[], rowCount: 1 };
     return { rows: [{ pancake_product_id: "p1", pancake_variation_id: "v1", name: "Piano", sku: "PIANO-1", price_major: "12999", price_minor_unit_scale: 0, currency_code: "PHP", remain_quantity: 4, availability: "available", purchase_mapping: "mapped", variation_metadata: {}, images: [{ url: "https://cdn.test/piano.jpg" }], product_metadata: {} }] as unknown as T[], rowCount: 1 };
   }, async end() {} };
-  const response = await handlePancakeStorefrontProductRequest(new Request("https://store.test/store/pancake/products/piano-p1"), database, { DEFAULT_ORGANIZATION_ID: "org-a" }, "piano-p1");
+  const response = await handlePancakeStorefrontProductRequest(new Request("https://store.test/store/pancake/products/piano-p1"), database, { DEFAULT_ORGANIZATION_ID: "org-a", PANCAKE_POS_API_KEY: "server-only", PANCAKE_SHOP_ID: "shop-a", fetch: async () => { providerCalls += 1; throw new Error("provider_should_not_be_called"); } }, "piano-p1");
   assert.equal(response.status, 200);
   const body = await response.json() as { product?: { handle?: string; variants?: Array<{ available?: boolean }> } };
   assert.equal(body.product?.handle, "piano-p1");
   assert.equal(body.product?.variants?.[0]?.available, true);
+  assert.equal(providerCalls, 0);
 });
 
 test("public product detail refuses to serve while POS reconciliation is not complete", async () => {

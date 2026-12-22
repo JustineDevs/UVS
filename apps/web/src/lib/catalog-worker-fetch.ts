@@ -633,7 +633,7 @@ async function fetchProductBySlugUncoalesced(
     return misconfigured("Set API_URL to the deployed Worker address.");
 
   async function requestProduct(identifier: string) {
-    return fetchCatalog(`${base}/${encodeURIComponent(identifier)}?fresh=1`, {
+    return fetchCatalog(`${base}/${encodeURIComponent(identifier)}`, {
       headers: { Accept: "application/json" },
       cache: "no-store",
     });
