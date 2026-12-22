@@ -4,6 +4,7 @@ import {
   fetchCategorySummaries,
   fetchFeaturedProducts,
   fetchProductBySlug,
+  fetchRelatedProducts,
   fetchWorkerProducts,
   fetchProductsPage,
   fetchVariantFacets,
@@ -339,6 +340,36 @@ test("uses the published projection for featured catalog reads by default", asyn
     assert.deepEqual(requests, [
       "https://worker.test/store/pancake/catalog?limit=24&offset=0&sort=newest&includeCount=0",
     ]);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousApiUrl === undefined) delete process.env.API_URL;
+    else process.env.API_URL = previousApiUrl;
+  }
+});
+
+test("can skip category fallback when the caller already owns the category read", async () => {
+  const previousApiUrl = process.env.API_URL;
+  const previousFetch = globalThis.fetch;
+  process.env.API_URL = "https://worker.test";
+  const requests: string[] = [];
+  globalThis.fetch = async (input) => {
+    requests.push(String(input));
+    return new Response(JSON.stringify({ products: [] }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  };
+
+  try {
+    const result = await fetchRelatedProducts({
+      id: "current",
+      slug: "current",
+      name: "Current",
+      category: "guitars",
+      relatedHandles: [],
+    } as unknown as Parameters<typeof fetchRelatedProducts>[0], 4, { fallbackCategory: false });
+    assert.deepEqual(result, { kind: "ok", products: [] });
+    assert.deepEqual(requests, []);
   } finally {
     globalThis.fetch = previousFetch;
     if (previousApiUrl === undefined) delete process.env.API_URL;

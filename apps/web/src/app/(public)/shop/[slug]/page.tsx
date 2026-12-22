@@ -122,7 +122,7 @@ export default async function ProductPage({ params }: Props) {
 
   const [relatedRes, categoryRes, brandRes, reviews, qaEntries] =
     await Promise.all([
-      withPdpDeadline(fetchRelatedProducts(product, 4), {
+      withPdpDeadline(fetchRelatedProducts(product, 4, { fallbackCategory: false }), {
         kind: "ok",
         products: [],
       }),

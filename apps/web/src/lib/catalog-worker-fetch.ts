@@ -581,7 +581,9 @@ export async function fetchFeaturedProducts(
 export async function fetchRelatedProducts(
   current: Product,
   limit = 4,
+  options: { fallbackCategory?: boolean } = {},
 ): Promise<FeaturedProductsResult> {
+  const fallbackCategory = options.fallbackCategory !== false;
   const explicitHandles = [...new Set(
     current.relatedHandles
       .map((value) => value.trim().toLowerCase())
@@ -606,7 +608,7 @@ export async function fetchRelatedProducts(
     const product = relatedByHandle.get(handle);
     return product && product.id !== current.id ? [product] : [];
   });
-  if (related.length >= limit || !current.category?.trim())
+  if (!fallbackCategory || related.length >= limit || !current.category?.trim())
     return { kind: "ok", products: related.slice(0, limit) };
   const catalog = await fetchProductsPage(limit + 10, {
     category: current.category,
