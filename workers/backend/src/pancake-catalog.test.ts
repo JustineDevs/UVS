@@ -388,6 +388,28 @@ test("public storefront catalog returns only mapped Webcake variations", async (
   assert.equal(freshResponse.headers.get("Cache-Control"), "no-store");
 });
 
+test("public storefront catalog resolves bounded product names in one query", async () => {
+  let catalogSql = "";
+  let catalogValues: readonly unknown[] = [];
+  const database = { async query<T extends Record<string, unknown>>(sql: string, values: readonly unknown[] = []) {
+    if (sql.includes("SELECT v.pancake_product_id")) {
+      catalogSql = sql;
+      catalogValues = values;
+    }
+    if (sql.includes("pancake_catalog_shop_bindings")) return { rows: [{ shop_id: "shop-a", reconcile_status: "completed" }] as unknown as T[], rowCount: 1 };
+    return { rows: [{ pancake_product_id: "p1", pancake_variation_id: "v1", name: "V-Black EA", price_major: "2991", price_minor_unit_scale: 0, currency_code: "PHP", remain_quantity: 1, availability: "available", variation_metadata: {}, images: [], product_metadata: {}, total_count: "1" }] as unknown as T[], rowCount: 1 };
+  }, async end() {} };
+  const response = await handlePancakeStorefrontCatalogRequest(
+    new Request(`https://store.test/store/pancake/catalog?names=${encodeURIComponent(JSON.stringify(["V-Black EA", "V-Chocobrown EA"]))}&includeCount=0`),
+    database,
+    { DEFAULT_ORGANIZATION_ID: "org-a" },
+  );
+  assert.equal(response.status, 200);
+  assert.match(catalogSql, /lower\(v\.name\)=ANY/);
+  assert.doesNotMatch(catalogSql, /total_count/);
+  assert.deepEqual(catalogValues[2], ["v-black ea", "v-chocobrown ea"]);
+});
+
 test("public storefront catalog can include shared category and facet metadata", async () => {
   let metadataProjectionReads = 0;
   const database = { async query<T extends Record<string, unknown>>(sql: string) {

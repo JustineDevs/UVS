@@ -16,6 +16,8 @@ export type CatalogQuery = {
   offset?: number;
   /** Resolve a bounded set of published product handles in one catalog read. */
   handles?: string[];
+  /** Resolve a bounded set of published product names in one catalog read. */
+  names?: string[];
   category?: string;
   type?: string;
   finish?: string;
@@ -382,6 +384,12 @@ export async function fetchWorkerProducts(
       .filter((handle) => handle.length > 0 && handle.length <= 160),
   )].slice(0, 8);
   if (handles.length) params.set("handles", handles.join(","));
+  const names = [...new Set(
+    (options.names ?? [])
+      .map((name) => name.trim())
+      .filter((name) => name.length > 0 && name.length <= 160),
+  )].slice(0, 50);
+  if (names.length) params.set("names", JSON.stringify(names));
   const category = options.category?.trim().toLowerCase();
   const localCategoryFilter =
     category === "guitars" ||

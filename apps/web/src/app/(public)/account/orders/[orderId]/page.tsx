@@ -94,18 +94,23 @@ export default async function AccountOrderPage({
         .map((item) => item.title!.trim()),
     ),
   ];
-  const catalogMatches = await Promise.all(
-    missingImageTitles.map(async (title) => {
-      const result = await fetchProductsPage(8, { q: title, includeCount: false, revalidate: 0 });
-      if (result.kind !== "ok") return [title, null] as const;
-      const exact = result.products.find(
-        (product) => product.name.trim().toLowerCase() === title.toLowerCase(),
-      );
-      const product = exact ?? result.products[0];
-      return [title, product?.images[0]?.imageUrl ?? null] as const;
-    }),
+  const catalogResult = missingImageTitles.length
+    ? await fetchProductsPage(Math.min(missingImageTitles.length, 100), {
+        names: missingImageTitles,
+        includeCount: false,
+        revalidate: 0,
+      })
+    : { kind: "ok" as const, products: [] };
+  const imageByTitle = new Map(
+    catalogResult.kind === "ok"
+      ? catalogResult.products.flatMap((product) => {
+          const imageUrl = product.images[0]?.imageUrl;
+          return imageUrl
+            ? [[product.name.trim().toLowerCase(), imageUrl] as const]
+            : [];
+        })
+      : [],
   );
-  const imageByTitle = new Map(catalogMatches);
   const items: OrderItemRow[] = rawItems.map((item) => ({
     ...item,
     thumbnail:
