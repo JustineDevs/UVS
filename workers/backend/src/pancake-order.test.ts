@@ -607,8 +607,9 @@ test("invalid checkout payloads fail before the idempotency database claim", asy
 });
 
 test("local simulated checkout never calls Pancake", async () => {
+  const reservations: Array<readonly unknown[]> = [];
   const database = {
-    async query<T extends Record<string, unknown>>(sql: string) {
+    async query<T extends Record<string, unknown>>(sql: string, values: readonly unknown[] = []) {
       if (sql.includes("INSERT INTO public.worker_idempotency_records"))
         return { rows: [], rowCount: 1 } as unknown as {
           rows: T[];
@@ -627,12 +628,14 @@ test("local simulated checkout never calls Pancake", async () => {
               pancake_product_id: "p1",
               pancake_variation_id: "v1",
               price_major: "12999",
-              remain_quantity: 4,
+              // PostgreSQL numeric columns can arrive through the driver as strings.
+              remain_quantity: "4",
               availability: "available",
             },
           ] as unknown as T[],
           rowCount: 1,
         };
+      if (sql.includes("reserve_checkout_inventory_hold")) reservations.push(values);
       return { rows: [], rowCount: 0 } as unknown as {
         rows: T[];
         rowCount: number;
@@ -681,6 +684,8 @@ test("local simulated checkout never calls Pancake", async () => {
   assert.equal(response.status, 201);
   assert.match(payload.orderId ?? "", /^stress_/);
   assert.equal(providerCalled, false);
+  assert.equal(reservations.length, 1);
+  assert.equal(reservations[0]?.[4], 4);
 });
 
 test("local simulated gateway checkout never calls HitPay", async () => {
