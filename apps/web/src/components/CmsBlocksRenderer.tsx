@@ -149,6 +149,7 @@ function renderCmsAction(href: string, label: string, className: string) {
 
 const MAX_RENDERED_CMS_BLOCKS = 200;
 const MAX_RENDERED_CMS_DEPTH = 4;
+const CMS_PRODUCT_BATCH_SIZE = 8;
 
 type CmsProductResult = Awaited<ReturnType<typeof getCachedProductBySlug>>;
 
@@ -187,13 +188,23 @@ async function renderCmsBlocks(
   }
   const productsBySlug = new Map<string, CmsProductResult>();
   const requestedProductSlugs = [...productSlugs];
-  const catalogResult = requestedProductSlugs.length
-    ? await fetchProductsPage(requestedProductSlugs.length, {
-        handles: requestedProductSlugs,
-        revalidate: 120,
-      })
-    : { kind: "ok" as const, products: [] };
-  if (catalogResult.kind === "ok") {
+  const catalogResults = await Promise.all(
+    Array.from(
+      { length: Math.ceil(requestedProductSlugs.length / CMS_PRODUCT_BATCH_SIZE) },
+      (_, batchIndex) => {
+        const handles = requestedProductSlugs.slice(
+          batchIndex * CMS_PRODUCT_BATCH_SIZE,
+          (batchIndex + 1) * CMS_PRODUCT_BATCH_SIZE,
+        );
+        return fetchProductsPage(handles.length, {
+          handles,
+          revalidate: 120,
+        });
+      },
+    ),
+  );
+  for (const catalogResult of catalogResults) {
+    if (catalogResult.kind !== "ok") continue;
     for (const product of catalogResult.products) {
       const result = { kind: "ok" as const, product };
       productsBySlug.set(product.slug.trim().toLowerCase(), result);
