@@ -415,6 +415,7 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
   const maxPrice = maxPriceParam === null || maxPriceParam.trim() === "" ? null : Number(maxPriceParam);
   if (maxPrice !== null && Number.isFinite(maxPrice) && maxPrice >= 0) { values.push(maxPrice); filters.push(`COALESCE(v.price_major::numeric,0)<=$${values.length}`); }
   const orderBy = sort === "name_asc" ? "name ASC" : sort === "price_asc" ? "price_major::numeric ASC NULLS LAST" : sort === "price_desc" ? "price_major::numeric DESC NULLS LAST" : "updated_at DESC";
+  const includeTotalCount = handles.length === 0;
   // Return the page and its product count in one database round trip. The old
   // implementation ran an identical filtered join again for COUNT(DISTINCT),
   // which doubled the remote database latency for every catalog request.
@@ -429,7 +430,7 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
   ), paged AS (
     SELECT * FROM filtered ORDER BY ${orderBy} LIMIT $${values.length + 1} OFFSET $${values.length + 2}
   )
-  SELECT paged.*,(SELECT COUNT(DISTINCT pancake_product_id)::text FROM filtered) AS total_count FROM paged`, [...values, requestedLimit * 10, offset]);
+  SELECT paged.*${includeTotalCount ? ",(SELECT COUNT(DISTINCT pancake_product_id)::text FROM filtered) AS total_count" : ""} FROM paged`, [...values, requestedLimit * 10, offset]);
   const freshImages = new Map<string, Array<{ url: string; alt?: string }>>();
   if (fresh) {
     try {
@@ -464,7 +465,9 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
     : undefined;
   return json({
     products: visibleProducts,
-    count: Number(rows.rows[0]?.total_count ?? 0),
+    count: includeTotalCount
+      ? Number(rows.rows[0]?.total_count ?? 0)
+      : allProducts.length,
     limit: requestedLimit,
     offset,
     ...(catalogMetadata ? { catalogMetadata } : {}),

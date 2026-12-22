@@ -420,6 +420,7 @@ test("public storefront catalog batch-resolves bounded related handles", async (
   const response = await handlePancakeStorefrontCatalogRequest(new Request("https://store.test/store/pancake/catalog?handles=piano-p1,guitar-p2"), database, { DEFAULT_ORGANIZATION_ID: "org-related" });
   assert.equal(response.status, 200);
   assert.match(catalogSql, /regexp_replace/);
+  assert.doesNotMatch(catalogSql, /total_count/);
   assert.ok(valuesSeen.some((values) => values.includes("piano-p1") && values.includes("guitar-p2")));
 });
 
