@@ -406,6 +406,25 @@ test("public storefront catalog can include shared category and facet metadata",
   assert.equal(metadataProjectionReads, 1, "catalog metadata projection is cached across public reads");
 });
 
+test("public storefront catalog starts its page and metadata reads together", async () => {
+  const started: string[] = [];
+  let releaseReads: (() => void) | undefined;
+  const readsReady = new Promise<void>((resolve) => { releaseReads = resolve; });
+  const database = { async query<T extends Record<string, unknown>>(sql: string) {
+    if (sql.includes("pancake_catalog_shop_bindings")) {
+      return { rows: [{ shop_id: "shop-concurrent", reconcile_status: "completed" }] as unknown as T[], rowCount: 1 };
+    }
+    const kind = sql.includes("LIMIT 10000") ? "metadata" : "catalog";
+    started.push(kind);
+    if (started.length === 2) releaseReads?.();
+    await readsReady;
+    return { rows: [{ pancake_product_id: "p1", pancake_variation_id: "v1", name: "Piano", price_major: "12999", currency_code: "PHP", price_minor_unit_scale: 2, remain_quantity: 4, availability: "available", variation_metadata: {}, images: [], product_metadata: {}, total_count: "1" }] as unknown as T[], rowCount: 1 };
+  }, async end() {} };
+  const response = await handlePancakeStorefrontCatalogRequest(new Request("https://store.test/store/pancake/catalog?includeMetadata=1"), database, { DEFAULT_ORGANIZATION_ID: "org-concurrent" });
+  assert.equal(response.status, 200);
+  assert.deepEqual(started.sort(), ["catalog", "metadata"]);
+});
+
 test("public storefront catalog batch-resolves bounded related handles", async () => {
   let catalogSql = "";
   const valuesSeen: readonly unknown[][] = [];

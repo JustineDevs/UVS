@@ -419,7 +419,11 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
   // Return the page and its product count in one database round trip. The old
   // implementation ran an identical filtered join again for COUNT(DISTINCT),
   // which doubled the remote database latency for every catalog request.
-  const rows = await database.query<Record<string, unknown>>(`WITH filtered AS (
+  const catalogMetadataPromise = url.searchParams.get("includeMetadata") === "1"
+    ? storefrontCatalogMetadata(database, env)
+    : undefined;
+  const [rows, catalogMetadata] = await Promise.all([
+    database.query<Record<string, unknown>>(`WITH filtered AS (
     SELECT v.pancake_product_id,v.pancake_variation_id,v.name,v.sku,v.barcode,v.price_major,v.price_minor_unit_scale,v.currency_code,
       GREATEST(COALESCE(v.remain_quantity,0)-COALESCE(checkout_holds.reserved_quantity,0),0) AS remain_quantity,
       v.availability,v.metadata AS variation_metadata,p.images,p.metadata AS product_metadata,v.updated_at
@@ -430,7 +434,9 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
   ), paged AS (
     SELECT * FROM filtered ORDER BY ${orderBy} LIMIT $${values.length + 1} OFFSET $${values.length + 2}
   )
-  SELECT paged.*${includeTotalCount ? ",(SELECT COUNT(DISTINCT pancake_product_id)::text FROM filtered) AS total_count" : ""} FROM paged`, [...values, requestedLimit * 10, offset]);
+  SELECT paged.*${includeTotalCount ? ",(SELECT COUNT(DISTINCT pancake_product_id)::text FROM filtered) AS total_count" : ""} FROM paged`, [...values, requestedLimit * 10, offset]),
+    catalogMetadataPromise ?? Promise.resolve(undefined),
+  ]);
   const freshImages = new Map<string, Array<{ url: string; alt?: string }>>();
   if (fresh) {
     try {
@@ -460,9 +466,6 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
   }
   const allProducts = [...products.values()];
   const visibleProducts = allProducts.slice(0, requestedLimit);
-  const catalogMetadata = url.searchParams.get("includeMetadata") === "1"
-    ? await storefrontCatalogMetadata(database, env)
-    : undefined;
   return json({
     products: visibleProducts,
     count: includeTotalCount
