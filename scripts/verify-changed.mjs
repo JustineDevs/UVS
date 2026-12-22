@@ -68,6 +68,10 @@ if (webChanged || configChanged) {
   run("web typecheck", "pnpm", ["--filter", "web", "typecheck"]);
 }
 
+if (webChanged) {
+  run("affected web tests", "pnpm", ["test:web:changed", "--", ...files]);
+}
+
 if (databaseChanged) {
   run("database boundary", "pnpm", ["check:migration-boundary"]);
   run("database tests", "pnpm", ["--filter", "@universal-music-store/database", "test"]);
