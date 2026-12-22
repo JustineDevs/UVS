@@ -57,7 +57,7 @@ Sandbox payment canary provisioning:
 
 ```text
 configure preview-sandbox: UVS_SANDBOX_APP_DB_URL, UVS_SANDBOX_HYPERDRIVE_ID, provider secrets, and UVS_STRESS_SANDBOX_PERMIT
-manual dispatch from dev -> pancake-sandbox-worker-deploy.yml -> readiness/catalog gate
+protected dev push or manual dispatch from dev -> pancake-sandbox-worker-deploy.yml -> readiness/catalog gate
 manual dispatch from dev -> pancake-sandbox-commerce-canary.yml -> one sandbox gateway order, same-key replay, changed-payload rejection, logistics held
 ```
 
