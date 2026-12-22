@@ -55,7 +55,9 @@ test("creates an empty cart with a server-generated identifier and idempotency",
   assert.equal(payload.cart.sales_channel_id, "sc-web");
   assert.deepEqual(payload.cart.items, []);
   assert.equal(
-    queries.filter((query) => query.includes("INSERT INTO public.storefront_cart")).length,
+    queries.filter((query) =>
+      query.includes("INSERT INTO public.storefront_cart"),
+    ).length,
     1,
   );
 });
@@ -295,7 +297,7 @@ test("adds one line with server-selected price and rejects requested quantity be
   const client = {
     async query<T>(text: string): Promise<{ rows: T[]; rowCount: number }> {
       statements.push(text);
-      if (text.startsWith("SELECT"))
+      if (text.includes("FROM public.storefront_cart c"))
         return {
           rows: [
             {
@@ -312,6 +314,7 @@ test("adds one line with server-selected price and rejects requested quantity be
               allow_backorder: false,
               unit_price: "5997",
               available_quantity: "3",
+              quantity: 1,
             },
           ] as T[],
           rowCount: 1,
@@ -324,7 +327,10 @@ test("adds one line with server-selected price and rejects requested quantity be
   assert.match(added.lineId, /^line_[0-9a-f-]+$/);
   assert.equal(added.quantity, 1);
   assert.equal(added.unitPrice, 5997);
-  assert.match(statements[2] ?? "", /INSERT INTO public\.storefront_cart_line_item/);
+  assert.match(
+    statements[2] ?? "",
+    /INSERT INTO public\.storefront_cart_line_item/,
+  );
 });
 
 test("defaults add-to-cart quantity to one", async () => {
@@ -360,6 +366,7 @@ test("defaults add-to-cart quantity to one", async () => {
                 allow_backorder: false,
                 unit_price: 5997,
                 available_quantity: 3,
+                quantity: 1,
               },
             ] as Row[],
             rowCount: 1,
@@ -382,6 +389,92 @@ test("defaults add-to-cart quantity to one", async () => {
     queries.find((query) =>
       query.text.includes("INSERT INTO public.storefront_cart_line_item"),
     )?.values[5],
+    1,
+  );
+});
+
+test("adds checkout lines in one idempotent batch mutation", async () => {
+  const requests: Array<{ text: string; values: readonly unknown[] }> = [];
+  const response = await handleAddCartLineRequest(
+    new Request("https://api.test/store/carts/cart-1/line-items", {
+      method: "POST",
+      body: JSON.stringify({
+        lines: [
+          { variant_id: "var-1", quantity: 1 },
+          { variant_id: "var-2", quantity: 2 },
+        ],
+      }),
+      headers: { "Idempotency-Key": "batch-1" },
+    }),
+    {
+      async query<Row>(
+        text: string,
+        values: readonly unknown[] = [],
+      ): Promise<{ rows: Row[]; rowCount: number }> {
+        requests.push({ text, values });
+        if (text.includes("INSERT INTO public.worker_idempotency_records"))
+          return { rows: [], rowCount: 1 };
+        if (text.includes("FROM public.storefront_cart c"))
+          return {
+            rows: [
+              {
+                cart_id: "cart-1",
+                currency_code: "php",
+                product_id: "prod-1",
+                product_title: "Canary",
+                product_handle: "canary",
+                product_description: null,
+                thumbnail: null,
+                variant_id: "var-1",
+                variant_title: "Default",
+                variant_sku: "GTR-1",
+                allow_backorder: false,
+                unit_price: 5997,
+                available_quantity: 3,
+                quantity: 1,
+              },
+              {
+                cart_id: "cart-1",
+                currency_code: "php",
+                product_id: "prod-2",
+                product_title: "Piano",
+                product_handle: "piano",
+                product_description: null,
+                thumbnail: null,
+                variant_id: "var-2",
+                variant_title: "Default",
+                variant_sku: "PIANO-1",
+                allow_backorder: false,
+                unit_price: 7997,
+                available_quantity: 3,
+                quantity: 2,
+              },
+            ] as Row[],
+            rowCount: 2,
+          };
+        if (text.includes("UPDATE public.worker_idempotency_records"))
+          return { rows: [], rowCount: 1 };
+        return { rows: [], rowCount: 2 };
+      },
+      async end(): Promise<void> {},
+    },
+    "cart-1",
+  );
+  assert.equal(response.status, 200);
+  assert.equal(
+    ((await response.json()) as { line_items: unknown[] }).line_items.length,
+    2,
+  );
+  assert.equal(
+    requests.filter(({ text }) =>
+      text.includes("FROM public.storefront_cart c"),
+    ).length,
+    1,
+  );
+  assert.equal(
+    requests.filter(({ text }) =>
+      text.includes("INSERT INTO public.storefront_cart_line_item"),
+    ).length,
     1,
   );
 });
