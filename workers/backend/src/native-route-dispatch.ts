@@ -7,7 +7,7 @@ import { handleCustomerProfileRequest } from "./profile.ts";
 import { handleCustomerMarketingPreferencesRequest } from "./marketing-preferences.ts";
 import { handleCustomerOrderPreferencesRequest } from "./order-preferences.ts";
 import { handleCmsPageRequest } from "./cms.ts";
-import { handleStorefrontHomeRequest, handleStorefrontMetadataRequest } from "./storefront-public.ts";
+import { handleStorefrontChromeRequest, handleStorefrontHomeRequest, handleStorefrontMetadataRequest } from "./storefront-public.ts";
 import { handleNavigationRequest } from "./navigation.ts";
 import { handleAnnouncementRequest } from "./announcement.ts";
 import { handleBlogRequest } from "./blog.ts";
@@ -47,6 +47,7 @@ type NativeRouteMatches = Partial<ReturnType<typeof matchBackendRoutes>>;
 export const NATIVE_ROUTE_KEYS = [
   "cmsPageMatch",
   "navigationMatch",
+  "storefrontChromeMatch",
   "experimentsMatch",
   "storefrontHomeMatch",
   "storefrontMetadataMatch",
@@ -221,6 +222,7 @@ export function dispatchNativeRoute(
     blogPostMatch,
     storefrontMetadataMatch,
     storefrontHomeMatch,
+    storefrontChromeMatch,
     announcementMatch,
     navigationMatch,
     experimentsMatch,
@@ -322,6 +324,8 @@ export function dispatchNativeRoute(
   if (blogPostMatch)
     return handleBlogRequest(request, database, env.CMS_ORGANIZATION_ID ?? env.DEFAULT_ORGANIZATION_ID, decode(blogPostMatch[1]));
   if (storefrontMetadataMatch) return handleStorefrontMetadataRequest(request, database);
+  if (storefrontChromeMatch)
+    return handleStorefrontChromeRequest(request, database, env.CMS_ORGANIZATION_ID ?? env.DEFAULT_ORGANIZATION_ID);
   if (storefrontHomeMatch)
     return handleStorefrontHomeRequest(request, database, env.CMS_ORGANIZATION_ID ?? env.DEFAULT_ORGANIZATION_ID);
   if (announcementMatch)

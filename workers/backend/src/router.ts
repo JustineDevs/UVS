@@ -186,6 +186,7 @@ export function publicReadKey(request: Request, env: BackendEnv): string | null 
   const url = new URL(request.url);
   if (
     url.pathname !== "/store/navigation" &&
+    url.pathname !== "/store/chrome" &&
     url.pathname !== "/store/announcements" &&
     url.pathname !== "/store/experiments" &&
     !/^\/store\/pages\/[^/]+$/.test(url.pathname) &&
@@ -474,6 +475,7 @@ export function nativeDatabaseRole(
   const readRouteKeys = [
     "cmsPageMatch",
     "navigationMatch",
+    "storefrontChromeMatch",
     "experimentsMatch",
     "storefrontHomeMatch",
     "storefrontMetadataMatch",
@@ -493,6 +495,7 @@ export function nativeDatabaseRole(
   const appRouteKeys = [
     "cmsPageMatch",
     "navigationMatch",
+    "storefrontChromeMatch",
     "storefrontHomeMatch",
     "storefrontMetadataMatch",
     "announcementMatch",
@@ -720,6 +723,7 @@ export async function handleBackendRequest(
     cmsAdminMediaUploadMatch,
     cmsAdminMediaDetailMatch,
     navigationMatch,
+    storefrontChromeMatch,
     experimentsMatch,
     storefrontHomeMatch,
     storefrontMetadataMatch,
@@ -1349,6 +1353,7 @@ export async function handleBackendRequest(
       (pancakeStorefrontProductMatch ||
         cmsPageMatch ||
         navigationMatch ||
+        storefrontChromeMatch ||
         storefrontHomeMatch ||
         storefrontMetadataMatch ||
         announcementMatch ||
