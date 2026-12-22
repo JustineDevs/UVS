@@ -415,7 +415,7 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
   const maxPrice = maxPriceParam === null || maxPriceParam.trim() === "" ? null : Number(maxPriceParam);
   if (maxPrice !== null && Number.isFinite(maxPrice) && maxPrice >= 0) { values.push(maxPrice); filters.push(`COALESCE(v.price_major::numeric,0)<=$${values.length}`); }
   const orderBy = sort === "name_asc" ? "name ASC" : sort === "price_asc" ? "price_major::numeric ASC NULLS LAST" : sort === "price_desc" ? "price_major::numeric DESC NULLS LAST" : "updated_at DESC";
-  const includeTotalCount = handles.length === 0;
+  const includeTotalCount = handles.length === 0 && url.searchParams.get("includeCount") !== "0";
   // Return the page and its product count in one database round trip. The old
   // implementation ran an identical filtered join again for COUNT(DISTINCT),
   // which doubled the remote database latency for every catalog request.

@@ -62,6 +62,7 @@ export default async function CollectionByHandlePage({ params, searchParams }: P
       category: h,
       sort,
       offset: (currentPage - 1) * pageSize,
+      includeCount: true,
       revalidate: 30,
     }),
     loadCmsCategoryContentPublic(h, locale.trim() || "en"),

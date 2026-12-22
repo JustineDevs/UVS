@@ -34,6 +34,8 @@ export type CatalogQuery = {
   fresh?: boolean;
   /** Include the shared category/facet metadata needed by the shop page. */
   includeMetadata?: boolean;
+  /** Skip the global filtered count when the caller only renders products. */
+  includeCount?: boolean;
   revalidate?: number;
 };
 
@@ -414,6 +416,7 @@ export async function fetchWorkerProducts(
     params.set("shippingSpeed", options.shippingSpeed.trim());
   if (options.fresh || options.revalidate === 0) params.set("fresh", "1");
   if (options.includeMetadata) params.set("includeMetadata", "1");
+  if (options.includeCount === false) params.set("includeCount", "0");
   const request = async (requestParams: URLSearchParams) =>
     fetchCatalog(`${base}?${requestParams}`, {
       headers: { Accept: "application/json" },
@@ -557,6 +560,7 @@ export async function fetchFeaturedProducts(
 ): Promise<FeaturedProductsResult> {
   const result = await fetchProductsPage(Math.max(limit * 6, 24), {
     sort: "newest",
+    includeCount: false,
     // Published projection images are the storefront read source of truth.
     // Live POS refresh is opt-in because it adds provider latency to every
     // homepage/promotions request.
@@ -586,6 +590,7 @@ export async function fetchRelatedProducts(
   const relatedResult = explicitHandles.length
     ? await fetchProductsPage(explicitHandles.length, {
         handles: explicitHandles,
+        includeCount: false,
         revalidate: 30,
       })
     : { kind: "ok" as const, products: [] };
@@ -605,6 +610,7 @@ export async function fetchRelatedProducts(
     return { kind: "ok", products: related.slice(0, limit) };
   const catalog = await fetchProductsPage(limit + 10, {
     category: current.category,
+    includeCount: false,
   });
   if (catalog.kind !== "ok") return catalog;
   return {

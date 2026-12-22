@@ -424,6 +424,18 @@ test("public storefront catalog batch-resolves bounded related handles", async (
   assert.ok(valuesSeen.some((values) => values.includes("piano-p1") && values.includes("guitar-p2")));
 });
 
+test("public storefront catalog skips the filtered total when explicitly disabled", async () => {
+  let catalogSql = "";
+  const database = { async query<T extends Record<string, unknown>>(sql: string) {
+    if (sql.includes("SELECT v.pancake_product_id")) catalogSql = sql;
+    if (sql.includes("pancake_catalog_shop_bindings")) return { rows: [{ shop_id: "shop-a", reconcile_status: "completed" }] as unknown as T[], rowCount: 1 };
+    return { rows: [{ pancake_product_id: "p1", pancake_variation_id: "v1", name: "Piano", price_major: "12999", price_minor_unit_scale: 0, currency_code: "PHP", remain_quantity: 4, availability: "available", variation_metadata: {}, images: [], product_metadata: {} }] as unknown as T[], rowCount: 1 };
+  }, async end() {} };
+  const response = await handlePancakeStorefrontCatalogRequest(new Request("https://store.test/store/pancake/catalog?includeCount=0"), database, { DEFAULT_ORGANIZATION_ID: "org-a" });
+  assert.equal(response.status, 200);
+  assert.doesNotMatch(catalogSql, /total_count/);
+});
+
 test("public storefront catalog recovers POS nested image metadata and reports content gaps", async () => {
   const database = { async query<T extends Record<string, unknown>>(sql: string) {
     if (sql.includes("pancake_catalog_shop_bindings")) return { rows: [{ shop_id: "shop-a", reconcile_status: "completed" }] as unknown as T[], rowCount: 1 };

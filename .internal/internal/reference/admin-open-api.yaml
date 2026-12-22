@@ -6325,7 +6325,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 429, 503]
-      x-source-sha256: ffe3e13eb6e6db43a42d6efddb20d6182733bcaa0fd13ee824d4999ea5a32423
+      x-source-sha256: 384ca75df234a2cf535269fbed7ddede7b027b6386ae2bddfe15469c235923d4
       security: []
       responses:
         "200":
@@ -6892,7 +6892,7 @@ components:
       type: object
       additionalProperties: true
       description: "Response contract for GET /shop/search-suggest. Runtime source: apps/web/src/app/api/shop/search-suggest/route.ts."
-      x-source-sha256: ffe3e13eb6e6db43a42d6efddb20d6182733bcaa0fd13ee824d4999ea5a32423
+      x-source-sha256: 384ca75df234a2cf535269fbed7ddede7b027b6386ae2bddfe15469c235923d4
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:

@@ -198,6 +198,7 @@ async function renderCmsBlocks(
         );
         return fetchProductsPage(handles.length, {
           handles,
+          includeCount: false,
           revalidate: 120,
         });
       },

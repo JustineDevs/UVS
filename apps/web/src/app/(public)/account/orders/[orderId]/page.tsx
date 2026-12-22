@@ -96,7 +96,7 @@ export default async function AccountOrderPage({
   ];
   const catalogMatches = await Promise.all(
     missingImageTitles.map(async (title) => {
-      const result = await fetchProductsPage(8, { q: title, revalidate: 0 });
+      const result = await fetchProductsPage(8, { q: title, includeCount: false, revalidate: 0 });
       if (result.kind !== "ok") return [title, null] as const;
       const exact = result.products.find(
         (product) => product.name.trim().toLowerCase() === title.toLowerCase(),

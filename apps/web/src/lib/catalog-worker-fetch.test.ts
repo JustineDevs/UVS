@@ -56,6 +56,27 @@ test("puts products without photos after products with photos", () => {
   assert.deepEqual([noPhoto, withPhoto].sort(sortImageAvailableFirst).map((product) => product?.slug), ["with-photo", "no-photo"]);
 });
 
+test("can skip the catalog total for product-only reads", async () => {
+  const previousApiUrl = process.env.API_URL;
+  const previousFetch = globalThis.fetch;
+  process.env.API_URL = "https://worker.test";
+  let requestUrl = "";
+  globalThis.fetch = async (input) => {
+    requestUrl = String(input);
+    return new Response(JSON.stringify({ products: [], count: 0 }), { status: 200 });
+  };
+
+  try {
+    const result = await fetchProductsPage(6, { includeCount: false });
+    assert.equal(result.kind, "ok");
+    assert.match(requestUrl, /includeCount=0/);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousApiUrl === undefined) delete process.env.API_URL;
+    else process.env.API_URL = previousApiUrl;
+  }
+});
+
 test("does not fall back to a retired commerce runtime when Worker URL is absent", async () => {
   const previousApiUrl = process.env.API_URL;
   process.env.API_URL = "";
@@ -316,7 +337,7 @@ test("uses the published projection for featured catalog reads by default", asyn
     assert.equal(result.kind, "ok");
     assert.equal(result.products.length, 1);
     assert.deepEqual(requests, [
-      "https://worker.test/store/pancake/catalog?limit=24&offset=0&sort=newest",
+      "https://worker.test/store/pancake/catalog?limit=24&offset=0&sort=newest&includeCount=0",
     ]);
   } finally {
     globalThis.fetch = previousFetch;
@@ -352,7 +373,7 @@ test("refreshes featured catalog images only when explicitly requested", async (
     const result = await fetchFeaturedProducts(1, { fresh: true });
     assert.equal(result.kind, "ok");
     assert.deepEqual(requests, [
-      "https://worker.test/store/pancake/catalog?limit=24&offset=0&sort=newest&fresh=1",
+      "https://worker.test/store/pancake/catalog?limit=24&offset=0&sort=newest&fresh=1&includeCount=0",
     ]);
   } finally {
     globalThis.fetch = previousFetch;
