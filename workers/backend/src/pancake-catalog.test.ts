@@ -365,7 +365,7 @@ test("Pancake binding management requires the explicit integration permission", 
 });
 
 test("public storefront catalog returns only mapped Webcake variations", async () => {
-  const valuesSeen: readonly unknown[][] = [];
+  const valuesSeen: unknown[][] = [];
   let catalogSql = "";
   const database = { async query<T extends Record<string, unknown>>(sql: string, values: readonly unknown[] = []) {
     if (sql.includes("SELECT v.pancake_product_id")) catalogSql = sql;
@@ -404,6 +404,23 @@ test("public storefront catalog can include shared category and facet metadata",
   const second = await handlePancakeStorefrontCatalogRequest(new Request("https://store.test/store/pancake/catalog?includeMetadata=1"), database, { DEFAULT_ORGANIZATION_ID: "org-a" });
   assert.equal(second.status, 200);
   assert.equal(metadataProjectionReads, 1, "catalog metadata projection is cached across public reads");
+});
+
+test("public storefront catalog batch-resolves bounded related handles", async () => {
+  let catalogSql = "";
+  const valuesSeen: readonly unknown[][] = [];
+  const database = { async query<T extends Record<string, unknown>>(sql: string, values: readonly unknown[] = []) {
+    if (sql.includes("SELECT v.pancake_product_id")) {
+      catalogSql = sql;
+      valuesSeen.push(values);
+    }
+    if (sql.includes("pancake_catalog_shop_bindings")) return { rows: [{ shop_id: "shop-related", reconcile_status: "completed" }] as unknown as T[], rowCount: 1 };
+    return { rows: [{ pancake_product_id: "piano-p1", pancake_variation_id: "v1", name: "Piano", price_major: "12999", currency_code: "PHP", price_minor_unit_scale: 0, remain_quantity: 4, availability: "available", variation_metadata: {}, images: [], product_metadata: {}, total_count: "1" }] as unknown as T[], rowCount: 1 };
+  }, async end() {} };
+  const response = await handlePancakeStorefrontCatalogRequest(new Request("https://store.test/store/pancake/catalog?handles=piano-p1,guitar-p2"), database, { DEFAULT_ORGANIZATION_ID: "org-related" });
+  assert.equal(response.status, 200);
+  assert.match(catalogSql, /regexp_replace/);
+  assert.ok(valuesSeen.some((values) => values.includes("piano-p1") && values.includes("guitar-p2")));
 });
 
 test("public storefront catalog recovers POS nested image metadata and reports content gaps", async () => {

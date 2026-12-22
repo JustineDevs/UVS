@@ -14,6 +14,8 @@ import { readResponseJson } from "./read-response-json";
 export type CatalogQuery = {
   limit?: number;
   offset?: number;
+  /** Resolve a bounded set of published product handles in one catalog read. */
+  handles?: string[];
   category?: string;
   type?: string;
   finish?: string;
@@ -372,6 +374,12 @@ export async function fetchWorkerProducts(
     offset: String(options.offset ?? 0),
   });
   if (options.q?.trim()) params.set("q", options.q.trim());
+  const handles = [...new Set(
+    (options.handles ?? [])
+      .map((handle) => handle.trim().toLowerCase())
+      .filter((handle) => handle.length > 0 && handle.length <= 160),
+  )].slice(0, 8);
+  if (handles.length) params.set("handles", handles.join(","));
   const category = options.category?.trim().toLowerCase();
   const localCategoryFilter =
     category === "guitars" ||
@@ -570,20 +578,29 @@ export async function fetchRelatedProducts(
   current: Product,
   limit = 4,
 ): Promise<FeaturedProductsResult> {
-  const relatedResults = await Promise.all(
+  const explicitHandles = [...new Set(
     current.relatedHandles
-      .flatMap((value) => {
-        const normalized = value.trim();
-        return normalized ? [normalized] : [];
+      .map((value) => value.trim().toLowerCase())
+      .filter(Boolean),
+  )].slice(0, 8);
+  const relatedResult = explicitHandles.length
+    ? await fetchProductsPage(explicitHandles.length, {
+        handles: explicitHandles,
+        revalidate: 30,
       })
-      .slice(0, 8)
-      .map((handle) => fetchProductBySlug(handle)),
-  );
-  const related = relatedResults.flatMap((result) =>
-    result.kind === "ok" && result.product.id !== current.id
-      ? [result.product]
+    : { kind: "ok" as const, products: [] };
+  const relatedByHandle = new Map(
+    relatedResult.kind === "ok"
+      ? relatedResult.products.flatMap((product) => [
+          [product.slug.trim().toLowerCase(), product] as const,
+          [product.id.trim().toLowerCase(), product] as const,
+        ])
       : [],
   );
+  const related = explicitHandles.flatMap((handle) => {
+    const product = relatedByHandle.get(handle);
+    return product && product.id !== current.id ? [product] : [];
+  });
   if (related.length >= limit || !current.category?.trim())
     return { kind: "ok", products: related.slice(0, limit) };
   const catalog = await fetchProductsPage(limit + 10, {

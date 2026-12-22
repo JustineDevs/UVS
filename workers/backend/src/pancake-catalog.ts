@@ -371,6 +371,12 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
   const offset = Math.min(Math.max(Number(url.searchParams.get("offset") ?? 0) || 0, 0), 100_000);
   const query = url.searchParams.get("q")?.trim() ?? "";
   const productId = url.searchParams.get("id")?.trim() ?? "";
+  const handles = [...new Set(
+    (url.searchParams.get("handles") ?? "")
+      .split(",")
+      .map((value) => value.trim().toLowerCase())
+      .filter((value) => value.length > 0 && value.length <= 160),
+  )].slice(0, 8);
   const sort = url.searchParams.get("sort")?.trim() ?? "newest";
   const fresh = url.searchParams.get("fresh") === "1";
   const binding = await database.query<{ shop_id: string; reconcile_status?: string; reconcile_completed_at?: string | null; reconcile_last_fetched_count?: number | null }>("SELECT shop_id,reconcile_status,reconcile_completed_at,reconcile_last_fetched_count FROM public.pancake_catalog_shop_bindings WHERE organization_id=$1 AND enabled=true ORDER BY shop_id LIMIT 1", [organizationId]);
@@ -381,6 +387,14 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
   const filters = ["v.organization_id=$1", "v.shop_id=$2", "v.available=true", "v.purchase_mapping='mapped'"];
   if (query) { values.push(`%${query}%`); filters.push(`(v.name ILIKE $${values.length} OR v.sku ILIKE $${values.length} OR v.barcode ILIKE $${values.length})`); }
   if (productId) { values.push(productId); filters.push(`v.pancake_product_id=$${values.length}`); }
+  if (handles.length) {
+    const handleFilters = handles.map((handle) => {
+      values.push(handle);
+      const parameter = values.length;
+      return `(lower(v.pancake_product_id)=lower($${parameter}) OR (lower(regexp_replace(COALESCE(p.name,v.name),'[^a-zA-Z0-9]+','-','g')) || '-' || left(lower(regexp_replace(v.pancake_product_id,'[^a-zA-Z0-9]+','-','g')),32))=lower($${parameter}))`;
+    });
+    filters.push(`(${handleFilters.join(" OR ")})`);
+  }
   const metadataFilters: Record<string, string> = { category: "category", brand: "brand", type: "type", finish: "finish", pickupConfig: "pickup_config", bodyWood: "body_wood", condition: "condition", skillLevel: "skill_level", shippingSpeed: "shipping_speed" };
   for (const [queryKey, metadataKey] of Object.entries(metadataFilters)) {
     const filterValue = url.searchParams.get(queryKey)?.trim();
