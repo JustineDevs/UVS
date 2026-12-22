@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -17,6 +18,8 @@ type Props = {
 
 export const revalidate = 60;
 
+const getCmsPagePublic = cache(loadCmsPagePublic);
+
 export async function generateStaticParams(): Promise<{ slug: string }[]> {
   try {
     const { pages } = await loadCmsSitemapEntries();
@@ -29,7 +32,7 @@ export async function generateStaticParams(): Promise<{ slug: string }[]> {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const locale = "en";
-  const page = await loadCmsPagePublic(slug, locale);
+  const page = await getCmsPagePublic(slug, locale);
   if (!page) {
     return { title: "Page" };
   }
@@ -55,7 +58,7 @@ export default async function CmsDynamicPage({ params }: Props) {
   const sb = createStorefrontPublishableSupabase();
   const organizationId = process.env.CMS_ORGANIZATION_ID?.trim() || process.env.DEFAULT_ORGANIZATION_ID?.trim() || undefined;
   const [page, crumbs] = await Promise.all([
-    loadCmsPagePublic(slug, locale),
+    getCmsPagePublic(slug, locale),
     sb
       ? getCmsPageBreadcrumbTrail(sb, slug, locale, 8, organizationId)
       : Promise.resolve([] as { label: string; href: string }[]),
