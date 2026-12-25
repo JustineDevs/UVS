@@ -17,7 +17,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "resend": "^4.8.0"
+    "resend": "^6.51.2"
   },
   "devDependencies": {
     "@types/node": "^20.14.0",
