@@ -1,4 +1,9 @@
 vars {
   @description('''Cloudflare Worker base URL for the dev/preview environment.''')
   workerBaseUrl: https://uvs-backend-preview.pcg0255.workers.dev
+  internalApiKey: CHANGE_ME_PREVIEW_INTERNAL_API_KEY
 }
+
+vars:secret [
+  internalApiKey
+]

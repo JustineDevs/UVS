@@ -1,0 +1,44 @@
+meta {
+  name: Get compliance data export
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{workerBaseUrl}}/compliance/export?email=buyer%40example.com
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  X-Internal-API-Key: {{internalApiKey}}
+}
+
+tests {
+  test("returns an observable compliance response", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 401, 404, 503]);
+    expect(res.getBody()).to.be.an("object");
+    expect(res.getHeader("x-request-id")).to.be.a("string");
+    expect(res.getHeader("cache-control")).to.equal("no-store");
+  });
+
+  test("authorized exports preserve the complete response contract", function () {
+    if (res.getStatus() !== 200) return;
+    const body = res.getBody();
+    expect(body.email).to.equal("buyer@example.com");
+    expect(body.app).to.be.an("object");
+    expect(body.app.users).to.be.an("array");
+    expect(body.app.storefront_customer_profiles).to.be.an("array");
+    expect(body.app.orders).to.be.an("array");
+    expect(body.app.payments).to.be.an("array");
+    expect(body.limits.orders).to.be.a("number");
+  });
+}
+
+docs {
+  Read-only internal compliance export. The request uses a placeholder
+  internalApiKey variable and never stores a real secret. A configured run
+  validates that the Worker exposes all customer-data sections and no-store
+  caching; an unconfigured run remains an explicit authorization result.
+}

@@ -55,6 +55,8 @@ docs {
   Dependency-aware Worker readiness check. The deployment commit is public
   non-secret provenance used by the release contract. Catalog readiness uses
   the same freshness predicate as the public catalog route, so a stale POS
-  reconciliation cannot report a healthy Worker.
+  reconciliation cannot report a healthy Worker. Payment settlement
+  reconciliation reads its internal ledger and provider settlement window in
+  parallel, then compares both complete result sets before reporting findings.
   Source: workers/backend/src/router.ts
 }

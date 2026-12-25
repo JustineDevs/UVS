@@ -41,3 +41,44 @@ test("runs a daily gateway settlement comparison against internal payments", asy
   assert.equal(result.from, "2026-12-14T00:00:00.000Z");
   assert.equal(result.to, "2026-12-15T00:00:00.000Z");
 });
+
+test("starts the internal and provider settlement reads concurrently", async () => {
+  let internalReadStarted = false;
+  let providerReadStarted = false;
+  let overlapObserved = false;
+  let releaseInternal!: () => void;
+  let releaseProvider!: () => void;
+
+  const internalRead = new Promise<void>((resolve) => {
+    releaseInternal = resolve;
+  });
+  const providerRead = new Promise<void>((resolve) => {
+    releaseProvider = resolve;
+  });
+
+  const run = runGatewayPaymentSettlementReconciliation(
+    {
+      async query() {
+        internalReadStarted = true;
+        if (providerReadStarted) overlapObserved = true;
+        await internalRead;
+        return { rows: [], rowCount: 0 };
+      },
+    },
+    {
+      async listSettlements() {
+        providerReadStarted = true;
+        if (internalReadStarted) overlapObserved = true;
+        await providerRead;
+        return [];
+      },
+    },
+    new Date("2026-12-15T00:00:00.000Z"),
+  );
+
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(overlapObserved, true);
+  releaseInternal();
+  releaseProvider();
+  await run;
+});

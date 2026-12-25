@@ -76,6 +76,42 @@ test("compliance export aggregates UVS records with parameterized email", async 
   assert.ok(calls.some((call) => call.role === "app" && call.values.includes("buyer@example.com")));
 });
 
+test("compliance export starts all independent data reads before waiting", async () => {
+  let readCount = 0;
+  let releaseReads!: () => void;
+  const readsReleased = new Promise<void>((resolve) => {
+    releaseReads = resolve;
+  });
+
+  const responsePromise = handleComplianceRequest(
+    new Request("https://api.example.com/compliance/export?email=buyer%40example.com", {
+      headers: { "X-Internal-API-Key": "secret" },
+    }),
+    {
+      INTERNAL_API_KEY: "secret",
+      databaseFactory: () => ({
+        async query<T extends Record<string, unknown>>(text: string) {
+          if (text.startsWith("INSERT INTO public.compliance_requests")) {
+            return { rows: [], rowCount: 1 } as T & { rows: T[]; rowCount: number };
+          }
+          readCount += 1;
+          await readsReleased;
+          if (text.includes("FROM public.users")) {
+            return { rows: [{ value: { email: "buyer@example.com" } }], rowCount: 1 } as T & { rows: T[]; rowCount: number };
+          }
+          return { rows: [], rowCount: 0 } as T & { rows: T[]; rowCount: number };
+        },
+        async end() {},
+      }),
+    },
+  );
+
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(readCount, 10);
+  releaseReads();
+  assert.equal((await responsePromise).status, 200);
+});
+
 test("erasure uses one UVS transaction", async () => {
   const calls: Call[] = [];
   const response = await handleComplianceRequest(

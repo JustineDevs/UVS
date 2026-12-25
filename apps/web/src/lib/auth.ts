@@ -1,3 +1,4 @@
+import { cache as reactCache } from "react";
 import type { User } from "@supabase/supabase-js";
 import { isStaffRole, resolveStaffPermissionsForUserId, tryCreateSupabaseClient, upsertOAuthUser } from "@universal-music-store/database";
 import { createSupabaseServerClient } from "./supabase/server";
@@ -130,7 +131,7 @@ async function getLocalE2eSession(): Promise<Session | null> {
   };
 }
 
-export async function getAdminSession(): Promise<Session | null> {
+async function resolveAdminSession(): Promise<Session | null> {
   const localE2e = await getLocalE2eSession();
   if (localE2e && isStaffRole(localE2e.user.role ?? "")) return localE2e;
   if (authDisabled) return localAdminSession();
@@ -141,6 +142,13 @@ export async function getAdminSession(): Promise<Session | null> {
   const session = await enrich(data.user);
   return isStaffRole(session.user.role ?? "") ? session : null;
 }
+
+/**
+ * Memoize auth resolution for the current React server render only. This
+ * prevents nested route helpers from repeating Supabase auth and staff-claim
+ * reads without sharing a session between requests or users.
+ */
+export const getAdminSession = reactCache(resolveAdminSession);
 
 export async function completeAdminOAuth(user: User, googleSub?: string): Promise<Session | null> {
   const supabase = tryCreateSupabaseClient();
@@ -154,7 +162,7 @@ export async function completeAdminOAuth(user: User, googleSub?: string): Promis
 }
 
 /** Returns an authenticated user for public routes, enriched with staff claims when applicable. */
-export async function getStorefrontSession(): Promise<Session | null> {
+async function resolveStorefrontSession(): Promise<Session | null> {
   const localE2e = await getLocalE2eSession();
   if (localE2e) return localE2e;
   if (authDisabled) return { user: { id: "e2e-test-user", email: "e2e-test@example.com", name: "Local QA" }, expires: "2099-12-31T23:59:59.999Z" };
@@ -165,6 +173,11 @@ export async function getStorefrontSession(): Promise<Session | null> {
   return enrich(data.user);
 }
 
-export async function getUnifiedSession(): Promise<Session | null> {
+/** See getAdminSession: request-scoped memoization, never a process cache. */
+export const getStorefrontSession = reactCache(resolveStorefrontSession);
+
+async function resolveUnifiedSession(): Promise<Session | null> {
   return (await getAdminSession()) ?? getStorefrontSession();
 }
+
+export const getUnifiedSession = reactCache(resolveUnifiedSession);
