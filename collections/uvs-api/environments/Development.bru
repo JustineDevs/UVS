@@ -1,4 +1,9 @@
 vars {
   @description('''Cloudflare Worker base URL for local development.''')
   workerBaseUrl: http://127.0.0.1:8787
+  internalApiKey: CHANGE_ME_DEVELOPMENT_INTERNAL_API_KEY
 }
+
+vars:secret [
+  internalApiKey
+]

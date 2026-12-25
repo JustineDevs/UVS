@@ -99,19 +99,19 @@ async function appExport(
   database: WorkerDatabaseClient,
   email: string,
 ): Promise<{ subject: QueryRow | null; data: Record<string, unknown[]> }> {
-  const user = await database.query<QueryRow>(
-    `SELECT row_to_json(u) AS value FROM public.users u WHERE lower(u.email) = $1 LIMIT 1`,
-    [email],
-  );
-  const profile = await database.query<QueryRow>(
-    `SELECT row_to_json(p) AS value FROM public.storefront_customer_profiles p WHERE lower(p.email) = $1 LIMIT 1`,
-    [email],
-  );
-  const loyalty = await database.query<QueryRow>(
-    `SELECT row_to_json(l) AS value FROM public.loyalty_accounts l WHERE lower(l.customer_email) = $1 LIMIT ${COMPLIANCE_EXPORT_LIMITS.appRows}`,
-    [email],
-  );
-  const [marketing, newsletter, backInStock, delivery] = await Promise.all([
+  const [user, profile, loyalty, marketing, newsletter, backInStock, delivery, orders, addresses, payments] = await Promise.all([
+    database.query<QueryRow>(
+      `SELECT row_to_json(u) AS value FROM public.users u WHERE lower(u.email) = $1 LIMIT 1`,
+      [email],
+    ),
+    database.query<QueryRow>(
+      `SELECT row_to_json(p) AS value FROM public.storefront_customer_profiles p WHERE lower(p.email) = $1 LIMIT 1`,
+      [email],
+    ),
+    database.query<QueryRow>(
+      `SELECT row_to_json(l) AS value FROM public.loyalty_accounts l WHERE lower(l.customer_email) = $1 LIMIT ${COMPLIANCE_EXPORT_LIMITS.appRows}`,
+      [email],
+    ),
     database.query<QueryRow>(
       `SELECT row_to_json(m) AS value FROM public.marketing_preferences m WHERE lower(m.email) = $1 LIMIT ${COMPLIANCE_EXPORT_LIMITS.appRows}`,
       [email],
@@ -128,17 +128,16 @@ async function appExport(
       `SELECT row_to_json(d) AS value FROM public.public_delivery_attempts d WHERE lower(d.recipient) = $1 LIMIT ${COMPLIANCE_EXPORT_LIMITS.deliveryRows}`,
       [email],
     ),
-  ]);
-  const orders = await database.query<QueryRow>(
-    `SELECT row_to_json(o) AS value
+    database.query<QueryRow>(
+      `SELECT row_to_json(o) AS value
        FROM public.pancake_order_read_projection o
       WHERE lower(o.customer_email) = $1
       ORDER BY o.created_at DESC
       LIMIT ${COMPLIANCE_EXPORT_LIMITS.orders}`,
-    [email],
-  );
-  const addresses = await database.query<QueryRow>(
-    `SELECT jsonb_array_elements(
+      [email],
+    ),
+    database.query<QueryRow>(
+      `SELECT jsonb_array_elements(
        CASE WHEN jsonb_typeof(p.shipping_addresses) = 'array'
          THEN p.shipping_addresses
          ELSE '[]'::jsonb
@@ -147,18 +146,19 @@ async function appExport(
        FROM public.storefront_customer_profiles p
       WHERE lower(p.email) = $1
       LIMIT ${COMPLIANCE_EXPORT_LIMITS.addresses}`,
-    [email],
-  );
-  const payments = await database.query<QueryRow>(
-    `SELECT row_to_json(pa) AS value
+      [email],
+    ),
+    database.query<QueryRow>(
+      `SELECT row_to_json(pa) AS value
        FROM public.payment_attempts pa
        JOIN public.pancake_order_read_projection o
          ON pa.order_id = o.external_order_id OR pa.order_id = o.id::text
       WHERE lower(o.customer_email) = $1
       ORDER BY pa.created_at DESC
       LIMIT ${COMPLIANCE_EXPORT_LIMITS.payments}`,
-    [email],
-  );
+      [email],
+    ),
+  ]);
   const orderRows = orders.rows.map((row) => row.value);
   const orderItems = orderRows.flatMap((order) => {
     if (!order || typeof order !== "object" || Array.isArray(order)) return [];
