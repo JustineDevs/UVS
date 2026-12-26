@@ -117,7 +117,6 @@ jobs:
           INTERNAL_API_KEY: ${{ secrets.INTERNAL_API_KEY }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           PANCAKE_POS_API_KEY: ${{ secrets.PANCAKE_POS_API_KEY }}
-          PANCAKE_POS_API_URL: ${{ secrets.PANCAKE_POS_API_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
         run: pnpm exec node scripts/check-deployment-env.mjs "${{ needs.resolve-target.outputs.target }}"
@@ -151,7 +150,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
         run: |
           worker_name="${{ needs.resolve-target.outputs.target == 'preview' && 'uvs-backend-preview' || 'uvs-backend-production' }}"
-          for secret_name in AUTH_SECRET CMS_ADMIN_JWT_SECRET COURIER_TELEMETRY_SECRET CRON_SECRET HITPAY_API_KEY HITPAY_SALT INTERNAL_API_KEY JWT_SECRET PANCAKE_POS_API_KEY PANCAKE_POS_API_URL RESEND_API_KEY RESEND_FROM_EMAIL SUPABASE_SECRET_KEY SUPABASE_URL; do
+          for secret_name in AUTH_SECRET CMS_ADMIN_JWT_SECRET COURIER_TELEMETRY_SECRET CRON_SECRET HITPAY_API_KEY HITPAY_SALT INTERNAL_API_KEY JWT_SECRET PANCAKE_POS_API_KEY RESEND_API_KEY RESEND_FROM_EMAIL SUPABASE_SECRET_KEY SUPABASE_URL; do
             printf '%s' "${!secret_name}" | pnpm exec wrangler secret put "$secret_name" --name "$worker_name" >/dev/null
           done
       - name: Verify Worker secret inventory
