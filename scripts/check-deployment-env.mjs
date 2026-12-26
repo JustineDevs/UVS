@@ -9,6 +9,7 @@ export function requiredDeploymentEnv(target = "preview") {
     "APP_DB_URL",
     ...REQUIRED_WORKER_SECRETS,
   ];
+  if (target !== "production") required.push("UVS_STRESS_SANDBOX_PERMIT");
   if (target === "production") {
     required.push(
       "UVS_PRODUCTION_ORGANIZATION_ID",

@@ -8,7 +8,6 @@ bypass, and secret **names**. It never reads or prints secret values.
 | --- | --- | --- | --- |
 | `Preview` | `dev` | `uvs-backend-preview` | Preview database, `uvs-preview`, Pancake shop `1943092442`, HitPay sandbox |
 | `Production` | `main` | `uvs-backend-production` | Production database, `uvs-production`, Pancake shop `430189493`, HitPay live |
-| `preview-sandbox` | `dev` | `uvs-backend-preview-sandbox` | Isolated sandbox database and canary credentials |
 
 ## Required GitHub secret names
 
@@ -31,6 +30,7 @@ RESEND_API_KEY
 RESEND_FROM_EMAIL
 SUPABASE_SECRET_KEY
 SUPABASE_URL
+UVS_STRESS_SANDBOX_PERMIT
 ```
 
 `Production` requires the same names plus:
@@ -42,8 +42,8 @@ UPSTASH_REDIS_REST_TOKEN
 ```
 
 `PANCAKE_POS_API_URL` is deliberately not a GitHub secret. It is the official
-non-secret API origin declared in `wrangler.jsonc` and the generated sandbox
-configuration. Do not duplicate it in Vercel or GitHub secret stores.
+non-secret API origin declared in `wrangler.jsonc`. Do not duplicate it in
+Vercel or GitHub secret stores.
 
 ## Audit and repair workflow
 

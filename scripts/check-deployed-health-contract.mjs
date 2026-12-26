@@ -8,7 +8,6 @@
 
 const DEFAULTS = {
   workerPreview: 'https://uvs-backend-preview.pcg0255.workers.dev',
-  workerSandbox: 'https://uvs-backend-preview-sandbox.pcg0255.workers.dev',
   workerProduction: 'https://uvs-backend-production.pcg0255.workers.dev',
   storefrontPreview: 'https://preview.uvmusicstore.shop',
   storefrontProduction: 'https://uvmusicstore.shop',
@@ -131,14 +130,12 @@ async function checkWithRetry(check, attempts, delayMs) {
 
 export async function runChecks({
   workerPreview = process.env.PUBLIC_WORKER_URL_PREVIEW ?? DEFAULTS.workerPreview,
-  workerSandbox = process.env.PUBLIC_WORKER_URL_SANDBOX ?? DEFAULTS.workerSandbox,
   workerProduction = process.env.PUBLIC_WORKER_URL_PRODUCTION ?? DEFAULTS.workerProduction,
   storefrontPreview = process.env.STOREFRONT_URL_PREVIEW ?? DEFAULTS.storefrontPreview,
   storefrontProduction = process.env.STOREFRONT_URL_PRODUCTION ?? DEFAULTS.storefrontProduction,
   expectedStorefrontCommit = process.env.EXPECTED_STOREFRONT_COMMIT ?? process.env.GITHUB_SHA ?? "",
   expectedWorkerCommit = process.env.EXPECTED_WORKER_COMMIT ?? process.env.GITHUB_SHA ?? "",
   requireCatalogProducts = process.env.UVS_REQUIRE_CATALOG_PRODUCTS === "1",
-  includeSandbox = process.env.UVS_HEALTH_INCLUDE_SANDBOX === "1",
   vercelProtectionBypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET?.trim() ?? '',
   scope = process.env.UVS_HEALTH_SCOPE ?? 'all',
   propagationAttempts = Number(process.env.UVS_HEALTH_PROPAGATION_ATTEMPTS ?? 1),
@@ -154,7 +151,6 @@ export async function runChecks({
   }
   const failures = [];
   const workers = scope === 'preview' ? [workerPreview] : scope === 'production' ? [workerProduction] : [workerPreview, workerProduction];
-  if (includeSandbox) workers.push(workerSandbox);
   const storefronts = scope === 'preview' ? [storefrontPreview] : scope === 'production' ? [storefrontProduction] : [storefrontPreview, storefrontProduction];
   for (const baseUrl of workers) {
     try {
