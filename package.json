@@ -130,7 +130,7 @@
     "@cloudflare/workers-types": "^5.20260910.1",
     "@next/eslint-plugin-next": "^16.5.1",
     "@playwright/test": "^1.49.0",
-    "@supabase/supabase-js": "^2.114.0",
+    "@supabase/supabase-js": "^2.121.0",
     "@swc/core-win32-x64-msvc": "1.15.18",
     "@types/pg": "^8.18.0",
     "@typescript-eslint/parser": "^8.75.0",
