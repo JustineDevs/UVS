@@ -14,6 +14,7 @@ import { handleWorkerWebhookRequest, type QueuedWebhookPayload } from "./webhook
 import { processPancakeCatalogEvent, processPancakeCatalogReconcile } from "./pancake-catalog.ts";
 import { handlePancakeOrderSagaEventJob } from "./pancake-order-saga.ts";
 import { handlePaymentLedgerEventJob, isPaymentLedgerEventJob } from "./payment-outbox.ts";
+import { enqueuePancakeCatalogReconciles } from "./cron.ts";
 export * from "./gateway-webhooks.ts";
 export * from "./hitpay.ts";
 export * from "./cod-cash-reconciliation.ts";
@@ -133,6 +134,20 @@ export default {
             });
           }
         : undefined,
+    );
+  },
+  scheduled(
+    _controller: ScheduledController,
+    env: WorkerEnv,
+    ctx: ExecutionContext,
+  ): void {
+    if (!env.COMMERCE_QUEUE) return;
+    ctx.waitUntil(
+      withWorkerDatabase(
+        env,
+        (database) => enqueuePancakeCatalogReconciles(database, env.COMMERCE_QUEUE!),
+        "app",
+      ),
     );
   },
 };

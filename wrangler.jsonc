@@ -14,6 +14,7 @@
     "dev": {
       "name": "uvs-backend-preview",
       "workers_dev": true,
+      "triggers": { "crons": ["*/10 * * * *"] },
       "queues": {
         "producers": [
           { "binding": "COMMERCE_QUEUE", "queue": "uvs-commerce-dev" },
@@ -51,6 +52,7 @@
     "production": {
       "name": "uvs-backend-production",
       "workers_dev": true,
+      "triggers": { "crons": ["*/10 * * * *"] },
       "queues": {
         "producers": [
           { "binding": "COMMERCE_QUEUE", "queue": "uvs-commerce-production" },
