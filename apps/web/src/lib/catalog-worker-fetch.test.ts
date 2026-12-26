@@ -349,6 +349,35 @@ test("uses the published projection for featured catalog reads by default", asyn
   }
 });
 
+test("falls back to available preview products when no guitar taxonomy matches", async () => {
+  const previousApiUrl = process.env.API_URL;
+  const previousFetch = globalThis.fetch;
+  process.env.API_URL = "https://worker.test";
+  globalThis.fetch = async () => new Response(
+    JSON.stringify({
+      products: [{
+        id: "fixture_1",
+        title: "Preview smoke fixture",
+        handle: "preview-smoke-fixture",
+        images: [{ url: "https://cdn.test/fixture.jpg" }],
+        variants: [{ id: "fixture_variant", calculated_price: { calculated_amount: 129900 } }],
+      }],
+      count: 1,
+    }),
+    { status: 200, headers: { "Content-Type": "application/json" } },
+  );
+
+  try {
+    const result = await fetchFeaturedProducts(1);
+    assert.equal(result.kind, "ok");
+    assert.deepEqual(result.products.map((product) => product.slug), ["preview-smoke-fixture"]);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousApiUrl === undefined) delete process.env.API_URL;
+    else process.env.API_URL = previousApiUrl;
+  }
+});
+
 test("can skip category fallback when the caller already owns the category read", async () => {
   const previousApiUrl = process.env.API_URL;
   const previousFetch = globalThis.fetch;

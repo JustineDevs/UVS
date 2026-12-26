@@ -576,9 +576,14 @@ export async function fetchFeaturedProducts(
     revalidate: options.revalidate,
   });
   if (result.kind !== "ok") return result;
-  const selected = result.products
+  const guitarProducts = result.products
     .filter((product) => matchesCatalogCategory(product, null, "guitars"))
     .sort((left, right) => Number(right.images.length > 0) - Number(left.images.length > 0))
+    .slice(0, limit);
+  // Keep an isolated preview tenant useful when its smoke fixtures do not
+  // carry production guitar taxonomy. Production still prefers guitars; the
+  // fallback prevents a healthy sellable catalog from rendering empty.
+  const selected = (guitarProducts.length > 0 ? guitarProducts : result.products)
     .slice(0, limit);
   return {
     kind: "ok",
