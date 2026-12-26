@@ -18,12 +18,34 @@ export function normalizeWorkerApiBaseUrl(value: unknown): string | null {
   }
 }
 
-export function workerApiBaseUrl(): string | null {
-  return normalizeWorkerApiBaseUrl(process.env.API_URL);
+const CANONICAL_PREVIEW_WORKER_URL =
+  "https://uvs-backend-preview.pcg0255.workers.dev";
+
+function isVercelPreview(env: Record<string, string | undefined>): boolean {
+  return env.VERCEL_ENV === "preview";
 }
 
-export function workerApiUrl(path: string): string | null {
-  const base = workerApiBaseUrl();
+/**
+ * Preview must remain attached to the single sandbox Worker. A stale Vercel
+ * Preview variables can otherwise point the storefront at a retired or
+ * unrelated Worker and make every cart reconciliation fail even when the
+ * canonical Worker is healthy.
+ *
+ * The fallback is deliberately limited to Vercel Preview. Production and
+ * local environments still require their explicit API_URL configuration.
+ */
+export function workerApiBaseUrl(
+  env: Record<string, string | undefined> = process.env
+): string | null {
+  const configured = normalizeWorkerApiBaseUrl(env.API_URL);
+  return isVercelPreview(env) ? CANONICAL_PREVIEW_WORKER_URL : configured;
+}
+
+export function workerApiUrl(
+  path: string,
+  env: Record<string, string | undefined> = process.env
+): string | null {
+  const base = workerApiBaseUrl(env);
   if (!base) return null;
   return `${base}/${path.replace(/^\/+/, "")}`;
 }
