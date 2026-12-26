@@ -25,11 +25,6 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: node scripts/check-github-branch-protection.mjs
-      - name: Audit isolated Sandbox environment
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-        run: node scripts/check-sandbox-environment.mjs
       - name: Audit Preview and Production environment contracts
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

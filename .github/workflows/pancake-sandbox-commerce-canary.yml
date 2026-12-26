@@ -16,7 +16,7 @@ jobs:
     if: github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: preview-sandbox
+    environment: preview
     permissions:
       contents: read
     env:
@@ -29,7 +29,7 @@ jobs:
       UVS_STRESS_PROFILE: sandbox-mutation
       UVS_STRESS_ALLOW_EXTERNAL_MUTATION: "1"
       UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED: "1"
-      UVS_STRESS_WORKER_ORIGIN: https://uvs-backend-preview-sandbox.pcg0255.workers.dev
+      UVS_STRESS_WORKER_ORIGIN: https://uvs-backend-preview.pcg0255.workers.dev
       INTERNAL_API_KEY: ${{ secrets.INTERNAL_API_KEY }}
       UVS_STRESS_SANDBOX_PERMIT: ${{ secrets.UVS_STRESS_SANDBOX_PERMIT }}
       PANCAKE_POS_API_URL: https://pos.pages.fm/api/v1

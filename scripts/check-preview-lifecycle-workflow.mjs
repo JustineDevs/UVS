@@ -17,6 +17,7 @@ const required = [
   'UVS_PREVIEW_SMOKE_ALLOW_MUTATION: "1"',
   "PANCAKE_POS_API_URL: https://pos.pages.fm/api/v1",
   "UVS_STRESS_CRON_SECRET: ${{ secrets.CRON_SECRET }}",
+  "secrets.PANCAKE_POS_API_KEY",
   "PANCAKE_PREVIEW_WAREHOUSE_ID: ${{ vars.PANCAKE_PREVIEW_WAREHOUSE_ID }}",
   "run: pnpm smoke:pancake:preview:lifecycle",
 ];

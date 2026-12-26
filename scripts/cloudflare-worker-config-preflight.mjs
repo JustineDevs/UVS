@@ -98,7 +98,7 @@ export function validateWorkerConfig(config, options = {}) {
   const devUsesSandboxHitPay = /"HITPAY_API_BASE_URL"\s*:\s*"https:\/\/api\.sandbox\.hit-pay\.com"/.test(dev);
   const productionUsesLiveHitPay = /"HITPAY_API_BASE_URL"\s*:\s*"https:\/\/api\.hit-pay\.com"/.test(production)
     && !/sandbox\.hit-pay\.com/.test(production);
-  const devOrderCreationDisabled = /"PANCAKE_ORDER_CREATION_ENABLED"\s*:\s*"false"/.test(dev);
+  const devOrderCreationEnabled = /"PANCAKE_ORDER_CREATION_ENABLED"\s*:\s*"true"/.test(dev);
   const productionOrderCreationEnabled = /"PANCAKE_ORDER_CREATION_ENABLED"\s*:\s*"true"/.test(production);
   const productionCodOnly = /"PAYMENT_COD_ENABLED"\s*:\s*"true"/.test(production)
     && /"PAYMENT_QRPH_ENABLED"\s*:\s*"false"/.test(production)
@@ -108,7 +108,7 @@ export function validateWorkerConfig(config, options = {}) {
   const devUsesPancake = /"PANCAKE_POS_API_URL"\s*:\s*"https:\/\/pos\.pages\.fm(?:\/api\/v1)?"/.test(dev);
   const productionUsesPancake = /"PANCAKE_POS_API_URL"\s*:\s*"https:\/\/pos\.pages\.fm(?:\/api\/v1)?"/.test(production);
   const environmentNames = /"APP_ENV"\s*:\s*"dev"/.test(dev) && /"APP_ENV"\s*:\s*"production"/.test(production);
-  if (!devUsesSandboxHitPay || !productionUsesLiveHitPay || !devUsesPancake || !productionUsesPancake || !devOrderCreationDisabled || !productionOrderCreationEnabled || !productionCodOnly || !previewShop || !productionShop || !environmentNames) {
+  if (!devUsesSandboxHitPay || !productionUsesLiveHitPay || !devUsesPancake || !productionUsesPancake || !devOrderCreationEnabled || !productionOrderCreationEnabled || !productionCodOnly || !previewShop || !productionShop || !environmentNames) {
     return {
       ok: false,
       message: "Worker payment/POS environments are misaligned: dev must use Pancake at pos.pages.fm, HitPay sandbox, and shop 1943092442; production must use the same Pancake origin, live HitPay, shop 430189493, and explicit COD-only flags.",

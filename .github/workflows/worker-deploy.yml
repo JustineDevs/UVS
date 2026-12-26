@@ -119,6 +119,7 @@ jobs:
           PANCAKE_POS_API_KEY: ${{ secrets.PANCAKE_POS_API_KEY }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          UVS_STRESS_SANDBOX_PERMIT: ${{ needs.resolve-target.outputs.target == 'preview' && secrets.UVS_STRESS_SANDBOX_PERMIT || '' }}
         run: pnpm exec node scripts/check-deployment-env.mjs "${{ needs.resolve-target.outputs.target }}"
       - name: Verify Worker code
         run: |
@@ -150,11 +151,16 @@ jobs:
           RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          UVS_STRESS_SANDBOX_PERMIT: ${{ needs.resolve-target.outputs.target == 'preview' && secrets.UVS_STRESS_SANDBOX_PERMIT || '' }}
         run: |
           worker_name="${{ needs.resolve-target.outputs.target == 'preview' && 'uvs-backend-preview' || 'uvs-backend-production' }}"
           for secret_name in AUTH_SECRET CMS_ADMIN_JWT_SECRET COURIER_TELEMETRY_SECRET CRON_SECRET HITPAY_API_KEY HITPAY_SALT INTERNAL_API_KEY JWT_SECRET PANCAKE_POS_API_KEY RESEND_API_KEY RESEND_FROM_EMAIL SUPABASE_SECRET_KEY SUPABASE_URL; do
             printf '%s' "${!secret_name}" | pnpm exec wrangler secret put "$secret_name" --name "$worker_name" >/dev/null
           done
+          if [ "${{ needs.resolve-target.outputs.target }}" = "preview" ]; then
+            test -n "$UVS_STRESS_SANDBOX_PERMIT"
+            printf '%s' "$UVS_STRESS_SANDBOX_PERMIT" | pnpm exec wrangler secret put UVS_STRESS_SANDBOX_PERMIT --name "$worker_name" >/dev/null
+          fi
       - name: Verify Worker secret inventory
         run: |
           pnpm exec wrangler secret list --name "${{ needs.resolve-target.outputs.target == 'preview' && 'uvs-backend-preview' || 'uvs-backend-production' }}" > /tmp/uvs-worker-secrets.json
