@@ -4,6 +4,24 @@ import { useEffect } from "react";
 
 type Props = { slug: string; kind: "page" | "blog" };
 
+type CmsPreviewBootstrapMessage = {
+  source: "cms-preview-bootstrap";
+  bootstrap: string;
+};
+
+export function parseCmsPreviewBootstrapMessage(
+  data: unknown,
+): CmsPreviewBootstrapMessage | null {
+  if (!data || typeof data !== "object") return null;
+  const candidate = data as { source?: unknown; bootstrap?: unknown };
+  if (candidate.source !== "cms-preview-bootstrap") return null;
+  if (typeof candidate.bootstrap !== "string" || candidate.bootstrap.length > 4096) return null;
+  return {
+    source: "cms-preview-bootstrap",
+    bootstrap: candidate.bootstrap,
+  };
+}
+
 function parentOrigin(): string | null {
   try {
     return document.referrer ? new URL(document.referrer).origin : null;
@@ -21,9 +39,8 @@ export function CmsPreviewBootstrapBridge({ slug, kind }: Props) {
     let requestPending = false;
     const onMessage = (event: MessageEvent) => {
       if (event.source !== host || (origin ? event.origin !== origin : event.origin !== "null")) return;
-      const data = event.data;
-      if (!data || typeof data !== "object" || data.source !== "cms-preview-bootstrap") return;
-      if (typeof data.bootstrap !== "string" || data.bootstrap.length > 4096) return;
+      const data = parseCmsPreviewBootstrapMessage(event.data);
+      if (!data) return;
       if (requestPending) return;
       requestPending = true;
       void fetch("/api/cms/preview/session", {
