@@ -34,6 +34,38 @@ test("reconciles cart lines from published catalog price and inventory", async (
   assert.deepEqual(payload.lines[0]?.includedItems, ["Gig bag", "Capo"]);
 });
 
+test("reconciles a legacy cart line by its SKU alias", async () => {
+  let legacySql = "";
+  const response = await handleCartReconcileRequest(
+    new Request("https://api.test/store/cart/reconcile", {
+      method: "POST",
+      body: JSON.stringify({ lines: [{ variantId: "SKU-1", quantity: 1 }] }),
+      headers: { "Content-Type": "application/json" },
+    }),
+    {
+      async query<Row>(sql: string, values: readonly unknown[] = []) {
+        legacySql = sql;
+        assert.deepEqual(values, [["SKU-1"]]);
+        return {
+          rowCount: 1,
+          rows: [{
+            variant_id: "canonical-1", variant_aliases: ["canonical-1", "SKU-1"],
+            product_handle: "canary", product_title: "Canary", product_thumbnail: null,
+            variant_sku: "SKU-1", product_metadata: null, currency_code: "php",
+            unit_price: 100, available_quantity: 1, allow_backorder: false,
+          }] as Row[],
+        };
+      },
+      async end() {},
+    },
+  );
+  assert.equal(response.status, 200);
+  assert.match(legacySql, /NULLIF\(v\.sku, ''\) = ANY/);
+  const payload = (await response.json()) as { lines: Array<Record<string, unknown>> };
+  assert.equal(payload.lines[0]?.variantId, "SKU-1");
+  assert.equal(payload.lines[0]?.price, 1);
+});
+
 test("fails closed when a requested variant is not published", async () => {
   const response = await handleCartReconcileRequest(
     new Request("https://api.test/store/cart/reconcile", {
@@ -112,6 +144,41 @@ test("reconciles Pancake variants when the retired local catalog tables are unav
   assert.equal(payload.lines[0]?.thumbnail, "https://cdn.test/piano.jpg");
   assert.match(pancakeSql, /checkout_inventory_holds/);
   assert.match(pancakeSql, /GREATEST\(COALESCE\(v\.remain_quantity, 0\)/);
+});
+
+test("reconciles a Pancake cart line by SKU or barcode alias", async () => {
+  let pancakeSql = "";
+  const response = await handleCartReconcileRequest(
+    new Request("https://api.test/store/cart/reconcile", {
+      method: "POST",
+      body: JSON.stringify({ lines: [{ variantId: "POS-SKU-1", quantity: 1 }] }),
+      headers: { "Content-Type": "application/json" },
+    }),
+    {
+      async query<Row>(sql: string, values: readonly unknown[] = []) {
+        if (sql.includes("public.product_variant")) throw new Error("legacy catalog tables unavailable");
+        pancakeSql = sql;
+        assert.deepEqual(values, ["org-1", ["POS-SKU-1"]]);
+        return {
+          rowCount: 1,
+          rows: [{
+            variant_id: "pancake-var-1", variant_aliases: ["pancake-var-1", "POS-SKU-1", "POS-BARCODE-1"],
+            product_handle: "piano-p1", product_title: "Piano", product_thumbnail: null,
+            variant_sku: "POS-SKU-1", product_metadata: null, currency_code: "PHP",
+            unit_price: "514", available_quantity: 4, allow_backorder: false, price_is_major: true,
+          }] as Row[],
+        };
+      },
+      async end() {},
+    },
+    "org-1",
+  );
+  assert.equal(response.status, 200);
+  assert.match(pancakeSql, /NULLIF\(v\.sku, ''\)=ANY/);
+  assert.match(pancakeSql, /NULLIF\(v\.barcode, ''\)=ANY/);
+  const payload = (await response.json()) as { lines: Array<Record<string, unknown>> };
+  assert.equal(payload.lines[0]?.variantId, "POS-SKU-1");
+  assert.equal(payload.lines[0]?.price, 514);
 });
 
 test("blocks an out-of-stock Pancake variation instead of silently allowing a backorder", async () => {
