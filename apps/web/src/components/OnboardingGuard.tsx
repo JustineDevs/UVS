@@ -48,12 +48,16 @@ export function OnboardingGuard({ children }: { children: React.ReactNode }) {
     }
 
     let cancelled = false;
+    const requestController = new AbortController();
     setGuardError(null);
     void (async () => {
       let lastError: unknown = null;
       for (let attempt = 0; attempt < 3; attempt += 1) {
         try {
-          const profileStatusSignal = AbortSignal.timeout(10_000);
+          const profileStatusSignal = AbortSignal.any([
+            requestController.signal,
+            AbortSignal.timeout(10_000),
+          ]);
           const response = await fetch("/api/account/profile/status", {
             credentials: "same-origin",
             cache: "no-store",
@@ -91,6 +95,7 @@ export function OnboardingGuard({ children }: { children: React.ReactNode }) {
 
     return () => {
       cancelled = true;
+      requestController.abort();
     };
   }, [status, session, pathname, router, search, guestCheckout]);
 
