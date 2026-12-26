@@ -132,6 +132,9 @@ jobs:
             test -n "$UVS_PRODUCTION_ORGANIZATION_ID"
             pnpm exec node scripts/cloudflare-worker-config-preflight.mjs --production-org "$UVS_PRODUCTION_ORGANIZATION_ID"
           fi
+      - name: Verify production external integrations
+        if: needs.resolve-target.outputs.target == 'production'
+        run: pnpm check:external-integrations
       - name: Synchronize Worker runtime secrets
         env:
           AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
@@ -156,9 +159,6 @@ jobs:
         run: |
           pnpm exec wrangler secret list --name "${{ needs.resolve-target.outputs.target == 'preview' && 'uvs-backend-preview' || 'uvs-backend-production' }}" > /tmp/uvs-worker-secrets.json
           pnpm exec node scripts/check-worker-secrets.mjs /tmp/uvs-worker-secrets.json "${{ needs.resolve-target.outputs.target }} Worker"
-      - name: Verify production external integrations
-        if: needs.resolve-target.outputs.target == 'production'
-        run: pnpm check:external-integrations
       - name: Apply and verify Worker database schema
         run: pnpm db:migrate:worker
       - name: Deploy preview Worker
