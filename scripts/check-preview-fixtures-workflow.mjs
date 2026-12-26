@@ -19,7 +19,7 @@ const required = [
   'UVS_PREVIEW_SMOKE_PRODUCT_COUNT: "100"',
   'UVS_PREVIEW_SMOKE_VARIATIONS_PER_PRODUCT: "5"',
   "PANCAKE_POS_API_URL: https://pos.pages.fm/api/v1",
-  "secrets.PANCAKE_PREVIEW_API_KEY",
+  "secrets.PANCAKE_POS_API_KEY",
   "secrets.CRON_SECRET",
   "vars.PANCAKE_PREVIEW_WAREHOUSE_ID",
   "run: pnpm smoke:pancake:preview:lifecycle",

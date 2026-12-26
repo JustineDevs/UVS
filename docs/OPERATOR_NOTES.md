@@ -3,7 +3,7 @@
 ## Environment changes
 
 - Preview lifecycle smoke is manual-only and runs only from the `dev` branch against organization `uvs-preview` and Pancake shop `1943092442`.
-- The Preview smoke workflow requires the environment-scoped secret `STOREFRONT_PREVIEW_CRON_SECRET`, variable `PANCAKE_PREVIEW_WAREHOUSE_ID`, and secret `PANCAKE_PREVIEW_API_KEY`.
+- The Preview smoke workflow requires the Preview environment secrets `CRON_SECRET` and `PANCAKE_POS_API_KEY`, plus the explicit variable `PANCAKE_PREVIEW_WAREHOUSE_ID`.
 - The workflow always sets `PANCAKE_ORDER_CREATION_ENABLED=false`; the disposable lifecycle workflow deletes/hides its generated fixtures during cleanup. The separate `pancake-preview-fixtures.yml` workflow is also manual-only, dev-only, and retains exactly 100 `UVS-SMOKE-FIXTURE-*` products with 5 variations each for interactive testing.
 - A green POS mutation is never sufficient by itself: the hosted Preview catalog must return the generated prefix after reconciliation. The current live recheck finds the 100/500 POS fixtures, but the Preview Worker returns `503 pancake_catalog_stale`; treat that as an integration failure until the reviewed Worker is redeployed and reconciliation succeeds.
 - `.github/workflows/github-governance-audit.yml` checks `main` and `dev` daily through the GitHub API. It fails if required conversation resolution, strict safety checks, linear history, admin enforcement, or no-force-push/no-delete protections drift.
