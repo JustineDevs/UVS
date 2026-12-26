@@ -21,7 +21,7 @@
   },
   "dependencies": {
     "@universal-music-store/platform-data": "workspace:*",
-    "@supabase/supabase-js": "^2.114.0"
+    "@supabase/supabase-js": "^2.121.0"
   },
   "devDependencies": {
     "@universal-music-store/config-eslint": "workspace:*",
