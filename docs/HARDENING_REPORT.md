@@ -73,10 +73,10 @@ in both Preview and Production.
   explicit configured Worker URL.
 - Tests added: six focused Worker URL tests cover normalization, retired-host
   replacement, missing Preview configuration, and non-Preview non-overrides.
-- Deployment status: the URL fix is deployed in PR #96, but the live cart
-  error remained until the Preview-only rate-limit fix was added. The rebuilt
-  Preview storefront must still complete the same interactive cart journey
-  before customer flow is credited as green.
+- Deployment status: PR #96's Vercel deployment now passes the interactive
+  cart journey after the Preview-only rate-limit fix. The protected custom
+  domain still serves the older deployment and reproduces the refresh error;
+  the custom domain is not credited as green.
 - Rollback plan: revert the URL fallback and restore the Preview environment
   variable to the canonical Worker after confirming the deployment contract.
 - Origin: interactive customer hard test against the protected Preview
@@ -87,20 +87,20 @@ in both Preview and Production.
 - Severity: High (admin operations unavailable; customer catalog remains
   independent)
 - Evidence: authenticated `tradergofficial@gmail.com` owner/admin access loaded
-  `/admin` and showed the dashboard. `/admin/users` rendered the Add User
-  dialog but could not load users; `/admin/roles` reported that roles could not
-  be loaded; `/admin/settings/integrations` reported integration health was
-  unavailable; runtime settings later returned `Too many requests` after the
-  bounded browser run. No mutation was submitted.
-- Root cause boundary: the web admin bridge requires server-side
-  `JWT_SECRET`, Supabase URL/publishable key, and tenant resolution from the
-  staff membership ledger before it can issue the internal Worker token. This
-  is a Preview deployment configuration blocker, not a safe reason to weaken
-  tenant resolution or trust client-supplied organization IDs.
-- Fix status: no unsafe code bypass was added. The required Preview Vercel
-  environment configuration must be synchronized and then the owner checks
-  rerun. The UI's generic errors remain a deployment signal, not evidence that
-  the underlying records are empty.
+  `/admin` and showed the dashboard. `/admin/users` rendered Add User but
+  returned `Users unavailable`; `/admin/roles` reported that roles could not be
+  loaded; `/admin/settings/integrations` reported integration health was
+  unavailable; runtime settings returned `Too many requests`. No mutation was
+  submitted.
+- Root cause boundary: the admin bridge still requires server-side
+  `JWT_SECRET`, Supabase URL/publishable key, tenant resolution, and the current
+  deployment to be aligned before it can issue internal Worker calls. The
+  custom domain is still on the older deployment, so these UI errors cannot be
+  attributed to empty records. This is not a safe reason to weaken tenant
+  resolution or trust client-supplied organization IDs.
+- Fix status: no unsafe code bypass was added. The owner checks must be rerun
+  after the custom Preview domain serves PR #96 and its Preview bridge
+  configuration is verified.
 - Mutation boundary: Add User was opened and cancelled without typing or
   submitting data. No user, role, catalog, integration, order, payment, or
   logistics mutation occurred.

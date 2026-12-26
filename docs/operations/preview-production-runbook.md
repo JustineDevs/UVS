@@ -25,6 +25,11 @@ Preview Worker, preventing missing, stale, or unrelated Vercel Preview
 configuration from crossing the environment boundary. It does not replace the
 required admin Supabase/JWT configuration. Production never uses this override.
 
+The PR deployment alias passed the interactive cart gate on 2026-12-26. The
+protected `preview.uvmusicstore.shop` custom domain still served the previous
+deployment during that audit and therefore remains uncredited until it serves
+the same revision and the owner/admin gate is repeated there.
+
 Preview rate limits intentionally use the bounded per-instance fallback when
 Upstash is absent. This keeps the isolated sandbox usable at zero infrastructure
 cost and never changes Production: the Production deployment still fails closed
