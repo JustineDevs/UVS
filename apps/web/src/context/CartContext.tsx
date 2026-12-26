@@ -20,6 +20,70 @@ import {
 } from "@/lib/cart";
 import { readResponseJson } from "@/lib/read-response-json";
 
+export type CartResumeData = {
+  lines?: CartLine[];
+  cartId?: string | null;
+  error?: string;
+  skipped?: boolean;
+  available?: boolean;
+};
+
+type CartHydrationSource = CartContextValue["hydrationSource"];
+
+type CartHydrationResult = {
+  lines: CartLine[];
+  cartId: string | null;
+  source: CartHydrationSource;
+  persistLines: boolean;
+};
+
+/** Resolve a cart resume response without allowing a stale server snapshot to win. */
+export function resolveCartHydration(
+  data: CartResumeData,
+  localDraft: CartLine[],
+  localChanged: boolean,
+): CartHydrationResult {
+  if (Array.isArray(data.lines) && data.lines.length > 0) {
+    const nextLines = selectHydratedCart(localDraft, data.lines, localChanged);
+    return {
+      lines: nextLines,
+      cartId: typeof data.cartId === "string" ? data.cartId : null,
+      source: nextLines === localDraft ? "local-draft" : "server",
+      persistLines: nextLines !== localDraft,
+    };
+  }
+
+  if (
+    !data.cartId ||
+    data.available === false ||
+    data.error === "unavailable" ||
+    data.skipped
+  ) {
+    return {
+      lines: localDraft,
+      cartId: null,
+      source: localDraft.length > 0 ? "local-fallback" : "unavailable",
+      persistLines: false,
+    };
+  }
+
+  if (localDraft.length > 0) {
+    return {
+      lines: localDraft,
+      cartId: data.cartId,
+      source: "local-draft",
+      persistLines: false,
+    };
+  }
+
+  return {
+    lines: [],
+    cartId: data.cartId,
+    source: "empty-server",
+    persistLines: true,
+  };
+}
+
 type CartContextValue = {
   cartId: string | null;
   lines: CartLine[];
@@ -61,51 +125,17 @@ export function CartProvider({
     const hydrationRevision = readCartRevision();
     try {
       const res = await fetch("/api/cart/resume", { signal: controller.signal });
-      const data = await readResponseJson(res, {} as {
-        lines?: CartLine[];
-        cartId?: string | null;
-        error?: string;
-        skipped?: boolean;
-        available?: boolean;
-      });
+      const data = await readResponseJson(res, {} as CartResumeData);
       if (!isCurrent()) return;
       // Read after the request resolves so an add made during hydration wins
       // over a stale server snapshot returned by the navigation request.
       const localDraft = readCart();
       const localChanged = readCartRevision() !== hydrationRevision;
-      if (Array.isArray(data.lines) && data.lines.length > 0) {
-        const nextLines = selectHydratedCart(
-          localDraft,
-          data.lines,
-          localChanged,
-        );
-        if (nextLines !== localDraft) writeCart(nextLines);
-        setLines(nextLines);
-        setCartId(typeof data.cartId === "string" ? data.cartId : null);
-        setHydrationSource(nextLines === localDraft ? "local-draft" : "server");
-      } else if (
-        !data.cartId ||
-        data.available === false ||
-        data.error === "unavailable" ||
-        data.skipped
-      ) {
-        setLines(localDraft);
-        setCartId(null);
-        setHydrationSource(
-          localDraft.length > 0 ? "local-fallback" : "unavailable",
-        );
-      } else if (localDraft.length > 0) {
-        // A server cart can be empty or stale while a just-added local draft is navigating.
-        setLines(localDraft);
-        setCartId(data.cartId);
-        setHydrationSource("local-draft");
-      } else {
-        // A known server cart with no lines is authoritative; do not resurrect stale local lines.
-        writeCart([]);
-        setLines([]);
-        setCartId(data.cartId);
-        setHydrationSource("empty-server");
-      }
+      const hydration = resolveCartHydration(data, localDraft, localChanged);
+      if (hydration.persistLines) writeCart(hydration.lines);
+      setLines(hydration.lines);
+      setCartId(hydration.cartId);
+      setHydrationSource(hydration.source);
     } catch {
       if (!isCurrent()) return;
       setLines(readCart());
