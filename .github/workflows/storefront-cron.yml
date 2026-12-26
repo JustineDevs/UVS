@@ -73,13 +73,13 @@ jobs:
       BACKEND_WORKER_URL: https://uvs-backend-preview.pcg0255.workers.dev
       CRON_SECRET: ${{ secrets.CRON_SECRET }}
     steps:
-      - name: Require the default branch scheduler
+      - name: Require a development or default-branch scheduler
         env:
           REF_NAME: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          if [[ "$REF_NAME" != "main" ]]; then
-            echo "Preview catalog cron may only run from main, not $REF_NAME" >&2
+          if [[ "$REF_NAME" != "main" && "$REF_NAME" != "dev" ]]; then
+            echo "Preview catalog cron may only run from main or dev, not $REF_NAME" >&2
             exit 1
           fi
       - name: Invoke preview catalog reconciliation
