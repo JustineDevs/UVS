@@ -25,6 +25,11 @@ Preview Worker, preventing missing, stale, or unrelated Vercel Preview
 configuration from crossing the environment boundary. It does not replace the
 required admin Supabase/JWT configuration. Production never uses this override.
 
+Preview rate limits intentionally use the bounded per-instance fallback when
+Upstash is absent. This keeps the isolated sandbox usable at zero infrastructure
+cost and never changes Production: the Production deployment still fails closed
+when the shared Upstash limiter is missing or unavailable.
+
 ## Environment separation
 
 ### Agreed deployment topology

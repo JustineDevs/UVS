@@ -64,8 +64,8 @@ in both Preview and Production.
   returned the generic refresh error. The canonical Preview Worker directly
   reconciled the same visible line with HTTP 200, `availableQuantity=5`, and a
   PHP 100 total. The merged Worker deployment is healthy at commit
-  `53f612ab`, so the remaining failure was the Vercel Preview Worker target
-  boundary.
+  `53f612ab`; the storefront failure required separating Worker targeting from
+  the Vercel-side rate-limit failure below.
 - Fix applied in this pass: `workerApiBaseUrl()` now uses the canonical
   `uvs-backend-preview` Worker for every Vercel Preview request, regardless of
   a missing, stale, or unrelated `API_URL`. The override is limited to
@@ -73,9 +73,10 @@ in both Preview and Production.
   explicit configured Worker URL.
 - Tests added: six focused Worker URL tests cover normalization, retired-host
   replacement, missing Preview configuration, and non-Preview non-overrides.
-- Deployment status: code fix is pending PR/deployment verification; the live
-  cart error is not claimed resolved until the rebuilt Preview storefront
-  completes the same interactive cart journey.
+- Deployment status: the URL fix is deployed in PR #96, but the live cart
+  error remained until the Preview-only rate-limit fix was added. The rebuilt
+  Preview storefront must still complete the same interactive cart journey
+  before customer flow is credited as green.
 - Rollback plan: revert the URL fallback and restore the Preview environment
   variable to the canonical Worker after confirming the deployment contract.
 - Origin: interactive customer hard test against the protected Preview
@@ -104,6 +105,22 @@ in both Preview and Production.
   submitting data. No user, role, catalog, integration, order, payment, or
   logistics mutation occurred.
 - Origin: authenticated owner/admin interactive hard test.
+
+### 23. Preview failed closed on Production-only rate-limit requirements
+
+- The Preview storefront runs with `NODE_ENV=production`, but Preview is the
+  isolated dev/sandbox deployment and is not required to carry Production's
+  shared Upstash limiter.
+- In the prior code, missing `UPSTASH_REDIS_REST_URL` or
+  `UPSTASH_REDIS_REST_TOKEN` returned 429 for every public and admin route.
+  That matched the interactive cart failure and the admin pages reporting
+  `Too many requests`.
+- Fix applied in this pass: Preview now uses the existing bounded in-process
+  limiter for storefront and admin routes when Upstash is absent. Production
+  remains fail-closed and still requires the shared limiter.
+- This is intentionally a Preview-only availability fix; it is not a claim
+  that an in-process limiter provides Production-grade cross-instance
+  throttling.
 
 ## Newly discovered issues
 
