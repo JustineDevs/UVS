@@ -417,6 +417,19 @@ test("public storefront catalog returns only mapped Webcake variations", async (
   assert.equal(freshResponse.headers.get("Cache-Control"), "no-store");
 });
 
+test("public storefront catalog serializes inventory quantities as numbers", async () => {
+  const database = { async query<T extends Record<string, unknown>>(sql: string) {
+    if (sql.includes("platform_runtime_settings")) return { rows: [{ payload: { featureFlags: { pancakeCatalogReadPreview: true } } }] as unknown as T[], rowCount: 1 };
+    if (sql.includes("pancake_catalog_shop_bindings")) return { rows: [{ shop_id: "shop-a", reconcile_status: "completed" }] as unknown as T[], rowCount: 1 };
+    return { rows: [{ pancake_product_id: "p1", pancake_variation_id: "v1", name: "Piano", price_major: "12999", price_minor_unit_scale: 0, currency_code: "PHP", remain_quantity: "4", availability: "available", variation_metadata: {}, images: [], product_metadata: {}, total_count: "1" }] as unknown as T[], rowCount: 1 };
+  }, async end() {} };
+  const response = await handlePancakeStorefrontCatalogRequest(new Request("https://store.test/store/pancake/catalog"), database, { DEFAULT_ORGANIZATION_ID: "org-a" });
+  const body = await response.json() as { products: Array<{ variants: Array<{ inventory_quantity: unknown }> }> };
+  assert.equal(response.status, 200);
+  assert.equal(body.products[0]?.variants[0]?.inventory_quantity, 4);
+  assert.equal(typeof body.products[0]?.variants[0]?.inventory_quantity, "number");
+});
+
 test("public storefront catalog resolves bounded product names in one query", async () => {
   let catalogSql = "";
   let catalogValues: readonly unknown[] = [];

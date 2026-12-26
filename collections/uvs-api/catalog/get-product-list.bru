@@ -41,6 +41,11 @@ tests {
       expect(product).to.have.property("thumbnail").that.is.a("string");
       expect(product).to.have.property("images").that.is.an("array");
       expect(product).to.have.property("variants").that.is.an("array");
+      product.variants.forEach(function (variant) {
+        if (variant.inventory_quantity !== null && variant.inventory_quantity !== undefined) {
+          expect(variant.inventory_quantity).to.be.a("number");
+        }
+      });
     });
   });
 }

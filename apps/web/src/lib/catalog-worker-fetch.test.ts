@@ -614,3 +614,22 @@ test("maps POS merchandising attributes and best-seller metadata into the storef
   assert.deepEqual(product?.tags, ["Best seller", "Electric acoustic"]);
   assert.equal(product?.category, "Guitars");
 });
+
+test("keeps variants sellable when the Worker serializes inventory as a numeric string", () => {
+  const product = mapWorkerCatalogProduct({
+    id: "pos-string-inventory",
+    title: "String Inventory Guitar",
+    handle: "string-inventory-guitar",
+    variants: [
+      {
+        id: "pos-string-variant",
+        inventory_quantity: "4",
+        calculated_price: { calculated_amount: 2991, currency_code: "PHP" },
+      },
+    ],
+  });
+
+  assert.equal(product?.variants.length, 1);
+  assert.equal(product?.variants[0]?.inventoryQuantity, 4);
+  assert.equal(product?.variants[0]?.isActive, true);
+});
