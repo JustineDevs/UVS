@@ -119,6 +119,16 @@ async function checkStorefront(baseUrl, fetchImpl, expectedCommit, protectionByp
   return validateStorefrontSop(result.payload, result.status, url, result.contentType, expectedCommit, expectedWorkerOrigin);
 }
 
+async function checkWithRetry(check, attempts, delayMs) {
+  let failures = [];
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    failures = await check();
+    if (failures.length === 0 || attempt === attempts) return failures;
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+  }
+  return failures;
+}
+
 export async function runChecks({
   workerPreview = process.env.PUBLIC_WORKER_URL_PREVIEW ?? DEFAULTS.workerPreview,
   workerSandbox = process.env.PUBLIC_WORKER_URL_SANDBOX ?? DEFAULTS.workerSandbox,
@@ -131,16 +141,28 @@ export async function runChecks({
   includeSandbox = process.env.UVS_HEALTH_INCLUDE_SANDBOX === "1",
   vercelProtectionBypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET?.trim() ?? '',
   scope = process.env.UVS_HEALTH_SCOPE ?? 'all',
+  propagationAttempts = Number(process.env.UVS_HEALTH_PROPAGATION_ATTEMPTS ?? 1),
+  propagationDelayMs = Number(process.env.UVS_HEALTH_PROPAGATION_DELAY_MS ?? 5000),
   fetchImpl = fetch,
 } = {}) {
   if (!['all', 'preview', 'production'].includes(scope)) throw new Error(`UVS_HEALTH_SCOPE must be all, preview, or production: ${scope}`);
+  if (!Number.isInteger(propagationAttempts) || propagationAttempts < 1 || propagationAttempts > 12) {
+    throw new Error('UVS_HEALTH_PROPAGATION_ATTEMPTS must be an integer from 1 to 12');
+  }
+  if (!Number.isInteger(propagationDelayMs) || propagationDelayMs < 0 || propagationDelayMs > 30_000) {
+    throw new Error('UVS_HEALTH_PROPAGATION_DELAY_MS must be an integer from 0 to 30000');
+  }
   const failures = [];
   const workers = scope === 'preview' ? [workerPreview] : scope === 'production' ? [workerProduction] : [workerPreview, workerProduction];
   if (includeSandbox) workers.push(workerSandbox);
   const storefronts = scope === 'preview' ? [storefrontPreview] : scope === 'production' ? [storefrontProduction] : [storefrontPreview, storefrontProduction];
   for (const baseUrl of workers) {
     try {
-      failures.push(...await checkWorker(baseUrl, fetchImpl, expectedWorkerCommit, requireCatalogProducts));
+      failures.push(...await checkWithRetry(
+        () => checkWorker(baseUrl, fetchImpl, expectedWorkerCommit, requireCatalogProducts),
+        propagationAttempts,
+        propagationDelayMs,
+      ));
     } catch (error) {
       failures.push(`${baseUrl}/readyz request failed: ${error.message}`);
     }
@@ -152,7 +174,11 @@ export async function runChecks({
       : [new URL(workerPreview).origin, new URL(workerProduction).origin];
   for (const [index, baseUrl] of storefronts.entries()) {
     try {
-      failures.push(...await checkStorefront(baseUrl, fetchImpl, expectedStorefrontCommit, vercelProtectionBypass, storefrontWorkerOrigins[index]));
+      failures.push(...await checkWithRetry(
+        () => checkStorefront(baseUrl, fetchImpl, expectedStorefrontCommit, vercelProtectionBypass, storefrontWorkerOrigins[index]),
+        propagationAttempts,
+        propagationDelayMs,
+      ));
     } catch (error) {
       failures.push(`${baseUrl}/api/health/sop request failed: ${error.message}`);
     }

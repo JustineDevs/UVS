@@ -197,6 +197,11 @@ jobs:
           UVS_HEALTH_SCOPE: ${{ needs.resolve-target.outputs.target == 'preview' && 'preview' || 'production' }}
           UVS_REQUIRE_CATALOG_PRODUCTS: "1"
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          # Cloudflare and Vercel can briefly serve the prior version while the
+          # new deployment propagates. Keep this bounded and fail if it never
+          # reaches the reviewed commit.
+          UVS_HEALTH_PROPAGATION_ATTEMPTS: "12"
+          UVS_HEALTH_PROPAGATION_DELAY_MS: "5000"
           # This workflow deploys only the Worker. The Storefront is deployed
           # independently; its own release workflow owns commit identity.
           EXPECTED_STOREFRONT_COMMIT: ""
