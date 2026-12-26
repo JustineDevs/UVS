@@ -44,6 +44,15 @@ Set these in Vercel → Project → Settings → Environment Variables. Without 
 | Variable | Description | Example |
 |----------|-------------|---------|
 | `API_URL` | Deployed Cloudflare Worker API origin; must equal the environment's `PUBLIC_WORKER_URL` | `https://uvs-backend-production.<account>.workers.dev` |
+| `SUPABASE_URL` | Server-side Supabase URL for auth, staff membership, and tenant resolution | Preview Supabase project URL |
+| `SUPABASE_PUBLISHABLE_KEY` | Server-side publishable key used to validate the Supabase session | Preview Supabase publishable key |
+| `SUPABASE_SECRET_KEY` | Server-only key for admin-side membership and platform-data reads; never expose it to the browser | Preview Supabase secret key |
+| `NEXT_PUBLIC_SUPABASE_URL` | Browser Supabase URL; must point to the same Preview project as `SUPABASE_URL` | Preview Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Browser publishable key for the same Preview Supabase project | Preview Supabase publishable key |
+| `JWT_SECRET` | Server-to-Worker admin bridge signing secret; must match the Preview Worker secret | Preview-only JWT secret |
+| `AUTH_SECRET` | Server-side auth/CSRF signing secret | Preview-only auth secret |
+| `DEFAULT_ORGANIZATION_ID` | Default Preview tenant scope used by server-side CMS/admin helpers | `uvs-preview` |
+| `ADMIN_ALLOWED_EMAILS` | Explicit owner/admin allowlist used during staff projection | approved Preview operator email(s) |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Browser-restricted key for Maps JavaScript API and Places API address search | `AIza...` |
 | `NEXT_PUBLIC_GOOGLE_MAP_ID` | Google Maps map ID required by the address picker and Advanced Marker | `map-id` |
 
@@ -77,6 +86,14 @@ Vercel environment mapping:
 Preview and Development must not import production secrets. `API_URL` must
 point to `uvs-backend-preview` for Development/Preview and to
 `uvs-backend-production` for Production.
+
+The Preview web variables above are required for protected owner/admin routes;
+the Worker readiness endpoint cannot prove that Vercel can validate a browser
+session or mint the internal admin token. After changing any Preview variable,
+create a new Preview deployment and rerun `/admin/users`, `/admin/roles`,
+Integration Health, Runtime Settings, and the storefront cart before crediting
+the protected domain as green. Do not copy Production Supabase or JWT values
+into Preview.
 
 ## Scheduled Operations
 
