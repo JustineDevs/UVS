@@ -42,4 +42,7 @@ docs {
   checkout holds from the POS quantity, so concurrent checkout attempts cannot
   be told that a reserved unit is still available.
   Source: workers/backend/src/router.ts and workers/backend/src/cart-reconcile.ts
+  Cart lines may identify a variation by its canonical source ID, SKU, or
+  barcode; the Worker resolves those aliases without changing the response's
+  requested variantId.
 }

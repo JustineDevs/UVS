@@ -5,6 +5,7 @@ import { normalizeCatalogMediaUrl } from "./catalog-media.ts";
 type ReconcileInputLine = { variantId: string; quantity: number };
 type ReconcileRow = {
   variant_id: string;
+  variant_aliases?: string[] | null;
   product_handle: string;
   product_title: string;
   product_thumbnail: string | null;
@@ -100,7 +101,9 @@ export async function handleCartReconcileRequest(request: Request, database: Wor
   let legacyRows: ReconcileRow[] = [];
   try {
     const result = await database.query<ReconcileRow>(
-    `SELECT v.id AS variant_id, p.handle AS product_handle, p.title AS product_title,
+    `SELECT v.id AS variant_id,
+            ARRAY_REMOVE(ARRAY[v.id::text, NULLIF(v.sku, '')], NULL) AS variant_aliases,
+            p.handle AS product_handle, p.title AS product_title,
             p.thumbnail AS product_thumbnail, v.sku AS variant_sku, p.metadata AS product_metadata,
             price_row.currency_code, price_row.amount AS unit_price,
             COALESCE((SELECT SUM(il.stocked_quantity - il.reserved_quantity)
@@ -120,7 +123,8 @@ export async function handleCartReconcileRequest(request: Request, database: Wor
           ORDER BY CASE WHEN pr.currency_code = 'php' THEN 0 ELSE 1 END, pr.amount ASC, pr.currency_code
           LIMIT 1
        ) price_row ON true
-      WHERE v.id = ANY($1::text[]) AND v.deleted_at IS NULL`,
+      WHERE (v.id::text = ANY($1::text[]) OR NULLIF(v.sku, '') = ANY($1::text[]))
+        AND v.deleted_at IS NULL`,
       [variantIds],
     );
     legacyRows = result.rows;
@@ -133,6 +137,12 @@ export async function handleCartReconcileRequest(request: Request, database: Wor
   if (rows.length !== variantIds.length && organizationId?.trim()) {
     const pancakeResult = await database.query<PancakeReconcileRow>(
       `SELECT v.pancake_variation_id AS variant_id,
+              ARRAY_REMOVE(ARRAY[
+                v.pancake_variation_id,
+                NULLIF(v.sku, ''),
+                NULLIF(v.barcode, ''),
+                NULLIF(v.metadata->>'barcode', '')
+              ], NULL) AS variant_aliases,
               lower(regexp_replace(COALESCE(p.name, v.name), '[^a-zA-Z0-9]+', '-', 'g')) || '-' || left(lower(regexp_replace(v.pancake_product_id, '[^a-zA-Z0-9]+', '-', 'g')), 32) AS product_handle,
               COALESCE(p.name, v.name) AS product_title,
               COALESCE(NULLIF((p.images->0->>'url'), ''), NULLIF((p.metadata->>'thumbnail'), '')) AS product_thumbnail,
@@ -157,12 +167,22 @@ export async function handleCartReconcileRequest(request: Request, database: Wor
              AND h.expires_at > now()
          ) checkout_holds ON true
         WHERE v.organization_id=$1 AND v.available=true AND v.purchase_mapping='mapped'
-          AND v.pancake_variation_id=ANY($2::text[])`,
+          AND (
+            v.pancake_variation_id=ANY($2::text[])
+            OR NULLIF(v.sku, '')=ANY($2::text[])
+            OR NULLIF(v.barcode, '')=ANY($2::text[])
+            OR NULLIF(v.metadata->>'barcode', '')=ANY($2::text[])
+          )`,
       [organizationId.trim(), variantIds],
     );
     if (pancakeResult.rows.length) rows = [...rows, ...pancakeResult.rows];
   }
-  const rowsByVariant = new Map(rows.map((row) => [row.variant_id, row]));
+  const rowsByVariant = new Map<string, ReconcileRow>();
+  for (const row of rows) {
+    for (const alias of [row.variant_id, ...(row.variant_aliases ?? [])]) {
+      if (alias && !rowsByVariant.has(alias)) rowsByVariant.set(alias, row);
+    }
+  }
   const reconciled = lines.map((line) => {
     const row = rowsByVariant.get(line.variantId);
     if (!row || row.unit_price === null || !Number.isFinite(Number(row.unit_price))) return { variantId: line.variantId, status: "error" as const };
