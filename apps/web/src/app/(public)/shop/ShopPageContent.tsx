@@ -45,7 +45,7 @@ type ShopPageContentProps = {
   href: (_patch: Partial<ShopQuery>) => string;
 };
 
-const DEFAULT_SHOP_CATEGORY = "guitars";
+const DEFAULT_SHOP_CATEGORY = "";
 
 export async function ShopPageContent({
   category,

@@ -1,8 +1,20 @@
 # Operator notes: memory and production hardening
 
-## Current production checkpoint — 2026-10-01
+## Historical production checkpoint — 2026-10-01
 
-The current checkout policy is **COD only**. The Worker rejects non-COD payment methods, and no hosted payment provider credentials or payment webhooks are required. Keep POS reconciliation and idempotent order creation as the payment-state evidence.
+This checkpoint described the earlier COD-only rollout and is retained for audit
+history. It is not the current payment capability.
+
+## Current runtime truth — 2026-12-26
+
+The active checkout supports COD and configured HitPay online methods (QR Ph and
+card). The Worker creates the payment attempt, verifies the signed HitPay
+webhook, deduplicates delivery, and applies the payment transition idempotently.
+The local Bruno state matrix covers duplicate delivery, late payment after
+cancellation, out-of-order Pancake updates, invalid checkout gating, and
+cancellation; the latest run passed 18/18 assertions. Production payment
+availability still depends on the production deployment's explicit feature flags
+and live HitPay credentials; do not infer it from this local evidence alone.
 
 Production order creation is a server-to-server operation. The Next checkout
 route validates the customer session and sends `X-Internal-API-Key` to the
@@ -11,7 +23,7 @@ opening the database or calling Pancake. `INTERNAL_API_KEY` must therefore be
 present in the Next deployment environment and as a Cloudflare Worker secret
 in both Preview and Production. Never expose it as `NEXT_PUBLIC_*`.
 
-## Fresh verification snapshot — 2026-10-02
+## Fresh verification snapshot — 2026-12-26
 
 The latest local generation produced 128 OpenAPI operations, 148 executable
 schemas, 2 heuristic schemas, 0 unresolved schemas, and 278 matching
@@ -28,7 +40,7 @@ route change; do not hand-edit the generated YAML or PDF. When the local
 remain separate.
 
 Current local static gates pass. Knip is clean under `knip.json`. React Doctor
-reports 100 actionable source warnings with 0 errors; generated `.next-dev`
+reports 47 actionable source warnings with 0 errors; generated `.next-dev`
 source maps are excluded, and the analyzer's known Zod 4 compatibility
 warnings are reported separately from the configured warning budget of 102.
 
@@ -90,7 +102,10 @@ The latest persisted direct-process 15-minute idle probe completed normally afte
 
 The probe now has a fail-safe aggregate RSS limit: `UVS_MEMORY_PROBE_MAX_TOTAL_RSS_MIB` defaults to 6000 MiB and terminates the supervised process tree with `rss-threshold` before the host approaches the observed ~6.8 GiB crash path. A Webpack CMS browser soak on 2026-09-20 was intentionally stopped at 6835.6 MiB after cold compilation; `next-server` was 4351.9 MiB and browser workers were the next-largest consumers. It produced no HMR/full-reload/error signal, so the remaining problem is cold development compilation/process pressure, not a proven editor-loop leak. The scope-aware probe now includes transient systemd development scopes; its 60,009 ms run peaked at 1526.8 MiB across Next/Worker/esbuild/workerd, with zero Fast Refresh/full-reload/error events and clean supervised shutdown. The latest persisted direct-process run completed the full 900,008 ms duration at 1,600.1 MiB peak with zero refresh/reload/error events. This closes the idle-process duration gap; an interactive CMS memory soak remains unverified.
 
-Evidence freshness note: current checkout evidence is limited to COD order creation and POS reconciliation. Do not treat archived hosted-provider records as current runtime capabilities.
+Evidence freshness note: the current checkout evidence includes deterministic
+HitPay signing/reconciliation simulations and POS reconciliation. Hosted
+provider and live fulfillment behavior still require fresh verification against
+the actual target environment.
 
 A fresh 60-second bounded Next-launcher probe on 2026-09-21 completed normally with a 3-process tree, zero HMR/full-reload/error events, and a 564.8 MiB aggregate RSS peak. The Next child stabilized around 399–445 MiB during idle startup and the probe terminated the process group cleanly at the duration limit. This is startup/idle evidence only; it does not satisfy the still-open interactive CMS-edit soak.
 

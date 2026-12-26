@@ -12,6 +12,8 @@ const required = [
   "GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}",
   "GITHUB_REPOSITORY: ${{ github.repository }}",
   "run: node scripts/check-github-branch-protection.mjs",
+  "actions: read",
+  "run: node scripts/check-github-deployment-environments.mjs",
 ];
 const missing = required.filter((fragment) => !workflow.includes(fragment));
 if (missing.length) {

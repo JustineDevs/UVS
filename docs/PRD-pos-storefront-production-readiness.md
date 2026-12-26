@@ -1,8 +1,14 @@
 # PRD: Pancake POS–Backed Storefront Production Readiness
 
-Status: Draft for implementation
+Status: Historical planning snapshot — runtime truth is maintained in `docs/operator-notes.md` and the active Worker contracts
 Owner: Universal Music Store
 Date: 2026-12-09
+
+This PRD captured the earlier COD-first rollout and uses “COD only” in several
+acceptance criteria. The current implementation also supports configured HitPay
+QR Ph/card checkout and signed, idempotent webhook reconciliation. Treat those
+criteria as historical scope decisions, not as evidence that online payment is
+disabled today.
 
 ## 1. Objective
 

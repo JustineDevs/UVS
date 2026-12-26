@@ -33,7 +33,10 @@ import { ShopPageContent } from "./ShopPageContent";
 export const revalidate = 0;
 
 type ShopSearchParams = Record<string, string | string[] | undefined>;
-const DEFAULT_SHOP_CATEGORY = "guitars";
+// Start with the complete sellable catalog. Category navigation remains
+// explicit, so an isolated preview catalog cannot appear empty merely because
+// its smoke fixtures do not carry production taxonomy.
+const DEFAULT_SHOP_CATEGORY = "";
 
 export async function generateMetadata({
   searchParams,

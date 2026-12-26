@@ -124,6 +124,62 @@ test("Pancake reconciliation writes the complete read projection row", async () 
   assert.ok(statements.some((entry) => entry.sql.includes("UPDATE public.pancake_catalog_variation_projection SET available=false")));
 });
 
+test("Pancake reconciliation immediately queues the next page", async () => {
+  const jobs: unknown[] = [];
+  const database = {
+    async query<T extends Record<string, unknown>>(sql: string, values: readonly unknown[] = []) {
+      if (sql.startsWith("SELECT currency_code,id::text,reconcile_cursor")) {
+        return { rows: [{ id: "00000000-0000-4000-8000-000000000002", currency_code: "PHP", reconcile_cursor: "2", reconcile_updated_since: null }] as unknown as T[], rowCount: 1 };
+      }
+      return { rows: [] as unknown as T[], rowCount: 1 };
+    },
+    async end() {},
+  };
+  const result = await processPancakeCatalogReconcile(
+    {
+      PANCAKE_POS_API_KEY: "server-only",
+      PANCAKE_SHOP_ID: "shop-a",
+      COMMERCE_QUEUE: { send: async (job) => { jobs.push(job); } },
+      fetch: async () => new Response(JSON.stringify({ data: [{ id: "v2", product_id: "p2", name: "Piano", retail_price: "12999" }], total_pages: 3 }), { status: 200 }),
+    },
+    database,
+    { id: "job-next-page", name: "pancake-catalog-reconcile.v1", payload: { organizationId: "org-a", shopId: "shop-a", limit: 100 }, attempt: 0, createdAt: new Date().toISOString() },
+  );
+  assert.deepEqual(result, { fetched: 1, applied: 1 });
+  assert.equal(jobs.length, 1);
+  assert.deepEqual((jobs[0] as { name: string; payload: Record<string, unknown> }).name, "pancake-catalog-reconcile.v1");
+  assert.deepEqual((jobs[0] as { payload: Record<string, unknown> }).payload, { organizationId: "org-a", shopId: "shop-a", limit: 100, updatedSince: undefined });
+});
+
+test("Pancake reconciliation deduplicates product rows while retaining variations", async () => {
+  const statements: Array<{ sql: string; values: readonly unknown[] }> = [];
+  const database = {
+    async query<T extends Record<string, unknown>>(sql: string, values: readonly unknown[] = []) {
+      statements.push({ sql, values });
+      if (sql.startsWith("SELECT currency_code,id::text,reconcile_cursor")) {
+        return { rows: [{ id: "00000000-0000-4000-8000-000000000005", currency_code: "PHP", reconcile_cursor: null, reconcile_updated_since: null }] as unknown as T[], rowCount: 1 };
+      }
+      return { rows: [] as unknown as T[], rowCount: 1 };
+    },
+    async end() {},
+  };
+  const result = await processPancakeCatalogReconcile(
+    { PANCAKE_POS_API_KEY: "server-only", PANCAKE_SHOP_ID: "shop-a", fetch: async () => new Response(JSON.stringify({ data: [
+      { id: "v1", product_id: "p1", variation_id: "v1", name: "Piano", retail_price: "12999" },
+      { id: "v2", product_id: "p1", variation_id: "v2", name: "Piano", retail_price: "13999" },
+    ], total_pages: 1 }), { status: 200 }) },
+    database,
+    { id: "job-dedupe", name: "pancake-catalog-reconcile.v1", payload: { organizationId: "org-a", shopId: "shop-a", limit: 100 }, attempt: 0, createdAt: new Date().toISOString() },
+  );
+  const productInsert = statements.find((entry) => entry.sql.includes("INSERT INTO public.pancake_catalog_read_projection"));
+  const variationInsert = statements.find((entry) => entry.sql.includes("INSERT INTO public.pancake_catalog_variation_projection"));
+  assert.deepEqual(result, { fetched: 2, applied: 2 });
+  assert.ok(productInsert);
+  assert.equal(productInsert.values.length, 20);
+  assert.ok(variationInsert);
+  assert.equal(variationInsert.values.length, 36);
+});
+
 test("hard stress: a 100-row POS page uses one batch upsert per projection", async () => {
   const statements: Array<{ sql: string; values: readonly unknown[] }> = [];
   const database = {
@@ -386,6 +442,19 @@ test("public storefront catalog returns only mapped Webcake variations", async (
   assert.match(catalogSql, /FROM paged/);
   const freshResponse = await handlePancakeStorefrontCatalogRequest(new Request("https://store.test/store/pancake/catalog?fresh=1"), database, { DEFAULT_ORGANIZATION_ID: "org-a" });
   assert.equal(freshResponse.headers.get("Cache-Control"), "no-store");
+});
+
+test("public storefront catalog serializes inventory quantities as numbers", async () => {
+  const database = { async query<T extends Record<string, unknown>>(sql: string) {
+    if (sql.includes("platform_runtime_settings")) return { rows: [{ payload: { featureFlags: { pancakeCatalogReadPreview: true } } }] as unknown as T[], rowCount: 1 };
+    if (sql.includes("pancake_catalog_shop_bindings")) return { rows: [{ shop_id: "shop-a", reconcile_status: "completed" }] as unknown as T[], rowCount: 1 };
+    return { rows: [{ pancake_product_id: "p1", pancake_variation_id: "v1", name: "Piano", price_major: "12999", price_minor_unit_scale: 0, currency_code: "PHP", remain_quantity: "4", availability: "available", variation_metadata: {}, images: [], product_metadata: {}, total_count: "1" }] as unknown as T[], rowCount: 1 };
+  }, async end() {} };
+  const response = await handlePancakeStorefrontCatalogRequest(new Request("https://store.test/store/pancake/catalog"), database, { DEFAULT_ORGANIZATION_ID: "org-a" });
+  const body = await response.json() as { products: Array<{ variants: Array<{ inventory_quantity: unknown }> }> };
+  assert.equal(response.status, 200);
+  assert.equal(body.products[0]?.variants[0]?.inventory_quantity, 4);
+  assert.equal(typeof body.products[0]?.variants[0]?.inventory_quantity, "number");
 });
 
 test("public storefront catalog resolves bounded product names in one query", async () => {

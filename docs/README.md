@@ -37,6 +37,7 @@ runtime configuration.
 | Preview/production environment rules         | [`operations/preview-production-runbook.md`](operations/preview-production-runbook.md) |
 | Cloudflare Worker deployment and credentials | [`runbooks/GUIDE.md`](runbooks/GUIDE.md)                                               |
 | Vercel web deployment                        | [`runbooks/VERCEL.md`](runbooks/VERCEL.md)                                             |
+| GitHub deployment environments                | [`runbooks/github-environment-sync.md`](runbooks/github-environment-sync.md)             |
 | Secret rotation                              | [`runbooks/secrets-rotation.md`](runbooks/secrets-rotation.md)                         |
 | CMS boundary and editor behavior             | [`architecture/cms-topology.md`](architecture/cms-topology.md)                         |
 | Feature ownership map                        | [`architecture/feature-map.md`](architecture/feature-map.md)                           |

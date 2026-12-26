@@ -25,7 +25,7 @@ type SourceVariantRaw = {
   sku?: string | null;
   barcode?: string | null;
   manage_inventory?: boolean | null;
-  inventory_quantity?: number | null;
+  inventory_quantity?: number | string | null;
   calculated_price?: {
     calculated_amount?: number | null;
     original_amount?: number | null;
@@ -542,6 +542,7 @@ export function sourceVariantRawIsSellable(v: SourceVariantRaw): boolean {
   if (q === undefined) return true;
   if (q === null) return true;
   if (typeof q === "number" && Number.isFinite(q)) return q > 0;
+  if (typeof q === "string" && q.trim() && Number.isFinite(Number(q))) return Number(q) > 0;
   if (v.manage_inventory === true) return false;
   return true;
 }
@@ -620,7 +621,9 @@ function mapSourceProductToProduct(
           : null;
       const iq = v.inventory_quantity;
       const inventoryQuantity =
-        typeof iq === "number" && Number.isFinite(iq) ? iq : null;
+        (typeof iq === "number" && Number.isFinite(iq))
+          ? iq
+          : (typeof iq === "string" && iq.trim() && Number.isFinite(Number(iq)) ? Number(iq) : null);
       const manageInventory = v.manage_inventory !== false;
       const isActive = sourceVariantRawIsSellable(v);
       return {

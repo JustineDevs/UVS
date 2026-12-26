@@ -41,6 +41,11 @@ tests {
       expect(product).to.have.property("thumbnail").that.is.a("string");
       expect(product).to.have.property("images").that.is.an("array");
       expect(product).to.have.property("variants").that.is.an("array");
+      product.variants.forEach(function (variant) {
+        if (variant.inventory_quantity !== null && variant.inventory_quantity !== undefined) {
+          expect(variant.inventory_quantity).to.be.a("number");
+        }
+      });
     });
   });
 }
@@ -69,7 +74,13 @@ docs {
   `product.deleted` event retires the product and its variations directly
   without refetching the deleted POS object. Full reconciliation batches each
   POS page into one product upsert and one variation upsert while retaining the
-  monotonic timestamp predicate. Published quantities subtract active,
+  monotonic timestamp predicate. Product rows are deduplicated by product ID
+  while distinct variation rows are retained, so a multi-variation Pancake page
+  cannot collide inside one PostgreSQL `ON CONFLICT` statement. Multi-page
+  reconciliations enqueue their next page immediately after a successful page
+  commit, while the scheduled sweep remains the recovery path for a missing or
+  failed continuation. Published
+  quantities subtract active,
   unexpired checkout holds before they are exposed to Storefront or checkout.
   The catalog page and shared category/facet metadata are resolved in parallel;
   both remain part of this single response contract.
