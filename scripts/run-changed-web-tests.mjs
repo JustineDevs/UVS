@@ -23,11 +23,15 @@ function relativeTestPath(file) {
   return file.replaceAll("\\", "/");
 }
 
-function testCandidate(file) {
-  if (file.endsWith(".test.ts") || file.endsWith(".test.tsx")) return file;
-  if (file.endsWith(".ts")) return file.replace(/\.ts$/, ".test.ts");
-  if (file.endsWith(".tsx")) return file.replace(/\.tsx$/, ".test.tsx");
-  return null;
+function testCandidates(file) {
+  if (file.endsWith(".test.ts") || file.endsWith(".test.tsx")) return [file];
+  if (file.endsWith(".ts")) return [file.replace(/\.ts$/, ".test.ts")];
+  if (file.endsWith(".tsx")) {
+    // Logic-only component tests commonly use .test.ts even when the
+    // implementation is .tsx; keep both colocated forms focused.
+    return [file.replace(/\.tsx$/, ".test.tsx"), file.replace(/\.tsx$/, ".test.ts")];
+  }
+  return [];
 }
 
 export function resolveWebTestFiles(files, projectRoot = root) {
@@ -39,13 +43,12 @@ export function resolveWebTestFiles(files, projectRoot = root) {
 
   const tests = new Set();
   for (const file of webSourceFiles) {
-    const candidate = testCandidate(file);
-    if (
-      !candidate ||
-      candidate.includes(".integration.test.") ||
-      candidate.split("/").includes("__tests__") ||
-      !existsSync(resolve(projectRoot, candidate))
-    ) return null;
+    const candidate = testCandidates(file).find((value) =>
+      !value.includes(".integration.test.") &&
+      !value.split("/").includes("__tests__") &&
+      existsSync(resolve(projectRoot, value)),
+    );
+    if (!candidate) return null;
     tests.add(candidate);
   }
 

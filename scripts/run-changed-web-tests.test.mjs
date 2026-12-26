@@ -9,6 +9,13 @@ test("maps a web source file to its matching focused test", () => {
   );
 });
 
+test("maps a TSX implementation to a colocated TypeScript test", () => {
+  assert.deepEqual(
+    resolveWebTestFiles(["apps/web/src/components/OnboardingGuard.tsx"]),
+    ["apps/web/src/components/OnboardingGuard.test.ts"],
+  );
+});
+
 test("keeps an explicitly changed web test focused", () => {
   assert.deepEqual(
     resolveWebTestFiles(["apps/web/src/lib/catalog-worker-fetch.test.ts"]),
