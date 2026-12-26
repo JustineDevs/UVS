@@ -96,7 +96,7 @@ async function upstreamJson(url: URL, apiKey: string, fetcher: typeof fetch): Pr
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10_000);
   try {
-    const response = await fetcher(url, { headers: { Accept: "application/json" }, signal: controller.signal, redirect: "error" });
+    const response = await fetcher(url, { headers: { Accept: "application/json" }, signal: controller.signal, redirect: "manual" });
     const declaredSize = Number(response.headers.get("content-length") ?? 0);
     if (declaredSize > MAX_RESPONSE_BYTES) {
       await response.body?.cancel();
@@ -106,30 +106,8 @@ async function upstreamJson(url: URL, apiKey: string, fetcher: typeof fetch): Pr
       await response.body?.cancel();
       throw new Error("pancake_upstream_failed");
     }
-    if (!response.body) return null;
-    const reader = response.body.getReader();
-    const chunks: Uint8Array[] = [];
-    let size = 0;
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        size += value.byteLength;
-        if (size > MAX_RESPONSE_BYTES) {
-          await reader.cancel();
-          throw new Error("pancake_response_too_large");
-        }
-        chunks.push(value);
-      }
-    } finally {
-      reader.releaseLock();
-    }
-    const bytes = new Uint8Array(size);
-    let offset = 0;
-    for (const chunk of chunks) {
-      bytes.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
+    const bytes = await response.arrayBuffer();
+    if (bytes.byteLength > MAX_RESPONSE_BYTES) throw new Error("pancake_response_too_large");
     const body = new TextDecoder().decode(bytes);
     return body ? JSON.parse(body) as unknown : null;
   } finally {
