@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -46,12 +47,20 @@ export function CartProvider({
   const [hydrationSource, setHydrationSource] =
     useState<CartContextValue["hydrationSource"]>("unavailable");
   const [isHydrating, setIsHydrating] = useState(true);
+  const refreshControllerRef = useRef<AbortController | null>(null);
+  const refreshGenerationRef = useRef(0);
 
   const refresh = useCallback(async () => {
+    refreshControllerRef.current?.abort();
+    const controller = new AbortController();
+    refreshControllerRef.current = controller;
+    const generation = ++refreshGenerationRef.current;
+    const isCurrent = () =>
+      refreshGenerationRef.current === generation && !controller.signal.aborted;
     setIsHydrating(true);
     const hydrationRevision = readCartRevision();
     try {
-      const res = await fetch("/api/cart/resume");
+      const res = await fetch("/api/cart/resume", { signal: controller.signal });
       const data = await readResponseJson(res, {} as {
         lines?: CartLine[];
         cartId?: string | null;
@@ -59,6 +68,7 @@ export function CartProvider({
         skipped?: boolean;
         available?: boolean;
       });
+      if (!isCurrent()) return;
       // Read after the request resolves so an add made during hydration wins
       // over a stale server snapshot returned by the navigation request.
       const localDraft = readCart();
@@ -97,11 +107,15 @@ export function CartProvider({
         setHydrationSource("empty-server");
       }
     } catch {
+      if (!isCurrent()) return;
       setLines(readCart());
       setCartId(null);
       setHydrationSource("local-fallback");
     } finally {
-      setIsHydrating(false);
+      if (isCurrent()) {
+        setIsHydrating(false);
+        refreshControllerRef.current = null;
+      }
     }
   }, []);
 
@@ -111,6 +125,7 @@ export function CartProvider({
     const unsubscribe = subscribeToCartUpdates(syncLocalLines);
     return () => {
       unsubscribe();
+      refreshControllerRef.current?.abort();
     };
   }, [refresh]);
 
