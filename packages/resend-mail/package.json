@@ -20,7 +20,7 @@
     "resend": "^6.51.2"
   },
   "devDependencies": {
-    "@types/node": "^20.14.0",
+    "@types/node": "^26.6.12",
     "@universal-music-store/config-eslint": "workspace:*",
     "@universal-music-store/config-typescript": "workspace:*",
     "eslint": "^9.0.0",
