@@ -54,6 +54,57 @@ Both separated Supabase projects now have identical application migration state:
 ledger migration `001_worker_payment_ledger.sql` is applied and schema-verified
 in both Preview and Production.
 
+## Current hard-test findings — 2026-12-26
+
+### 21. Preview storefront could target the retired sandbox Worker
+
+- Severity: High (Preview availability; Production not affected)
+- Evidence: the live Preview customer flow could add the seeded
+  `UVS-RELEASE-CATALOG-FIXTURE` (`58-1`) to the bag, but cart reconciliation
+  returned the generic refresh error. The canonical Preview Worker directly
+  reconciled the same visible line with HTTP 200, `availableQuantity=5`, and a
+  PHP 100 total. The merged Worker deployment is healthy at commit
+  `53f612ab`, so the remaining failure was the Vercel Preview Worker target
+  boundary.
+- Fix applied in this pass: `workerApiBaseUrl()` now uses the canonical
+  `uvs-backend-preview` Worker for every Vercel Preview request, regardless of
+  a missing, stale, or unrelated `API_URL`. The override is limited to
+  `VERCEL_ENV=preview`; Production and local deployments still require their
+  explicit configured Worker URL.
+- Tests added: six focused Worker URL tests cover normalization, retired-host
+  replacement, missing Preview configuration, and non-Preview non-overrides.
+- Deployment status: code fix is pending PR/deployment verification; the live
+  cart error is not claimed resolved until the rebuilt Preview storefront
+  completes the same interactive cart journey.
+- Rollback plan: revert the URL fallback and restore the Preview environment
+  variable to the canonical Worker after confirming the deployment contract.
+- Origin: interactive customer hard test against the protected Preview
+  storefront.
+
+### 22. Owner/admin operations are authenticated but not operationally configured
+
+- Severity: High (admin operations unavailable; customer catalog remains
+  independent)
+- Evidence: authenticated `tradergofficial@gmail.com` owner/admin access loaded
+  `/admin` and showed the dashboard. `/admin/users` rendered the Add User
+  dialog but could not load users; `/admin/roles` reported that roles could not
+  be loaded; `/admin/settings/integrations` reported integration health was
+  unavailable; runtime settings later returned `Too many requests` after the
+  bounded browser run. No mutation was submitted.
+- Root cause boundary: the web admin bridge requires server-side
+  `JWT_SECRET`, Supabase URL/publishable key, and tenant resolution from the
+  staff membership ledger before it can issue the internal Worker token. This
+  is a Preview deployment configuration blocker, not a safe reason to weaken
+  tenant resolution or trust client-supplied organization IDs.
+- Fix status: no unsafe code bypass was added. The required Preview Vercel
+  environment configuration must be synchronized and then the owner checks
+  rerun. The UI's generic errors remain a deployment signal, not evidence that
+  the underlying records are empty.
+- Mutation boundary: Add User was opened and cancelled without typing or
+  submitting data. No user, role, catalog, integration, order, payment, or
+  logistics mutation occurred.
+- Origin: authenticated owner/admin interactive hard test.
+
 ## Newly discovered issues
 
 ### 20. Storefront availability ignored active checkout holds

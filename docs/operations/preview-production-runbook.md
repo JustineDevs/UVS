@@ -4,6 +4,27 @@ This is the active environment contract. For the short index, see
 [`../README.md`](../README.md). Do not use dated audit reports as deployment
 configuration.
 
+## Hard-test gate — 2026-12-26
+
+Before declaring Preview customer or owner smoke testing green:
+
+1. Confirm the Preview storefront can add the seeded release fixture to the
+   bag and complete cart reconciliation without the refresh error.
+2. Confirm `/readyz` on `https://uvs-backend-preview.pcg0255.workers.dev`
+   reports `status=ok`, `database=true`, `catalog.ready=true`, and the expected
+   deployed commit.
+3. Confirm an authenticated admin can load Users, Roles & Permissions,
+   Integration Health, and Runtime Settings. A rendered admin shell is not
+   enough; generic `unavailable` responses mean the server-side bridge
+   configuration is incomplete.
+4. Keep order submission, payment, courier, and logistics writes disabled until
+   the exact sandbox permit and provider boundary are independently verified.
+
+The storefront code contains a Preview-only safety override to the canonical
+Preview Worker, preventing missing, stale, or unrelated Vercel Preview
+configuration from crossing the environment boundary. It does not replace the
+required admin Supabase/JWT configuration. Production never uses this override.
+
 ## Environment separation
 
 ### Agreed deployment topology
