@@ -16,7 +16,7 @@ const required = [
   "UVS_STRESS_PROFILE: sandbox-mutation",
   'UVS_PREVIEW_SMOKE_ALLOW_MUTATION: "1"',
   "PANCAKE_POS_API_URL: https://pos.pages.fm/api/v1",
-  "UVS_STRESS_CRON_SECRET: ${{ secrets.STOREFRONT_PREVIEW_CRON_SECRET }}",
+  "UVS_STRESS_CRON_SECRET: ${{ secrets.CRON_SECRET }}",
   "PANCAKE_PREVIEW_WAREHOUSE_ID: ${{ vars.PANCAKE_PREVIEW_WAREHOUSE_ID }}",
   "run: pnpm smoke:pancake:preview:lifecycle",
 ];
