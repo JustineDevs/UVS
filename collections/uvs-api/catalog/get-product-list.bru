@@ -76,7 +76,10 @@ docs {
   POS page into one product upsert and one variation upsert while retaining the
   monotonic timestamp predicate. Product rows are deduplicated by product ID
   while distinct variation rows are retained, so a multi-variation Pancake page
-  cannot collide inside one PostgreSQL `ON CONFLICT` statement. Published
+  cannot collide inside one PostgreSQL `ON CONFLICT` statement. Multi-page
+  reconciliations enqueue their next page immediately after a successful page
+  commit, while the scheduled sweep remains the recovery path for a missing or
+  failed continuation. Published
   quantities subtract active,
   unexpired checkout holds before they are exposed to Storefront or checkout.
   The catalog page and shared category/facet metadata are resolved in parallel;

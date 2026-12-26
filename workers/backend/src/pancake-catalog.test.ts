@@ -124,6 +124,33 @@ test("Pancake reconciliation writes the complete read projection row", async () 
   assert.ok(statements.some((entry) => entry.sql.includes("UPDATE public.pancake_catalog_variation_projection SET available=false")));
 });
 
+test("Pancake reconciliation immediately queues the next page", async () => {
+  const jobs: unknown[] = [];
+  const database = {
+    async query<T extends Record<string, unknown>>(sql: string, values: readonly unknown[] = []) {
+      if (sql.startsWith("SELECT currency_code,id::text,reconcile_cursor")) {
+        return { rows: [{ id: "00000000-0000-4000-8000-000000000002", currency_code: "PHP", reconcile_cursor: "2", reconcile_updated_since: null }] as unknown as T[], rowCount: 1 };
+      }
+      return { rows: [] as unknown as T[], rowCount: 1 };
+    },
+    async end() {},
+  };
+  const result = await processPancakeCatalogReconcile(
+    {
+      PANCAKE_POS_API_KEY: "server-only",
+      PANCAKE_SHOP_ID: "shop-a",
+      COMMERCE_QUEUE: { send: async (job) => { jobs.push(job); } },
+      fetch: async () => new Response(JSON.stringify({ data: [{ id: "v2", product_id: "p2", name: "Piano", retail_price: "12999" }], total_pages: 3 }), { status: 200 }),
+    },
+    database,
+    { id: "job-next-page", name: "pancake-catalog-reconcile.v1", payload: { organizationId: "org-a", shopId: "shop-a", limit: 100 }, attempt: 0, createdAt: new Date().toISOString() },
+  );
+  assert.deepEqual(result, { fetched: 1, applied: 1 });
+  assert.equal(jobs.length, 1);
+  assert.deepEqual((jobs[0] as { name: string; payload: Record<string, unknown> }).name, "pancake-catalog-reconcile.v1");
+  assert.deepEqual((jobs[0] as { payload: Record<string, unknown> }).payload, { organizationId: "org-a", shopId: "shop-a", limit: 100, updatedSince: undefined });
+});
+
 test("Pancake reconciliation deduplicates product rows while retaining variations", async () => {
   const statements: Array<{ sql: string; values: readonly unknown[] }> = [];
   const database = {

@@ -813,6 +813,14 @@ export async function processPancakeCatalogReconcile(env: PancakeCatalogEnv, dat
       }
       await tx.query("UPDATE public.pancake_catalog_shop_bindings SET reconcile_status=$1,reconcile_cursor=$2,reconcile_updated_since=$3,reconcile_completed_at=CASE WHEN $4 THEN now() ELSE reconcile_completed_at END,reconcile_fetched_count=reconcile_fetched_count+$5,reconcile_applied_count=reconcile_applied_count+$6,reconcile_skipped_count=reconcile_skipped_count+$7,reconcile_last_fetched_count=CASE WHEN $4 THEN $5 ELSE reconcile_last_fetched_count END,reconcile_last_applied_count=CASE WHEN $4 THEN $6 ELSE reconcile_last_applied_count END,updated_at=now() WHERE id=$8 AND organization_id=$9", [complete ? "completed" : "running", complete ? null : String(pageResult.page + 1), updatedSince ?? null, complete, products.length, applied, Math.max(0, products.length - applied), state.id, payload.organizationId]);
     });
+    if (pageResult.page < pageResult.totalPages && env.COMMERCE_QUEUE) {
+      await env.COMMERCE_QUEUE.send(createCommerceJob("pancake-catalog-reconcile.v1", {
+        organizationId: payload.organizationId,
+        shopId: payload.shopId,
+        limit: payload.limit,
+        updatedSince,
+      }));
+    }
   } catch (error) {
     await database.query("UPDATE public.pancake_catalog_shop_bindings SET reconcile_status='failed',reconcile_error_count=reconcile_error_count+1,reconcile_last_error=$1,updated_at=now() WHERE id=$2 AND organization_id=$3", [error instanceof PancakeApiError ? error.code : "pancake_reconciliation_failed", state.id, payload.organizationId]);
     throw error;
