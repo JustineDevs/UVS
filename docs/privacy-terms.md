@@ -6,7 +6,7 @@
 
 ## Executive Summary
 
-This document specifies product requirements for a music commerce stack for a retail business in the Philippines. The current runtime implementation uses Pancake POS as the operational source for catalog, stock, orders, COD collection, and fulfillment; a Worker integration for validation and projections; Next.js for storefront/account/owner UI; and Webcake CMS for presentation metadata. J&T handoff is performed through Pancake POS. This PRD remains a product-intake document, so unresolved aspirations below must not be treated as implemented runtime behavior.
+This document specifies product requirements for a music commerce stack for a retail business in the Philippines. The current runtime implementation uses Pancake POS as the operational source for catalog, stock, orders, COD collection, and fulfillment; a Worker integration for validation, projections, and environment-gated HitPay hosted-payment reconciliation; Next.js for storefront/account/owner UI; and Webcake CMS for presentation metadata. J&T handoff is performed through Pancake POS. This PRD remains a product-intake document, so unresolved aspirations below must not be treated as implemented runtime behavior.
 
 ***
 

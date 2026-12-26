@@ -333,7 +333,7 @@ The following rows are taken from the submitted **Business Requirement Form** (`
 | Minimum reorder level | **1000** per SKU (stated in form) |
 | Customer Google login | **Yes**: faster checkout |
 | Pre-orders when out of stock | **Yes** |
-| Payment methods (current) | **COD only** |
+| Payment methods (historical intake snapshot) | **COD only**; current runtime also supports environment-gated HitPay QR/card checkout |
 | Promo codes / vouchers | **Yes** |
 | Fit/option guide on PDP | **Yes** |
 | Return / exchange | Flexibility level **3** (scale in form); details in `docs/Exchange Policy Details.md` |
