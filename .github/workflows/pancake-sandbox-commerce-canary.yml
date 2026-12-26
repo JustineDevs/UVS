@@ -1,11 +1,6 @@
 name: pancake-sandbox-commerce-canary
 
 on:
-  workflow_run:
-    workflows:
-      - pancake-sandbox-worker-deploy
-    types:
-      - completed
   workflow_dispatch:
 
 permissions: {}
@@ -18,14 +13,10 @@ concurrency:
 
 jobs:
   sandbox-canary:
-    if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev') ||
-      (github.event_name == 'workflow_run' &&
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.head_branch == 'dev')
+    if: github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: preview-sandbox
+    environment: preview
     permissions:
       contents: read
     env:
@@ -38,15 +29,13 @@ jobs:
       UVS_STRESS_PROFILE: sandbox-mutation
       UVS_STRESS_ALLOW_EXTERNAL_MUTATION: "1"
       UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED: "1"
-      UVS_STRESS_WORKER_ORIGIN: https://uvs-backend-preview-sandbox.pcg0255.workers.dev
+      UVS_STRESS_WORKER_ORIGIN: https://uvs-backend-preview.pcg0255.workers.dev
       INTERNAL_API_KEY: ${{ secrets.INTERNAL_API_KEY }}
       UVS_STRESS_SANDBOX_PERMIT: ${{ secrets.UVS_STRESS_SANDBOX_PERMIT }}
       PANCAKE_POS_API_URL: https://pos.pages.fm/api/v1
       PANCAKE_POS_API_KEY: ${{ secrets.PANCAKE_POS_API_KEY }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"

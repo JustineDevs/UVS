@@ -119,6 +119,7 @@ jobs:
           PANCAKE_POS_API_KEY: ${{ secrets.PANCAKE_POS_API_KEY }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          UVS_STRESS_SANDBOX_PERMIT: ${{ needs.resolve-target.outputs.target == 'preview' && secrets.UVS_STRESS_SANDBOX_PERMIT || '' }}
         run: pnpm exec node scripts/check-deployment-env.mjs "${{ needs.resolve-target.outputs.target }}"
       - name: Verify Worker code
         run: |
@@ -132,6 +133,9 @@ jobs:
             test -n "$UVS_PRODUCTION_ORGANIZATION_ID"
             pnpm exec node scripts/cloudflare-worker-config-preflight.mjs --production-org "$UVS_PRODUCTION_ORGANIZATION_ID"
           fi
+      - name: Verify production external integrations
+        if: needs.resolve-target.outputs.target == 'production'
+        run: pnpm check:external-integrations
       - name: Synchronize Worker runtime secrets
         env:
           AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
@@ -147,18 +151,20 @@ jobs:
           RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          UVS_STRESS_SANDBOX_PERMIT: ${{ needs.resolve-target.outputs.target == 'preview' && secrets.UVS_STRESS_SANDBOX_PERMIT || '' }}
         run: |
           worker_name="${{ needs.resolve-target.outputs.target == 'preview' && 'uvs-backend-preview' || 'uvs-backend-production' }}"
           for secret_name in AUTH_SECRET CMS_ADMIN_JWT_SECRET COURIER_TELEMETRY_SECRET CRON_SECRET HITPAY_API_KEY HITPAY_SALT INTERNAL_API_KEY JWT_SECRET PANCAKE_POS_API_KEY RESEND_API_KEY RESEND_FROM_EMAIL SUPABASE_SECRET_KEY SUPABASE_URL; do
             printf '%s' "${!secret_name}" | pnpm exec wrangler secret put "$secret_name" --name "$worker_name" >/dev/null
           done
+          if [ "${{ needs.resolve-target.outputs.target }}" = "preview" ]; then
+            test -n "$UVS_STRESS_SANDBOX_PERMIT"
+            printf '%s' "$UVS_STRESS_SANDBOX_PERMIT" | pnpm exec wrangler secret put UVS_STRESS_SANDBOX_PERMIT --name "$worker_name" >/dev/null
+          fi
       - name: Verify Worker secret inventory
         run: |
           pnpm exec wrangler secret list --name "${{ needs.resolve-target.outputs.target == 'preview' && 'uvs-backend-preview' || 'uvs-backend-production' }}" > /tmp/uvs-worker-secrets.json
           pnpm exec node scripts/check-worker-secrets.mjs /tmp/uvs-worker-secrets.json "${{ needs.resolve-target.outputs.target }} Worker"
-      - name: Verify production external integrations
-        if: needs.resolve-target.outputs.target == 'production'
-        run: pnpm check:external-integrations
       - name: Apply and verify Worker database schema
         run: pnpm db:migrate:worker
       - name: Deploy preview Worker
@@ -197,6 +203,11 @@ jobs:
           UVS_HEALTH_SCOPE: ${{ needs.resolve-target.outputs.target == 'preview' && 'preview' || 'production' }}
           UVS_REQUIRE_CATALOG_PRODUCTS: "1"
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          # Cloudflare and Vercel can briefly serve the prior version while the
+          # new deployment propagates. Keep this bounded and fail if it never
+          # reaches the reviewed commit.
+          UVS_HEALTH_PROPAGATION_ATTEMPTS: "12"
+          UVS_HEALTH_PROPAGATION_DELAY_MS: "5000"
           # This workflow deploys only the Worker. The Storefront is deployed
           # independently; its own release workflow owns commit identity.
           EXPECTED_STOREFRONT_COMMIT: ""

@@ -7,7 +7,7 @@ dotenv.config({ path: ".env.local", override: false });
 
 const PREVIEW_TENANT = "uvs-preview";
 const PREVIEW_SHOP = "1943092442";
-const SANDBOX_WORKER = "https://uvs-backend-preview-sandbox.pcg0255.workers.dev";
+const PREVIEW_WORKER = "https://uvs-backend-preview.pcg0255.workers.dev";
 const FIXTURE_PREFIX = "UVS-SMOKE-FIXTURE-";
 
 function fail(error, details = {}) {
@@ -64,9 +64,9 @@ function runtime() {
   if (process.env.UVS_STRESS_ALLOW_EXTERNAL_MUTATION !== "1") throw new Error("canary_external_mutation_opt_in_required");
   if (process.env.DEFAULT_ORGANIZATION_ID !== PREVIEW_TENANT || process.env.PANCAKE_SHOP_ID !== PREVIEW_SHOP) throw new Error("canary_requires_preview_scope");
   if (process.env.UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED !== "1") throw new Error("canary_requires_logistics_boundary_verification");
-  if (process.env.PANCAKE_ORDER_CREATION_ENABLED !== "true") throw new Error("canary_requires_order_creation_enabled_on_dedicated_sandbox_worker");
+  if (process.env.PANCAKE_ORDER_CREATION_ENABLED !== "true") throw new Error("canary_requires_order_creation_enabled_on_preview_worker");
   const worker = String(process.env.UVS_STRESS_WORKER_ORIGIN || "").replace(/\/$/u, "");
-  if (worker !== SANDBOX_WORKER) throw new Error("canary_requires_dedicated_sandbox_worker");
+  if (worker !== PREVIEW_WORKER) throw new Error("canary_requires_preview_worker");
   return {
     worker,
     internalKey: required("INTERNAL_API_KEY"),

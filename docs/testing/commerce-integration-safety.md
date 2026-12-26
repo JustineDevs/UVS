@@ -80,8 +80,8 @@ The repository now includes the guarded canary workflow:
 .github/workflows/pancake-sandbox-commerce-canary.yml
 ```
 
-It is manual-only, restricted to `dev`, requires the `preview-sandbox` GitHub
-environment and the dedicated `uvs-backend-preview-sandbox` Worker, consumes a short-lived one-order permit, creates a sandbox
+It is manual-only, restricted to `dev`, uses the existing `Preview` GitHub
+environment and `uvs-backend-preview` Worker, consumes a short-lived one-order permit, creates a sandbox
 gateway checkout from the retained Preview fixture catalog, and explicitly
 requires `logisticsMode: "held"` with `fulfillmentEnabled: false`. It does not
 claim to test a courier-side sandbox. Before passing, it replays the same

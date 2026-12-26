@@ -144,29 +144,6 @@ test('live check can target only the deployed environment being released', async
   ]);
 });
 
-test('live check can include the dedicated sandbox Worker without checking a Storefront', async () => {
-  const requested = [];
-  const response = { status: 200, json: async () => ({ status: 'ok', databaseRoles: { app: true }, catalog: { ready: true }, configuration: 'ready', missingConfigurationCount: 0, worker: { readyReachable: true, origin: 'https://preview' }, deployment: { commitSha: 'reviewed-commit' }, products: [{ id: 'p1' }] }) };
-  const failures = await runChecks({
-    scope: 'preview',
-    includeSandbox: true,
-    workerPreview: 'https://preview',
-    workerSandbox: 'https://sandbox',
-    storefrontPreview: 'https://preview-storefront',
-    expectedStorefrontCommit: 'reviewed-commit',
-    expectedWorkerCommit: 'reviewed-commit',
-    fetchImpl: async (url) => { requested.push(url); return response; },
-  });
-  assert.deepEqual(failures, []);
-  assert.deepEqual(requested, [
-    'https://preview/readyz',
-    'https://preview/store/pancake/catalog?limit=1',
-    'https://sandbox/readyz',
-    'https://sandbox/store/pancake/catalog?limit=1',
-    'https://preview-storefront/api/health/sop',
-  ]);
-});
-
 test('live check uses the Vercel protection bypass only as a request header', async () => {
   const headersSeen = [];
   const response = { status: 200, json: async () => ({ status: 'ok', databaseRoles: { app: true }, catalog: { ready: true }, configuration: 'ready', missingConfigurationCount: 0, worker: { readyReachable: true, origin: 'https://preview' }, deployment: { commitSha: 'reviewed-commit' }, products: [{ id: 'p1' }] }) };

@@ -14,6 +14,7 @@
     "dev": {
       "name": "uvs-backend-preview",
       "workers_dev": true,
+      "triggers": { "crons": ["*/10 * * * *"] },
       "queues": {
         "producers": [
           { "binding": "COMMERCE_QUEUE", "queue": "uvs-commerce-dev" },
@@ -38,19 +39,25 @@
         "PANCAKE_SHOP_ID": "1943092442",
         "PANCAKE_POS_API_URL": "https://pos.pages.fm/api/v1",
         "PANCAKE_CATALOG_MAX_STALENESS_SECONDS": "1800",
-        "PANCAKE_ORDER_CREATION_ENABLED": "false",
+        "PANCAKE_ORDER_CREATION_ENABLED": "true",
         "PANCAKE_SHIPPING_FEE_MAJOR": "0",
-        "PANCAKE_SHIPPING_ALLOWED_PROVINCES": "",
-        "PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED": "false",
+        "PANCAKE_SHIPPING_ALLOWED_PROVINCES": "Metro Manila",
+        "PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED": "true",
         "HITPAY_API_BASE_URL": "https://api.sandbox.hit-pay.com",
         "PAYMENT_COD_ENABLED": "true",
         "PAYMENT_QRPH_ENABLED": "true",
-        "PAYMENT_CARD_ENABLED": "true"
+        "PAYMENT_CARD_ENABLED": "true",
+        "UVS_STRESS_PROFILE": "sandbox-mutation",
+        "UVS_STRESS_ALLOW_EXTERNAL_MUTATION": "1",
+        "UVS_STRESS_SANDBOX_ORGANIZATION_ID": "uvs-preview",
+        "UVS_STRESS_SANDBOX_SHOP_ID": "1943092442",
+        "UVS_STRESS_LOGISTICS_SANDBOX_VERIFIED": "1"
       },
     },
     "production": {
       "name": "uvs-backend-production",
       "workers_dev": true,
+      "triggers": { "crons": ["*/10 * * * *"] },
       "queues": {
         "producers": [
           { "binding": "COMMERCE_QUEUE", "queue": "uvs-commerce-production" },

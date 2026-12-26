@@ -15,7 +15,7 @@ const validConfig = `
         "APP_ENV": "dev",
         "PANCAKE_SHOP_ID": "1943092442",
         "PANCAKE_POS_API_URL": "https://pos.pages.fm/api/v1",
-        "PANCAKE_ORDER_CREATION_ENABLED": "false",
+        "PANCAKE_ORDER_CREATION_ENABLED": "true",
         "PANCAKE_SHIPPING_ALLOWED_PROVINCES": "",
         "PANCAKE_SHIPPING_SERVICEABILITY_VERIFIED": "false",
         "HITPAY_API_BASE_URL": "https://api.sandbox.hit-pay.com",
