@@ -5,7 +5,6 @@ import {
   logCommerceObservabilityServer,
   sanitizeCommerceObservabilityPayload,
 } from "./commerce-observability";
-import { logCheckoutCompletionEvent } from "./checkout-telemetry";
 
 test("client commerce telemetry excludes financial completion authority", () => {
   assert.equal(isAllowedClientCommerceEvent("checkout_quote_changed"), true);
@@ -48,24 +47,4 @@ test("server commerce logs do not emit cart or order identifiers", () => {
   assert.equal(lines[0]?.includes("order_private"), false);
   assert.equal(lines[0]?.includes('"cart_present":true'), true);
   assert.equal(lines[0]?.includes('"order_present":true'), true);
-});
-
-test("checkout completion logs retain correlation fields without raw IDs", () => {
-  const original = console.info;
-  const lines: string[] = [];
-  console.info = (line?: unknown) => lines.push(String(line));
-  try {
-    logCheckoutCompletionEvent({
-      stage: "cod_place_order",
-      outcome: "success",
-      cartIdSuffix: "cart_private",
-      orderId: "order_private",
-    });
-  } finally {
-    console.info = original;
-  }
-  assert.equal(lines[0]?.includes("cart_private"), false);
-  assert.equal(lines[0]?.includes("order_private"), false);
-  assert.equal(lines[0]?.includes('"cart_id_present":true'), true);
-  assert.equal(lines[0]?.includes('"order_id_present":true'), true);
 });

@@ -1,5 +1,5 @@
 -- Migration 035: payment_receipts table for manual payment proof uploads.
--- Admin reviews and confirms, then manually captures payment in Medusa when applicable.
+-- Admin reviews and confirms, then manually captures payment in Webcake when applicable.
 
 create table if not exists public.payment_receipts (
   id             uuid primary key default gen_random_uuid(),

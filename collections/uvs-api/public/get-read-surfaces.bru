@@ -1,0 +1,48 @@
+meta {
+  name: Storefront public read surfaces
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{workerBaseUrl}}{{publicPath}}
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+script:pre-request {
+  const path = bru.runner.iterationData.get("public_path");
+  if (!path) throw new Error("public_path is required");
+  bru.setVar("publicPath", path);
+}
+
+tests {
+  test("public read surface returns the declared contract", function () {
+    const expected = Number(bru.runner.iterationData.get("expected_status"));
+    const path = bru.runner.iterationData.get("public_path");
+    if (path === "/readyz") {
+      expect(res.getStatus()).to.be.oneOf([200, 503]);
+      return;
+    }
+    expect(res.getStatus()).to.equal(expected);
+  });
+
+  test("public read surface returns its declared body format", function () {
+    const format = bru.runner.iterationData.get("body_format");
+    if (format === "xml") {
+      expect(res.getBody()).to.be.a("string");
+      expect(res.getBody()).to.contain("<urlset");
+    } else {
+      expect(res.getBody()).to.be.an("object");
+    }
+  });
+}
+
+docs {
+  Exercises the public storefront, content, catalog, and review read boundaries without authentication or provider mutation. The CSV controls the route and expected contract.
+  Public CMS and category misses use a short, explicit negative cache; private and configuration errors remain uncached.
+}

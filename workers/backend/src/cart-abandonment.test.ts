@@ -19,3 +19,32 @@ test("cart abandonment rejects unsigned direct requests before database access",
   assert.equal(response.status, 401);
   assert.equal(db.statements.length, 0);
 });
+
+test("blocked recovery email does not consume the resend deduplication window", async () => {
+  const body = JSON.stringify({ email: "customer@example.com", lines: [{ id: "line-1" }] });
+  const db = database();
+  const response = await handleCartAbandonmentRequest(
+    new Request("https://worker.test/store/cart/abandonment", {
+      method: "POST",
+      headers: {
+        "x-storefront-signature": createHmac("sha256", secret).update(body).digest("base64url"),
+        "Content-Type": "application/json",
+      },
+      body,
+    }),
+    db,
+    {
+      AUTH_SECRET: secret,
+      STOREFRONT_CART_RECOVERY_EMAIL: "1",
+      RESEND_API_KEY: "test-key",
+      RESEND_FROM_EMAIL: "store@example.test",
+      APP_ENV: "dev",
+      UVS_E2E_LOCAL: "1",
+      UVS_STRESS_PROFILE: "local-simulated",
+      UVS_STRESS_ALLOW_EXTERNAL_MUTATION: "1",
+    },
+  );
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: "external_mutation_blocked" });
+  assert.equal(db.statements.some((statement) => statement.includes("cart_recovery_send_log")), false);
+});

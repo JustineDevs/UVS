@@ -5,6 +5,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { isMissingTableOrSchemaError } from "./supabase-errors.js";
 import { assertPaymentCheckoutTransition } from "./payment-state-machine.js";
 
+export const COD_PAYMENT_PROVIDER = "cod" as const;
+
 export type PaymentAttemptRow = {
   id: string;
   organization_id: string | null;
@@ -12,15 +14,18 @@ export type PaymentAttemptRow = {
   cart_id: string;
   order_id: string | null;
   provider: string;
+  payment_method: "cod" | "gateway";
+  collection_state: string;
+  risk_state: string;
   provider_session_id: string | null;
   provider_payment_id: string | null;
   status: string;
   checkout_state: string;
   amount_minor: number | null;
   currency: string | null;
-  medusa_payment_session_id: string | null;
-  medusa_payment_id: string | null;
-  medusa_order_id: string | null;
+  webcake_payment_session_id: string | null;
+  webcake_payment_id: string | null;
+  webcake_order_id: string | null;
   last_error: string | null;
   idempotency_key: string | null;
   webhook_last_event_id: string | null;
@@ -80,12 +85,13 @@ export type RegisterPaymentAttemptInput = {
   organizationId?: string;
   cartId: string;
   provider: string;
+  paymentMethod?: "cod" | "gateway";
   amountMinor: number;
   currencyCode: string;
   quoteFingerprint?: string;
   variantIds?: string[];
   productIds?: string[];
-  medusaPaymentSessionId?: string;
+  webcakePaymentSessionId?: string;
   providerSessionId?: string;
   providerPaymentId?: string;
   idempotencyKey?: string;
@@ -202,6 +208,8 @@ export async function registerPaymentAttempt(
   supabase: SupabaseClient,
   input: RegisterPaymentAttemptInput,
 ): Promise<{ correlationId: string; reused: boolean }> {
+  const paymentMethod = input.paymentMethod ??
+    (input.provider === COD_PAYMENT_PROVIDER ? "cod" : "gateway");
   const existing = await findOpenPaymentAttemptForCart(
     supabase,
     input.cartId,
@@ -225,10 +233,11 @@ export async function registerPaymentAttempt(
             : {}),
           ...nextQuotePayload,
         },
+        payment_method: paymentMethod,
       };
       if (input.organizationId?.trim()) patch.organization_id = input.organizationId.trim();
-      if (input.medusaPaymentSessionId) {
-        patch.medusa_payment_session_id = input.medusaPaymentSessionId;
+      if (input.webcakePaymentSessionId) {
+        patch.webcake_payment_session_id = input.webcakePaymentSessionId;
       }
       if (input.providerSessionId) {
         patch.provider_session_id = input.providerSessionId;
@@ -271,13 +280,16 @@ export async function registerPaymentAttempt(
     correlation_id: correlationId,
     cart_id: input.cartId,
     provider: input.provider,
+    payment_method: paymentMethod,
+    collection_state: paymentMethod === "cod" ? "cod_pending" : "authorizing",
+    risk_state: "not_checked",
     status: "initiated",
     checkout_state: "awaiting_provider",
     amount_minor: input.amountMinor,
     currency: input.currencyCode.toLowerCase(),
     quote_fingerprint: normalizeQuoteFingerprint(input.quoteFingerprint) || null,
     quote_version: 1,
-    medusa_payment_session_id: input.medusaPaymentSessionId ?? null,
+    webcake_payment_session_id: input.webcakePaymentSessionId ?? null,
     provider_session_id: input.providerSessionId ?? null,
     provider_payment_id: input.providerPaymentId ?? null,
     idempotency_key: input.idempotencyKey ?? null,
@@ -288,14 +300,14 @@ export async function registerPaymentAttempt(
   return { correlationId, reused: false };
 }
 
-export async function findPaymentAttemptByMedusaOrderId(
+export async function findPaymentAttemptByWebcakeOrderId(
   supabase: SupabaseClient,
-  medusaOrderId: string,
+  webcakeOrderId: string,
 ): Promise<PaymentAttemptRow | null> {
   const { data, error } = await supabase
     .from("payment_attempts")
     .select("*")
-    .eq("medusa_order_id", medusaOrderId)
+    .eq("webcake_order_id", webcakeOrderId)
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -330,7 +342,7 @@ export async function updatePaymentAttemptByCorrelationId(
       PaymentAttemptRow,
       | "status"
       | "checkout_state"
-      | "medusa_order_id"
+      | "webcake_order_id"
       | "last_error"
       | "finalize_attempts"
       | "order_id"
@@ -390,12 +402,12 @@ export async function mergePaymentAttemptProviderPayload(
   });
 }
 
-export async function mergePaymentAttemptPayloadByMedusaOrderId(
+export async function mergePaymentAttemptPayloadByWebcakeOrderId(
   supabase: SupabaseClient,
-  medusaOrderId: string,
+  webcakeOrderId: string,
   merge: Record<string, unknown>,
 ): Promise<void> {
-  const row = await findPaymentAttemptByMedusaOrderId(supabase, medusaOrderId);
+  const row = await findPaymentAttemptByWebcakeOrderId(supabase, webcakeOrderId);
   if (!row) return;
   await mergePaymentAttemptProviderPayload(supabase, row.correlation_id, merge);
 }
@@ -438,7 +450,7 @@ export async function listStuckPaymentAttempts(
     .from("payment_attempts")
     .select("*")
     .in("status", ["paid_awaiting_order", "finalizing_order"])
-    .is("medusa_order_id", null)
+    .is("webcake_order_id", null)
     .order("updated_at", { ascending: true })
     .limit(limit);
   if (error) {

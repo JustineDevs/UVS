@@ -23,10 +23,9 @@ export function CartSyncOnSignIn() {
     if (status !== "authenticated" || !session?.user?.email || ran.current) {
       return;
     }
-    if (window.location.pathname === "/checkout/stripe-return" || window.location.pathname === "/checkout/hosted-return") {
-      return;
-    }
     ran.current = true;
+    const controller = new AbortController();
+    let active = true;
     void (async () => {
       try {
         const guestLines = readCart();
@@ -34,6 +33,7 @@ export function CartSyncOnSignIn() {
           const res = await fetch("/api/cart/merge", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
+            signal: controller.signal,
             body: JSON.stringify({
               mergeKey: getCartMergeKey(),
               guestLines: guestLines.map((l) => ({
@@ -42,6 +42,7 @@ export function CartSyncOnSignIn() {
               })),
             }),
           });
+          if (!active || controller.signal.aborted) return;
           if (res.status === 401) {
             // Keep the API unauthenticated response strict, but do not retry a
             // stale client session forever from the shared storefront layout.
@@ -57,14 +58,23 @@ export function CartSyncOnSignIn() {
           writeCart(mergedLines);
           await refresh();
         } else {
-          const res = await fetch("/api/cart/attach-customer", { method: "POST" });
+          const res = await fetch("/api/cart/attach-customer", {
+            method: "POST",
+            signal: controller.signal,
+          });
+          if (!active || controller.signal.aborted) return;
           if (res.status === 401) return;
           if (!res.ok) throw new Error("Cart attachment failed");
         }
       } catch {
+        if (!active || controller.signal.aborted) return;
         ran.current = false;
       }
     })();
+    return () => {
+      active = false;
+      controller.abort();
+    };
   }, [status, session?.user?.email, refresh]);
 
   return null;

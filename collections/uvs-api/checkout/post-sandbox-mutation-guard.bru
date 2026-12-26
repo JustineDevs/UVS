@@ -1,0 +1,47 @@
+meta {
+  name: Reject checkout before sandbox mutation
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{workerBaseUrl}}/store/checkout/preview
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Idempotency-Key: sandbox-guard-{{stateMatrixVariantId}}
+}
+
+body:json {
+  {
+    "paymentMethod": "gateway",
+    "gatewayMethod": "card",
+    "lines": []
+  }
+}
+
+tests {
+  test("rejects the request before any sandbox provider mutation", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+
+  test("returns a structured error contract", function () {
+    expect(res.getBody()).to.be.an("object");
+    expect(res.getBody()).to.have.property("error").that.is.a("string");
+  });
+}
+
+docs {
+  Contract coverage for the external-mutation safety boundary. Invalid checkout
+  input must fail before a sandbox Pancake order slot or HitPay payment request
+  can be claimed. This request is intentionally safe to run in local simulation.
+  The provider adapters additionally require the durable permit slot covered by
+  workers/backend/src/external-mutation-safety.test.ts. A provider timeout after
+  the external order is not acknowledged must leave the Pancake saga failed and
+  release the checkout inventory hold; it must not leave an accepted-but-hidden
+  order or a permanently reserved stock row.
+}

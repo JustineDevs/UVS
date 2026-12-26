@@ -2,28 +2,28 @@
 
 | Field | Value |
 |-------|--------|
-| **Status** | Accepted (observed in CI config for this workflow) |
+| **Status** | Superseded (the referenced workflow was removed during the unified `apps/web` migration) |
 | **Checklist #** | 26 |
 | **Tier** | T6 Release gate |
 
 ## Context
 
-`stress-test/e2e/helpers/checkout.ts` skips PSP tests when credentials missing unless strict mode is on. `.github/workflows/e2e-release-gate.yml` sets `CI_STRICT_E2E: "1"` for `pnpm test:e2e:critical`. A separate investigation claimed strict mode was missing; that is **false for this workflow**. Other workflows under `.github/workflows/` currently **do not** run `test:e2e:critical`, so the remaining risk is **future** workflows that run E2E without setting the env.
+`scripts/stress-test/e2e/helpers/checkout.ts` skips PSP tests when credentials are missing unless strict mode is on. The former `.github/workflows/e2e-release-gate.yml` set `CI_STRICT_E2E: "1"`, but that workflow was removed during the unified `apps/web` migration. The active `.github/workflows/release-gate.yml` runs the static and logic release gate only; it does not run `pnpm test:e2e:critical` by default. The current risk is therefore explicit: browser release proof can be omitted unless the critical suite is run separately with strict prerequisites.
 
-## Decision (target state)
+## Historical decision
 
-All workflows that assert release readiness for checkout must set strict mode or explicitly document why they intentionally allow skips.
+Any workflow that asserts release readiness for checkout must set strict mode or explicitly document why it intentionally allows skips. This remains the policy, but the former E2E workflow is no longer active.
 
 ## Concrete plan
 
 1. Grep `.github/workflows` for `test:e2e` and verify `CI_STRICT_E2E` parity.
-2. Add CI lint script `scripts/check-e2e-strict.mjs` optional guard.
-3. Document in `stress-test/README.md` the meaning of strict mode for operators.
+2. Add a replacement browser gate only after its local fixtures and runtime prerequisites are provisioned deterministically.
+3. Document in `docs/validation-truth-matrix.md` whether the active release workflow runs browser proof.
 
 ## Acceptance criteria
 
-- `e2e-release-gate` remains strict as today.
-- No duplicate workflow silently runs checkout E2E without strict flag unless named "optional".
+- No active workflow silently runs checkout E2E without strict flag unless named "optional".
+- The release workflow must not claim browser proof while it runs only `pnpm release-gate`.
 
 ## Rollback
 

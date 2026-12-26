@@ -9,7 +9,7 @@ import {
 import { cmsFormSubmissionPayloadSchema } from "@universal-music-store/validation";
 
 import {
-  createStorefrontAnonSupabase,
+  createStorefrontPublishableSupabase,
   createStorefrontServiceSupabase,
 } from "@/lib/storefront-supabase";
 import {
@@ -26,7 +26,7 @@ import { parseBoundedJson } from "@/lib/bounded-request-body";
 const MAX_PUBLIC_FORM_BODY_BYTES = 16 * 1024;
 
 type ContactFormRouteDeps = {
-  createAnonSupabase?: () => SupabaseClient | null;
+  createPublishableSupabase?: () => SupabaseClient | null;
   createServiceSupabase?: () => SupabaseClient | null;
   getIp?: (_req: NextRequest) => string;
   rateLimit?: typeof rateLimitFixedWindow;
@@ -39,7 +39,7 @@ type ContactFormRouteDeps = {
 };
 
 const defaultDeps: Required<ContactFormRouteDeps> = {
-  createAnonSupabase: createStorefrontAnonSupabase,
+  createPublishableSupabase: createStorefrontPublishableSupabase,
   createServiceSupabase: createStorefrontServiceSupabase,
   getIp: getRequestIp,
   rateLimit: rateLimitFixedWindow,
@@ -52,7 +52,7 @@ const defaultDeps: Required<ContactFormRouteDeps> = {
 };
 
 function pickWriteClient(deps: Required<ContactFormRouteDeps>) {
-  return deps.createServiceSupabase() ?? deps.createAnonSupabase();
+  return deps.createServiceSupabase() ?? deps.createPublishableSupabase();
 }
 
 export async function handleCmsFormSubmissionRequest(

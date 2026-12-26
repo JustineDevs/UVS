@@ -1,25 +1,25 @@
 import { NextResponse } from "next/server";
 import { NextRequest, type NextFetchEvent } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { isEmailAllowedForGuideDemos } from "@/lib/admin-allowed-emails";
 import { checkAdminRateLimit } from "@/lib/admin-rate-limit";
 import { E2E_SESSION_COOKIE } from "@/lib/e2e-session-constants";
+import { isLocalAuthBypassEnabled } from "@/lib/auth-policy";
 
 async function updateSupabaseSession(request: NextRequest): Promise<NextResponse> {
   let response = NextResponse.next({ request: { headers: request.headers } });
   if (
-    process.env.UVS_E2E_LOCAL === "1" &&
     process.env.UVS_E2E_REAL_SESSION === "1" &&
     process.env.VERCEL !== "1" &&
+    (process.env.UVS_E2E_LOCAL === "1" || process.env.NODE_ENV === "development") &&
     request.cookies.has(E2E_SESSION_COOKIE)
   ) return response;
   // Keep the documented local-auth development mode consistent with the page/session layer.
   // Never allow this bypass in production, even if a stale environment value is present.
-  if (process.env.AUTH_DISABLED === "true" && process.env.NODE_ENV !== "production") {
+  if (isLocalAuthBypassEnabled()) {
     return response;
   }
   const url = process.env.SUPABASE_URL?.trim();
-  const key = process.env.SUPABASE_ANON_KEY?.trim();
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
   if (!url || !key) return response;
   const supabase = createServerClient(url, key, {
     cookies: {
@@ -32,10 +32,9 @@ async function updateSupabaseSession(request: NextRequest): Promise<NextResponse
     },
   });
   const { data } = await supabase.auth.getUser();
-  if (!data.user && (request.nextUrl.pathname.startsWith("/admin") || request.nextUrl.pathname.startsWith("/guide-demos"))) {
-    const signIn = request.nextUrl.clone(); signIn.pathname = "/sign-in"; signIn.searchParams.set("callbackUrl", request.nextUrl.pathname); return NextResponse.redirect(signIn);
+  if (!data.user && request.nextUrl.pathname.startsWith("/admin")) {
+    const signIn = request.nextUrl.clone(); signIn.pathname = "/login"; signIn.searchParams.set("callbackUrl", request.nextUrl.pathname); return NextResponse.redirect(signIn);
   }
-  if (data.user && request.nextUrl.pathname.startsWith("/guide-demos") && !isEmailAllowedForGuideDemos(data.user.email)) return NextResponse.redirect(new URL("/admin?denied=guide-demos", request.url));
   return response;
 }
 
@@ -54,15 +53,15 @@ function ensureRequestId(request: NextRequest): {
 }
 
 async function hasSupabaseUser(request: NextRequest): Promise<boolean> {
-  if (process.env.AUTH_DISABLED === "true" && process.env.NODE_ENV !== "production") return true;
+  if (isLocalAuthBypassEnabled()) return true;
   if (
-    process.env.UVS_E2E_LOCAL === "1" &&
     process.env.UVS_E2E_REAL_SESSION === "1" &&
     process.env.VERCEL !== "1" &&
+    (process.env.UVS_E2E_LOCAL === "1" || process.env.NODE_ENV === "development") &&
     request.cookies.has(E2E_SESSION_COOKIE)
   ) return true;
   const url = process.env.SUPABASE_URL?.trim();
-  const key = process.env.SUPABASE_ANON_KEY?.trim();
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
   if (!url || !key) return false;
   const supabase = createServerClient(url, key, {
     cookies: {
@@ -125,24 +124,6 @@ export default async function middleware(req: NextRequest, _event: NextFetchEven
       limited.headers.set("retry-after", String(Math.max(1, Math.ceil((rate.resetAt - Date.now()) / 1000))));
       limited.headers.set("x-request-id", requestId);
       return limited;
-    }
-  }
-  if (p === "/api/integrations/channels/webhook") {
-    const res = NextResponse.next({
-      request: { headers: requestHeaders },
-    });
-    res.headers.set("x-request-id", requestId);
-    return res;
-  }
-  if (p === "/api/integrations/chat-orders/intake") {
-    const key = requestWithId.headers.get("x-internal-key");
-    const expected = process.env.INTERNAL_CHAT_INTAKE_KEY?.trim();
-    if (expected && key === expected) {
-      const res = NextResponse.next({
-        request: { headers: requestHeaders },
-      });
-      res.headers.set("x-request-id", requestId);
-      return res;
     }
   }
   // API handlers own authentication and authorization. Avoid a second Supabase

@@ -1,0 +1,20 @@
+meta {
+  name: Post Back In Stock
+  type: http
+  seq: 94
+}
+
+post {
+  url: {{webBaseUrl}}/api/back-in-stock
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+}
+
+docs {
+  Source: apps/web/src/app/api/back-in-stock/route.ts
+  Payload hint: email, productId, optional productSlug, optional variantId.
+}

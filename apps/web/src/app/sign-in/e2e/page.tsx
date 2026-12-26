@@ -16,6 +16,7 @@ import {
   firstAdminAllowedEmail,
   isAdminE2eCredentialsConfigured,
 } from "@/lib/admin-allowed-emails";
+import { safeInternalPath } from "@/lib/safe-internal-path";
 
 export const metadata: Metadata = {
   title: "E2E staff sign-in",
@@ -49,10 +50,7 @@ export default async function AdminE2eSignInPage({
   }
 
   const sp = await searchParams;
-  const callback =
-    typeof sp.callbackUrl === "string" && sp.callbackUrl.startsWith("/")
-      ? sp.callbackUrl
-      : "/admin";
+  const callback = safeInternalPath(sp.callbackUrl, "/admin");
 
   const e2eDefaultEmail = firstAdminAllowedEmail();
 
@@ -74,7 +72,7 @@ export default async function AdminE2eSignInPage({
             defaultEmail={e2eDefaultEmail}
           />
           <p className="text-center text-sm text-on-surface-variant">
-            <Link href="/sign-in" className="font-medium text-primary underline">
+            <Link href="/login" className="font-medium text-primary underline">
               Standard staff sign-in (Google)
             </Link>
           </p>

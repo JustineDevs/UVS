@@ -11,6 +11,7 @@ import { cookies } from "next/headers";
 import { isSameOriginMutation } from "@/lib/request-origin";
 import { readResponseJson } from "@/lib/read-response-json";
 import { cartBindResponseSchema } from "@/lib/admin-api-contracts";
+import { workerApiUrl } from "@/lib/worker-api-url";
 
 async function handlePOST(req: Request) {
   if (!isSameOriginMutation(req)) {
@@ -35,10 +36,10 @@ async function handlePOST(req: Request) {
   }
   if (ownership.status !== 200) return NextResponse.json(ownership.body, { status: ownership.status });
 
-  const apiUrl = process.env.API_URL?.trim().replace(/\/$/, "");
+  const apiUrl = workerApiUrl(`/store/carts/${encodeURIComponent(cartId)}`);
   if (!apiUrl) return NextResponse.json({ error: "Commerce Worker is unavailable" }, { status: 503 });
   try {
-    const response = await fetch(`${apiUrl}/store/carts/${encodeURIComponent(cartId)}`, {
+    const response = await fetch(apiUrl, {
       cache: "no-store",
       headers: { Accept: "application/json" },
     });

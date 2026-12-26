@@ -1,13 +1,28 @@
 # Architecture Overview
 
-## Verified Status
+## Document status
 
-- Smoke harness: `pnpm test:e2e:critical`
-- Result: `16 passed, 2 skipped`
-- Key regressions fixed during this pass:
-  - Supabase Auth SSR is the only application authentication runtime.
-  - Admin auth middleware now exports `withAuth` correctly.
-  - Storefront and admin unauthenticated API surfaces now return `401` instead of `500`.
+This is the current repository architecture reference. Test counts and browser
+observations belong in dated validation reports, not in this durable overview;
+see [the validation truth matrix](docs/validation-truth-matrix.md) for the
+latest recorded evidence.
+
+## Current deployment contract
+
+| Environment             | Web                                                            | Worker                   | Data and provider boundary                                                                            |
+| ----------------------- | -------------------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------- |
+| Local / Preview (`dev`) | `http://localhost:3000` or `https://preview.uvmusicstore.shop` | `uvs-backend-preview`    | Preview Supabase project, CMS organization `uvs-preview`, Pancake shop `1943092442`, HitPay Sandbox   |
+| Production (`main`)     | `https://uvmusicstore.shop`                                    | `uvs-backend-production` | Production Supabase project, CMS organization `uvs-production`, Pancake shop `430189493`, HitPay live |
+
+Local and Preview are one non-production `dev` environment with different web
+origins. Production values are never selected by a browser parameter or copied
+into Local/Preview. Vendor credentials remain in Worker/deployment secret
+stores; browser code uses the Worker BFF only.
+
+The required promotion path is `feature/fix branch → dev pull request → main
+pull request`. Direct pushes to `main` and feature-to-`main` pull requests are
+not allowed. See [AGENTS.md](AGENTS.md), [README.md](README.md), and the
+[documentation index](docs/README.md) for the operational rules.
 
 ## System Summary
 
@@ -16,7 +31,7 @@ This repository is a monorepo ecommerce platform with:
 - `apps/web`: customer-facing shop, account, checkout, content, wishlist, reviews
 - `apps/web`: staff dashboard, catalog, inventory, orders, CMS, POS, settings
 - `workers/backend`: Worker-native commerce, platform, admin, webhook, and compliance API
-- `packages/*`: shared UI, SDK, validation, database, and business-domain packages
+- `packages/*`: shared UI, types, validation, database, and business-domain packages
 
 ## Core UX Stack
 
@@ -24,7 +39,7 @@ This repository is a monorepo ecommerce platform with:
 - UI system: `packages/ui` primitives plus app-specific chrome and shells
 - Auth: Supabase Auth SSR with Google OAuth
 - Commerce data: Supabase PostgreSQL through Cloudflare Hyperdrive; Redis-compatible persistence and queues use Worker-compatible services
-- Analytics/guardrails: PostHog, Vercel Analytics, BotId protection, consent banner
+- Analytics/guardrails: Vercel Analytics, BotId protection, consent banner
 
 ## High-Level Data Flow
 
@@ -34,12 +49,10 @@ flowchart LR
   Browser --> Admin[apps/web]
   Storefront --> Worker[workers/backend]
   Admin --> Worker
-  Admin --> PlatformData[packages/platform-data]
-  Storefront --> PlatformData
   Admin --> UI[packages/ui]
   Storefront --> UI
-  Storefront --> SDK[packages/sdk]
-  Admin --> SDK
+  Storefront --> Shared[packages/types + packages/platform-data]
+  Admin --> Shared
 ```
 
 ## Storefront
@@ -85,19 +98,14 @@ flowchart LR
 - `/cart`
   - Cart overview and update path
 - `/checkout`
-  - Checkout shell with payment provider selection, session-aware cart state, trust and review surfaces
-  - Components: `CheckoutClient`, payment provider rows, `CheckoutTrustBadges`, `PayPalEmbeddedCheckout`, payment-return helpers
+  - Checkout shell with cash-on-delivery selection, session-aware cart state, trust and review surfaces
+  - Components: `CheckoutClient`, `CheckoutTrustBadges`, and order review helpers
   - Metadata: checkout-specific page title/description
-- `/checkout/stripe-return`
-  - Hosted payment return handling
-- `/checkout/hosted-return`
-  - Hosted return page for external PSP flows
 - `/order-confirmation/[orderId]`
   - Post-purchase confirmation and receipt summary
-- `/track`
-  - Tracking lookup entry
-- `/track/[orderId]`
-  - Tracking detail by order or token
+- Public tracking routes were retired. Order tracking is now available only
+  from the authenticated account order detail route at
+  `/account/orders/[orderId]`.
 - `/returns`
   - Returns policy and workflow entry
 
@@ -134,14 +142,13 @@ flowchart LR
 - `/cookies`
 - `/accessibility`
 - `/maintenance`
-- `/errors/[code]`
 - `/site-map` (human-readable route; `/sitemap.xml` is the machine-readable metadata sitemap)
 
 ### Storefront API Routes
 
 Primary domains:
 
-- Auth: `/api/auth/[...nextauth]`
+- Auth: Supabase Auth SSR session routes and Worker-backed auth/session checks
 - Account: `/api/account/profile`, `/api/account/profile/status`, `/api/account/orders/[orderId]/cancel`
 - Cart: `/api/cart/resume`, `/api/cart/merge`, `/api/cart/attach-customer`, `/api/cart/bind`, `/api/cart/abandonment`
 - Checkout: `/api/checkout/*` including promo, available payment methods, COD payload/place-order, totals preview, stock verification, receipt upload, telemetry, completion
@@ -159,12 +166,12 @@ Shared shell and behavior:
 
 - `StorefrontHeader`, `StorefrontMainNav`, `StorefrontNav`, `StorefrontFooter`, `StorefrontUtilityBar`
 - `StorefrontPublicChrome`, `GlobalRouteMotion`, `SmoothScrollProvider`
-- `CookieConsentBanner`, `VercelWebAnalytics`, `PostHogAnalytics`
+- `CookieConsentBanner`, `VercelWebAnalytics`
 
 Commerce and conversion:
 
 - `AddToCartSection`, `CartSyncOnSignIn`, `CartAbandonmentBeacon`
-- `CheckoutTrustBadges`, `PayPalEmbeddedCheckout`, `PaymentProviderLogo`
+- `CheckoutTrustBadges`
 - `ProductGalleryCarousel`, `ProductImageZoom`, `ProductQuickViewModal`, `QuickViewButton`
 - `ProductRatingNearTitle`, `ReviewStarRatingDisplay`, `ProductReviewsSection`, `ProductReviewsFeedClient`, `ProductReviewForm`
 - `ProductQaSection`, `ProductDetailsAccordions`, `ShippingDeliveryEstimate`, `TrustBadgesStrip`
@@ -251,7 +258,6 @@ Content and utility:
 - `/admin/cms/media`
 - `/admin/cms/navigation`
 - `/admin/cms/pages`
-- `/admin/cms/payment-links`
 - `/admin/cms/redirects`
 - `/admin/cms/site-map`
 - `/admin/cms/users`
@@ -275,8 +281,9 @@ Content and utility:
 
 Primary domains:
 
-- Auth/session enforcement: `/api/auth/[...nextauth]`
-- Orders, payments, receipts, refunds: `/api/admin/orders/*`, `/api/admin/payments/*`, `/api/admin/receipts`, `/api/admin/payment-health`, `/api/admin/reconciliation`
+- Auth/session enforcement: Supabase Auth SSR sessions plus Worker-backed
+  authorization checks
+- Orders, cash-on-delivery receipts, refunds: `/api/admin/orders/*`, `/api/admin/receipts`, `/api/admin/reconciliation`
 - Catalog: `/api/admin/catalog/*`
 - CMS: `/api/admin/cms/*`
 - CRM: `/api/admin/crm/*`
@@ -284,7 +291,7 @@ Primary domains:
 - Devices and POS: `/api/admin/devices/*`, `/api/admin/pos/*`, `/api/pos/commerce/*` (Worker-backed web gateway)
 - Employees and shifts: `/api/admin/employees/*`, `/api/admin/shifts/*`, `/api/admin/pin-approval`
 - Workflow and monitoring: `/api/admin/workflow/*`, `/api/admin/audit-logs`, `/api/admin/tasks/today`, `/api/admin/sse`
-- Integrations: `/api/admin/payments/provider-operation`, `/api/integrations/*`
+- Integrations: `/api/integrations/*`
 - Commerce metrics and analytics: `/api/admin/analytics/*`, `/api/admin/commerce-recovery-metrics`, `/api/admin/cost-visibility`
 
 ### Admin UX Component Inventory
@@ -293,7 +300,7 @@ Shell and navigation:
 
 - `AdminDashboardChrome`, `AdminSidebar`, `AdminCommandPalette`, `AdminToastProvider`
 - `AdminPageShell`, `AdminBreadcrumbs`, `AdminPageTitleWithHelp`, `AdminPageHelpTip`
-- `AdminPageState`, `AdminPageStatusBadge`, `AdminTechnicalDetails`
+- `AdminPageState`, `AdminPageStatusBadge`
 - `AdminCmsSectionNav`, `CmsPageFrame`, `CrudManagerLayout`, `CollapsibleInspectorColumn`
 
 Operational views:
@@ -309,7 +316,7 @@ CMS and catalog:
 
 - `CmsAnnouncementEditor`, `CmsBlogEditor`, `CmsBlogManager`, `CmsCategoryEditor`
 - `CmsCommerceSearch`, `CmsExperimentsManager`, `CmsFormsTable`, `CmsMediaManager`
-- `CmsNavigationEditor`, `CmsPageBlocksEditor`, `CmsPagesManager`, `CmsPaymentLinksManager`
+- `CmsNavigationEditor`, `CmsPageBlocksEditor`, `CmsPagesManager`
 - `CmsRedirectsManager`, `CmsSiteMapPanel`
 - `CatalogMediaManager`, `CatalogMediaPickerDialog`, `CatalogMediaPreview`
 - `CatalogMutationImpactPanel`, `CatalogProductPreview`, `CatalogUnifiedMediaList`
@@ -318,7 +325,7 @@ CMS and catalog:
 Auth and utilities:
 
 - `SupabaseSessionProvider`, `AdminGoogleSignInButton`, `AdminPreferenceSync`
-- `LenisProvider`, `PostHogAnalytics`, `VercelWebAnalytics`
+- `LenisProvider`, `VercelWebAnalytics`
 - `AdminE2eCredentialsForm`, `ChatIntakeForm`
 
 ### Admin Metadata Pattern
@@ -390,12 +397,12 @@ These primitives are the basis for forms, lists, dialogs, command palettes, chec
   - authenticated admin operations across dashboard, orders, inventory, catalog, POS, CMS, settings, CRM, devices, loyalty, employees, campaigns, analytics, offline queue, receipts, audit, chat orders, and finance reconciliation
   - guest storefront commerce flow across `/`, `/shop`, `/shop/[slug]`, `/checkout`, and `/sign-in`
   - storefront API hardening
-- Route coverage manifests live in `stress-test/e2e/manifests/` and map smoke tags to the key public/admin entry points in the unified web app.
+- Route coverage manifests live in `scripts/stress-test/e2e/manifests/` and map smoke tags to the key public/admin entry points in the unified web app.
 - Component coverage manifests capture the main UI primitives and test IDs used by the harness.
 
 ## Remaining Coverage Gap
 
-- The remaining unverified leg is the signed-in customer checkout stress path in `stress-test/e2e/flows/end-to-end-stress-journey.spec.ts`.
+- The remaining unverified leg is the signed-in customer checkout stress path in `scripts/stress-test/e2e/flows/end-to-end-stress-journey.spec.ts`.
 - That path requires a real storefront customer `storageState` created from a Google sign-in session.
 - No customer storage-state artifact exists in this workspace, so the harness can verify the guest storefront flow and admin security checks but cannot complete the authenticated customer stress journey here.
 - This is an external-state prerequisite, not a storefront code defect.
@@ -412,5 +419,5 @@ These primitives are the basis for forms, lists, dialogs, command palettes, chec
   - `packages/ui/src/components/ui/`
 - Shared commerce rules and data contracts:
   - `packages/platform-data/`
-  - `packages/sdk/`
+  - `packages/types/` and `packages/platform-data/`
   - `packages/validation/`

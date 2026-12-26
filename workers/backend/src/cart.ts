@@ -39,7 +39,10 @@ type AddLineRow = {
   allow_backorder: boolean;
   unit_price: string | number | null;
   available_quantity: string | number;
+  quantity: number;
 };
+
+type CartLineInput = { variantId: string; quantity: number };
 
 export async function getCartById(
   cartId: string,
@@ -51,8 +54,8 @@ export async function getCartById(
     `SELECT c.id AS cart_id, c.region_id, c.sales_channel_id, c.currency_code, c.email, c.metadata,
             i.id AS item_id, i.title, i.quantity, i.variant_id, i.product_id,
             i.unit_price, i.thumbnail, i.variant_title, i.product_handle, i.variant_sku
-     FROM public.cart c
-     LEFT JOIN public.cart_line_item i ON i.cart_id = c.id AND i.deleted_at IS NULL
+     FROM public.storefront_cart c
+     LEFT JOIN public.storefront_cart_line_item i ON i.cart_id = c.id AND i.deleted_at IS NULL
      WHERE c.id = $1 AND c.deleted_at IS NULL AND c.completed_at IS NULL
      ORDER BY i.created_at, i.id`,
     [normalized],
@@ -176,20 +179,20 @@ export async function handleCreateCartRequest(
     async () => {
       const cartId = `cart_${crypto.randomUUID()}`;
       await database.query(
-        `INSERT INTO public.cart
+        `INSERT INTO public.storefront_cart
            (id, region_id, sales_channel_id, currency_code, created_at, updated_at)
          VALUES ($1, $2, $3, $4, now(), now())`,
         [cartId, regionId, salesChannelId, currencyCode],
       );
       return jsonResponse({
-        cart: {
-          id: cartId,
-          region_id: regionId,
-          sales_channel_id: salesChannelId,
-          currency_code: currencyCode,
-          items: [],
-        },
-      }, 201);
+          cart: {
+            id: cartId,
+            region_id: regionId,
+            sales_channel_id: salesChannelId,
+            currency_code: currencyCode,
+            items: [],
+          },
+        }, 201);
     },
   );
   return result.response;
@@ -231,7 +234,7 @@ async function insertCartAddress(
 ): Promise<string> {
   const id = `cartaddr_${crypto.randomUUID()}`;
   await transaction.query(
-    `INSERT INTO public.cart_address
+    `INSERT INTO public.storefront_cart_address
        (id, company, first_name, last_name, address_1, address_2, city,
         country_code, province, postal_code, phone, created_at, updated_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now(), now())`,
@@ -294,43 +297,43 @@ export async function handleCartUpdateRequest(
     async () => {
       try {
         const updated = await withWorkerTransaction(database, async (transaction) => {
-          const existing = await transaction.query<{ id: string }>(
-            `SELECT id FROM public.cart
+            const existing = await transaction.query<{ id: string }>(
+              `SELECT id FROM public.storefront_cart
              WHERE id = $1 AND deleted_at IS NULL AND completed_at IS NULL FOR UPDATE`,
-            [cartId],
-          );
-          if (!existing.rows[0]) return false;
-          const shippingId = addressInputs.shipping
-            ? await insertCartAddress(transaction, addressInputs.shipping)
-            : input.shipping_address === null
-              ? null
-              : undefined;
-          const billingId = addressInputs.billing
-            ? await insertCartAddress(transaction, addressInputs.billing)
-            : input.billing_address === null
-              ? null
-              : undefined;
-          await transaction.query(
-            `UPDATE public.cart SET
+              [cartId],
+            );
+            if (!existing.rows[0]) return false;
+            const shippingId = addressInputs.shipping
+              ? await insertCartAddress(transaction, addressInputs.shipping)
+              : input.shipping_address === null
+                ? null
+                : undefined;
+            const billingId = addressInputs.billing
+              ? await insertCartAddress(transaction, addressInputs.billing)
+              : input.billing_address === null
+                ? null
+                : undefined;
+            await transaction.query(
+              `UPDATE public.storefront_cart SET
                email = CASE WHEN $2::boolean THEN $3 ELSE email END,
                shipping_address_id = CASE WHEN $4::boolean THEN $5 ELSE shipping_address_id END,
                billing_address_id = CASE WHEN $6::boolean THEN $7 ELSE billing_address_id END,
                metadata = CASE WHEN $8::boolean THEN $9::jsonb ELSE metadata END,
                updated_at = now()
              WHERE id = $1`,
-            [
-              cartId,
-              hasEmail,
-              email,
-              shippingId !== undefined,
-              shippingId,
-              billingId !== undefined,
-              billingId,
-              hasMetadata,
-              hasMetadata ? JSON.stringify(metadata) : null,
-            ],
-          );
-          return true;
+              [
+                cartId,
+                hasEmail,
+                email,
+                shippingId !== undefined,
+                shippingId,
+                billingId !== undefined,
+                billingId,
+                hasMetadata,
+                hasMetadata ? JSON.stringify(metadata) : null,
+              ],
+            );
+            return true;
         });
         if (!updated) return jsonResponse({ error: "cart_not_found" }, 404);
         const cart = await getCartById(cartId, database);
@@ -372,8 +375,8 @@ export async function updateCartLineQuantity(
                FROM public.product_variant_inventory_item pvi
                JOIN public.inventory_level il ON il.inventory_item_id = pvi.inventory_item_id AND il.deleted_at IS NULL
                WHERE pvi.variant_id = i.variant_id AND pvi.deleted_at IS NULL), 0) AS available_quantity
-       FROM public.cart_line_item i
-       JOIN public.cart c ON c.id = i.cart_id
+       FROM public.storefront_cart_line_item i
+       JOIN public.storefront_cart c ON c.id = i.cart_id
        LEFT JOIN public.product_variant v ON v.id = i.variant_id AND v.deleted_at IS NULL
        WHERE i.id = $1 AND i.cart_id = $2 AND i.deleted_at IS NULL AND c.deleted_at IS NULL AND c.completed_at IS NULL
        FOR UPDATE`,
@@ -388,13 +391,13 @@ export async function updateCartLineQuantity(
       throw new Error("insufficient_stock");
     if (quantity === 0) {
       await transaction.query(
-        `UPDATE public.cart_line_item SET deleted_at = now(), updated_at = now() WHERE id = $1`,
+        `UPDATE public.storefront_cart_line_item SET deleted_at = now(), updated_at = now() WHERE id = $1`,
         [lineId],
       );
       return { updated: false, removed: true };
     }
     await transaction.query(
-      `UPDATE public.cart_line_item SET quantity = $1, updated_at = now() WHERE id = $2`,
+      `UPDATE public.storefront_cart_line_item SET quantity = $1, updated_at = now() WHERE id = $2`,
       [quantity, lineId],
     );
     return { updated: true, removed: false };
@@ -461,56 +464,74 @@ export async function handleCartLineQuantityRequest(
   return result.response;
 }
 
-export async function addCartLine(
+export async function addCartLines(
   cartId: string,
-  variantId: string,
-  quantity: number,
+  lines: CartLineInput[],
   database: WorkerDatabaseClient,
-): Promise<{ lineId: string; quantity: number; unitPrice: number }> {
-  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10_000)
-    throw new Error("invalid_cart_quantity");
+): Promise<Array<{ lineId: string; quantity: number; unitPrice: number }>> {
+  if (!lines.length || lines.length > 100) throw new Error("invalid_cart_line");
+  if (
+    lines.some(
+      ({ variantId, quantity }) =>
+        !variantId.trim() ||
+        variantId.length > 255 ||
+        !Number.isInteger(quantity) ||
+        quantity < 1 ||
+        quantity > 10_000,
+    )
+  )
+    throw new Error("invalid_cart_line");
   return withWorkerTransaction(database, async (transaction) => {
     const result = await transaction.query<AddLineRow>(
-      `SELECT c.id AS cart_id, c.currency_code, p.id AS product_id, p.title AS product_title,
+      `WITH requested(variant_id, quantity) AS (
+         SELECT * FROM unnest($2::text[], $3::integer[])
+       )
+       SELECT c.id AS cart_id, c.currency_code, p.id AS product_id, p.title AS product_title,
               p.handle AS product_handle, p.description AS product_description, p.thumbnail,
               v.id AS variant_id, v.title AS variant_title, v.sku AS variant_sku, v.allow_backorder,
+              requested.quantity,
               (SELECT pr.amount FROM public.product_variant_price_set pvps
                JOIN public.price pr ON pr.price_set_id = pvps.price_set_id
                WHERE pvps.variant_id = v.id AND pvps.deleted_at IS NULL AND pr.deleted_at IS NULL
-                 AND pr.currency_code = c.currency_code AND (pr.min_quantity IS NULL OR pr.min_quantity <= $3)
-                 AND (pr.max_quantity IS NULL OR pr.max_quantity >= $3)
+                 AND pr.currency_code = c.currency_code AND (pr.min_quantity IS NULL OR pr.min_quantity <= requested.quantity)
+                 AND (pr.max_quantity IS NULL OR pr.max_quantity >= requested.quantity)
                ORDER BY pr.amount ASC LIMIT 1) AS unit_price,
               COALESCE((SELECT SUM(il.stocked_quantity - il.reserved_quantity)
                FROM public.product_variant_inventory_item pvi
                JOIN public.inventory_level il ON il.inventory_item_id = pvi.inventory_item_id AND il.deleted_at IS NULL
                WHERE pvi.variant_id = v.id AND pvi.deleted_at IS NULL), 0) AS available_quantity
-       FROM public.cart c
-       JOIN public.product_variant v ON v.id = $2 AND v.deleted_at IS NULL
+       FROM public.storefront_cart c
+       JOIN requested ON true
+       JOIN public.product_variant v ON v.id = requested.variant_id AND v.deleted_at IS NULL
        JOIN public.product p ON p.id = v.product_id AND p.status = 'published' AND p.deleted_at IS NULL
        WHERE c.id = $1 AND c.deleted_at IS NULL AND c.completed_at IS NULL
        FOR UPDATE OF c`,
-      [cartId, variantId, quantity],
-    );
-    const row = result.rows[0];
-    if (!row) throw new Error("cart_or_variant_not_found");
-    const unitPrice = Number(row.unit_price);
-    if (!Number.isFinite(unitPrice) || unitPrice < 0)
-      throw new Error("variant_price_unavailable");
-    if (!row.allow_backorder && Number(row.available_quantity) < quantity)
-      throw new Error("insufficient_stock");
-    const lineId = `line_${crypto.randomUUID()}`;
-    await transaction.query(
-      `INSERT INTO public.cart_line_item
-       (id, cart_id, title, subtitle, thumbnail, quantity, variant_id, product_id, product_title,
-        product_description, product_handle, variant_sku, variant_title, unit_price, raw_unit_price)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $3, $9, $10, $11, $12, $13, jsonb_build_object('value', $13::numeric))`,
       [
+        cartId,
+        lines.map(({ variantId }) => variantId),
+        lines.map(({ quantity }) => quantity),
+      ],
+    );
+    if (result.rows.length !== lines.length)
+      throw new Error("cart_or_variant_not_found");
+    const prepared = result.rows.map((row) => {
+      const unitPrice = Number(row.unit_price);
+      if (!Number.isFinite(unitPrice) || unitPrice < 0)
+        throw new Error("variant_price_unavailable");
+      if (!row.allow_backorder && Number(row.available_quantity) < row.quantity)
+        throw new Error("insufficient_stock");
+      return { row, lineId: `line_${crypto.randomUUID()}`, unitPrice };
+    });
+    const values: unknown[] = [];
+    const tuples = prepared.map(({ row, lineId, unitPrice }) => {
+      const start = values.length;
+      values.push(
         lineId,
         cartId,
         row.product_title,
         null,
         normalizeCatalogMediaUrl(row.thumbnail),
-        quantity,
+        row.quantity,
         row.variant_id,
         row.product_id,
         row.product_description,
@@ -518,10 +539,32 @@ export async function addCartLine(
         row.variant_sku,
         row.variant_title,
         unitPrice,
-      ],
+      );
+      const p = (offset: number) => `$${start + offset + 1}`;
+      return `(${p(0)},${p(1)},${p(2)},${p(3)},${p(4)},${p(5)},${p(6)},${p(7)},${p(2)},${p(8)},${p(9)},${p(10)},${p(11)},${p(12)},jsonb_build_object('value',${p(12)}::numeric))`;
+    });
+    await transaction.query(
+      `INSERT INTO public.storefront_cart_line_item
+       (id, cart_id, title, subtitle, thumbnail, quantity, variant_id, product_id, product_title,
+        product_description, product_handle, variant_sku, variant_title, unit_price, raw_unit_price)
+       VALUES ${tuples.join(",")}`,
+      values,
     );
-    return { lineId, quantity, unitPrice };
+    return prepared.map(({ lineId, row, unitPrice }) => ({
+      lineId,
+      quantity: row.quantity,
+      unitPrice,
+    }));
   });
+}
+
+export async function addCartLine(
+  cartId: string,
+  variantId: string,
+  quantity: number,
+  database: WorkerDatabaseClient,
+): Promise<{ lineId: string; quantity: number; unitPrice: number }> {
+  return (await addCartLines(cartId, [{ variantId, quantity }], database))[0];
 }
 
 export async function handleAddCartLineRequest(
@@ -540,20 +583,55 @@ export async function handleAddCartLineRequest(
   } catch {
     return jsonResponse({ error: "invalid_json" }, 400);
   }
-  if (
-    !parsed ||
-    typeof parsed !== "object" ||
-    Array.isArray(parsed) ||
-    !("variant_id" in parsed) ||
-    typeof parsed.variant_id !== "string"
-  )
+  const lines =
+    parsed &&
+    typeof parsed === "object" &&
+    !Array.isArray(parsed) &&
+    "lines" in parsed &&
+    Array.isArray(parsed.lines)
+      ? parsed.lines.map((line) => {
+          if (
+            !line ||
+            typeof line !== "object" ||
+            Array.isArray(line) ||
+            !("variant_id" in line) ||
+            typeof line.variant_id !== "string"
+          )
+            return null;
+          return {
+            variantId: line.variant_id,
+            quantity:
+              "quantity" in line && typeof line.quantity === "number"
+                ? line.quantity
+                : 1,
+          };
+        })
+      : parsed &&
+          typeof parsed === "object" &&
+          !Array.isArray(parsed) &&
+          "variant_id" in parsed &&
+          typeof parsed.variant_id === "string"
+        ? [
+            {
+              variantId: parsed.variant_id,
+              quantity:
+                "quantity" in parsed && typeof parsed.quantity === "number"
+                  ? parsed.quantity
+                  : 1,
+            },
+          ]
+        : null;
+  if (!lines || lines.some((line) => line === null))
     return jsonResponse({ error: "invalid_cart_line" }, 400);
-  const variantId = parsed.variant_id;
-  const quantity =
-    "quantity" in parsed && typeof parsed.quantity === "number"
-      ? parsed.quantity
-      : 1;
-  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10_000)
+  const normalizedLines = lines as CartLineInput[];
+  if (!normalizedLines.length || normalizedLines.length > 100)
+    return jsonResponse({ error: "invalid_cart_line" }, 400);
+  if (
+    normalizedLines.some(
+      ({ quantity }) =>
+        !Number.isInteger(quantity) || quantity < 1 || quantity > 10_000,
+    )
+  )
     return jsonResponse({ error: "invalid_cart_quantity" }, 400);
   const result = await executeIdempotently(
     new HyperdriveIdempotencyStore(database),
@@ -561,8 +639,10 @@ export async function handleAddCartLineRequest(
     await requestHash(request, body),
     async () => {
       try {
-        const line = await addCartLine(cartId, variantId, quantity, database);
-        return jsonResponse({ cart: { id: cartId }, line_item: line });
+        const added = await addCartLines(cartId, normalizedLines, database);
+        return normalizedLines.length === 1
+          ? jsonResponse({ cart: { id: cartId }, line_item: added[0] })
+          : jsonResponse({ cart: { id: cartId }, line_items: added });
       } catch (error) {
         const message = safeCartError(error, "cart_line_add_failed");
         const status =

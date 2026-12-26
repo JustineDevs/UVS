@@ -1,8 +1,8 @@
--- Idempotent POS offline sync: one Medusa order per client sale id (IndexedDB key).
+-- Idempotent POS offline sync: one Webcake order per client sale id (IndexedDB key).
 
 CREATE TABLE IF NOT EXISTS pos_offline_commit_idempotency (
   client_sale_id text PRIMARY KEY,
-  medusa_order_id text NOT NULL,
+  webcake_order_id text NOT NULL,
   display_id text,
   created_at timestamptz NOT NULL DEFAULT now()
 );

@@ -190,7 +190,7 @@ test("cart discards stock-max bug storage before reading a new cart", async () =
   Object.defineProperty(globalThis, "localStorage", { configurable: true, value: originalStorage });
 });
 
-test("wishlist-style add keeps the latest catalog metadata while adding one unit", async () => {
+test("repeated add keeps the latest catalog metadata while adding one unit", async () => {
   const { addCartLine, readCart, clearCart } = await import("./cart");
   const originalWindow = globalThis.window;
   const originalStorage = globalThis.localStorage;
@@ -204,7 +204,7 @@ test("wishlist-style add keeps the latest catalog metadata while adding one unit
   Object.defineProperty(globalThis, "localStorage", { configurable: true, value: localStorage });
 
   addCartLine({
-    variantId: "wishlist-v1",
+    variantId: "repeat-v1",
     quantity: 1,
     slug: "guitar",
     name: "Guitar",
@@ -214,7 +214,7 @@ test("wishlist-style add keeps the latest catalog metadata while adding one unit
     price: 100,
   });
   addCartLine({
-    variantId: "wishlist-v1",
+    variantId: "repeat-v1",
     quantity: 1,
     slug: "guitar",
     name: "Guitar",
@@ -324,6 +324,27 @@ test("cart currency is normalized and survives catalog reconciliation", () => {
     status: "current",
   }]);
   assert.equal(merged[0]?.currencyCode, "USD");
+});
+
+test("cart reconciliation replaces a stale thumbnail with catalog media", () => {
+  const merged = mergeReconciledCartLines([{
+    variantId: "v1",
+    quantity: 1,
+    slug: "guitar",
+    name: "Guitar",
+    sku: "G-1",
+    type: "Acoustic",
+    finish: "Natural",
+    price: 100,
+    thumbnail: "https://cdn.test/stale.jpg",
+  }], [{
+    variantId: "v1",
+    quantity: 1,
+    price: 100,
+    thumbnail: "https://cdn.test/current.jpg",
+    status: "current",
+  }]);
+  assert.equal(merged[0]?.thumbnail, "https://cdn.test/current.jpg");
 });
 
 test("mergeReconciledCartLines preserves unavailable lines instead of deleting the bag", () => {

@@ -1,0 +1,20 @@
+meta {
+  name: Post Admin Employees By Id Pin
+  type: http
+  seq: 68
+}
+
+post {
+  url: {{webBaseUrl}}/api/admin/employees/{{id}}/pin
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/employees/[id]/pin/route.ts
+}

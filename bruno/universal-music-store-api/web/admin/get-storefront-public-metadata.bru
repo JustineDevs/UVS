@@ -1,0 +1,19 @@
+meta {
+  name: Get Admin Storefront Public Metadata
+  type: http
+  seq: 86
+}
+
+get {
+  url: {{webBaseUrl}}/api/admin/storefront-public-metadata
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/storefront-public-metadata/route.ts
+}

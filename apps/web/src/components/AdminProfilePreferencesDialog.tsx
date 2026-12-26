@@ -14,7 +14,7 @@ import {
 } from "@universal-music-store/ui";
 import Link from "next/link";
 import { useSession } from "@/lib/auth-client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export function AdminProfilePreferencesDialog() {
   const { data: session, update } = useSession();
@@ -22,6 +22,7 @@ export function AdminProfilePreferencesDialog() {
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const savingRef = useRef(false);
 
   useEffect(() => {
     if (open) {
@@ -31,12 +32,17 @@ export function AdminProfilePreferencesDialog() {
   }, [open, session?.user?.name]);
 
   const save = useCallback(async () => {
+    if (savingRef.current) return;
+    savingRef.current = true;
     setSaving(true);
     setError(null);
     try {
       const r = await fetch("/api/admin/profile", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": `admin-profile-${crypto.randomUUID()}`,
+        },
         body: JSON.stringify({ name }),
       });
       const j = (await r.json()) as { error?: string };
@@ -46,6 +52,7 @@ export function AdminProfilePreferencesDialog() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Save failed");
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   }, [name, update]);
@@ -58,7 +65,7 @@ export function AdminProfilePreferencesDialog() {
           className="mb-2 flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left transition-colors hover:bg-slate-200"
         >
           <div
-            className="h-8 w-8 shrink-0 overflow-hidden rounded-full bg-surface-container-high bg-no-repeat"
+            className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-container-high text-xs font-bold text-slate-700 bg-no-repeat"
             role="img"
             aria-label={`${session?.user?.name || session?.user?.email || "Staff"} avatar`}
             style={{
@@ -66,7 +73,11 @@ export function AdminProfilePreferencesDialog() {
               backgroundPosition: "center",
               backgroundSize: "cover",
             }}
-          />
+          >
+            <span aria-hidden className="absolute inset-0 flex items-center justify-center bg-slate-200/70">
+              {(session?.user?.name ?? session?.user?.email ?? "S").trim().charAt(0).toUpperCase()}
+            </span>
+          </div>
           <div className="flex min-w-0 flex-col overflow-hidden">
             <span className="truncate text-xs font-bold text-primary">
               {session?.user?.email ?? "Staff"}

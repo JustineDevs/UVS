@@ -22,8 +22,8 @@ CREATE INDEX IF NOT EXISTS idx_jobs_runnable
 
 CREATE TABLE IF NOT EXISTS public.payment_refund_audit (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  medusa_order_id text NOT NULL,
-  medusa_payment_id text NOT NULL,
+  webcake_order_id text NOT NULL,
+  webcake_payment_id text NOT NULL,
   amount_minor bigint NOT NULL,
   actor_email text,
   note text,
@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS public.payment_refund_audit (
   completed_at timestamptz
 );
 
-CREATE INDEX IF NOT EXISTS idx_refund_audit_order ON public.payment_refund_audit (medusa_order_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_refund_audit_order ON public.payment_refund_audit (webcake_order_id, created_at DESC);
 
 ALTER TABLE public.payment_refund_audit ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "service_role_full_access" ON public.payment_refund_audit;
@@ -43,16 +43,16 @@ CREATE POLICY "service_role_full_access" ON public.payment_refund_audit
 
 CREATE TABLE IF NOT EXISTS public.customer_return_request_audit (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  medusa_order_id text NOT NULL,
+  webcake_order_id text NOT NULL,
   customer_email text NOT NULL,
   items jsonb NOT NULL DEFAULT '[]',
   note text,
-  medusa_response jsonb,
+  webcake_response jsonb,
   staff_review_job_id uuid,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE INDEX IF NOT EXISTS idx_return_audit_order ON public.customer_return_request_audit (medusa_order_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_return_audit_order ON public.customer_return_request_audit (webcake_order_id, created_at DESC);
 
 ALTER TABLE public.customer_return_request_audit ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "service_role_full_access" ON public.customer_return_request_audit;

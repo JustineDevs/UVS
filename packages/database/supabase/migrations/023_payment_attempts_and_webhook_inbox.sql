@@ -1,4 +1,4 @@
--- Operational payment lifecycle (Medusa remains commerce SoR). Bridge/ledger only.
+-- Operational payment lifecycle (Webcake remains commerce SoR). Bridge/ledger only.
 -- @see internal audit: payment state & reconciliation service
 
 CREATE TABLE IF NOT EXISTS public.payment_attempts (
@@ -13,9 +13,9 @@ CREATE TABLE IF NOT EXISTS public.payment_attempts (
   checkout_state text NOT NULL DEFAULT 'awaiting_provider',
   amount_minor bigint,
   currency text,
-  medusa_payment_session_id text,
-  medusa_payment_id text,
-  medusa_order_id text,
+  webcake_payment_session_id text,
+  webcake_payment_id text,
+  webcake_order_id text,
   last_error text,
   idempotency_key text,
   provider_payload jsonb NOT NULL DEFAULT '{}',
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS public.payment_attempts (
 CREATE INDEX IF NOT EXISTS idx_payment_attempts_cart ON public.payment_attempts (cart_id);
 CREATE INDEX IF NOT EXISTS idx_payment_attempts_status ON public.payment_attempts (status, updated_at DESC);
 CREATE INDEX IF NOT EXISTS idx_payment_attempts_open ON public.payment_attempts (status, checkout_state)
-  WHERE medusa_order_id IS NULL;
+  WHERE webcake_order_id IS NULL;
 
 CREATE UNIQUE INDEX IF NOT EXISTS payment_attempts_one_open_per_cart_provider
   ON public.payment_attempts (cart_id, provider)

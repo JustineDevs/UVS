@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "siteName": "Universal Music Store",
+  "defaultLocale": "en",
+  "navigation": "navigation.json",
+  "pagesDirectory": "pages",
+  "componentsDirectory": "../src/components/cms"
+}

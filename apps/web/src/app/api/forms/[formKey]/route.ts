@@ -3,7 +3,7 @@ import { handleCmsFormSubmissionRequest } from "@/lib/cms-form-route-handler";
 import {
   isRecaptchaConfigured,
   verifyRecaptchaAction,
-} from "@/lib/recaptcha-enterprise";
+} from "@/lib/recaptcha";
 import { parseBoundedJson } from "@/lib/bounded-request-body";
 import { isSameOriginMutation } from "@/lib/request-origin";
 import { readResponseJson } from "@/lib/read-response-json";

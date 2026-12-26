@@ -71,7 +71,7 @@ function serialize(node: ParsedNode): string {
   return `<${name}${attributes}>${(node.children ?? []).map(serialize).join("")}</${name}>`;
 }
 
-/** Applies persisted Vvveb child mutations using the same element-relative paths as the editor bridge. */
+/** Applies persisted VisualEditor child mutations using the same element-relative paths as the editor bridge. */
 export function applyCmsDomOverrides(markup: string, overrides: Record<string, Record<string, unknown>>): string {
   if (!markup.trim()) return markup;
   const root = parseDocument(markup) as unknown as ParsedNode;

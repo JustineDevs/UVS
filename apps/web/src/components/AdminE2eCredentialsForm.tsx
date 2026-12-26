@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button, Input, Label } from "@universal-music-store/ui";
+import { safeInternalPath } from "@/lib/safe-internal-path";
 
 type Props = {
   callbackUrl: string;
@@ -38,7 +39,7 @@ export function AdminE2eCredentialsForm({ callbackUrl, defaultEmail }: Props) {
         );
         return;
       }
-      window.location.assign(callbackUrl.startsWith("/") ? callbackUrl : "/admin");
+      window.location.assign(safeInternalPath(callbackUrl, "/admin"));
     } finally {
       setBusy(false);
     }

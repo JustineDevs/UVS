@@ -9,6 +9,9 @@ import {
   HiRocketLaunch,
   HiArchiveBox,
 } from "react-icons/hi2";
+
+const NotificationBell = HiBell as unknown as (props: { className?: string }) => React.ReactNode;
+const NotificationArchive = HiArchiveBox as unknown as (props: { className?: string }) => React.ReactNode;
 import { cn } from "../../lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "./card";
 
@@ -172,7 +175,7 @@ export default function Notification1({
                         ))}
                       {notifications.filter((n) => n.isUnread).length === 0 && (
                         <div className="flex h-64 flex-col items-center justify-center p-6 text-center">
-                          <HiBell className="text-oklch(0.97 0 0)/20 mb-4 h-12 w-12 dark:text-oklch(0.269 0 0)/20" />
+                          <NotificationBell className="text-oklch(0.97 0 0)/20 mb-4 h-12 w-12 dark:text-oklch(0.269 0 0)/20" />
                           <p className="text-oklch(0.556 0 0) font-medium dark:text-oklch(0.708 0 0)">
                             No unread notifications
                           </p>
@@ -182,7 +185,7 @@ export default function Notification1({
                   </TabsContent>
                   <TabsContent value="archived" className="m-0">
                     <div className="flex h-64 flex-col items-center justify-center p-6 text-center">
-                      <HiArchiveBox className="text-oklch(0.97 0 0)/20 mb-4 h-12 w-12 dark:text-oklch(0.269 0 0)/20" />
+                      <NotificationArchive className="text-oklch(0.97 0 0)/20 mb-4 h-12 w-12 dark:text-oklch(0.269 0 0)/20" />
                       <p className="text-oklch(0.556 0 0) font-medium dark:text-oklch(0.708 0 0)">
                         Your archive is empty
                       </p>
@@ -231,7 +234,7 @@ function NotificationRow({ notification }: { notification: Notification }) {
           </span>
         )}
       </div>
-      <div className="flex-1 space-y-1">
+      <div className="flex flex-1 flex-col gap-1">
         <div className="flex items-center justify-between gap-2">
           <h4
             className={cn(

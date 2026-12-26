@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "slug": "checkout",
+  "title": "Checkout",
+  "route": "/checkout",
+  "renderer": "native-route",
+  "sections": []
+}

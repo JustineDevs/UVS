@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import { cookies } from "next/headers";
 import { createSupabaseClient, getCmsBlogPostBySlugPreview } from "@universal-music-store/platform-data";
 import { sanitizeCmsHtml } from "@universal-music-store/validation";
 import { shouldUnoptimizeImage } from "@/lib/image-helpers";
 import { serializeJsonLd } from "@/lib/seo";
+import { CMS_PREVIEW_SESSION_COOKIE, cmsPreviewOrganizationId, readCmsPreviewSession } from "@/lib/cms-preview-session";
+import { CmsPreviewBootstrapBridge } from "@/components/CmsPreviewBootstrapBridge";
 
 export const dynamic = "force-dynamic";
 
@@ -13,16 +16,16 @@ export const metadata: Metadata = {
   title: "Blog preview",
 };
 
-type Props = {
-  searchParams: Promise<{ slug?: string; locale?: string; token?: string }>;
-};
+type Props = { searchParams: Promise<{ slug?: string; locale?: string }> };
 
 export default async function BlogPreviewPage({ searchParams }: Props) {
   const sp = await searchParams;
   const slug = sp.slug?.trim();
-  const token = sp.token?.trim();
-  const locale = (sp.locale ?? "en").trim() || "en";
-  if (!slug || !token) notFound();
+  if (!slug) notFound();
+  const session = readCmsPreviewSession((await cookies()).get(CMS_PREVIEW_SESSION_COOKIE)?.value, slug);
+  const organizationId = cmsPreviewOrganizationId();
+  if (!session || session.kind !== "blog" || (organizationId && session.organizationId !== organizationId)) return <CmsPreviewBootstrapBridge slug={slug} kind="blog" />;
+  const locale = session.locale;
 
   let sb: ReturnType<typeof createSupabaseClient>;
   try {
@@ -31,7 +34,7 @@ export default async function BlogPreviewPage({ searchParams }: Props) {
     notFound();
   }
 
-  const post = await getCmsBlogPostBySlugPreview(sb, slug, locale, token);
+  const post = await getCmsBlogPostBySlugPreview(sb, slug, locale, session.token, session.organizationId);
   if (!post) notFound();
 
   const jsonLd = post.json_ld;
@@ -42,9 +45,11 @@ export default async function BlogPreviewPage({ searchParams }: Props) {
         Preview only. This URL is not indexed.
       </p>
       {jsonLd != null ? (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+      // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- JSON-LD is escaped by serializeJsonLd.
+      <script
+        type="application/ld+json"
+        /* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- JSON-LD is escaped by serializeJsonLd. */
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         />
       ) : null}
       <header>
@@ -68,6 +73,7 @@ export default async function BlogPreviewPage({ searchParams }: Props) {
       ) : null}
       <div
         className="mt-10 space-y-6 font-body text-sm leading-relaxed text-on-surface-variant"
+        /* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- CMS HTML is sanitized before rendering. */
         dangerouslySetInnerHTML={{ __html: sanitizeCmsHtml(post.body) }}
       />
     </article>

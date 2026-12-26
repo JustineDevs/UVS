@@ -3,11 +3,13 @@
   "version": "1.0.0",
   "private": true,
   "main": "index.js",
-  "files": ["*.js"],
+  "files": [
+    "*.js"
+  ],
   "peerDependencies": {
     "eslint": "^9.0.0"
   },
   "dependencies": {
-    "@typescript-eslint/parser": "^8.18.0"
+    "@typescript-eslint/parser": "^8.75.0"
   }
 }

@@ -1,0 +1,18 @@
+meta {
+  name: Get Shop Search Suggest
+  type: http
+  seq: 127
+}
+
+get {
+  url: {{webBaseUrl}}/api/shop/search-suggest
+  body: none
+}
+
+headers {
+  Accept: application/json
+}
+
+docs {
+  Source: apps/web/src/app/api/shop/search-suggest/route.ts
+}

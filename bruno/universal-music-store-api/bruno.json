@@ -1,0 +1,12 @@
+{
+  "version": "1",
+  "name": "Universal Music Store API",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git",
+    ".next",
+    "dist",
+    "build"
+  ]
+}

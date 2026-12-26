@@ -1,4 +1,4 @@
--- Storefront customer profile extensions (service-role API only; not Medusa customer SoR).
+-- Storefront customer profile extensions (service-role API only; not Webcake customer SoR).
 -- Product Q&A archive (public read approved; writes via service role / admin tooling).
 
 create table if not exists public.storefront_customer_profiles (
@@ -26,7 +26,7 @@ create policy "storefront_customer_profiles_deny_clients"
 create table if not exists public.product_qa_entries (
   id uuid primary key default gen_random_uuid(),
   product_slug text not null,
-  medusa_product_id text,
+  webcake_product_id text,
   question text not null check (char_length(question) >= 1 and char_length(question) <= 500),
   answer text not null check (char_length(answer) >= 1 and char_length(answer) <= 4000),
   sort_order int not null default 0,

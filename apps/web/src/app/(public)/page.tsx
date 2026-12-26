@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import { unstable_cache } from "next/cache";
+import { cookies } from "next/headers";
 import {
   DEFAULT_STOREFRONT_HOME_PAYLOAD,
   loadStorefrontHomeContentForPublic,
@@ -8,9 +10,9 @@ import Link from "next/link";
 import { StorefrontCommerceAlert } from "@/components/StorefrontCommerceAlert";
 import { HomeScrollExperience } from "@/components/home/HomeScrollExperience";
 import { StorefrontHomePreviewBridge } from "@/components/StorefrontHomePreviewBridge";
+import { CmsPreviewBootstrapBridge } from "@/components/CmsPreviewBootstrapBridge";
 import { fetchFeaturedProducts } from "@/lib/catalog-fetch";
 import {
-  fetchHomepageCustomerCount,
   fetchHomepageSocialProof,
 } from "@/lib/homepage-social-proof";
 import {
@@ -22,6 +24,8 @@ import {
   SITE_NAME,
 } from "@/lib/seo";
 import { getCachedPublicSiteMetadata } from "@/lib/public-site-metadata";
+import { CMS_PREVIEW_SESSION_COOKIE, cmsPreviewOrganizationId, readCmsPreviewSession } from "@/lib/cms-preview-session";
+import { withinPublicReadDeadline } from "@/lib/public-read-deadline";
 
 const getCachedPublicHomeContent = unstable_cache(
   loadStorefrontHomeContentForPublic,
@@ -29,47 +33,79 @@ const getCachedPublicHomeContent = unstable_cache(
   { revalidate: 60, tags: ["storefront:home"] },
 );
 
-const HOME_CONTENT_DEADLINE_MS = 1_500;
-const HOME_AUXILIARY_READ_DEADLINE_MS = 1_500;
+// The hero and catalog are the critical path. Auxiliary social/metadata reads
+// must never turn a storefront request into a multi-second waterfall.
+const HOME_CONTENT_DEADLINE_MS = 3000;
+const HOME_AUXILIARY_READ_DEADLINE_MS = 100;
 
 function loadHomeContentWithinDeadline() {
-  return Promise.race([
+  return withinPublicReadDeadline(
     getCachedPublicHomeContent(),
-    new Promise<typeof DEFAULT_STOREFRONT_HOME_PAYLOAD>((resolve) =>
-      setTimeout(() => resolve(DEFAULT_STOREFRONT_HOME_PAYLOAD), HOME_CONTENT_DEADLINE_MS),
-    ),
-  ]);
+    DEFAULT_STOREFRONT_HOME_PAYLOAD,
+    HOME_CONTENT_DEADLINE_MS,
+  );
 }
 
 function loadHomepageAuxiliaryReadWithinDeadline<T>(read: Promise<T>, fallback: T) {
-  return Promise.race([
-    read,
-    new Promise<T>((resolve) =>
-      setTimeout(() => resolve(fallback), HOME_AUXILIARY_READ_DEADLINE_MS),
-    ),
-  ]);
+  return withinPublicReadDeadline(read, fallback, HOME_AUXILIARY_READ_DEADLINE_MS);
 }
 
-export const dynamic = "force-dynamic";
+function loadFeaturedProductsWithinDeadline() {
+  return withinPublicReadDeadline(
+    // The published Worker projection is the storefront read source. Avoid
+    // forcing a live provider image refresh on the homepage critical path;
+    // that provider call can be slow even when the catalog database is healthy.
+    fetchFeaturedProducts(4, { revalidate: 30 }),
+    { kind: "service_error", message: "Catalog request timed out" },
+    HOME_CONTENT_DEADLINE_MS,
+  );
+}
 
-export const metadata = buildPageMetadata({
-  title: SITE_NAME,
+const publicHomeMetadata = buildPageMetadata({
+  title: "Music store Philippines",
   description: "Browse Universal Music Store for guitars, bass, drums, keyboards, and accessories in the Philippines.",
   path: "/",
   keywords: [...SEO_KEYWORDS.home],
 });
 
+type HomeSearchParams = { adminPreview?: string | string[] };
+
+function requestedAdminPreviewValue(value: HomeSearchParams["adminPreview"]): boolean {
+  return value === "1" || (Array.isArray(value) && value.includes("1"));
+}
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<HomeSearchParams>;
+}): Promise<Metadata> {
+  const { adminPreview } = await searchParams;
+  return requestedAdminPreviewValue(adminPreview)
+    ? { ...publicHomeMetadata, robots: { index: false, follow: false } }
+    : publicHomeMetadata;
+}
+
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ adminPreview?: string | string[] }>;
+  searchParams: Promise<HomeSearchParams>;
 }) {
   const adminPreview = (await searchParams).adminPreview;
-  const isAdminPreview =
-    adminPreview === "1" ||
-    (Array.isArray(adminPreview) && adminPreview.includes("1"));
+  const requestedAdminPreview = requestedAdminPreviewValue(adminPreview);
+  const previewSession = readCmsPreviewSession(
+    (await cookies()).get(CMS_PREVIEW_SESSION_COOKIE)?.value,
+    "/",
+  );
+  const previewOrganizationId = cmsPreviewOrganizationId();
+  const isAdminPreview = Boolean(
+    requestedAdminPreview &&
+    previewSession?.kind === "page" &&
+    previewSession.token === "home" &&
+    (!previewOrganizationId || previewSession.organizationId === previewOrganizationId),
+  );
+  if (requestedAdminPreview && !isAdminPreview) return <CmsPreviewBootstrapBridge slug="/" kind="page" />;
   const [featured, home] = await Promise.all([
-    fetchFeaturedProducts(4),
+    loadFeaturedProductsWithinDeadline(),
     loadHomeContentWithinDeadline(),
   ]);
   if (featured.kind !== "ok" && !isAdminPreview) {
@@ -97,14 +133,14 @@ export default async function HomePage({
     );
   }
 
-  const [customerCount, reviewSummary, publicMeta] = await Promise.all([
-    loadHomepageAuxiliaryReadWithinDeadline(fetchHomepageCustomerCount(), 0),
+  const [reviewSummary, publicMeta] = await Promise.all([
     loadHomepageAuxiliaryReadWithinDeadline(fetchHomepageSocialProof(), { average: 0, count: 0 }),
     loadHomepageAuxiliaryReadWithinDeadline(
       getCachedPublicSiteMetadata().catch(() => null),
       null,
     ),
   ]);
+  const customerCount = 0;
   const orgJsonLd = buildJsonLdOrganization({
     sameAs: publicMeta ? storefrontSocialLinks(publicMeta).map((link) => link.href) : [],
     contactEmail: publicMeta?.supportEmail ?? null,
@@ -121,20 +157,22 @@ export default async function HomePage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(webJsonLd) }}
       />
-      {isAdminPreview ? (
-        <StorefrontHomePreviewBridge
-          products={featured.kind === "ok" ? featured.products : []}
-          home={home}
-          socialProof={{ customerCount, reviewSummary }}
-        />
-      ) : (
-        <HomeScrollExperience
-          products={featured.kind === "ok" ? featured.products : []}
-          home={home}
-          socialProof={{ customerCount, reviewSummary }}
-          visualBlocks={home.visualBlocks}
-        />
-      )}
+      <main className="storefront-page-shell max-w-[1600px] pb-12">
+        {isAdminPreview ? (
+          <StorefrontHomePreviewBridge
+            products={featured.kind === "ok" ? featured.products : []}
+            home={home}
+            socialProof={{ customerCount, reviewSummary }}
+          />
+        ) : (
+          <HomeScrollExperience
+            products={featured.kind === "ok" ? featured.products : []}
+            home={home}
+            socialProof={{ customerCount, reviewSummary }}
+            visualBlocks={home.visualBlocks ?? []}
+          />
+        )}
+      </main>
     </>
   );
 }

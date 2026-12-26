@@ -14,12 +14,6 @@ export function StorefrontCommerceAlert({ failure }: Props) {
           This usually means the website is still being connected to your store. Ask whoever
           manages or built this site to finish the connection settings.
         </p>
-        <details className="mt-3 text-xs">
-          <summary className="cursor-pointer font-medium opacity-90 select-none">
-            Details for technical support
-          </summary>
-          <p className="mt-2 font-mono whitespace-pre-wrap opacity-90">{failure.detail}</p>
-        </details>
       </div>
     );
   }
@@ -32,12 +26,6 @@ export function StorefrontCommerceAlert({ failure }: Props) {
       <p className="mt-1 opacity-90 leading-relaxed">
         Please try again in a few minutes. If this keeps happening, contact support.
       </p>
-      <details className="mt-3 text-xs">
-        <summary className="cursor-pointer font-medium opacity-90 select-none">
-          Details for technical support
-        </summary>
-        <p className="mt-2 font-mono whitespace-pre-wrap opacity-90">{failure.message}</p>
-      </details>
     </div>
   );
 }

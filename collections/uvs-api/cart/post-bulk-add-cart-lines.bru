@@ -1,0 +1,42 @@
+meta {
+  name: Add cart lines in one batch
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{workerBaseUrl}}/store/carts/{{cartId}}/line-items
+  body: json
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+}
+
+script:pre-request {
+  req.setHeader("Idempotency-Key", `api-test-batch-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+}
+
+body:json {
+  {
+    "lines": [
+      { "variant_id": "{{variantId}}", "quantity": 1 },
+      { "variant_id": "{{secondVariantId}}", "quantity": 1 }
+    ]
+  }
+}
+
+tests {
+  test("rejects an unauthenticated batch mutation without mutating data", function () {
+    expect(res.getStatus()).to.be.oneOf([400, 401, 404, 422]);
+  });
+}
+
+docs {
+  The storefront checkout bootstrap sends all selected lines in one idempotent
+  mutation. The Worker validates every variant and stock quantity under one
+  cart lock, then inserts the lines together. This request is intentionally
+  safe for the API collection when cart or variant variables are absent.
+  Source: apps/web/src/lib/worker-checkout-cart.ts and workers/backend/src/cart.ts
+}

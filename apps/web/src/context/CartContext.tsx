@@ -6,19 +6,83 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
 import type { CartLine } from "@/lib/cart";
 import {
-  CART_STORAGE_KEY,
-  CART_UPDATED_EVENT,
   readCart,
   readCartRevision,
   selectHydratedCart,
+  subscribeToCartUpdates,
   writeCart,
 } from "@/lib/cart";
 import { readResponseJson } from "@/lib/read-response-json";
+
+export type CartResumeData = {
+  lines?: CartLine[];
+  cartId?: string | null;
+  error?: string;
+  skipped?: boolean;
+  available?: boolean;
+};
+
+type CartHydrationSource = CartContextValue["hydrationSource"];
+
+type CartHydrationResult = {
+  lines: CartLine[];
+  cartId: string | null;
+  source: CartHydrationSource;
+  persistLines: boolean;
+};
+
+/** Resolve a cart resume response without allowing a stale server snapshot to win. */
+export function resolveCartHydration(
+  data: CartResumeData,
+  localDraft: CartLine[],
+  localChanged: boolean,
+): CartHydrationResult {
+  if (Array.isArray(data.lines) && data.lines.length > 0) {
+    const nextLines = selectHydratedCart(localDraft, data.lines, localChanged);
+    return {
+      lines: nextLines,
+      cartId: typeof data.cartId === "string" ? data.cartId : null,
+      source: nextLines === localDraft ? "local-draft" : "server",
+      persistLines: nextLines !== localDraft,
+    };
+  }
+
+  if (
+    !data.cartId ||
+    data.available === false ||
+    data.error === "unavailable" ||
+    data.skipped
+  ) {
+    return {
+      lines: localDraft,
+      cartId: null,
+      source: localDraft.length > 0 ? "local-fallback" : "unavailable",
+      persistLines: false,
+    };
+  }
+
+  if (localDraft.length > 0) {
+    return {
+      lines: localDraft,
+      cartId: data.cartId,
+      source: "local-draft",
+      persistLines: false,
+    };
+  }
+
+  return {
+    lines: [],
+    cartId: data.cartId,
+    source: "empty-server",
+    persistLines: true,
+  };
+}
 
 type CartContextValue = {
   cartId: string | null;
@@ -47,76 +111,51 @@ export function CartProvider({
   const [hydrationSource, setHydrationSource] =
     useState<CartContextValue["hydrationSource"]>("unavailable");
   const [isHydrating, setIsHydrating] = useState(true);
+  const refreshControllerRef = useRef<AbortController | null>(null);
+  const refreshGenerationRef = useRef(0);
 
   const refresh = useCallback(async () => {
+    refreshControllerRef.current?.abort();
+    const controller = new AbortController();
+    refreshControllerRef.current = controller;
+    const generation = ++refreshGenerationRef.current;
+    const isCurrent = () =>
+      refreshGenerationRef.current === generation && !controller.signal.aborted;
     setIsHydrating(true);
     const hydrationRevision = readCartRevision();
     try {
-      const res = await fetch("/api/cart/resume");
-      const data = await readResponseJson(res, {} as {
-        lines?: CartLine[];
-        cartId?: string | null;
-        error?: string;
-        skipped?: boolean;
-        available?: boolean;
-      });
+      const res = await fetch("/api/cart/resume", { signal: controller.signal });
+      const data = await readResponseJson(res, {} as CartResumeData);
+      if (!isCurrent()) return;
       // Read after the request resolves so an add made during hydration wins
       // over a stale server snapshot returned by the navigation request.
       const localDraft = readCart();
       const localChanged = readCartRevision() !== hydrationRevision;
-      if (Array.isArray(data.lines) && data.lines.length > 0) {
-        const nextLines = selectHydratedCart(
-          localDraft,
-          data.lines,
-          localChanged,
-        );
-        if (nextLines !== localDraft) writeCart(nextLines);
-        setLines(nextLines);
-        setCartId(typeof data.cartId === "string" ? data.cartId : null);
-        setHydrationSource(nextLines === localDraft ? "local-draft" : "server");
-      } else if (
-        !data.cartId ||
-        data.available === false ||
-        data.error === "unavailable" ||
-        data.skipped
-      ) {
-        setLines(localDraft);
-        setCartId(null);
-        setHydrationSource(
-          localDraft.length > 0 ? "local-fallback" : "unavailable",
-        );
-      } else if (localDraft.length > 0) {
-        // A server cart can be empty or stale while a just-added local draft is navigating.
-        setLines(localDraft);
-        setCartId(data.cartId);
-        setHydrationSource("local-draft");
-      } else {
-        // A known server cart with no lines is authoritative; do not resurrect stale local lines.
-        writeCart([]);
-        setLines([]);
-        setCartId(data.cartId);
-        setHydrationSource("empty-server");
-      }
+      const hydration = resolveCartHydration(data, localDraft, localChanged);
+      if (hydration.persistLines) writeCart(hydration.lines);
+      setLines(hydration.lines);
+      setCartId(hydration.cartId);
+      setHydrationSource(hydration.source);
     } catch {
+      if (!isCurrent()) return;
       setLines(readCart());
       setCartId(null);
       setHydrationSource("local-fallback");
     } finally {
-      setIsHydrating(false);
+      if (isCurrent()) {
+        setIsHydrating(false);
+        refreshControllerRef.current = null;
+      }
     }
   }, []);
 
   useEffect(() => {
     void refresh();
     const syncLocalLines = () => setLines(readCart());
-    const syncStorage = (event: StorageEvent) => {
-      if (event.key === CART_STORAGE_KEY) syncLocalLines();
-    };
-    window.addEventListener(CART_UPDATED_EVENT, syncLocalLines);
-    window.addEventListener("storage", syncStorage);
+    const unsubscribe = subscribeToCartUpdates(syncLocalLines);
     return () => {
-      window.removeEventListener(CART_UPDATED_EVENT, syncLocalLines);
-      window.removeEventListener("storage", syncStorage);
+      unsubscribe();
+      refreshControllerRef.current?.abort();
     };
   }, [refresh]);
 

@@ -1,14 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   trackSearchSuggestionClick,
   trackSearchSuggestionRequest,
 } from "@/lib/analytics";
-
-type Suggestion = { slug: string; name: string; minPrice: number };
+import {
+  CatalogSearchTypeaheadView,
+  type CatalogSearchSuggestion,
+} from "@/components/CatalogSearchTypeaheadView";
 
 export function CatalogSearchTypeahead({
   initialQ,
@@ -19,11 +20,10 @@ export function CatalogSearchTypeahead({
   pickupConfig,
   bodyWood,
   condition,
-  skillLevel,
-  shippingSpeed,
   minPrice,
   maxPrice,
   sort,
+  variant = "catalog",
 }: {
   initialQ?: string;
   category?: string;
@@ -33,22 +33,25 @@ export function CatalogSearchTypeahead({
   pickupConfig?: string;
   bodyWood?: string;
   condition?: string;
-  skillLevel?: string;
-  shippingSpeed?: string;
   minPrice?: number;
   maxPrice?: number;
   sort: string;
+  variant?: "catalog" | "header";
 }) {
   const router = useRouter();
+  const instanceId = useId().replace(/:/g, "");
+  const inputId = `catalog-typeahead-${instanceId}`;
+  const resultsId = `catalog-typeahead-results-${instanceId}`;
   const [q, setQ] = useState(initialQ ?? "");
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState<Suggestion[]>([]);
+  const [items, setItems] = useState<CatalogSearchSuggestion[]>([]);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [loading, setLoading] = useState(false);
   const [suggestionError, setSuggestionError] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const requestRef = useRef<AbortController | null>(null);
-  const wrapRef = useRef<HTMLDivElement>(null);
+  const wrapRef = useRef<HTMLFormElement>(null);
+  const isHeader = variant === "header";
 
   const runSuggest = useCallback(async (term: string) => {
     const t = term.trim();
@@ -56,12 +59,13 @@ export function CatalogSearchTypeahead({
       requestRef.current?.abort();
       setItems([]);
       setSuggestionError(false);
-      setLoading(false);
       return;
     }
     requestRef.current?.abort();
     const controller = new AbortController();
     requestRef.current = controller;
+    setItems([]);
+    setActiveIndex(-1);
     setLoading(true);
     setSuggestionError(false);
     try {
@@ -70,7 +74,7 @@ export function CatalogSearchTypeahead({
         { signal: controller.signal },
       );
       if (!res.ok) throw new Error("suggestions unavailable");
-      const data = (await res.json()) as { suggestions?: Suggestion[] };
+      const data = (await res.json()) as { suggestions?: CatalogSearchSuggestion[] };
       if (controller.signal.aborted) return;
       const nextItems = Array.isArray(data.suggestions) ? data.suggestions : [];
       trackSearchSuggestionRequest({
@@ -86,7 +90,9 @@ export function CatalogSearchTypeahead({
       setItems([]);
       setSuggestionError(true);
     } finally {
-      if (requestRef.current === controller) setLoading(false);
+      if (requestRef.current === controller) {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -118,8 +124,6 @@ export function CatalogSearchTypeahead({
     if (pickupConfig) p.set("pickupConfig", pickupConfig);
     if (bodyWood) p.set("bodyWood", bodyWood);
     if (condition) p.set("condition", condition);
-    if (skillLevel) p.set("skillLevel", skillLevel);
-    if (shippingSpeed) p.set("shippingSpeed", shippingSpeed);
     if (minPrice != null) p.set("minPrice", String(minPrice));
     if (maxPrice != null) p.set("maxPrice", String(maxPrice));
     if (sort && sort !== "newest") p.set("sort", sort);
@@ -128,128 +132,71 @@ export function CatalogSearchTypeahead({
     return s ? `/shop?${s}` : "/shop";
   }
 
+  function submitSearch(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    router.push(buildShopUrl(q));
+    setOpen(false);
+  }
+
   return (
-    <div ref={wrapRef} className="relative w-full max-w-md">
-      <label htmlFor="catalog-typeahead" className="sr-only">
-        Search catalog
-      </label>
-      <input
-        id="catalog-typeahead"
-        type="search"
-        aria-label="Search products"
-        value={q}
-        onChange={(e) => {
-          setQ(e.target.value);
-          setOpen(true);
-        }}
-        onFocus={() => setOpen(true)}
-        role="combobox"
-        aria-busy={loading}
-        aria-autocomplete="list"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-controls="catalog-typeahead-results"
-        aria-activedescendant={
-          activeIndex >= 0 ? `catalog-suggestion-${activeIndex}` : undefined
+    <CatalogSearchTypeaheadView
+      wrapRef={wrapRef}
+      inputId={inputId}
+      resultsId={resultsId}
+      isHeader={isHeader}
+      query={q}
+      open={open}
+      items={items}
+      activeIndex={activeIndex}
+      loading={loading}
+      suggestionError={suggestionError}
+      onSubmit={submitSearch}
+      onQueryChange={(value) => {
+        setItems([]);
+        setActiveIndex(-1);
+        setSuggestionError(false);
+        setQ(value);
+        setOpen(true);
+      }}
+      onFocus={() => setOpen(true)}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          setOpen(false);
+          setActiveIndex(-1);
+          return;
         }
-        onKeyDown={(event) => {
-          if (event.key === "Escape") {
-            event.preventDefault();
-            setOpen(false);
-            setActiveIndex(-1);
-            return;
+        if (event.key === "ArrowDown" && items.length) {
+          event.preventDefault();
+          setOpen(true);
+          setActiveIndex((i) => (i + 1) % items.length);
+          return;
+        }
+        if (event.key === "ArrowUp" && items.length) {
+          event.preventDefault();
+          setOpen(true);
+          setActiveIndex((i) => (i <= 0 ? items.length - 1 : i - 1));
+          return;
+        }
+        if (event.key === "Enter") {
+          event.preventDefault();
+          if (activeIndex >= 0 && items[activeIndex]) {
+            router.push(`/shop/${items[activeIndex].slug}`);
+          } else {
+            router.push(buildShopUrl(q));
           }
-          if (event.key === "ArrowDown" && items.length) {
-            event.preventDefault();
-            setOpen(true);
-            setActiveIndex((i) => (i + 1) % items.length);
-            return;
-          }
-          if (event.key === "ArrowUp" && items.length) {
-            event.preventDefault();
-            setOpen(true);
-            setActiveIndex((i) => (i <= 0 ? items.length - 1 : i - 1));
-            return;
-          }
-          if (event.key === "Enter") {
-            event.preventDefault();
-            if (activeIndex >= 0 && items[activeIndex]) {
-              router.push(`/shop/${items[activeIndex].slug}`);
-            } else {
-              router.push(buildShopUrl(q));
-            }
-            setOpen(false);
-          }
-        }}
-        placeholder="Search products…"
-        maxLength={80}
-        autoComplete="off"
-        className="w-full rounded-lg border border-outline-variant/30 bg-white px-4 py-3 text-sm text-on-surface outline-none focus:ring-2 focus:ring-primary/30"
-      />
-      {loading ? (
-        <p className="mt-1 text-[10px] text-on-surface-variant">Searching…</p>
-      ) : null}
-      {!loading && open && suggestionError ? (
-        <p className="mt-1 text-xs text-error" role="status">
-          Search suggestions are temporarily unavailable. Press Enter to view
-          catalog results.
-        </p>
-      ) : null}
-      {!loading &&
-      open &&
-      !suggestionError &&
-      q.trim().length >= 2 &&
-      items.length === 0 ? (
-        <p className="mt-1 text-xs text-on-surface-variant" role="status">
-          No matching products yet. Press Enter to view all catalog results.
-        </p>
-      ) : null}
-      {open && items.length > 0 ? (
-        <ul
-          id="catalog-typeahead-results"
-          className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-lg border border-outline-variant/20 bg-white py-1 shadow-lg"
-          role="listbox"
-        >
-          {items.map((it, index) => (
-            <li
-              key={it.slug}
-              id={`catalog-suggestion-${index}`}
-              role="option"
-              aria-selected={index === activeIndex}
-            >
-              <Link
-                href={`/shop/${it.slug}`}
-                className={`block px-3 py-2 text-sm text-on-surface hover:bg-surface-container-low ${index === activeIndex ? "bg-surface-container-low" : ""}`}
-                onClick={() => {
-                  trackSearchSuggestionClick({
-                    position: index,
-                    resultCount: items.length,
-                  });
-                  setOpen(false);
-                }}
-                onMouseEnter={() => setActiveIndex(index)}
-              >
-                <span className="font-medium text-primary">{it.name}</span>
-                <span className="ml-2 text-xs text-on-surface-variant">
-                  PHP {it.minPrice.toLocaleString("en-PH")}
-                </span>
-              </Link>
-            </li>
-          ))}
-          <li className="border-t border-outline-variant/15">
-            <button
-              type="button"
-              className="w-full px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-primary hover:bg-surface-container-low"
-              onClick={() => {
-                router.push(buildShopUrl(q));
-                setOpen(false);
-              }}
-            >
-              View all results for &quot;{q.trim()}&quot;
-            </button>
-          </li>
-        </ul>
-      ) : null}
-    </div>
+          setOpen(false);
+        }
+      }}
+      onSuggestionClick={(index) => {
+        trackSearchSuggestionClick({ position: index, resultCount: items.length });
+        setOpen(false);
+      }}
+      onSuggestionHover={setActiveIndex}
+      onViewAll={() => {
+        router.push(buildShopUrl(q));
+        setOpen(false);
+      }}
+    />
   );
 }

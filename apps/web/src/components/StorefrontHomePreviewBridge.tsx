@@ -51,12 +51,6 @@ function draftHome(blocks: CmsBlock[], previous: StorefrontHomePayload) {
       style: (hero.style ?? next.hero.style) as StorefrontHomePayload["hero"]["style"],
     };
   }
-  const tilesBlock = blocks.find((block) => block.id === "home-tiles")?.props;
-  const tiles = tilesBlock?.tiles;
-  if (Array.isArray(tiles)) {
-    next.tiles = tiles as StorefrontHomePayload["tiles"];
-  }
-  if (tilesBlock?.layout) next.sectionLayout = { ...next.sectionLayout, tiles: tilesBlock.layout as StorefrontHomeSectionLayout };
   const latest = blocks.find((block) => block.id === "home-latest")?.props;
   if (latest) {
     next.latestSection = {
@@ -65,16 +59,6 @@ function draftHome(blocks: CmsBlock[], previous: StorefrontHomePayload) {
       viewAllHref: String(latest.viewAllHref ?? "/shop"),
     };
     if (latest.layout) next.sectionLayout = { ...next.sectionLayout, latest: latest.layout as StorefrontHomeSectionLayout };
-  }
-  const newsletter = blocks.find((block) => block.id === "home-newsletter")?.props;
-  if (newsletter) {
-    next.newsletter = {
-      title: String(newsletter.heading ?? ""),
-      body: String(newsletter.subtitle ?? ""),
-      placeholder: String(newsletter.placeholder ?? "email@address.com"),
-      buttonLabel: String(newsletter.buttonLabel ?? "Subscribe"),
-    };
-    if (newsletter.layout) next.sectionLayout = { ...next.sectionLayout, newsletter: newsletter.layout as StorefrontHomeSectionLayout };
   }
   return next;
 }
@@ -94,17 +78,17 @@ export function StorefrontHomePreviewBridge({
   useEffect(() => {
     const parentOrigin = (() => {
       try {
-        return document.referrer ? new URL(document.referrer).origin : "";
+        return document.referrer ? new URL(document.referrer).origin : null;
       } catch {
-        return "";
+        return null;
       }
     })();
     const onMessage = (event: MessageEvent) => {
       if (event.source !== window.parent) return;
-      // The admin preview can be served from a different local port and may
-      // omit the referrer. The parent-window identity is the trust boundary;
-      // only enforce an origin when the embedded document can determine it.
-      if (parentOrigin && event.origin !== parentOrigin) return;
+      // Opaque sandboxed frames report a `null` origin. The exact WindowProxy
+      // check still authenticates the editor parent in that case; when a
+      // referrer is available, retain the stronger origin check as well.
+      if (parentOrigin ? event.origin !== parentOrigin : event.origin !== "null") return;
       const message = parseHomePreviewMessage(event.data);
       const raw = event.data && typeof event.data === "object"
         ? event.data as Record<string, unknown>
@@ -138,8 +122,8 @@ export function StorefrontHomePreviewBridge({
     window.addEventListener("message", onMessage);
     // The iframe may be served without a referrer, so its parent origin cannot
     // be derived reliably. The admin receiver validates the iframe origin and
-    // the message source before accepting this handshake.
-    window.parent.postMessage({ source: "cms-preview-ready" }, "*");
+    // both the exact iframe WindowProxy and its expected origin.
+    window.parent.postMessage({ source: "cms-preview-ready" }, parentOrigin ?? "*");
     return () => {
       window.removeEventListener("message", onMessage);
     };

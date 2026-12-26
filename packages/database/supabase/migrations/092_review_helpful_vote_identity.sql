@@ -5,7 +5,7 @@ ALTER TABLE public.review_helpful_votes
 
 ALTER TABLE public.review_helpful_votes
   ADD CONSTRAINT review_helpful_votes_review_customer_unique
-  UNIQUE (review_id, medusa_customer_id);
+  UNIQUE (review_id, webcake_customer_id);
 
 ALTER TABLE public.review_helpful_votes
   ADD CONSTRAINT review_helpful_votes_review_ip_unique
@@ -24,7 +24,7 @@ AS $$
 DECLARE
   inserted_count integer;
 BEGIN
-  INSERT INTO public.review_helpful_votes (review_id, medusa_customer_id, voter_ip)
+  INSERT INTO public.review_helpful_votes (review_id, webcake_customer_id, voter_ip)
   VALUES (review_uuid, customer_id, request_ip)
   ON CONFLICT DO NOTHING;
   GET DIAGNOSTICS inserted_count = ROW_COUNT;

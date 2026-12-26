@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2020", "DOM"],
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact",
+    "strict": true,
+    "types": ["@pancake-pos/ui-extensions"],
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["extensions"]
+}

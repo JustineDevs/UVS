@@ -1,0 +1,20 @@
+meta {
+  name: Put Admin Runtime Settings
+  type: http
+  seq: 82
+}
+
+put {
+  url: {{webBaseUrl}}/api/admin/runtime-settings
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/runtime-settings/route.ts
+}

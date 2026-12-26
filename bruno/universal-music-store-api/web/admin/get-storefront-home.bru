@@ -1,0 +1,19 @@
+meta {
+  name: Get Admin Storefront Home
+  type: http
+  seq: 84
+}
+
+get {
+  url: {{webBaseUrl}}/api/admin/storefront-home
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/storefront-home/route.ts
+}

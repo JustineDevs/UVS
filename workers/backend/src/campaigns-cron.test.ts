@@ -61,7 +61,7 @@ test("campaign job sends consented tenant recipients with per-execution idempote
     return [];
   });
   const requests: Request[] = [];
-  const result = await runCampaignSweep(app, { RESEND_API_KEY: "test-key" }, new Date("2026-09-21T13:35:00Z"), async (input, init) => {
+  const result = await runCampaignSweep(app, { APP_ENV: "production", DEFAULT_ORGANIZATION_ID: "uvs-production", RESEND_API_KEY: "test-key" }, new Date("2026-09-21T13:35:00Z"), async (input, init) => {
     requests.push(new Request(input, init));
     return Response.json({ id: "email-1" });
   });
@@ -93,7 +93,7 @@ test("campaign database failure releases the durable job with bounded retry meta
     if (sql.startsWith("UPDATE public.background_jobs SET status='queued'")) updates.push(sql);
     return [];
   });
-  const result = await runCampaignSweep(app, { RESEND_API_KEY: "test-key" }, new Date(), async () => {
+  const result = await runCampaignSweep(app, { APP_ENV: "production", DEFAULT_ORGANIZATION_ID: "uvs-production", RESEND_API_KEY: "test-key" }, new Date(), async () => {
     throw new Error("must not reach provider after database failure");
   });
   assert.deepEqual(result, { processed: 1, scheduled: 0, sent: 0, retrying: true, failed: false });
@@ -117,4 +117,30 @@ test("malformed campaign jobs fail closed without sending", async () => {
   assert.deepEqual(result, { processed: 1, scheduled: 0, sent: 0, retrying: false, failed: false });
   assert.equal(sent, 0);
   assert.equal(failed, true);
+});
+
+test("local simulation retries a campaign without contacting Resend", async () => {
+  let sent = false;
+  const app = database((sql) => {
+    if (sql.startsWith("WITH candidate AS")) return [{
+      id: "job-1", attempts: 1,
+      payload: { campaignId: "campaign-1", organizationId: "org-1", executionKey: "execute-1" },
+    }];
+    if (sql.startsWith("SELECT id::text, organization_id, segment_id::text")) return [{
+      id: "campaign-1", organization_id: "org-1", segment_id: "segment-1", name: "Winback",
+      subject: "Come back", body_template: "<p>Offer</p>", execution_key: "execute-1",
+    }];
+    return [];
+  });
+  const result = await runCampaignSweep(app, {
+    APP_ENV: "dev",
+    UVS_E2E_LOCAL: "1",
+    UVS_STRESS_PROFILE: "local-simulated",
+    RESEND_API_KEY: "test-key",
+  }, new Date(), async () => {
+    sent = true;
+    return Response.json({ id: "unexpected" });
+  });
+  assert.deepEqual(result, { processed: 1, scheduled: 0, sent: 0, retrying: true, failed: false });
+  assert.equal(sent, false);
 });

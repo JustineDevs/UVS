@@ -1,4 +1,3 @@
-import type { CatalogProductMetadataFields } from "@/lib/catalog-product-metadata";
 import { z } from "zod";
 
 const customIssueCode = z.ZodIssueCode.custom;
@@ -48,10 +47,40 @@ const STOREFRONT_METADATA_KEYS = new Set([
 const URL_FIELDS = new Set(["thumbnail", "lifestyleImageUrl", "videoUrl"]);
 
 const GUITAR_SPEC_KEYS = new Set([
-  "instrumentType", "bodyShape", "bodyTop", "bodyBackAndSides",
-  "neckMaterial", "neckProfile", "scaleLengthMm", "nutWidthMm", "fretCount",
-  "fingerboardMaterial", "bridge", "tuners", "electronics", "controls",
-  "strings", "caseIncluded", "setupIncluded", "warranty", "includedAccessories",
+  "instrumentType",
+  "bodyShape",
+  "bodyTop",
+  "bodyBackAndSides",
+  "bodyLengthMm",
+  "bodyWidthMm",
+  "bodyDepthMm",
+  "cutaway",
+  "bracing",
+  "neckMaterial",
+  "neckProfile",
+  "trussRod",
+  "scaleLengthMm",
+  "nutWidthMm",
+  "nutMaterial",
+  "saddleMaterial",
+  "fretCount",
+  "fingerboardMaterial",
+  "fingerboardRadius",
+  "bridge",
+  "tuners",
+  "electronics",
+  "pickupType",
+  "preamp",
+  "tuner",
+  "battery",
+  "controls",
+  "strings",
+  "stringCount",
+  "countryOfOrigin",
+  "caseIncluded",
+  "setupIncluded",
+  "warranty",
+  "includedAccessories",
 ]);
 
 function validateStructuredMetadata(
@@ -62,69 +91,192 @@ function validateStructuredMetadata(
   const raw = record[key];
   if (raw == null || raw === "") return;
   if (typeof raw !== "string") {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["storefrontMetadata", key], message: `${key} must be JSON text.` });
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["storefrontMetadata", key],
+      message: `${key} must be JSON text.`,
+    });
     return;
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["storefrontMetadata", key], message: `${key} must contain valid JSON.` });
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["storefrontMetadata", key],
+      message: `${key} must contain valid JSON.`,
+    });
     return;
   }
   if (key === "trustContentJson") {
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["storefrontMetadata", key], message: "Trust content must be a JSON object." });
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["storefrontMetadata", key],
+        message: "Trust content must be a JSON object.",
+      });
       return;
     }
-    const allowed = new Set(["warranty", "conditionGrade", "authenticity", "setupAndInspection", "includedAccessories", "shippingEligibility", "returnNotes"]);
-    for (const [name, value] of Object.entries(parsed as Record<string, unknown>)) {
-      if (!allowed.has(name)) ctx.addIssue({ code: z.ZodIssueCode.unrecognized_keys, path: ["storefrontMetadata", key], keys: [name] });
-      if (["warranty", "conditionGrade", "authenticity", "setupAndInspection", "shippingEligibility", "returnNotes"].includes(name) && (typeof value !== "string" || value.length > 1_000)) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["storefrontMetadata", key, name], message: "Trust content text is invalid or too long." });
+    const allowed = new Set([
+      "warranty",
+      "conditionGrade",
+      "authenticity",
+      "setupAndInspection",
+      "includedAccessories",
+      "shippingEligibility",
+      "returnNotes",
+    ]);
+    for (const [name, value] of Object.entries(
+      parsed as Record<string, unknown>,
+    )) {
+      if (!allowed.has(name))
+        ctx.addIssue({
+          code: z.ZodIssueCode.unrecognized_keys,
+          path: ["storefrontMetadata", key],
+          keys: [name],
+        });
+      if (
+        [
+          "warranty",
+          "conditionGrade",
+          "authenticity",
+          "setupAndInspection",
+          "shippingEligibility",
+          "returnNotes",
+        ].includes(name) &&
+        (typeof value !== "string" || value.length > 1_000)
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["storefrontMetadata", key, name],
+          message: "Trust content text is invalid or too long.",
+        });
       }
-      if (name === "includedAccessories" && (!Array.isArray(value) || value.some((item) => typeof item !== "string" || item.length > 200))) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["storefrontMetadata", key, name], message: "Included accessories must be short text values." });
+      if (
+        name === "includedAccessories" &&
+        (!Array.isArray(value) ||
+          value.some((item) => typeof item !== "string" || item.length > 200))
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["storefrontMetadata", key, name],
+          message: "Included accessories must be short text values.",
+        });
       }
     }
   } else if (key === "guitarSpecsJson") {
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["storefrontMetadata", key], message: "Guitar specs must be a JSON object." });
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["storefrontMetadata", key],
+        message: "Guitar specs must be a JSON object.",
+      });
       return;
     }
-    for (const [name, value] of Object.entries(parsed as Record<string, unknown>)) {
+    for (const [name, value] of Object.entries(
+      parsed as Record<string, unknown>,
+    )) {
       if (!GUITAR_SPEC_KEYS.has(name)) {
-        ctx.addIssue({ code: z.ZodIssueCode.unrecognized_keys, path: ["storefrontMetadata", key], keys: [name] });
+        ctx.addIssue({
+          code: z.ZodIssueCode.unrecognized_keys,
+          path: ["storefrontMetadata", key],
+          keys: [name],
+        });
       }
       if (typeof value === "string" && value.length > 500) {
-        ctx.addIssue({ code: customIssueCode, path: ["storefrontMetadata", key, name], message: "Specification text is too long." });
+        ctx.addIssue({
+          code: customIssueCode,
+          path: ["storefrontMetadata", key, name],
+          message: "Specification text is too long.",
+        });
       }
-      if (["scaleLengthMm", "nutWidthMm", "fretCount"].includes(name) && (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 10_000)) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["storefrontMetadata", key, name], message: "Specification measurement is invalid." });
+      if (
+        [
+          "bodyLengthMm",
+          "bodyWidthMm",
+          "bodyDepthMm",
+          "scaleLengthMm",
+          "nutWidthMm",
+          "fretCount",
+          "stringCount",
+        ].includes(name) &&
+        (typeof value !== "number" ||
+          !Number.isFinite(value) ||
+          value < 0 ||
+          value > 10_000)
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["storefrontMetadata", key, name],
+          message: "Specification measurement is invalid.",
+        });
       }
-      if (name === "includedAccessories" && (!Array.isArray(value) || value.some((item) => typeof item !== "string" || item.length > 200))) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["storefrontMetadata", key, name], message: "Included accessories must be short text values." });
+      if (
+        name === "includedAccessories" &&
+        (!Array.isArray(value) ||
+          value.some((item) => typeof item !== "string" || item.length > 200))
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["storefrontMetadata", key, name],
+          message: "Included accessories must be short text values.",
+        });
       }
     }
   } else {
     if (!Array.isArray(parsed) || parsed.length > 20) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["storefrontMetadata", key], message: "Audio demos must be an array of at most 20 items." });
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["storefrontMetadata", key],
+        message: "Audio demos must be an array of at most 20 items.",
+      });
       return;
     }
     parsed.forEach((item, index) => {
       if (!item || typeof item !== "object" || Array.isArray(item)) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["storefrontMetadata", key, index], message: "Audio demo must be an object." });
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["storefrontMetadata", key, index],
+          message: "Audio demo must be an object.",
+        });
         return;
       }
       const demo = item as Record<string, unknown>;
-      if (typeof demo.url !== "string" || !isSafeAssetUrl(demo.url) || demo.url.length > 2_000) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["storefrontMetadata", key, index, "url"], message: "Audio demo URL must be safe." });
+      if (
+        typeof demo.url !== "string" ||
+        !isSafeAssetUrl(demo.url) ||
+        demo.url.length > 2_000
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["storefrontMetadata", key, index, "url"],
+          message: "Audio demo URL must be safe.",
+        });
       }
-      if (typeof demo.title !== "string" || demo.title.trim().length === 0 || demo.title.length > 160) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["storefrontMetadata", key, index, "title"], message: "Audio demo title is required." });
+      if (
+        typeof demo.title !== "string" ||
+        demo.title.trim().length === 0 ||
+        demo.title.length > 160
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["storefrontMetadata", key, index, "title"],
+          message: "Audio demo title is required.",
+        });
       }
-      if (demo.durationSeconds !== undefined && (typeof demo.durationSeconds !== "number" || !Number.isFinite(demo.durationSeconds) || demo.durationSeconds < 0 || demo.durationSeconds > 86_400)) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["storefrontMetadata", key, index, "durationSeconds"], message: "Audio demo duration is invalid." });
+      if (
+        demo.durationSeconds !== undefined &&
+        (typeof demo.durationSeconds !== "number" ||
+          !Number.isFinite(demo.durationSeconds) ||
+          demo.durationSeconds < 0 ||
+          demo.durationSeconds > 86_400)
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["storefrontMetadata", key, index, "durationSeconds"],
+          message: "Audio demo duration is invalid.",
+        });
       }
     });
   }
@@ -218,14 +370,25 @@ export const catalogProductRequestSchema = z
       });
     }
 
-  if (body.status === "published") {
-    const publishedPrice =
-      typeof body.pricePhp === "number" ? body.pricePhp : Number(body.pricePhp);
-    for (const [key, valid] of [
-      ["title", typeof body.title === "string" && body.title.trim().length > 0],
-      ["handle", typeof body.handle === "string" && body.handle.trim().length > 0],
-      ["pricePhp", Number.isFinite(publishedPrice) && publishedPrice > 0],
-        ["imageUrls", Array.isArray(body.imageUrls) && body.imageUrls.length > 0],
+    if (body.status === "published") {
+      const publishedPrice =
+        typeof body.pricePhp === "number"
+          ? body.pricePhp
+          : Number(body.pricePhp);
+      for (const [key, valid] of [
+        [
+          "title",
+          typeof body.title === "string" && body.title.trim().length > 0,
+        ],
+        [
+          "handle",
+          typeof body.handle === "string" && body.handle.trim().length > 0,
+        ],
+        ["pricePhp", Number.isFinite(publishedPrice) && publishedPrice > 0],
+        [
+          "imageUrls",
+          Array.isArray(body.imageUrls) && body.imageUrls.length > 0,
+        ],
       ] as const) {
         if (!valid) {
           ctx.addIssue({
@@ -236,15 +399,27 @@ export const catalogProductRequestSchema = z
         }
       }
       const metadata = body.storefrontMetadata;
-      if (metadata && typeof metadata === "object" && !Array.isArray(metadata)) {
-        const guitarJson = (metadata as Record<string, unknown>).guitarSpecsJson;
+      if (
+        metadata &&
+        typeof metadata === "object" &&
+        !Array.isArray(metadata)
+      ) {
+        const guitarJson = (metadata as Record<string, unknown>)
+          .guitarSpecsJson;
         if (typeof guitarJson === "string" && guitarJson.trim()) {
           try {
             const guitar = JSON.parse(guitarJson) as Record<string, unknown>;
-            if (typeof guitar.instrumentType !== "string" || !guitar.instrumentType.trim()) {
+            if (
+              typeof guitar.instrumentType !== "string" ||
+              !guitar.instrumentType.trim()
+            ) {
               ctx.addIssue({
                 code: z.ZodIssueCode.custom,
-                path: ["storefrontMetadata", "guitarSpecsJson", "instrumentType"],
+                path: [
+                  "storefrontMetadata",
+                  "guitarSpecsJson",
+                  "instrumentType",
+                ],
                 message: "Published guitar products require instrumentType.",
               });
             }
@@ -395,57 +570,3 @@ export const catalogProductRequestSchema = z
       }
     }
   });
-
-function strOrUndef(v: unknown): string | undefined {
-  return typeof v === "string" ? v : undefined;
-}
-
-function numOrUndef(v: unknown): number | undefined {
-  if (typeof v === "number" && Number.isFinite(v)) return v;
-  if (typeof v === "string" && v.trim()) {
-    const n = Number(v);
-    if (Number.isFinite(n)) return n;
-  }
-  return undefined;
-}
-
-/**
- * Parses `storefrontMetadata` from admin catalog API JSON body.
- */
-export function parseStorefrontMetadataFromBody(
-  body: Record<string, unknown>,
-): CatalogProductMetadataFields | undefined {
-  const raw = body.storefrontMetadata;
-  if (raw == null || typeof raw !== "object" || Array.isArray(raw)) {
-    return undefined;
-  }
-  const o = raw as Record<string, unknown>;
-  return {
-    mediaIds: Array.isArray(o.mediaIds)
-      ? o.mediaIds.filter((x): x is string => typeof x === "string" && x.trim().length > 0).map((x) => x.trim())
-      : [],
-    brand: strOrUndef(o.brand) ?? null,
-    videoUrl: strOrUndef(o.videoUrl) ?? null,
-    galleryVideoUrlsText: strOrUndef(o.galleryVideoUrlsText) ?? "",
-    weightKg: numOrUndef(o.weightKg) ?? null,
-    dimensionsLabel: strOrUndef(o.dimensionsLabel) ?? null,
-    material: strOrUndef(o.material) ?? null,
-    lifestyleImageUrl: strOrUndef(o.lifestyleImageUrl) ?? null,
-    seoDescription: strOrUndef(o.seoDescription) ?? null,
-    relatedHandlesText: strOrUndef(o.relatedHandlesText) ?? "",
-    hotspotsJson: strOrUndef(o.hotspotsJson) ?? "",
-    guitarSpecsJson: strOrUndef(o.guitarSpecsJson) ?? "",
-    audioDemosJson: strOrUndef(o.audioDemosJson) ?? "",
-    trustContentJson: strOrUndef(o.trustContentJson) ?? "",
-  };
-}
-
-export function parseVariantBarcodeFromBody(
-  body: Record<string, unknown>,
-): string | null | undefined {
-  if (!("variantBarcode" in body)) return undefined;
-  const v = body.variantBarcode;
-  if (v === null) return null;
-  if (typeof v !== "string") return null;
-  return v;
-}

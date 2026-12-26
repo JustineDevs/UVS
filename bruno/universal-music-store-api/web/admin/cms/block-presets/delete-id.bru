@@ -1,0 +1,20 @@
+meta {
+  name: Delete Admin Cms Block Presets By Id
+  type: http
+  seq: 17
+}
+
+delete {
+  url: {{webBaseUrl}}/api/admin/cms/block-presets/{{id}}
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/cms/block-presets/[id]/route.ts
+}

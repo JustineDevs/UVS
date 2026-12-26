@@ -1,0 +1,36 @@
+meta {
+  name: Reject unsigned cart-abandonment writes
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{workerBaseUrl}}/store/cart/abandonment
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "email": "customer@example.test",
+    "lines": [{"id": "unsigned-fixture"}]
+  }
+}
+
+tests {
+  test("rejects a direct unsigned write before database or email work", function () {
+    expect(res.getStatus()).to.equal(401);
+    expect(res.getBody()).to.have.property("error").that.equals("Invalid storefront signature");
+  });
+}
+
+docs {
+  Covers the cart-abandonment Worker boundary added for recovery email handling.
+  The fixture intentionally omits the Next-to-Worker HMAC so it is safe in every environment.
+  Signed recovery requests are still guarded by the external-mutation safety gate before the resend deduplication row is claimed.
+}

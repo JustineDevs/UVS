@@ -11,6 +11,7 @@ import {
   validateCartResumeAccess,
 } from "@/lib/cart-session-boundary";
 import { cartResumeResponseSchema } from "@/lib/admin-api-contracts";
+import { workerApiBaseUrl } from "@/lib/worker-api-url";
 
 export async function GET(req: Request) {
   // This is a read-only hydration request and can run more than once during
@@ -54,8 +55,8 @@ export async function GET(req: Request) {
   }
 
   // The Worker is the commerce authority after the backend cutover. Do not
-  // gate its cart read on legacy Medusa client configuration.
-  if (!process.env.API_URL?.trim()) {
+  // gate its cart read on legacy client configuration.
+  if (!workerApiBaseUrl()) {
     return NextResponse.json(cartResumeResponseSchema.parse({
       lines: [],
       cartId,

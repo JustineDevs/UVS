@@ -7,7 +7,6 @@ export type DataSubjectExport = {
   orderItems: unknown[];
   payments: unknown[];
   loyaltyAccounts?: unknown[];
-  wishlistItems?: unknown[];
   marketingPreferences?: unknown[];
   newsletterConfirmations?: unknown[];
   backInStockNotifications?: unknown[];
@@ -18,8 +17,8 @@ const ANONYMIZED_SENTINEL = "ANONYMIZED";
 
 /**
  * Export data subject by email. Aggregates all Supabase-owned PII tables.
- * Commerce data (orders, addresses, payments) lives in Medusa; the DSAR
- * caller must separately query Medusa Admin API for those if required.
+ * Commerce data (orders, addresses, payments) lives in Webcake; the DSAR
+ * caller must separately query the Webcake API for those if required.
  * Creates a compliance_requests audit record.
  */
 export async function exportDataSubjectByEmail(
@@ -47,11 +46,6 @@ export async function exportDataSubjectByEmail(
     .select("id,customer_email,points_balance,lifetime_points,tier,created_at,updated_at")
     .eq("customer_email", email);
 
-  const { data: wishlistItems } = await supabase
-    .from("wishlists")
-    .select("product_slug,product_name,added_at")
-    .eq("medusa_customer_id", (user as Record<string, unknown>).medusa_customer_id as string ?? "");
-
   const { data: marketingPreferences } = await supabase
     .from("marketing_preferences").select("email,channel,consent_status,source,consented_at,unsubscribed_at")
     .eq("email", email);
@@ -69,7 +63,6 @@ export async function exportDataSubjectByEmail(
     orderItems: [],
     payments: [],
     loyaltyAccounts: loyaltyAccounts ?? [],
-    wishlistItems: wishlistItems ?? [],
     marketingPreferences: marketingPreferences ?? [],
     newsletterConfirmations: newsletterConfirmations ?? [],
     backInStockNotifications: backInStockNotifications ?? [],
@@ -120,7 +113,7 @@ export async function purgeExpiredPrivacyData(
 
 /**
  * PH-04: Anonymize Supabase-owned PII for orders/profiles older than the
- * given ISO timestamp. Commerce PII in Medusa is outside this function's scope.
+ * given ISO timestamp. Commerce PII in Webcake is outside this function's scope.
  *
  * Tables anonymized:
  *   - storefront_profiles: redacts phone, date_of_birth for stale accounts

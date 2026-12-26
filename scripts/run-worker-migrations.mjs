@@ -12,36 +12,8 @@ import {
 } from "./worker-migration-contract.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-dotenv.config({ path: join(root, ".env.local"), override: false });
-
-if (process.argv.includes("--target=medusa")) {
-  const databaseUrl = process.env.MEDUSA_DB_URL;
-  if (!databaseUrl?.trim()) throw new Error("MEDUSA_DB_URL is required for the commerce idempotency ledger");
-  const parsedDatabaseUrl = new URL(databaseUrl);
-  const expectedHost = process.env.WORKER_MEDUSA_DATABASE_HOST ?? "aws-0-ap-southeast-1.pooler.supabase.com";
-  if (parsedDatabaseUrl.hostname !== expectedHost) {
-    throw new Error(
-      `MEDUSA_DB_URL points to ${parsedDatabaseUrl.hostname}; refusing to migrate anything except the current Worker commerce database (${expectedHost}). Set WORKER_MEDUSA_DATABASE_HOST only when the Hyperdrive origin is intentionally rotated.`,
-    );
-  }
-  const sql = await readFile(join(root, "workers", "backend", "migrations", "002_medusa_worker_idempotency.sql"), "utf8");
-  const client = new pg.Client({ connectionString: databaseUrl });
-  await client.connect();
-  try {
-    await client.query("BEGIN");
-    await client.query(sql);
-    await client.query("COMMIT");
-    const check = await client.query(`SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name='worker_idempotency_records'`);
-    if (check.rowCount !== 1) throw new Error("Commerce idempotency ledger verification failed");
-    console.log("Applied and verified the commerce idempotency ledger");
-  } catch (error) {
-    await client.query("ROLLBACK").catch(() => {});
-    throw error;
-  } finally {
-    await client.end();
-  }
-  process.exit(0);
-}
+const envFile = process.env.UVS_ENV_FILE?.trim() || ".env.local";
+dotenv.config({ path: join(root, envFile), override: false });
 
 const databaseUrl = process.env.APP_DB_URL;
 if (!databaseUrl?.trim()) {
@@ -81,7 +53,7 @@ try {
   );
   const foundCommerceTables = new Set(existingCommerceTables.rows.map((row) => row.table_name));
   if (foundCommerceTables.size === 4) {
-    throw new Error("APP_DB_URL points at the Medusa commerce database; refusing to apply the Worker ledger there");
+    throw new Error("APP_DB_URL points at a commerce database; refusing to apply the UVS platform ledger there");
   }
 
   const table = await client.query(
@@ -113,12 +85,16 @@ try {
   }
 
   if (statusOnly) {
+    const schema = await schemaStatus();
     console.log(JSON.stringify({
       migration: migration.filename,
       checksum,
       applied: migrationState.applied,
-      schema: await schemaStatus(),
+      schema,
     }));
+    if (!migrationState.applied || !schema.valid) {
+      process.exitCode = 1;
+    }
   } else if (!migrationState.applied && dryRun) {
     console.log(`Would apply ${migration.filename}`);
   } else if (!migrationState.applied) {

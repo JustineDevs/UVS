@@ -6,7 +6,7 @@
 
 ## Executive Summary
 
-This document specifies product requirements for a music commerce stack for a retail business in the Philippines. The implementation is **Medusa-first** for commerce (catalog, cart, orders, payments, inventory records) with a Next.js storefront and admin, Supabase for staff and operational data, and a carrier tracking provider for shipment updates. **Inventory and reservations** follow Medusa and configured modules. **POS** features are workflow scaffolding unless you deploy a full register process. Marketing language should not claim a fully unified omnichannel engine unless those behaviors are deployed and tested end to end.
+This document specifies product requirements for a music commerce stack for a retail business in the Philippines. The current runtime implementation uses Pancake POS as the operational source for catalog, stock, orders, COD collection, and fulfillment; a Worker integration for validation, projections, and environment-gated HitPay hosted-payment reconciliation; Next.js for storefront/account/owner UI; and Webcake CMS for presentation metadata. J&T handoff is performed through Pancake POS. This PRD remains a product-intake document, so unresolved aspirations below must not be treated as implemented runtime behavior.
 
 ***
 
@@ -26,8 +26,8 @@ This document specifies product requirements for a music commerce stack for a re
 
 ## Business Objectives
 
-1. **Align sales channels** – Online and retail flows on a Medusa-centered catalog and orders
-2. **Reduce inventory drift** – Medusa inventory records as commerce truth; visibility depends on configuration
+1. **Align sales channels** – Online and retail flows use Pancake POS as the commerce authority
+2. **Reduce inventory drift** – Pancake POS inventory is reconciled into the storefront read model
 3. **Enable global tax compliance** – Hosted payments handle VAT and sales tax
 4. **Reduce fulfillment friction** – Integrated tracking and label generation for J&T Express
 5. **Support high-volume catalog SKUs** – Handle variant combinations efficiently
@@ -104,7 +104,7 @@ This document specifies product requirements for a music commerce stack for a re
 
 #### A5. Checkout Page
 - Billing and shipping address capture
-- Hosted payment flow via configured Medusa payment providers (e.g. Stripe, PayPal, Xendit)
+- Cash on delivery; payment is collected by the courier when the order arrives
 - Order review before payment
 - Payment success confirmation
 
@@ -152,7 +152,7 @@ This document specifies product requirements for a music commerce stack for a re
 - Barcode scanner input (or manual SKU/product search)
 - Quick-add buttons for variants
 - Cart-like order entry
-- Payment link generation (for walk-in customers)
+- Cash-on-delivery order capture for walk-in customers
 - Receipt printing or email
 
 **Why**: Enables in-store sales without separate checkout
@@ -238,7 +238,7 @@ This document specifies product requirements for a music commerce stack for a re
 **Why**: Historical accuracy; catalog changes don't mutate order history
 
 #### D3. Payment Records
-- Payment provider: per enabled Medusa integration (e.g. Stripe, PayPal, Xendit)
+- Payment method: cash on delivery through Pancake POS or environment-gated HitPay card/QR checkout
 - Payment status: Pending, Paid, Failed, Refunded
 - External payment ID
 - Payment timestamp
@@ -259,30 +259,14 @@ This document specifies product requirements for a music commerce stack for a re
 
 ***
 
-### E. Payments (Medusa payment providers)
+### E. Payments (cash on delivery)
 
-#### E1. Hosted Checkout
-- Payment link generated per order
-- Card, Apple Pay, Google Pay support
-- Global VAT/tax handling
-- Secure webhook verification
+#### E1. Cash on delivery
+- Orders are placed with cash on delivery as the only payment method.
+- The storefront does not collect payment credentials. HitPay hosts online payment entry and sends signed callback data to the Worker for verification and reconciliation.
+- Order and inventory state are reconciled through the POS integration.
 
-**Why**: Reduces PCI scope; handles tax complexity
-
-#### E2. POS Payment Links
-- Generate payment link for walk-in customers
-- QR code for mobile payment
-- Fallback manual payment entry
-
-**Why**: Offline capability for retail
-
-#### E3. Payment Webhooks
-- Idempotent webhook processing
-- Verify webhook signature before state change
-- Automatic order status update on payment confirmation
-- Inventory movement on payment success
-
-**Why**: Reliable payment truth source
+**Why**: Keeps payment credentials outside the storefront while preserving an auditable, provider-verified payment state.
 
 ***
 
@@ -306,7 +290,7 @@ This document specifies product requirements for a music commerce stack for a re
 
 #### F3. Multi-Carrier Ready
 - The tracking architecture supports future carrier additions
-- J&T Express Philippines initially; GCash/Lalamove optional later
+- J&T Express Philippines initially; additional carriers can be added later
 
 **Why**: Future scalability without re-architecture
 
@@ -381,7 +365,7 @@ This document specifies product requirements for a music commerce stack for a re
 - **Monorepo**: Turborepo + pnpm
 - **Styling**: Tailwind CSS + shadcn/ui
 - **Auth**: Supabase Auth SSR with Google provider
-- **Payments**: Medusa payment modules and official PSP SDKs or typed clients where applicable
+- **Payments**: Worker-owned COD processing and official provider clients where applicable
 - **Shipping**: shipment tracking provider + J&T Express Philippines
 
 ### Deployment
@@ -433,7 +417,7 @@ This document specifies product requirements for a music commerce stack for a re
 ### Constraints
 - Philippines-first focus (localised for PH tax, carriers, currency)
 - No legacy system data migration in scope
-- Phase 1 uses a defined set of Medusa-configured payment providers (see technical docs)
+- Phase 1 uses the Worker-owned COD payment flow (see technical docs)
 - Shipping limited to J&T Express initially
 
 ***
@@ -469,7 +453,7 @@ This document specifies product requirements for a music commerce stack for a re
 - **POS**: Point-of-Sale terminal for in-store transactions
 - **OMS**: Order Management System
 - **Tracking provider**: Third-party shipping tracking and label provider
-- **Payment processor**: Third-party PSP (e.g. Stripe, PayPal) as configured per deployment
+- **Payment method**: cash on delivery, collected by the courier
 - **Webhook**: HTTP callback from external service (payment confirmed, shipment updated)
 
 ***
@@ -592,10 +576,7 @@ Total project cost: **[Amount] PHP** (or equivalent in agreed currency)
 
 ### 5.3 Payment Method
 
-Invoices will be submitted via email. Client agrees to pay within 15 days of invoice date via:
-- Bank transfer
-- PayPal
-- Other method agreed in writing
+Invoices will be submitted via email. Client agrees to pay within 15 days of invoice date via the cash-on-delivery settlement process or another method explicitly agreed in writing.
 
 ### 5.4 Late Payment
 

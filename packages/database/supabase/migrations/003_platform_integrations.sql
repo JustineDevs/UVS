@@ -1,4 +1,4 @@
--- Inbound multi-channel events and chat-to-order queue (platform metadata; Medusa remains commerce SoR).
+-- Inbound multi-channel events and chat-to-order queue (platform metadata; Webcake remains commerce SoR).
 create table if not exists public.channel_sync_events (
   id uuid primary key default gen_random_uuid(),
   channel text not null,
@@ -19,7 +19,7 @@ create table if not exists public.chat_order_intake (
   address text,
   items jsonb not null default '[]',
   status text not null default 'pending',
-  medusa_draft_order_id text,
+  webcake_draft_order_id text,
   created_at timestamptz not null default now(),
   metadata jsonb default '{}'
 );

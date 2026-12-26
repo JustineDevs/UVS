@@ -1,9 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
-import { capturePostHogClientException } from "@universal-music-store/sdk";
 import { HttpErrorPage } from "@/components/HttpErrorPage";
-import { hasAnalyticsConsent } from "@/lib/analytics-consent";
 
 export default function PublicRouteError({
   error,
@@ -12,15 +9,7 @@ export default function PublicRouteError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  useEffect(() => {
-    if (hasAnalyticsConsent()) {
-      capturePostHogClientException(error, {
-        scope: "storefront-public-error",
-        digest: error.digest ?? null,
-      });
-    }
-    console.error(error);
-  }, [error]);
+  console.error(error);
 
   return (
     <HttpErrorPage
@@ -28,7 +17,6 @@ export default function PublicRouteError({
       title="Something went wrong"
       description="We could not load this page. You can try again or return to the shop."
       onRetry={reset}
-      digest={error.digest}
     />
   );
 }

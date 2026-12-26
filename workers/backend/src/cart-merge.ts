@@ -1,4 +1,4 @@
-import { cartMergePostBodySchema, medusaCartIdSchema } from "../../../packages/validation/src/http-schemas.ts";
+import { cartMergePostBodySchema, commerceCartIdSchema } from "../../../packages/validation/src/http-schemas.ts";
 import { verifyWorkerBearerToken } from "./auth.ts";
 import type { WorkerDatabaseClient, WorkerDatabaseEnv } from "./database.ts";
 import { withWorkerDatabase, withWorkerTransaction } from "./database.ts";
@@ -8,7 +8,7 @@ import { normalizeCatalogMediaUrl } from "./catalog-media.ts";
 type CartMergeEnv = WorkerDatabaseEnv & {
   JWT_SECRET?: string;
   SUPABASE_URL?: string;
-  databaseFactory?: (_role: "app" | "medusa") => WorkerDatabaseClient;
+  databaseFactory?: (_role: "app") => WorkerDatabaseClient;
 };
 type Row = Record<string, unknown>;
 type MergeOutcome = "not_found" | "owner_mismatch" | "quantity_limit" | "line_limit" | "insufficient_stock" | "variant_unavailable" | "merged" | "already_merged";
@@ -28,7 +28,7 @@ function json(body: Record<string, unknown>, status = 200): Response {
 
 async function withDb<T>(
   env: CartMergeEnv,
-  role: "app" | "medusa",
+  role: "app",
   operation: (_database: WorkerDatabaseClient) => Promise<T>,
 ): Promise<T> {
   if (!env.databaseFactory) return withWorkerDatabase(env, operation, role);
@@ -51,7 +51,7 @@ function parseMergeInput(value: unknown): { cartId: string; mergeKey: string; gu
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const input = value as Record<string, unknown>;
   const parsed = cartMergePostBodySchema.safeParse({ mergeKey: input.mergeKey, guestLines: input.guestLines });
-  const cart = medusaCartIdSchema.safeParse(input.cartId);
+  const cart = commerceCartIdSchema.safeParse(input.cartId);
   if (!parsed.success || !cart.success || !parsed.data.guestLines?.length) return null;
   return { cartId: cart.data, mergeKey: parsed.data.mergeKey, guestLines: parsed.data.guestLines };
 }
@@ -60,8 +60,8 @@ async function currentCartLines(database: WorkerDatabaseClient, cartId: string):
   const result = await database.query<Row>(
     `SELECT i.variant_id, i.quantity, i.product_handle AS slug, i.title AS name,
             i.variant_sku AS sku, i.unit_price, i.thumbnail, c.currency_code
-       FROM public.cart c
-       JOIN public.cart_line_item i ON i.cart_id = c.id AND i.deleted_at IS NULL
+       FROM public.storefront_cart c
+       JOIN public.storefront_cart_line_item i ON i.cart_id = c.id AND i.deleted_at IS NULL
       WHERE c.id = $1 AND c.deleted_at IS NULL AND c.completed_at IS NULL
       ORDER BY i.created_at, i.id`,
     [cartId],
@@ -84,7 +84,7 @@ async function currentCartLines(database: WorkerDatabaseClient, cartId: string):
   });
 }
 
-async function mergeInCommerceDatabase(
+export async function mergeInCommerceDatabase(
   database: WorkerDatabaseClient,
   cartId: string,
   email: string,
@@ -94,7 +94,7 @@ async function mergeInCommerceDatabase(
   try {
     return await withWorkerTransaction(database, async (transaction) => {
     const cartResult = await transaction.query<Row>(
-      `SELECT id, email, currency_code, metadata FROM public.cart
+      `SELECT id, email, currency_code, metadata FROM public.storefront_cart
         WHERE id = $1 AND deleted_at IS NULL AND completed_at IS NULL FOR UPDATE`,
       [cartId],
     );
@@ -108,7 +108,7 @@ async function mergeInCommerceDatabase(
     if (metadata.storefront_guest_merge_key === mergeKey) return "already_merged";
 
     const existingResult = await transaction.query<Row>(
-      `SELECT id, variant_id, quantity FROM public.cart_line_item
+      `SELECT id, variant_id, quantity FROM public.storefront_cart_line_item
         WHERE cart_id = $1 AND deleted_at IS NULL ORDER BY created_at, id FOR UPDATE`,
       [cartId],
     );
@@ -128,36 +128,44 @@ async function mergeInCommerceDatabase(
     if (additions.size > 100) throw new CartMergeOutcomeError("line_limit");
 
     const currencyCode = String(cart.currency_code ?? "php").toLowerCase();
+    const requested = Array.from(additions, ([variantId, addedQuantity]) => {
+      const prior = existingByVariant.get(variantId) ?? [];
+      const quantity = prior.reduce((sum, line) => sum + line.quantity, 0) + addedQuantity;
+      if (quantity > 1000) throw new CartMergeOutcomeError("quantity_limit");
+      return { variantId, quantity, prior };
+    });
+    const catalogResult = await transaction.query<Row>(
+      `WITH requested(variant_id, quantity) AS (
+         SELECT * FROM unnest($1::text[], $2::integer[])
+       )
+       SELECT p.id AS product_id, p.title AS product_title, p.handle AS product_handle,
+              p.description AS product_description, p.thumbnail, v.id AS variant_id,
+              v.title AS variant_title, v.sku AS variant_sku, v.allow_backorder,
+              requested.quantity AS requested_quantity,
+              (SELECT pr.amount FROM public.product_variant_price_set pvps
+                JOIN public.price pr ON pr.price_set_id = pvps.price_set_id
+               WHERE pvps.variant_id = v.id AND pvps.deleted_at IS NULL AND pr.deleted_at IS NULL
+                 AND pr.currency_code = $3
+                 AND (pr.min_quantity IS NULL OR pr.min_quantity <= requested.quantity)
+                 AND (pr.max_quantity IS NULL OR pr.max_quantity >= requested.quantity)
+               ORDER BY pr.amount ASC LIMIT 1) AS unit_price,
+              COALESCE((SELECT SUM(il.stocked_quantity - il.reserved_quantity)
+                FROM public.product_variant_inventory_item pvi
+                JOIN public.inventory_level il ON il.inventory_item_id = pvi.inventory_item_id AND il.deleted_at IS NULL
+               WHERE pvi.variant_id = v.id AND pvi.deleted_at IS NULL), 0) AS available_quantity
+         FROM requested
+         JOIN public.product_variant v ON v.id = requested.variant_id AND v.deleted_at IS NULL
+         JOIN public.product p ON p.id = v.product_id AND p.status = 'published' AND p.deleted_at IS NULL`,
+      [requested.map((line) => line.variantId), requested.map((line) => line.quantity), currencyCode],
+    );
+    const catalogByVariant = new Map(catalogResult.rows.map((item) => [String(item.variant_id), item]));
     const prepared: Array<{
       quantity: number;
       prior: Array<{ id: string; quantity: number }>;
       catalog: Row;
     }> = [];
-    for (const [variantId, addedQuantity] of additions) {
-      const prior = existingByVariant.get(variantId) ?? [];
-      const quantity = prior.reduce((sum, line) => sum + line.quantity, 0) + addedQuantity;
-      if (quantity > 1000) throw new CartMergeOutcomeError("quantity_limit");
-      const catalog = await transaction.query<Row>(
-        `SELECT p.id AS product_id, p.title AS product_title, p.handle AS product_handle,
-                p.description AS product_description, p.thumbnail, v.id AS variant_id,
-                v.title AS variant_title, v.sku AS variant_sku, v.allow_backorder,
-                (SELECT pr.amount FROM public.product_variant_price_set pvps
-                  JOIN public.price pr ON pr.price_set_id = pvps.price_set_id
-                 WHERE pvps.variant_id = v.id AND pvps.deleted_at IS NULL AND pr.deleted_at IS NULL
-                   AND pr.currency_code = $2
-                   AND (pr.min_quantity IS NULL OR pr.min_quantity <= $3)
-                   AND (pr.max_quantity IS NULL OR pr.max_quantity >= $3)
-                 ORDER BY pr.amount ASC LIMIT 1) AS unit_price,
-                COALESCE((SELECT SUM(il.stocked_quantity - il.reserved_quantity)
-                  FROM public.product_variant_inventory_item pvi
-                  JOIN public.inventory_level il ON il.inventory_item_id = pvi.inventory_item_id AND il.deleted_at IS NULL
-                 WHERE pvi.variant_id = v.id AND pvi.deleted_at IS NULL), 0) AS available_quantity
-           FROM public.product_variant v
-           JOIN public.product p ON p.id = v.product_id AND p.status = 'published' AND p.deleted_at IS NULL
-          WHERE v.id = $1 AND v.deleted_at IS NULL LIMIT 1`,
-        [variantId, currencyCode, quantity],
-      );
-      const item = catalog.rows[0];
+    for (const { variantId, quantity, prior } of requested) {
+      const item = catalogByVariant.get(variantId);
       if (!item || item.unit_price === null || !Number.isFinite(Number(item.unit_price)))
         throw new CartMergeOutcomeError("variant_unavailable");
       if (!item.allow_backorder && Number(item.available_quantity) < quantity)
@@ -168,12 +176,12 @@ async function mergeInCommerceDatabase(
     for (const { quantity, prior, catalog: item } of prepared) {
       if (prior.length) {
         await transaction.query(
-          `UPDATE public.cart_line_item SET quantity = $1, updated_at = now() WHERE id = $2 AND cart_id = $3`,
+          `UPDATE public.storefront_cart_line_item SET quantity = $1, updated_at = now() WHERE id = $2 AND cart_id = $3`,
           [quantity, prior[0].id, cartId],
         );
         if (prior.length > 1) {
           await transaction.query(
-            `UPDATE public.cart_line_item SET deleted_at = now(), updated_at = now()
+          `UPDATE public.storefront_cart_line_item SET deleted_at = now(), updated_at = now()
               WHERE cart_id = $1 AND id = ANY($2::text[])`,
             [cartId, prior.slice(1).map((line) => line.id)],
           );
@@ -181,7 +189,7 @@ async function mergeInCommerceDatabase(
       } else {
         const lineId = `line_${crypto.randomUUID()}`;
         await transaction.query(
-          `INSERT INTO public.cart_line_item
+      `INSERT INTO public.storefront_cart_line_item
              (id, cart_id, title, subtitle, thumbnail, quantity, variant_id, product_id, product_title,
               product_description, product_handle, variant_sku, variant_title, unit_price, raw_unit_price)
            VALUES ($1, $2, $3, NULL, $4, $5, $6, $7, $3, $8, $9, $10, $11, $12,
@@ -192,7 +200,7 @@ async function mergeInCommerceDatabase(
       }
     }
     await transaction.query(
-      `UPDATE public.cart SET email = $2, metadata = COALESCE(metadata, '{}'::jsonb) || $3::jsonb, updated_at = now()
+      `UPDATE public.storefront_cart SET email = $2, metadata = COALESCE(metadata, '{}'::jsonb) || $3::jsonb, updated_at = now()
         WHERE id = $1`,
       [cartId, email, JSON.stringify({ storefront_guest_merge_key: mergeKey })],
     );
@@ -231,8 +239,8 @@ export async function handleCartMergeRequest(request: Request, env: CartMergeEnv
       );
       const claim = claimResult.rows[0];
       if (claim?.replayed && claim.response && typeof claim.response === "object") {
-        const cartResult = await withDb(env, "medusa", (commerce) => commerce.query<Row>(
-          `SELECT id, email FROM public.cart
+        const cartResult = await withDb(env, "app", (commerce) => commerce.query<Row>(
+          `SELECT id, email FROM public.storefront_cart
             WHERE id = $1 AND deleted_at IS NULL AND completed_at IS NULL LIMIT 1`,
           [input.cartId],
         ));
@@ -249,7 +257,7 @@ export async function handleCartMergeRequest(request: Request, env: CartMergeEnv
         await app.query(`SELECT public.release_cart_merge($1, $2, $3)`, [input.cartId, input.mergeKey, owner]);
       };
       try {
-        const state = await withDb(env, "medusa", (commerce) =>
+        const state = await withDb(env, "app", (commerce) =>
           mergeInCommerceDatabase(commerce, input.cartId, email, input.mergeKey, input.guestLines));
         if (state === "not_found") { await release(); return json({ error: "cart_not_found" }, 404); }
         if (state === "owner_mismatch") { await release(); return json({ error: "cart_owner_mismatch" }, 403); }
@@ -257,7 +265,7 @@ export async function handleCartMergeRequest(request: Request, env: CartMergeEnv
         if (state === "line_limit") { await release(); return json({ error: "cart_line_limit" }, 409); }
         if (state === "insufficient_stock") { await release(); return json({ error: "insufficient_stock" }, 409); }
         if (state === "variant_unavailable") { await release(); return json({ error: "variant_unavailable" }, 409); }
-        const lines = await withDb(env, "medusa", (commerce) => currentCartLines(commerce, input.cartId));
+        const lines = await withDb(env, "app", (commerce) => currentCartLines(commerce, input.cartId));
         if (lines.length > 100) { await release(); return json({ error: "cart_line_limit" }, 409); }
         const response = { ok: true as const, cartId: input.cartId, lines };
         const completed = await app.query<{ complete_cart_merge: boolean }>(

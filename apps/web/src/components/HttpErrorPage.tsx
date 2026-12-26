@@ -2,32 +2,20 @@
 
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-
-gsap.registerPlugin(ScrollTrigger);
 import Link from "next/link";
 import { useLayoutEffect, useRef } from "react";
-import {
-  Badge,
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@universal-music-store/ui";
 import { getHttpErrorCopy } from "@/lib/http-error-copy";
+
+gsap.registerPlugin(ScrollTrigger);
 
 type HttpErrorPageProps = {
   code: number;
   title?: string;
   description?: string;
-  /** When set (e.g. from error boundary), shows a Retry action. */
   onRetry?: () => void;
-  /** Error digest from Next.js error boundary. */
-  digest?: string;
-  /** Hide secondary actions (e.g. global-error minimal shell). */
   compact?: boolean;
+  fullPage?: boolean;
+  mainContentId?: string | false;
 };
 
 export function HttpErrorPage({
@@ -35,27 +23,28 @@ export function HttpErrorPage({
   title: titleOverride,
   description: descriptionOverride,
   onRetry,
-  digest,
   compact = false,
+  fullPage = true,
+  mainContentId = "main-content",
 }: HttpErrorPageProps) {
   const shellRef = useRef<HTMLDivElement>(null);
   const copy = getHttpErrorCopy(code);
   const title = titleOverride ?? copy?.title ?? "Error";
   const description =
-    descriptionOverride ?? copy?.description ?? "Something went wrong. Try again later.";
+    descriptionOverride ??
+    copy?.description ??
+    "Something went wrong. Try again later.";
 
   useLayoutEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       ScrollTrigger.refresh();
       return;
     }
-    const el = shellRef.current;
-    if (!el) return;
-    requestAnimationFrame(() => {
-      ScrollTrigger.refresh();
-    });
+    const element = shellRef.current;
+    if (!element) return;
+    requestAnimationFrame(() => ScrollTrigger.refresh());
     gsap.fromTo(
-      el,
+      element,
       { autoAlpha: 0.88, y: 14 },
       {
         autoAlpha: 1,
@@ -69,66 +58,107 @@ export function HttpErrorPage({
 
   return (
     <div ref={shellRef} className="min-w-0">
-      <main className="storefront-page-shell flex min-h-[50vh] flex-col items-center justify-center text-center">
-        <Card className="w-full max-w-lg shadow-[0px_24px_48px_rgba(0,0,0,0.06)]">
-          <CardHeader className="space-y-3">
-            <div className="flex flex-col items-center gap-2 sm:flex-row sm:justify-center sm:gap-3">
-              <Badge
-                variant="secondary"
-                className="font-mono text-xs uppercase tracking-widest text-on-surface-variant"
-              >
-                HTTP {code}
-              </Badge>
+      <main
+        id={mainContentId || undefined}
+        className={`storefront-page-shell flex flex-col justify-center overflow-hidden border-y border-outline-variant/20 ${fullPage ? "min-h-[100dvh]" : "min-h-[min(72vh,680px)]"}`}
+      >
+        <div className="mx-auto w-full max-w-5xl px-6 py-20 sm:px-10 sm:py-28 lg:px-16">
+          <div className="max-w-3xl">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-y border-outline-variant/25 py-3 text-xs font-bold uppercase tracking-[0.2em] text-on-surface-variant">
+              <span className="font-mono text-primary">HTTP {code}</span>
+              <span
+                aria-hidden="true"
+                className="h-1 w-1 rounded-full bg-outline-variant"
+              />
+              <span>Store status</span>
             </div>
-            <CardTitle className="font-headline text-2xl font-bold tracking-tight text-primary sm:text-3xl">
-              {title}
-            </CardTitle>
-            <CardDescription className="font-body text-sm leading-relaxed text-on-surface-variant">
-              {description}
-            </CardDescription>
-          </CardHeader>
-          {digest ? (
-            <CardContent className="pt-0">
-              <p className="text-center font-mono text-xs text-on-surface-variant/80">
-                {digest}
+
+            <section
+              aria-labelledby="http-error-title"
+              className="mt-10 sm:mt-14"
+            >
+              <p className="font-mono text-xs font-bold uppercase tracking-[0.22em] text-on-surface-variant">
+                Universal Music Store
               </p>
-            </CardContent>
-          ) : null}
-          {!compact ? (
-            <CardFooter className="flex flex-col flex-wrap items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-              {onRetry ? (
-                <Button type="button" variant="default" size="lg" onClick={onRetry}>
-                  Try again
-                </Button>
-              ) : null}
-              {code === 401 || code === 403 ? (
-                <Button asChild variant="default" size="lg" className="uppercase tracking-widest">
-                  <Link href="/sign-in">Sign in</Link>
-                </Button>
-              ) : null}
-              <Button
-                asChild
-                variant={onRetry || code === 401 || code === 403 ? "outline" : "default"}
-                size="lg"
-                className="uppercase tracking-widest"
+              <h1
+                id="http-error-title"
+                className="mt-4 max-w-2xl font-headline text-4xl font-bold leading-[0.98] tracking-[-0.04em] text-primary sm:text-6xl lg:text-7xl"
               >
-                <Link href="/">Back to home</Link>
-              </Button>
-              <Button asChild variant="outline" size="lg" className="uppercase tracking-widest">
-                <Link href="/shop">Shop</Link>
-              </Button>
-              <Button asChild variant="ghost" size="lg" className="uppercase tracking-widest">
-                <Link href="/site-map">Site map</Link>
-              </Button>
-            </CardFooter>
-          ) : (
-            <CardFooter className="flex justify-center">
-              <Button asChild variant="default" size="lg">
-                <Link href="/">Back to home</Link>
-              </Button>
-            </CardFooter>
-          )}
-        </Card>
+                {title}
+              </h1>
+              <p className="mt-6 max-w-xl text-base leading-7 text-on-surface-variant sm:text-lg">
+                {description}
+              </p>
+            </section>
+
+            {!compact ? (
+              <nav
+                aria-label="Error recovery"
+                className="mt-10 flex flex-wrap items-center gap-3"
+              >
+                {onRetry ? (
+                  <button
+                    type="button"
+                    onClick={onRetry}
+                    className="inline-flex min-h-12 items-center justify-center rounded-md bg-primary px-6 text-sm font-bold text-on-primary transition-transform duration-150 ease-out hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:translate-y-0"
+                  >
+                    Try again
+                  </button>
+                ) : null}
+                {code === 401 || code === 403 ? (
+                  <Link
+                    href="/login"
+                    className="inline-flex min-h-12 items-center justify-center rounded-md border border-outline-variant/40 px-6 text-sm font-bold text-primary transition-colors hover:border-primary hover:bg-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  >
+                    Sign in
+                  </Link>
+                ) : null}
+                <Link
+                  href="/"
+                  className="inline-flex min-h-12 items-center justify-center rounded-md border border-outline-variant/40 px-6 text-sm font-bold text-primary transition-colors hover:border-primary hover:bg-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  Back to home
+                </Link>
+                <Link
+                  href="/shop"
+                  className="inline-flex min-h-12 items-center justify-center rounded-md px-3 text-sm font-bold text-on-surface-variant underline decoration-outline-variant underline-offset-4 transition-colors hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  Visit the shop
+                </Link>
+              </nav>
+            ) : (
+              <Link
+                href="/"
+                className="mt-10 inline-flex min-h-12 items-center justify-center rounded-md bg-primary px-6 text-sm font-bold text-on-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                Back to home
+              </Link>
+            )}
+
+            {!compact ? (
+              <div className="mt-16 grid max-w-3xl gap-6 border-t border-outline-variant/25 pt-6 text-sm sm:grid-cols-3 sm:gap-8">
+                <div>
+                  <p className="font-bold text-primary">Try again</p>
+                  <p className="mt-2 leading-6 text-on-surface-variant">
+                    The issue may clear on a fresh request.
+                  </p>
+                </div>
+                <div>
+                  <p className="font-bold text-primary">Find your way back</p>
+                  <p className="mt-2 leading-6 text-on-surface-variant">
+                    Return home or continue browsing the shop.
+                  </p>
+                </div>
+                <div>
+                  <p className="font-bold text-primary">Still stuck?</p>
+                  <p className="mt-2 leading-6 text-on-surface-variant">
+                    Contact the store team for help.
+                  </p>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </div>
       </main>
     </div>
   );

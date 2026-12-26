@@ -1,0 +1,19 @@
+meta {
+  name: Get Admin Employees
+  type: http
+  seq: 70
+}
+
+get {
+  url: {{webBaseUrl}}/api/admin/employees
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/employees/route.ts
+}

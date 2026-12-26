@@ -1,4 +1,4 @@
-export type PaymentCheckoutState =
+type PaymentCheckoutState =
   | "awaiting_provider"
   | "provider_verified"
   | "finalizing_order"
@@ -19,13 +19,7 @@ export function isPaymentCheckoutState(value: string): value is PaymentCheckoutS
   return Object.hasOwn(transitions, value);
 }
 
-export function assertPaymentCheckoutTransition(
-  from: string | null | undefined,
-  to: string,
-): void {
-  if (!isPaymentCheckoutState(to)) return;
-  if (!from || !isPaymentCheckoutState(from)) return;
-  if (!transitions[from].includes(to)) {
-    throw new Error(`Invalid payment checkout transition: ${from} -> ${to}`);
-  }
+export function assertPaymentCheckoutTransition(from: string | null | undefined, to: string): void {
+  if (!isPaymentCheckoutState(to) || !from || !isPaymentCheckoutState(from)) return;
+  if (!transitions[from].includes(to)) throw new Error(`Invalid payment checkout transition: ${from} -> ${to}`);
 }

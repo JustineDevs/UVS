@@ -2,6 +2,7 @@ import { AdminDashboardChrome } from "@/components/AdminDashboardChrome";
 import { SupabaseSessionProvider } from "@/components/SupabaseSessionProvider";
 import { adminCommandPaletteEnabled } from "@/lib/flags";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
+import { isLocalAuthBypassEnabled } from "@/lib/auth-policy";
 
 export default async function DashboardLayout({
   children,
@@ -9,8 +10,7 @@ export default async function DashboardLayout({
   children: React.ReactNode;
 }) {
   const commandPaletteEnabled = await adminCommandPaletteEnabled();
-  const localAuthBypass =
-    process.env.AUTH_DISABLED === "true" && process.env.NODE_ENV !== "production";
+  const localAuthBypass = isLocalAuthBypassEnabled();
   return (
     <SupabaseSessionProvider>
       <NuqsAdapter>

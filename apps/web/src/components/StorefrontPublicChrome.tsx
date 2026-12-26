@@ -1,25 +1,18 @@
 import {
   EMPTY_STOREFRONT_PUBLIC_METADATA,
-  loadCmsAbExperimentsActivePublic,
-  loadCmsAnnouncementsPublic,
-  loadCmsNavigationPublic,
+  loadCmsStorefrontChromePublic,
   storefrontSocialLinks,
 } from "@universal-music-store/platform-data";
 import { CmsAnnouncementStack } from "./CmsAnnouncementBar";
 import { CmsExperimentAssigner } from "./CmsExperimentAssigner";
 import { GlobalRouteMotion } from "./GlobalRouteMotion";
 import { StorefrontFooter } from "./StorefrontFooter";
-import { StorefrontHeader } from "./StorefrontHeader";
-import { getCachedPublicSiteMetadata } from "@/lib/public-site-metadata";
-
-const PUBLIC_READ_DEADLINE_MS = 1_500;
-
-function withinPublicReadDeadline<T>(read: Promise<T>, fallback: T): Promise<T> {
-  return Promise.race([
-    read,
-    new Promise<T>((resolve) => setTimeout(() => resolve(fallback), PUBLIC_READ_DEADLINE_MS)),
-  ]);
-}
+import {
+  StorefrontHeader,
+  type StorefrontHeaderSections,
+  type StorefrontNavigationSource,
+} from "./StorefrontHeader";
+import { withinPublicReadDeadline } from "@/lib/public-read-deadline";
 
 const EMPTY_NAVIGATION = {
   headerLinks: [],
@@ -29,21 +22,33 @@ const EMPTY_NAVIGATION = {
   socialLinks: [],
 };
 
+export type StorefrontChromeSections = {
+  header?: StorefrontHeaderSections;
+  footer?: boolean;
+};
+
 /**
  * Shared storefront chrome (header, footer, motion, CMS experiments) for public routes
  * and root not-found so global 404s still match the main layout.
  */
 export async function StorefrontPublicChrome({
   children,
+  sections,
 }: {
   children: React.ReactNode;
+  /** Page-context composition options. Omitted sections keep the storefront defaults. */
+  sections?: StorefrontChromeSections;
 }) {
-  const [nav, announcements, experiments, publicSite] = await Promise.all([
-    withinPublicReadDeadline(loadCmsNavigationPublic(), EMPTY_NAVIGATION),
-    withinPublicReadDeadline(loadCmsAnnouncementsPublic(), []),
-    withinPublicReadDeadline(loadCmsAbExperimentsActivePublic(), []),
-    withinPublicReadDeadline(getCachedPublicSiteMetadata(), EMPTY_STOREFRONT_PUBLIC_METADATA),
-  ]);
+  const chrome = await withinPublicReadDeadline(
+    loadCmsStorefrontChromePublic(),
+    {
+      navigation: EMPTY_NAVIGATION,
+      announcements: [],
+      experiments: [],
+      metadata: EMPTY_STOREFRONT_PUBLIC_METADATA,
+    },
+  );
+  const { navigation: nav, announcements, experiments, metadata: publicSite } = chrome;
 
   const announcementBars = announcements.map((ann) => ({
     id: ann.id,
@@ -54,6 +59,13 @@ export async function StorefrontPublicChrome({
     linkLabel: ann.linkLabel,
     dismissible: ann.dismissible,
   }));
+  const navigationSource: StorefrontNavigationSource =
+    nav.headerLinks.length > 0 || nav.headerLinksMobile.length > 0 ? "cms" : "empty";
+  const hasSecondaryNavigation =
+    nav.headerLinks.length > 0 || nav.headerLinksMobile.length > 0;
+  const mainContentSpacing = hasSecondaryNavigation
+    ? "pt-[7.375rem] xs:pt-[7.375rem] sm:pt-[6.75rem] md:pt-[6.25rem]"
+    : "pt-[7.375rem] xs:pt-[7.375rem] sm:pt-[5.25rem] md:pt-[5.25rem]";
 
   return (
     <>
@@ -68,23 +80,27 @@ export async function StorefrontPublicChrome({
           announcementBars.length > 0 ? <CmsAnnouncementStack bars={announcementBars} /> : undefined
         }
         navigation={nav}
+        navigationSource={navigationSource}
+        sections={sections?.header}
       />
       <CmsExperimentAssigner experiments={experiments} />
       <div
         id="main-content"
         tabIndex={-1}
-        className="mx-auto w-full min-w-0 max-w-[100vw] pt-[5.875rem] outline-none xs:pt-24 sm:pt-[6.125rem] md:pt-[6.25rem]"
+        className={`mx-auto w-full min-w-0 max-w-[100vw] ${mainContentSpacing} outline-none`}
       >
         <GlobalRouteMotion>{children}</GlobalRouteMotion>
       </div>
-      <StorefrontFooter
-        cmsFooterColumns={nav.footerColumns.length > 0 ? nav.footerColumns : undefined}
-        cmsFooterBottomLinks={
-          nav.footerBottomLinks.length > 0 ? nav.footerBottomLinks : undefined
-        }
-        cmsSocialLinks={nav.socialLinks.length > 0 ? nav.socialLinks : undefined}
-        publicSocialLinks={storefrontSocialLinks(publicSite)}
-      />
+      {sections?.footer !== false ? (
+        <StorefrontFooter
+          cmsFooterColumns={nav.footerColumns.length > 0 ? nav.footerColumns : undefined}
+          cmsFooterBottomLinks={
+            nav.footerBottomLinks.length > 0 ? nav.footerBottomLinks : undefined
+          }
+          cmsSocialLinks={nav.socialLinks.length > 0 ? nav.socialLinks : undefined}
+          publicSocialLinks={storefrontSocialLinks(publicSite)}
+        />
+      ) : null}
     </>
   );
 }

@@ -1,47 +1,44 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { buildPageMetadata, SEO_KEYWORDS } from "@/lib/seo";
+import { PolicyMeta } from "@/lib/policy-content";
+import {
+  StorefrontPageFrame,
+  StorefrontPageHeader,
+} from "@/components/storefront/StorefrontPagePrimitives";
+import { CmsEditableStorefrontPage } from "@/components/storefront/CmsEditableStorefrontPage";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Shipping",
-  description: "Shipping timelines, carriers, and delivery notes for Philippines orders.",
+  description:
+    "Shipping timelines, carriers, and delivery notes for Philippines orders.",
   path: "/shipping",
   keywords: [...SEO_KEYWORDS.policies],
 });
 
-export default function ShippingPage() {
+export default async function ShippingPage() {
   return (
-    <main className="storefront-page-shell max-w-3xl font-body leading-relaxed text-on-surface-variant">
-      <h1 className="font-headline text-4xl font-bold text-primary mb-8">
-        Shipping
-      </h1>
-      <p className="mb-6">
-        We ship music orders across the Philippines using third-party couriers
-        (including <strong>J&amp;T</strong>
-        where available) and coordinate <strong>pickup from Cavite</strong> for
-        wholesale or arranged collections when that option is confirmed on your
-        order.
-      </p>
-      <ul className="list-disc pl-6 space-y-2 mb-8">
-        <li>
-          Processing time is quoted on your order confirmation once payment is
-          verified.
-        </li>
-        <li>Rural or island addresses may require additional transit days.</li>
-        <li>
-          You will receive tracking information when the carrier accepts the
-          parcel.
-        </li>
-      </ul>
-      <p className="mb-8">
-        For carrier delays or lost parcels, contact us with your order number-we
-        work with the courier’s investigation process.
-      </p>
-      <p>
-        <Link href="/returns" className="text-primary font-medium underline">
-          Returns &amp; exchanges
-        </Link>
-      </p>
-    </main>
+    <CmsEditableStorefrontPage slug="shipping">
+      <StorefrontPageFrame
+        width="narrow"
+        className="font-body leading-relaxed text-on-surface-variant"
+      >
+        <StorefrontPageHeader
+          title="Shipping"
+          description="What to expect when your order is prepared and delivered across the Philippines."
+        />
+        <PolicyMeta policy="Shipping" />
+        <div className="mt-8 space-y-6">
+          <p>We deliver orders across the Philippines. Delivery availability and the estimated arrival window are confirmed with your order details.</p>
+          <ul className="list-disc space-y-2 pl-6">
+            <li>We prepare your order before handing it to the delivery service.</li>
+            <li>Rural or island addresses may require additional transit days.</li>
+            <li>Tracking information is shared when your parcel is on its way.</li>
+          </ul>
+          <p>If your delivery is delayed or does not arrive, contact us with your order number and we will help you with the next steps.</p>
+          <p><Link href="/returns" className="text-primary font-medium underline">Returns &amp; exchanges</Link></p>
+        </div>
+      </StorefrontPageFrame>
+    </CmsEditableStorefrontPage>
   );
 }

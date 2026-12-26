@@ -5,7 +5,7 @@ export type ProductReviewStatus = "pending" | "approved" | "rejected" | "hidden"
 export type ProductReviewRow = {
   id: string;
   product_slug: string;
-  medusa_product_id: string | null;
+  webcake_product_id: string | null;
   rating: number;
   author_name: string;
   image_url: string | null;
@@ -13,9 +13,9 @@ export type ProductReviewRow = {
   status: ProductReviewStatus;
   created_at: string;
   customer_email: string | null;
-  medusa_customer_id: string | null;
+  webcake_customer_id: string | null;
   is_verified_buyer: boolean | null;
-  verified_medusa_order_id: string | null;
+  verified_webcake_order_id: string | null;
   verified_at: string | null;
   moderated_by_staff_email: string | null;
   moderated_at: string | null;
@@ -34,7 +34,7 @@ function rowToReview(row: Record<string, unknown>): ProductReviewRow {
   return {
     id: String(row.id ?? ""),
     product_slug: String(row.product_slug ?? ""),
-    medusa_product_id: row.medusa_product_id != null ? String(row.medusa_product_id) : null,
+    webcake_product_id: row.webcake_product_id != null ? String(row.webcake_product_id) : null,
     rating: Number(row.rating ?? 0),
     author_name: String(row.author_name ?? ""),
     image_url: row.image_url != null ? String(row.image_url) : null,
@@ -42,10 +42,10 @@ function rowToReview(row: Record<string, unknown>): ProductReviewRow {
     status,
     created_at: String(row.created_at ?? ""),
     customer_email: row.customer_email != null ? String(row.customer_email) : null,
-    medusa_customer_id: row.medusa_customer_id != null ? String(row.medusa_customer_id) : null,
+    webcake_customer_id: row.webcake_customer_id != null ? String(row.webcake_customer_id) : null,
     is_verified_buyer: typeof row.is_verified_buyer === "boolean" ? row.is_verified_buyer : null,
-    verified_medusa_order_id:
-      row.verified_medusa_order_id != null ? String(row.verified_medusa_order_id) : null,
+    verified_webcake_order_id:
+      row.verified_webcake_order_id != null ? String(row.verified_webcake_order_id) : null,
     verified_at: row.verified_at != null ? String(row.verified_at) : null,
     moderated_by_staff_email:
       row.moderated_by_staff_email != null ? String(row.moderated_by_staff_email) : null,
@@ -63,7 +63,7 @@ function rowToReview(row: Record<string, unknown>): ProductReviewRow {
 export type ListProductReviewsOptions = {
   status?: ProductReviewStatus | "";
   productSlug?: string;
-  medusaProductId?: string;
+  webcakeProductId?: string;
   q?: string;
   limit?: number;
 };
@@ -85,8 +85,8 @@ export async function listProductReviews(
   if (options.productSlug?.trim()) {
     query = query.eq("product_slug", options.productSlug.trim());
   }
-  if (options.medusaProductId?.trim()) {
-    query = query.eq("medusa_product_id", options.medusaProductId.trim());
+  if (options.webcakeProductId?.trim()) {
+    query = query.eq("webcake_product_id", options.webcakeProductId.trim());
   }
   if (options.q?.trim()) {
     const safe = options.q.trim().replace(/[%_]/g, " ").trim();
@@ -106,16 +106,16 @@ export async function listProductReviews(
 
 export type CreateProductReviewInput = {
   product_slug: string;
-  medusa_product_id?: string | null;
+  webcake_product_id?: string | null;
   rating: number;
   author_name: string;
   body: string;
   image_url?: string | null;
   status?: ProductReviewStatus;
   customer_email?: string | null;
-  medusa_customer_id?: string | null;
+  webcake_customer_id?: string | null;
   is_verified_buyer?: boolean | null;
-  verified_medusa_order_id?: string | null;
+  verified_webcake_order_id?: string | null;
   verified_at?: string | null;
   moderated_by_staff_email?: string | null;
   moderated_at?: string | null;
@@ -128,7 +128,7 @@ export async function createProductReview(
 ): Promise<ProductReviewRow | null> {
   const payload = {
     product_slug: input.product_slug.trim(),
-    medusa_product_id: input.medusa_product_id?.trim() || null,
+    webcake_product_id: input.webcake_product_id?.trim() || null,
     rating: Number(input.rating),
     author_name: input.author_name.trim(),
     image_url: input.image_url?.trim() || null,
@@ -141,9 +141,9 @@ export async function createProductReview(
         ? input.status
         : "pending",
     customer_email: input.customer_email?.trim() || null,
-    medusa_customer_id: input.medusa_customer_id?.trim() || null,
+    webcake_customer_id: input.webcake_customer_id?.trim() || null,
     is_verified_buyer: input.is_verified_buyer ?? false,
-    verified_medusa_order_id: input.verified_medusa_order_id?.trim() || null,
+    verified_webcake_order_id: input.verified_webcake_order_id?.trim() || null,
     verified_at: input.verified_at ?? null,
     moderated_by_staff_email: input.moderated_by_staff_email?.trim() || null,
     moderated_at: input.moderated_at ?? null,
@@ -167,8 +167,8 @@ export async function updateProductReview(
 ): Promise<ProductReviewRow | null> {
   const payload: Record<string, unknown> = {};
   if (patch.product_slug !== undefined) payload.product_slug = patch.product_slug.trim();
-  if (patch.medusa_product_id !== undefined) {
-    payload.medusa_product_id = patch.medusa_product_id?.trim() || null;
+  if (patch.webcake_product_id !== undefined) {
+    payload.webcake_product_id = patch.webcake_product_id?.trim() || null;
   }
   if (patch.rating !== undefined) payload.rating = Number(patch.rating);
   if (patch.author_name !== undefined) payload.author_name = patch.author_name.trim();
@@ -187,12 +187,12 @@ export async function updateProductReview(
   if (patch.customer_email !== undefined) {
     payload.customer_email = patch.customer_email?.trim() || null;
   }
-  if (patch.medusa_customer_id !== undefined) {
-    payload.medusa_customer_id = patch.medusa_customer_id?.trim() || null;
+  if (patch.webcake_customer_id !== undefined) {
+    payload.webcake_customer_id = patch.webcake_customer_id?.trim() || null;
   }
   if (patch.is_verified_buyer !== undefined) payload.is_verified_buyer = patch.is_verified_buyer;
-  if (patch.verified_medusa_order_id !== undefined) {
-    payload.verified_medusa_order_id = patch.verified_medusa_order_id?.trim() || null;
+  if (patch.verified_webcake_order_id !== undefined) {
+    payload.verified_webcake_order_id = patch.verified_webcake_order_id?.trim() || null;
   }
   if (patch.verified_at !== undefined) payload.verified_at = patch.verified_at || null;
   if (patch.moderated_by_staff_email !== undefined) {

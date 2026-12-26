@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { listMissingPostHogEnv } from "@universal-music-store/sdk";
 import { healthSopResponseSchema } from "@/lib/admin-api-contracts";
+import { workerApiUrl } from "@/lib/worker-api-url";
 
 export const dynamic = "force-dynamic";
 
@@ -10,35 +10,37 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const timestamp = new Date().toISOString();
 
-  const workerBaseUrl = process.env.API_URL?.trim().replace(/\/$/, "") ?? "";
-  const missingObservabilityEnv = listMissingPostHogEnv();
-  let workerReachable = false;
+  const workerBaseUrl = workerApiUrl("/readyz");
+  let workerReady = false;
   if (workerBaseUrl) {
     try {
-      const res = await fetch(`${workerBaseUrl}/healthz`, {
+      const res = await fetch(workerBaseUrl, {
         cache: "no-store",
         next: { revalidate: 0 },
       });
-      workerReachable = res.ok;
+      workerReady = res.ok;
     } catch {
-      workerReachable = false;
+      workerReady = false;
     }
   }
 
-  const degraded = !workerBaseUrl || missingObservabilityEnv.length > 0 || !workerReachable;
+  const degraded = !workerBaseUrl || !workerReady;
+  const workerOrigin = workerBaseUrl ? new URL(workerBaseUrl).origin : null;
 
-  /** Always 200; use `status` for SOP readiness (avoids 503 during Medusa cold start in E2E). */
   return NextResponse.json(
     healthSopResponseSchema.parse({
       status: degraded ? "degraded" : "ok",
       commerceSource: "cloudflare_worker",
       worker: {
         configured: Boolean(workerBaseUrl),
-        healthReachable: workerReachable,
+        readyReachable: workerReady,
+        origin: workerOrigin,
       },
-      missingObservabilityEnv,
+      deployment: {
+        commitSha: process.env.VERCEL_GIT_COMMIT_SHA?.trim() || process.env.GIT_COMMIT_SHA?.trim() || "unknown",
+      },
       timestamp,
     }),
-    { status: 200 },
+    { status: degraded ? 503 : 200 },
   );
 }

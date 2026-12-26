@@ -7,7 +7,10 @@ export const revalidate = 3600;
 export async function GET() {
   const [blogPosts, categories] = await Promise.all([
     loadCmsBlogListPublic("en").catch(() => []),
-    fetchCategorySummaries().catch(() => ({ kind: "err" as const, summaries: [] })),
+    fetchCategorySummaries().catch(() => ({
+      kind: "err" as const,
+      summaries: [],
+    })),
   ]);
 
   const lines = [
@@ -18,23 +21,30 @@ export async function GET() {
     "## Start here",
     `- [Home](${canonicalUrl("/")})`,
     `- [Shop](${canonicalUrl("/shop")})`,
-    `- [Collections](${canonicalUrl("/collections")})`,
     `- [Help center](${canonicalUrl("/help")})`,
-    `- [FAQ](${canonicalUrl("/faq")})`,
     "",
     "## Store support",
-    `- [Contact us](${canonicalUrl("/contact")})`,
+    `- [Contact us](${canonicalUrl("/help#contact")})`,
     `- [Shipping](${canonicalUrl("/shipping")})`,
     `- [Returns & exchanges](${canonicalUrl("/returns")})`,
     `- [Privacy policy](${canonicalUrl("/privacy")})`,
     `- [Terms](${canonicalUrl("/terms")})`,
     "",
     "## Recent blog posts",
-    ...(blogPosts.slice(0, 8).map((post) => `- [${post.title}](${canonicalUrl(`/blog/${encodeURIComponent(post.slug)}`)})`)),
+    ...blogPosts
+      .slice(0, 8)
+      .map(
+        (post) =>
+          `- [${post.title}](${canonicalUrl(`/blog/${encodeURIComponent(post.slug)}`)})`,
+      ),
     "",
     "## Popular categories",
     ...(categories.kind === "ok"
-      ? categories.summaries.slice(0, 10).map((category) => `- [${category.category}](${canonicalUrl(`/shop?category=${encodeURIComponent(category.category)}`)})`)
+      ? categories.summaries
+          .slice(0, 10)
+          .map(
+            (category) => `- [${category.category}](${canonicalUrl(`/collections/${encodeURIComponent(category.handle)}`)})`,
+          )
       : []),
   ];
 

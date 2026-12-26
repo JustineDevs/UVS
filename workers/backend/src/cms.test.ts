@@ -45,4 +45,27 @@ test("CMS page handler rejects an unconfigured tenant", async () => {
     new Request("https://api.example/store/pages/about"), database([]), "about", undefined,
   );
   assert.equal(response.status, 503);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+});
+
+test("CMS page handler briefly caches a public not-found result", async () => {
+  const missingDatabase: WorkerDatabaseClient = {
+    async query<T extends Record<string, unknown> = Record<string, unknown>>() {
+      return { rows: [] as T[], rowCount: 0 };
+    },
+    async end() {},
+  };
+  const response = await handleCmsPageRequest(
+    new Request("https://api.example/store/pages/missing"), missingDatabase, "missing", "org_1",
+  );
+  assert.equal(response.status, 404);
+  assert.match(response.headers.get("Cache-Control") ?? "", /s-maxage=10/);
+});
+
+test("CMS delivery excludes draft and future-scheduled entries", async () => {
+  const draft = { ...row, status: "draft" };
+  assert.equal(await getPublishedCmsPage(database([draft]), "about", "en", "org_1"), null);
+
+  const future = { ...row, status: "scheduled", scheduled_publish_at: "2999-01-01T00:00:00.000Z" };
+  assert.equal(await getPublishedCmsPage(database([future]), "about", "en", "org_1"), null);
 });

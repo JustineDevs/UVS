@@ -1,0 +1,19 @@
+meta {
+  name: Get Admin Campaigns By Id
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{webBaseUrl}}/api/admin/campaigns/{{id}}
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/campaigns/[id]/route.ts
+}

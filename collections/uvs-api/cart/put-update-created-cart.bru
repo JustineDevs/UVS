@@ -1,0 +1,46 @@
+meta {
+  name: Update created cart
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{workerBaseUrl}}/store/carts/{{cartId}}
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+}
+
+script:pre-request {
+  req.setHeader("Idempotency-Key", `api-test-cart-update-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+}
+
+body:json {
+  {
+    "email": "bruno-local-cart@example.test",
+    "metadata": {
+      "source": "bruno-local"
+    }
+  }
+}
+
+tests {
+  test("returns HTTP 200 for the cart update", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("returns the updated cart without exposing provider credentials", function () {
+    const body = res.getBody();
+    expect(body).to.have.property("cart").that.is.an("object");
+    expect(body.cart.id).to.equal(bru.getVar("cartId"));
+    expect(JSON.stringify(body)).to.not.contain("api_key");
+  });
+}
+
+docs {
+  Exercises a local cart update with idempotency and synthetic customer metadata. It never creates a provider order or payment.
+}

@@ -7,7 +7,7 @@ export type ProductReviewRow = {
   body: string;
   created_at: string;
   imageUrl?: string | null;
-  /** True when staff-approved row was backed by Medusa order evidence at submit time. */
+  /** True when staff-approved row was backed by Webcake order evidence at submit time. */
   is_verified_buyer?: boolean;
   helpful_votes?: number;
 };
@@ -27,12 +27,12 @@ export function summarizeProductReviews(reviews: ProductReviewRow[]): {
  */
 export async function fetchProductReviews(
   productSlug: string,
-  options?: { medusaProductId?: string; limit?: number },
+  options?: { webcakeProductId?: string; limit?: number },
 ): Promise<ProductReviewRow[]> {
   const url = process.env.SUPABASE_URL?.trim();
-  const key = process.env.SUPABASE_ANON_KEY?.trim();
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
   const slug = productSlug.trim();
-  const mid = options?.medusaProductId?.trim();
+  const mid = options?.webcakeProductId?.trim();
   const limit = options?.limit ?? 50;
   if (!url || !key || (!slug && !mid)) return [];
   const sb = createClient(url, key);
@@ -43,10 +43,10 @@ export async function fetchProductReviews(
     .eq("shadow_banned", false)
     .order("created_at", { ascending: false })
     .limit(limit);
-  // The canonical Medusa identity must win. Besides avoiding slug drift, this
+  // The canonical Webcake identity must win. Besides avoiding slug drift, this
   // keeps route-derived text out of a PostgREST filter expression.
   if (mid) {
-    q = q.eq("medusa_product_id", mid);
+    q = q.eq("webcake_product_id", mid);
   } else {
     q = q.eq("product_slug", slug);
   }

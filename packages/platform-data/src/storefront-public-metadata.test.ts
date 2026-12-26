@@ -44,12 +44,18 @@ it("uses the Worker public metadata contract when API_URL is configured", async 
   const previousUrl = process.env.API_URL;
   const previousFetch = globalThis.fetch;
   process.env.API_URL = "https://worker.example.test";
-  globalThis.fetch = async (input) => {
+  let requestInit: RequestInit | undefined;
+  globalThis.fetch = async (input, init) => {
     assert.equal(String(input), "https://worker.example.test/storefront/public-metadata");
+    requestInit = init;
     return new Response(JSON.stringify({ metadata: { storeName: "UVS" } }), { status: 200 });
   };
   try {
     assert.equal((await loadStorefrontPublicMetadataForPublic()).storeName, "UVS");
+    assert.deepEqual((requestInit as { next?: unknown } | undefined)?.next, {
+      revalidate: 30,
+      tags: ["storefront:metadata"],
+    });
   } finally {
     globalThis.fetch = previousFetch;
     if (previousUrl === undefined) delete process.env.API_URL;
@@ -57,15 +63,36 @@ it("uses the Worker public metadata contract when API_URL is configured", async 
   }
 });
 
+it("short-circuits repeated local Worker connection refusals during a build", async () => {
+  const previousUrl = process.env.API_URL;
+  const previousFetch = globalThis.fetch;
+  const previousWarn = console.warn;
+  let fetchCalls = 0;
+  let warnings = 0;
+  process.env.API_URL = "http://127.0.0.1:18787";
+  globalThis.fetch = async () => {
+    fetchCalls += 1;
+    throw Object.assign(new TypeError("fetch failed"), {
+      cause: { code: "ECONNREFUSED" },
+    });
+  };
+  console.warn = () => {
+    warnings += 1;
+  };
+  try {
+    assert.deepEqual(await loadStorefrontPublicMetadataForPublic(), EMPTY_STOREFRONT_PUBLIC_METADATA);
+    assert.deepEqual(await loadStorefrontPublicMetadataForPublic(), EMPTY_STOREFRONT_PUBLIC_METADATA);
+    assert.equal(fetchCalls, 1);
+    assert.equal(warnings, 0);
+  } finally {
+    globalThis.fetch = previousFetch;
+    console.warn = previousWarn;
+    if (previousUrl === undefined) delete process.env.API_URL;
+    else process.env.API_URL = previousUrl;
+  }
+});
+
 const ENV_KEYS = [
-  "NEXT_PUBLIC_INSTAGRAM_URL",
-  "NEXT_PUBLIC_FACEBOOK_URL",
-  "NEXT_PUBLIC_TIKTOK_URL",
-  "NEXT_PUBLIC_YOUTUBE_URL",
-  "NEXT_PUBLIC_X_URL",
-  "NEXT_PUBLIC_LINKEDIN_URL",
-  "NEXT_PUBLIC_WHATSAPP_URL",
-  "NEXT_PUBLIC_MESSENGER_URL",
   "NEXT_PUBLIC_SUPPORT_EMAIL",
   "NEXT_PUBLIC_SUPPORT_PHONE",
 ] as const;

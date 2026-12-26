@@ -13,8 +13,6 @@ type Props = {
   pickupConfig?: string;
   bodyWood?: string;
   condition?: string;
-  skillLevel?: string;
-  shippingSpeed?: string;
   sort: string;
   search?: string;
   minPrice?: number;
@@ -29,8 +27,6 @@ export function ShopPriceRangeForm({
   pickupConfig,
   bodyWood,
   condition,
-  skillLevel,
-  shippingSpeed,
   sort,
   search,
   minPrice,
@@ -38,12 +34,9 @@ export function ShopPriceRangeForm({
 }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [min, setMin] = useState(
-    minPrice != null ? String(minPrice) : "",
-  );
-  const [max, setMax] = useState(
-    maxPrice != null ? String(maxPrice) : "",
-  );
+  const [min, setMin] = useState(minPrice != null ? String(minPrice) : "");
+  const [max, setMax] = useState(maxPrice != null ? String(maxPrice) : "");
+  const [error, setError] = useState<string | null>(null);
 
   function apply(e: React.FormEvent) {
     e.preventDefault();
@@ -55,17 +48,26 @@ export function ShopPriceRangeForm({
       pickupConfig,
       bodyWood,
       condition,
-      skillLevel,
-      shippingSpeed,
       sort,
       search,
     };
     const nMin = min.trim() === "" ? undefined : Number(min);
     const nMax = max.trim() === "" ? undefined : Number(max);
-    base.minPrice =
-      nMin != null && Number.isFinite(nMin) && nMin >= 0 ? nMin : undefined;
-    base.maxPrice =
-      nMax != null && Number.isFinite(nMax) && nMax >= 0 ? nMax : undefined;
+    if (nMin != null && (!Number.isFinite(nMin) || nMin < 0)) {
+      setError("Minimum price must be zero or greater.");
+      return;
+    }
+    if (nMax != null && (!Number.isFinite(nMax) || nMax < 0)) {
+      setError("Maximum price must be zero or greater.");
+      return;
+    }
+    if (nMin != null && nMax != null && nMin > nMax) {
+      setError("Minimum price cannot be greater than maximum price.");
+      return;
+    }
+    setError(null);
+    base.minPrice = nMin != null ? nMin : undefined;
+    base.maxPrice = nMax != null ? nMax : undefined;
     startTransition(() => {
       router.push(shopHref(base));
     });
@@ -105,6 +107,11 @@ export function ShopPriceRangeForm({
           />
         </label>
       </div>
+      {error ? (
+        <p role="alert" className="text-xs text-error">
+          {error}
+        </p>
+      ) : null}
       <button
         type="submit"
         disabled={pending}

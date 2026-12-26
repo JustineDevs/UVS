@@ -1,29 +1,17 @@
 import { staffHasPermission, staffPermissionListForSession } from "@universal-music-store/database";
 import { redirect } from "next/navigation";
 import { getAdminSession } from "./auth";
+import { isLocalAuthBypassEnabled } from "./auth-policy";
 
 export async function requirePagePermission(permissionKey: string): Promise<void> {
-  if (process.env.AUTH_DISABLED === "true" && process.env.NODE_ENV !== "production") return;
+  if (isLocalAuthBypassEnabled()) return;
   const session = await getAdminSession();
   if (!session?.user) {
-    redirect("/sign-in");
+    redirect("/login");
   }
   const perms = staffPermissionListForSession(session);
   if (!staffHasPermission(perms, permissionKey)) {
     // `/admin` must not call `requirePagePermission("dashboard:read")` or this becomes an infinite redirect.
     redirect("/admin?denied=" + encodeURIComponent(permissionKey));
-  }
-}
-
-/** User needs at least one of the listed permissions (e.g. content or catalog read). */
-export async function requireAnyPagePermission(permissionKeys: readonly string[]): Promise<void> {
-  if (process.env.AUTH_DISABLED === "true" && process.env.NODE_ENV !== "production") return;
-  const session = await getAdminSession();
-  if (!session?.user) {
-    redirect("/sign-in");
-  }
-  const perms = staffPermissionListForSession(session);
-  if (!permissionKeys.some((k) => staffHasPermission(perms, k))) {
-    redirect("/admin?denied=" + encodeURIComponent(permissionKeys.join(",")));
   }
 }

@@ -2,31 +2,31 @@
 title: Universal Music Store
 description: A composable commerce system for music retail across storefront, POS, and fulfillment.
 author: @Justinedevs
-website-to: https://universalmusic.vercel.app
-status: Draft
+website-to: https://uvmusicstore.shop
+status: Historical draft — superseded by the consolidated `apps/web` + Worker topology
 type: Informational
 created: 2026-03-20
 requires tech stack:
- - Next.js App Router
- - Medusa 2.x (commerce engine, dedicated Postgres)
- - Node.js + Express (minimal sidecar: health, compliance)
- - PostgreSQL (Medusa DB + Supabase Postgres for legacy/auth/compliance)
+ - Next.js App Router (`apps/web`)
+ - Pancake POS API and webhooks (live catalog/order/fulfillment authority)
+ - Worker backend (`workers/backend`)
+ - Supabase Postgres (auth, platform data, and read projections)
  - Turborepo + pnpm
  - Tailwind CSS + shadcn/ui
  - Supabase Auth SSR with Google OAuth
- - Medusa payment modules (Stripe, PayPal, and others per configuration)
- - shipment tracking provider
+ - Cash-on-delivery order handling and POS reconciliation
+ - J&T handoff through Pancake POS
 ---
 
 ## Abstract
 
-This specification defines a composable music retail platform for a store operating through a customer storefront, internal admin dashboard, point-of-sale terminal, and centralized order management. **Commerce truth for catalog, cart, checkout, orders, and payments runs on Medusa 2.x** (`universal-music-store/apps/medusa`) with a **dedicated PostgreSQL** database. Legacy **Supabase** schema and `packages/database` remain for **staff OAuth user records**, **compliance exports**, **migration tooling**, and optional historical data; they are **not** the runtime path for new web checkout when the storefront is wired to Medusa.
+This document is retained as a historical architecture draft, but the current sections below describe the consolidated `apps/web` application, `workers/backend`, Pancake POS, Webcake CMS, and shared packages. Older standalone commerce/service notes are not current runtime evidence.
 
 ### Implementation status (do not over-read this document)
 
-- **Medusa commerce core**: implemented in-repo.
+- **Pancake commerce boundary**: implemented through the Worker integration and read projection.
 - **Supabase payment ledger** (`payment_attempts`, webhooks table): implemented; bridges hosted pay and recovery paths.
-- **Server-owned COD completion**: implemented via `POST /api/checkout/cod-place-order` (browser no longer calls `cart.complete` for COD in `medusa-checkout.ts`).
+- **Server-owned COD completion**: implemented through the Worker Pancake order route; the browser never claims payment completion.
 - **Strict stock / inventory rules**: see `docs/data-ownership.md` and code; not every paragraph in this file is a hard runtime guarantee unless verified in code and tests.
 
 
@@ -36,25 +36,23 @@ This specification defines a composable music retail platform for a store operat
 
 The platform SHALL provide two application environments:
 
-1. A public customer storefront for product discovery, checkout, tracking, and account access.
-2. An internal operations environment for admin analytics, inventory control, POS transactions, and order fulfillment.
+1. A public customer storefront for product discovery, checkout, and account order access.
+2. An internal owner environment for CMS presentation, analytics, POS visibility, and operational links.
 
-The platform SHALL maintain **one operational source of truth for live commerce** for products, variants, inventory, orders, payments, and shipments: **Medusa** after cutover. **Legacy Supabase** tables may remain for migration and non-commerce app data until fully retired.
+The platform SHALL maintain **one operational source of truth for live commerce** in **Pancake POS** for products, prices, stock, orders, payment collection, and fulfillment. The Worker stores a customer-scoped read projection in Supabase; Webcake CMS owns presentation metadata and must not rewrite Pancake operational state.
 
 ### 2. Technology Stack
 
 The implementation SHALL use the following stack:
 
 - Frontend applications: Next.js App Router (`apps/web`, `apps/web`)
-- Commerce engine: **Medusa 2.x** (`apps/medusa`) with Store API and Admin API
-- Commerce database: **PostgreSQL** dedicated to Medusa (`MEDUSA_DB_URL` for Medusa only)
-- Legacy / auxiliary database: **PostgreSQL via Supabase** for OAuth-linked users, compliance tooling, and legacy schema exports (`packages/database`)
-- Minimal API server: **Node.js + Express** (`apps/api`) for health probes and compliance endpoints only (not primary commerce HTTP)
+- Commerce boundary: **Pancake POS** through `workers/backend/src/pancake-order.ts`, catalog sync, and webhooks
+- Platform database: **Supabase PostgreSQL** for auth, CMS metadata, audit records, and `pancake_order_read_projection`
 - Monorepo orchestration: Turborepo with pnpm workspaces
 - UI layer: Tailwind CSS with shadcn/ui
 - Authentication: Supabase Auth SSR with Google provider (staff and customer; admin UI protected by middleware on `/admin/*`)
-- Payments: one or more **Medusa** payment providers (for example Stripe, PayPal, Xendit, cash on delivery), selected per region and Medusa server environment variables (`medusa-config.ts`)
-- Shipment tracking: provider integration with J&T Express Philippines (Medusa subscriber + webhook hook on Medusa)
+- Payments: cash on delivery through Pancake POS plus environment-gated HitPay hosted payments for card and QR Ph/Instapay; the Worker owns request idempotency and verified webhook reconciliation
+- Fulfillment: owner confirms, packs, and sends to J&T inside Pancake POS; the storefront only reads the resulting projection
 
 Shared types, validation logic, UI primitives, and **clients** (`packages/sdk`, `packages/types`) SHOULD be placed in reusable monorepo packages and consumed by all apps.
 
@@ -64,19 +62,18 @@ The repository SHALL be organized into application and package boundaries.
 
 #### 3.1 Applications
 
-- `apps/web` for the public commerce frontend (Medusa Store API + JS SDK for catalog, checkout, tracking)
-- `apps/web` for dashboard, POS, and fulfillment UI; Next.js **Route Handlers** under `app/api/**` proxy to Medusa where needed
-- `apps/medusa` for the **commerce backend**: cart, orders, payments, inventory locations, fulfillments, webhooks
-- `apps/api` for **health** (`/health`) and **compliance** (`/compliance`, internal key); not the primary commerce API surface
+- `apps/web` for the public storefront, authenticated account order views, and owner-facing CMS
+- `workers/backend` for Pancake order creation, projection writes, webhook processing, and idempotency
+- Webcake CMS metadata is presentation/read-context only; owners do not use it to mutate catalog or fulfillment truth
 
 #### 3.2 Shared Packages
 
 - `packages/types` for shared domain types (Product, variants, images)
 - `packages/validation` for shared Zod schemas (shop query params, order status, roles); storefront `/shop` uses these for URL/query validation
-- `packages/rate-limits` for env-driven Express rate-limit presets (wired to `apps/api` compliance routes; Medusa store limits stay in `apps/medusa`)
-- `packages/database` for **Supabase legacy schema**, compliance queries, OAuth user upsert, and **export/migration scripts** (not live web checkout when Medusa-only)
+- `packages/rate-limits` for env-driven route limits
+- `packages/database` for platform schema, compliance queries, OAuth user upsert, and migration tooling
 - `packages/config` for TypeScript, linting, and styling configuration
-- `packages/sdk` for Medusa URL, keys, env assertions, and shared helpers
+- `packages/sdk` for integration URLs, key assertions, and shared helpers
 
 ### 4. Functional Pages
 
@@ -86,7 +83,7 @@ The storefront SHALL include the following pages:
 - `/shop` Product listing page
 - `/shop/[slug]` Product detail page
 - `/checkout` Checkout page
-- `/track/[orderId]` Order tracking page
+- `/account/orders/[orderId]` Authenticated order detail and status page
 - `/account` Customer account page
 
 The internal application SHALL include the following pages:
@@ -231,16 +228,16 @@ Supported statuses SHALL include:
 
 ### 9. Payment Flow
 
-Payments SHALL be processed through **Medusa payment sessions** using whichever providers are **registered and enabled** for the deployment (see Medusa `medusa-config` and environment variables).
+Payments SHALL follow the selected checkout method. Cash on delivery creates a Pancake COD order and remains pending until Pancake records collection. Online payments create an idempotent HitPay hosted payment request for the selected card or QR Ph/Instapay method; the order remains awaiting completion until a verified, idempotent HitPay webhook or an explicitly authorized reconciliation lookup confirms the matching payment.
 
 The system SHALL support:
 
-- Storefront checkout: Medusa cart → `initiatePaymentSession` → provider-specific completion (hosted redirect, embedded flow, or other behavior defined by the active module)
-- POS orders via Medusa **draft orders** and conversion to orders (`apps/web` BFF → Medusa Admin API)
-- **Webhook-based payment confirmation** on **Medusa** where the provider supplies webhooks: signature verification in the corresponding payment module and idempotency via provider-specific dedup helpers where implemented
-- Payment and order state in **Medusa Postgres**
+- Storefront checkout: Worker validates the Webcake/CMS catalog projection, creates one Pancake COD order, and redirects to the authenticated account order page
+- COD payment collection: Pancake POS is the only authority for “paid”; the owner collects cash on delivery and updates the order in POS
+- Online payment collection: when enabled, HitPay card (`card_cybersource`) or QR (`qrph_netbank`) payment is reconciled only after signature verification, reference/amount/currency matching, replay protection, and an idempotent database transition
+- Payment and order visibility: Pancake is authoritative; Supabase stores the read projection
 
-The **Medusa** payment pipeline MUST verify incoming payment webhooks before changing payment or order state when webhooks are used. The Express `apps/api` service does **not** host primary payment webhooks in this architecture.
+Any payment webhook MUST be verified before changing payment or order state. The Worker does not invent a paid state from a browser redirect.
 
 An order MUST NOT be marked as paid solely from client-side redirect or return URL state.
 
@@ -248,7 +245,7 @@ An order MUST NOT be marked as paid solely from client-side redirect or return U
 
 Shipment tracking SHALL be integrated through a carrier tracking provider using J&T Express Philippines as the carrier context.
 
-Each shipment SHALL support:
+Each shipment read model SHALL support:
 
 - Internal order reference
 - Carrier slug
@@ -259,66 +256,52 @@ Each shipment SHALL support:
 - Checkpoint text
 - Shipment timestamps
 
-The customer tracking page SHALL render shipment progress based on **Medusa** order and fulfillment state, including metadata updated from shipment tracking webhooks processed by Medusa.
+The authenticated account order page SHALL render shipment progress from the Pancake order read projection, including metadata updated by Pancake webhook events. Public order-tracking routes and anonymous order capabilities are retired.
 
-Anonymous tracking SHALL use a **scoped secret** (e.g. HMAC of order id) conveyed in the URL query string so that knowledge of the order UUID alone is insufficient to read order or shipment data.
-
-After checkout begins, the platform SHOULD email the buyer (when an email address is collected and transactional email is configured) a message containing the **same signed tracking URL** shown on the checkout step before hosted payment.
+After checkout begins, the platform MAY email cart recovery using a scoped, expiring cart-recovery capability. That capability is only for restoring the customer’s cart and never grants order or shipment access.
 
 ### 11. OMS Processing Flow
 
-The standard **Medusa** order flow SHALL be:
+The standard Pancake-backed order flow SHALL be:
 
-1. Customer or cashier selects a product variant (storefront cart is browser **session storage** until checkout builds a **Medusa cart**).
-2. Variant availability is enforced by **Medusa** inventory and checkout completion rules.
-3. Web checkout: Medusa cart, shipping method, payment session, then completion through the **configured** payment provider; **POS**: draft order → convert to order via Medusa Admin API.
-4. Payment completes when the **provider and Medusa** agree on state (for example verified webhook or provider API confirmation), not from client return URL alone.
-5. Order and fulfillment state live in **Medusa**; inventory movements follow Medusa workflows.
-6. Fulfillment: staff operations align with **Medusa** fulfillments; shipment tracking registration and inbound webhooks run in **Medusa** (subscriber + hook).
-7. Customer tracking reads **Medusa** order and fulfillment data on the storefront.
+1. Customer selects a mapped Pancake variation and the Worker rechecks its quote and availability.
+2. The Worker creates a COD order in Pancake POS using the canonical address and line snapshot.
+3. The Worker stores a customer-scoped read projection and redirects to authenticated account order detail.
+4. Payment remains pending until Pancake reports cash collection; status webhooks update the projection monotonically.
+5. The owner confirms, packs, and arranges J&T shipment inside Pancake POS.
+6. The account page reads the projected order and fulfillment state; CMS remains presentation/read-context only.
 
-**Legacy Express + Supabase** reservation and checkout flows in older revisions are **not** the documented live path once the storefront and admin use Medusa only. Legacy mutation code may still exist under `packages/database` for tooling; **apps** do not import it for new commerce in the Medusa-only configuration.
+Legacy Express, public tracking, and parallel Supabase order-creation flows are not part of the current live path. Cart recovery capabilities may restore a cart only; they never grant order or shipment access.
 
-All inventory mutations for web and POS orders MUST pass through the **Medusa** commerce boundary for production.
+All live inventory and order mutations MUST pass through Pancake POS or its Worker boundary. CMS writes are limited to presentation metadata.
 
-### 12. SOP Requirements (Medusa implementation)
+### 12. SOP Requirements (Pancake implementation)
 
-**Canonical runbook:** Day-to-day operations when **Medusa** is the live system of record are documented in the active runbook set under **`docs/runbooks/`**, including deployment, environment, and payment-operation procedures.
+**Canonical runbook:** Day-to-day operations are documented under **`docs/runbooks/`**, including Pancake configuration, COD collection, projection health, and J&T handoff.
 
-The implementation SHALL satisfy the following when production is configured with the storefront and admin **Medusa** env vars set, **`LEGACY_COMMERCE_API_DISABLED=true`** where legacy Express commerce existed, and payment plus shipment tracking webhooks targeting **Medusa** as designed:
+The implementation SHALL satisfy the following when the Pancake integration is configured:
 
-1. **Catalog:** New products and variants are created **only** in **Medusa Admin** (handles, options, SKUs, images, inventory at **Warehouse PH**, sales channel **Web PH**); no parallel live catalog in legacy Postgres for production SKUs.
-2. **Stock:** Adjustments use **Medusa** inventory flows with audit trail; not raw SQL against production.
-3. **Web orders:** Checkout and payment confirmation run through **Medusa** and the enabled payment provider(s); support looks up orders in **Medusa Admin**; tracking UX reads **Medusa** fulfillment data in production.
-4. **POS:** In-store sales use **Medusa** draft-order / POS or **Medusa APIs only**; not legacy Express `POST /orders` in production.
-5. **Fulfillment:** Pick/pack/ship and tracking align **Medusa** fulfillments with carrier and the tracking provider as integrated; customer track page does not depend on legacy Express in production.
-6. **Health:** Daily checks cover Medusa, storefront, webhook error rates, and stuck orders per **SOP-6** in the runbook.
+1. **Catalog:** Products, variations, price, stock, and media source from Pancake; CMS may add display metadata only.
+2. **Stock:** Availability is rechecked by the Worker before order creation; owners adjust stock in Pancake POS.
+3. **Web orders:** Storefront checkout creates one Pancake COD order and account pages read its projection.
+4. **Payment:** COD remains pending until cash collection is recorded in Pancake POS; no client redirect marks it paid.
+5. **Fulfillment:** Owners pick, pack, and send to J&T from Pancake POS; the storefront does not call J&T directly.
+6. **Health:** Daily checks cover Pancake integration, projection/webhook errors, storefront account access, and stuck orders.
 
-**Definition of done (operational):** As in **SOP-9** of `SOP-OPERATIONS-MEDUSA.md`: every live SKU and order path runs through **Medusa**; staff can execute standard catalog through fulfillment steps without developer assistance.
+**Definition of done (operational):** Every live SKU and order path runs through Pancake POS and the Worker boundary; staff can execute catalog, COD collection, packing, and J&T handoff without developer assistance.
 
-**Legacy stack note:** **§12** and `SOP-OPERATIONS-MEDUSA.md` supersede routine legacy OMS procedures for production. Any remaining Express + Supabase commerce flows are **out of scope** for new live traffic once Medusa-only operation is declared.
+### 13. Runtime responsibilities
 
-### 13. Runtime responsibilities (Medusa vs Express)
+**Pancake POS** SHALL own product, variation, live price, stock, order, payment collection, fulfillment, and J&T handoff state.
 
-**Medusa (`apps/medusa`)** SHALL own:
-
-- Store and Admin HTTP APIs for commerce
-- Payment provider modules (per `medusa-config` and environment; examples include Stripe, PayPal, Xendit, cash on delivery) and **payment webhook verification** where applicable
-- Shipment tracking inbound webhook and **fulfillment** subscriber registration with the tracking provider API
-- Order, cart, inventory, and fulfillment domain logic
-- **Webhook idempotency** for payment providers that use dedup helpers in their Medusa modules
-
-**Express (`apps/api`)** SHALL own:
-
-- **`GET /health`** (and nested health routes) including optional Medusa reachability when `MEDUSA_BACKEND_URL` is set
-- **`/compliance`** routes (internal API key) for data-subject export and retention anonymization using **Supabase** via `packages/database`
+**Worker (`workers/backend`)** SHALL own the authenticated integration boundary, quote validation, order creation idempotency, projection writes, and verified webhook reconciliation.
 
 **Next.js (`apps/web`, `apps/web`)** SHALL own:
 
-- UI, Supabase Auth SSR session, **middleware** protecting `/admin/*` for staff roles
-- Server **Route Handlers** that call Medusa with secret keys (POS and order BFF patterns)
+- UI, Supabase Auth SSR sessions, owner CMS presentation controls, and authenticated account pages
+- Server Route Handlers that call the Worker boundary with server-held credentials
 
-Webhook processing MUST be idempotent where implemented; persist provider event metadata for replay safety per Medusa and provider docs.
+Webhook processing MUST be idempotent where implemented; persist provider event metadata for replay safety according to the active Pancake and payment-provider contracts.
 
 ### 14. Non-Functional Requirements
 
@@ -350,7 +333,7 @@ The following rows are taken from the submitted **Business Requirement Form** (`
 | Minimum reorder level | **1000** per SKU (stated in form) |
 | Customer Google login | **Yes**: faster checkout |
 | Pre-orders when out of stock | **Yes** |
-| Payment methods (desired) | PayPal; GCash or bank transfer with **manual receipt upload**; **COD** |
+| Payment methods (historical intake snapshot) | **COD only**; current runtime also supports environment-gated HitPay QR/card checkout |
 | Promo codes / vouchers | **Yes** |
 | Fit/option guide on PDP | **Yes** |
 | Return / exchange | Flexibility level **3** (scale in form); details in `docs/Exchange Policy Details.md` |
@@ -367,31 +350,31 @@ The following rows are taken from the submitted **Business Requirement Form** (`
 
 #### 15.1 As-built vs intake (explicit gaps)
 
-This repository’s **as-built** commerce path is **Medusa** for orders and payments, **Next.js** for storefront and admin UI, and a carrier tracking provider for tracking integration where enabled. **Express** is **not** the live commerce API. **Legacy** Supabase tables and `packages/database` mutation helpers remain in the repo for **migration and compliance**; **current** applications under `apps/` import **only** compliance and OAuth user helpers from that package, not legacy checkout/order creation for new sales.
+This repository’s **as-built** commerce path is **Pancake POS** for catalog, orders, COD collection, and fulfillment; **Next.js** for storefront, account, and owner CMS UI; **Worker** for integration and projections; and **Supabase** for platform data and auth. Public tracking routes are retired. Historical migrations and compatibility files may remain for database upgrade safety, but current applications do not use them as live order authority.
 
 The **as-built** slice **does not yet implement** every stakeholder cell above. Track these deltas in backlog, not as optional “nice-to-haves” when the business has already answered **Yes**:
 
-- **Payments:** The code supports several **Medusa** payment modules; the **live** combination depends on Medusa environment variables and storefront flags (for example `NEXT_PUBLIC_CHECKOUT_PAYMENT_PROVIDERS`, `NEXT_PUBLIC_MEDUSA_PAYMENT_PROVIDER_ID`). Stakeholder-requested methods such as GCash or bank transfer with manual proof need explicit product and reconciliation design; they are not automatic substitutes for card or wallet flows.
-- **Catalog:** **Material**, **condition**, **style**, and **bundle** constructs may need Medusa **metadata** or admin UX beyond default product fields.
+- **Payments:** Checkout supports cash on delivery through Pancake and environment-gated HitPay card/QR hosted payments. HitPay production availability still requires production credentials, the configured webhook endpoint, and a successful sandbox-to-production verification run; browser return URLs never make an order paid.
+- **Catalog:** **Material**, **condition**, **style**, and **bundle** constructs belong in Pancake fields or CMS presentation metadata according to the ownership map in `docs/architecture/feature-map.md`.
 - **Pre-orders:** Requires sellable state when `available_qty = 0`, distinct reservations, and fulfillment SLAs.
 - **Shipping:** Automatic J&T rating by weight/dimensions + **zone tables** (Metro / provincial / international) and “free shipping at N pieces” need quote service + rules engine + tests.
-- **Notifications:** **Resend** (optional) sends **checkout-started** email with signed tracking link when `RESEND_*` is configured; **SMS** and full order-lifecycle alerts are not wired.
+- **Notifications:** **Resend** may send checkout-started or order updates when configured; cart recovery links are scoped capabilities and never signed public order-tracking links.
 - **Reorder / low stock:** Intake states **1000** minimum per SKU; wire to low-stock jobs and admin surfacing.
 - **Customer Google OAuth:** Supabase Auth SSR is the runtime; **account linking** and **order history by user** remain productized per §7–8.
 
-### 16. Medusa as system of record (current state)
+### 16. Pancake and Webcake as the current system boundary
 
-The repository includes **Medusa 2.x** (`apps/medusa`) as the **system of record** for live commerce domains. **Storefront** and **admin** are implemented against **Medusa** APIs for catalog, checkout, POS, and tracking. The migration scripts (`seed:ph`, `import:legacy-catalog`, `import:legacy-inventory`) support **data movement** from legacy Supabase into Medusa, not parallel live writes for the same order.
+Pancake POS is the system of record for live catalog, stock, orders, COD collection, and fulfillment. The storefront uses the Worker boundary for quote validation and COD order creation, then reads the authenticated account order projection. Webcake CMS controls owner-facing presentation metadata and must not become a second commerce database.
 
 **Production operations** follow the active runbooks under **`docs/runbooks/`** in conjunction with **§12** above. Historical cutover artifacts may still exist under `internal/docs/exclusive/`, but the checked-in `docs/` tree is the maintained reference set for this repository.
 
 ## Rationale
 
-The layout separates public storefront, staff tools, and the commerce engine so each layer can change on its own schedule while **one Medusa inventory and order model** serves live traffic. Variant-level stock and fulfillment fit Medusa’s usual patterns. **Express** stays a **small** service (health, compliance, internal key) instead of duplicating commerce APIs. **Next.js** handles UI and sessions; **Medusa** holds commerce rules and data for the domains it owns.
+The layout separates public storefront, owner CMS, Worker integration, and Pancake operations so each layer can change on its own schedule while one operational model serves live traffic. Next.js handles UI and sessions, the Worker handles integration and projections, and Pancake holds commerce rules and fulfillment state.
 
 ## Security Considerations
 
-Payment and shipping webhooks MUST be verified before mutating order, shipment, or inventory state (**Medusa** payment modules and tracking provider hook on Medusa). All privileged admin and POS routes MUST require authenticated staff roles (**Supabase Auth SSR** session + middleware on `/admin/*` for UI; **requireStaffSession** in admin API routes), and customer routes MUST be isolated from internal operations. Sensitive credentials including OAuth secrets, payment secrets, API keys, and database connection strings MUST be stored in environment variables and never exposed in client bundles. Inventory changes SHOULD be auditable through immutable movement records and attributable to a user or system process whenever possible.
+Payment and fulfillment webhooks MUST be verified before mutating projection state. All privileged owner routes MUST require authenticated staff roles, and customer routes MUST be isolated from internal operations. Sensitive credentials including OAuth secrets, payment secrets, API keys, and database connection strings MUST be stored in environment variables and never exposed in client bundles. Inventory and fulfillment changes SHOULD remain auditable in Pancake and projection event records.
 
 ## Copyright
 

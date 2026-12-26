@@ -263,9 +263,70 @@ test("storefrontShippingAddressSchema: requires barangay for PH", () => {
   assert.equal(r.success, false);
 });
 
+test("storefrontShippingAddressSchema: accepts a valid Philippine address", () => {
+  const r = storefrontShippingAddressSchema.safeParse({
+    fullName: "Maria Dela Cruz",
+    phone: "+639123456789",
+    line1: "123 Example Street",
+    barangay: "Bel-Air",
+    city: "Makati",
+    province: "Cavite",
+    postalCode: "4107",
+    country: "PH",
+  });
+  assert.equal(r.success, true);
+});
+
+test("storefrontShippingAddressSchema: accepts existing E2E address records", () => {
+  const r = storefrontShippingAddressSchema.safeParse({
+    id: "addr_1",
+    fullName: "E2E Tester",
+    phone: "+639171234567",
+    line1: "123 Test Street",
+    barangay: "Navarro",
+    city: "General Trias",
+    province: "Cavite",
+    postalCode: "4107",
+    country: "ph",
+  });
+  assert.equal(r.success, true);
+});
+
+test("storefrontShippingAddressSchema: rejects invalid postal codes and markup", () => {
+  const invalidPostalCode = storefrontShippingAddressSchema.safeParse({
+    fullName: "Test User",
+    phone: "+639123456789",
+    line1: "123 Example Street",
+    barangay: "Bel-Air",
+    city: "Makati",
+    province: "Cavite",
+    postalCode: "41AB",
+    country: "PH",
+  });
+  const markup = storefrontShippingAddressSchema.safeParse({
+    fullName: "<script>alert(1)</script>",
+    phone: "+639123456789",
+    line1: "123 Example Street",
+    barangay: "Bel-Air",
+    city: "Makati",
+    province: "Cavite",
+    postalCode: "4107",
+    country: "PH",
+  });
+  assert.equal(invalidPostalCode.success, false);
+  assert.equal(markup.success, false);
+});
+
 test("storefrontCustomerProfilePatchSchema: rejects invalid phone patch", () => {
   const r = storefrontCustomerProfilePatchSchema.safeParse({
     phone: "12345",
+  });
+  assert.equal(r.success, false);
+});
+
+test("storefrontCustomerProfilePatchSchema: rejects markup in display names", () => {
+  const r = storefrontCustomerProfilePatchSchema.safeParse({
+    displayName: "<script>alert(1)</script>",
   });
   assert.equal(r.success, false);
 });

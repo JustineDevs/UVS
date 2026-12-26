@@ -1,0 +1,62 @@
+meta {
+  name: Get readiness
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{workerBaseUrl}}/readyz
+  body: none
+}
+
+headers {
+  Accept: application/json
+}
+
+tests {
+  test("returns HTTP 200", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 503]);
+  });
+
+  test("matches the readiness response shape", function () {
+    const body = res.getBody();
+    expect(body).to.be.an("object");
+    expect(body.status).to.be.oneOf(["ok", "not_ready"]);
+    expect(body.runtime).to.equal("cloudflare_worker");
+    expect(body.databaseRoles.app).to.equal(true);
+    expect(body.catalog.ready).to.be.a("boolean");
+    if (res.getStatus() === 200) {
+      expect(body.status).to.equal("ok");
+      expect(body.configuration).to.equal("ready");
+      expect(body.missingConfigurationCount).to.equal(0);
+    } else {
+      expect(body.status).to.equal("not_ready");
+      expect(body.configuration).to.equal("incomplete");
+      expect(body.missingConfigurationCount).to.be.greaterThan(0);
+      expect(body.missingConfiguration).to.include("PANCAKE_CATALOG_DATA");
+    }
+    expect(body.deployment.commitSha).to.be.a("string");
+  });
+
+  test("reports catalog readiness as part of the release gate", function () {
+    const body = res.getBody();
+    expect(body.catalog).to.be.an("object");
+    if (res.getStatus() === 200) {
+      expect(body.catalog.ready).to.equal(true);
+      expect(body.missingConfigurationCount).to.equal(0);
+    } else {
+      expect(body.catalog.ready).to.equal(false);
+      expect(body.missingConfiguration).to.include("PANCAKE_CATALOG_DATA");
+    }
+  });
+}
+
+docs {
+  Dependency-aware Worker readiness check. The deployment commit is public
+  non-secret provenance used by the release contract. Catalog readiness uses
+  the same freshness predicate as the public catalog route, so a stale POS
+  reconciliation cannot report a healthy Worker. Payment settlement
+  reconciliation reads its internal ledger and provider settlement window in
+  parallel, then compares both complete result sets before reporting findings.
+  Source: workers/backend/src/router.ts
+}

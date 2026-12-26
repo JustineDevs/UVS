@@ -1,0 +1,27 @@
+meta {
+  name: HitPay return URL does not mutate payment state
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{workerBaseUrl}}/store/customers/me/orders/{{order_id}}?payment=hitpay&status={{payment_status}}&reference={{event_id}}
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  const scenario = bru.runner.iterationData.get("scenario");
+  if (scenario !== "out_of_order_pancake_update" && scenario !== "late_hitpay_after_cancel") bru.runner.skipRequest();
+  req.setMaxRedirects(0);
+}
+
+tests {
+  test("payment return is not accepted as a payment mutation API", function () {
+    expect(res.getStatus()).to.equal(Number(bru.runner.iterationData.get("expected_return_status")));
+  });
+}
+
+docs {
+  Exercises the order return boundary with completed and late status parameters. The backend order surface is a read/auth boundary; payment state must come from the verified HitPay webhook or a server-side status lookup, never from query parameters. The browser page is separately smoke-tested against storefrontBaseUrl because its Next dev compilation is intentionally outside the Worker state matrix.
+}

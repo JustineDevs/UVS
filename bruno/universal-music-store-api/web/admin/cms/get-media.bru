@@ -1,0 +1,19 @@
+meta {
+  name: Get Admin Cms Media
+  type: http
+  seq: 46
+}
+
+get {
+  url: {{webBaseUrl}}/api/admin/cms/media
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/cms/media/route.ts
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { sanitizeSameOriginUrl } from "@universal-music-store/sdk";
+import { sanitizeSameOriginUrl } from "@/lib/platform";
 
 export function ShareProductButton({
   title,

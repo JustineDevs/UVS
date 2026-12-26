@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { parseBoundedJson } from "@/lib/bounded-request-body";
 import { correlatedJson } from "@/lib/staff-api-response";
 import { getCorrelationId } from "@/lib/request-correlation";
+import { revalidateCmsStorefront } from "@/lib/cms-local-revalidation";
 import {
   deleteWorkerCmsPageForAdmin,
   fetchWorkerCmsPageDetailForAdmin,
@@ -26,11 +27,13 @@ export async function PUT(req: NextRequest, ctx: RouteCtx) {
   if (!parsed.valid || !parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
     return correlatedJson(correlationId, { error: "Invalid JSON" }, { status: 400 });
   }
+  const input = parsed.value as Record<string, unknown>;
   const response = await saveWorkerCmsPageForAdmin({
     pageId: id,
-    body: parsed.value as Record<string, unknown>,
+    body: input,
     idempotencyKey: req.headers.get("idempotency-key")?.trim() ?? "",
   });
+  if (response?.ok) revalidateCmsStorefront({ slug: input.slug, kind: input.kind === "blog" ? "blog" : "page" });
   return response ?? correlatedJson(correlationId, { error: "Worker backend is unavailable" }, { status: 503 });
 }
 
@@ -38,5 +41,6 @@ export async function DELETE(req: NextRequest, ctx: RouteCtx) {
   const correlationId = getCorrelationId(req);
   const { id } = await ctx.params;
   const response = await deleteWorkerCmsPageForAdmin(id, req.headers.get("idempotency-key")?.trim() ?? "");
+  if (response?.ok) revalidateCmsStorefront();
   return response ?? correlatedJson(correlationId, { error: "Worker backend is unavailable" }, { status: 503 });
 }

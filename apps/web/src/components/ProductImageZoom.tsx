@@ -22,7 +22,7 @@ export function ProductImageZoom({
   const [open, setOpen] = useState(false);
   const [scale, setScale] = useState(1);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const wasOpenRef = useRef(false);
   const previousOverflowRef = useRef("");
@@ -86,9 +86,9 @@ export function ProductImageZoom({
         aria-label={`View larger: ${alt}`}
       >
         {isKnownUnavailableExternalImage(src) ? (
-          <div className="flex h-full min-h-[inherit] w-full items-center justify-center bg-gradient-to-br from-surface-container-high via-surface-container-low to-surface-container-high p-6 text-center">
-            <div className="max-w-sm rounded-lg bg-white/85 px-4 py-3 text-sm text-on-surface shadow-sm">
-              Image unavailable
+          <div className="flex h-full min-h-[inherit] w-full items-center justify-center bg-surface-container-high p-6 text-center">
+            <div className="max-w-sm rounded-lg bg-surface-container-lowest px-4 py-3 text-sm text-on-surface shadow-sm">
+              Product image coming soon
             </div>
           </div>
         ) : (
@@ -98,19 +98,19 @@ export function ProductImageZoom({
             fill
             sizes={sizes}
             priority={priority}
-            className="object-cover transition-transform duration-700 hover:scale-105"
+            className="object-contain transition-transform duration-700 hover:scale-105"
             unoptimized={shouldUnoptimizeImage(src)}
           />
         )}
       </button>
       {open && typeof document !== "undefined"
         ? createPortal((
-        <div
+        <dialog
           ref={dialogRef}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 p-4"
-          role="dialog"
-          aria-modal="true"
+          open
+          className="fixed inset-0 z-[100] m-0 flex h-dvh w-dvw max-w-none items-center justify-center border-0 bg-black/85 p-4"
           aria-label="Enlarged product image"
+          onCancel={() => setOpen(false)}
         >
           <div
             className="absolute inset-0 cursor-default"
@@ -119,8 +119,8 @@ export function ProductImageZoom({
           />
           <div className="relative z-10 flex max-h-[82vh] max-w-[min(88vw,960px)] items-center justify-center overflow-auto rounded-xl bg-black/20 p-2">
             {isKnownUnavailableExternalImage(src) ? (
-              <div className="flex min-h-[28rem] min-w-[min(92vw,900px)] items-center justify-center rounded-2xl bg-surface-container-high p-10 text-center text-sm text-on-surface-variant">
-                Image unavailable
+                <div className="flex min-h-[28rem] min-w-[min(92vw,900px)] items-center justify-center rounded-2xl bg-surface-container-high p-10 text-center text-sm text-on-surface-variant">
+                Product image coming soon
               </div>
             ) : (
               <Image
@@ -173,7 +173,7 @@ export function ProductImageZoom({
           >
             Close
           </button>
-        </div>
+        </dialog>
         ), document.body)
         : null}
     </>

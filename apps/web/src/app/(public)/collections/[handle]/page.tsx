@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { loadCmsCategoryContentPublic } from "@universal-music-store/platform-data";
 import { sanitizeCmsHtml } from "@universal-music-store/validation";
 import { CatalogProductCard } from "@/components/CatalogProductCard";
@@ -10,6 +11,9 @@ import { fetchCategorySummaries, fetchProductsPage } from "@/lib/catalog-fetch";
 import { buildPageMetadata, canonicalUrl, serializeJsonLd, SITE_DESCRIPTION } from "@/lib/seo";
 import { shouldUnoptimizeImage } from "@/lib/image-helpers";
 import { decodeCollectionHandle } from "@/lib/collection-route";
+import { CmsEditableStorefrontPage } from "@/components/storefront/CmsEditableStorefrontPage";
+
+const getCategorySummaries = cache(fetchCategorySummaries);
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +32,7 @@ const collectionSorts = [
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { handle } = await params;
   const canonicalHandle = decodeCollectionHandle(handle) ?? "collections";
-  const categories = await fetchCategorySummaries();
+  const categories = await getCategorySummaries();
   const label = categories.kind === "ok"
     ? categories.summaries.find((category) => category.handle.toLowerCase() === canonicalHandle.toLowerCase())?.category ?? canonicalHandle
     : canonicalHandle;
@@ -52,14 +56,16 @@ export default async function CollectionByHandlePage({ params, searchParams }: P
   const sortLabel = collectionSorts.find((option) => option.value === sort)?.label ?? "Newest";
   const pageSize = 24;
 
-  const [categories, page] = await Promise.all([
-    fetchCategorySummaries(),
+  const [categories, page, cms] = await Promise.all([
+    getCategorySummaries(),
     fetchProductsPage(pageSize, {
       category: h,
       sort,
       offset: (currentPage - 1) * pageSize,
-      revalidate: 60,
+      includeCount: true,
+      revalidate: 30,
     }),
+    loadCmsCategoryContentPublic(h, locale.trim() || "en"),
   ]);
   const category = categories.kind === "ok"
     ? categories.summaries.find((c) => c.handle.toLowerCase() === h.toLowerCase())
@@ -67,8 +73,6 @@ export default async function CollectionByHandlePage({ params, searchParams }: P
   if (categories.kind === "ok" && !category) notFound();
   const categoryLabel = category?.category ?? h;
   if (page.kind !== "ok") return <main className="storefront-page-shell"><StorefrontCommerceAlert failure={page} /></main>;
-  const cms = await loadCmsCategoryContentPublic(h, locale.trim() || "en", category?.id);
-
   const collectionUrl = canonicalUrl(`/collections/${encodeURIComponent(h)}`);
   const structuredData = {
     "@context": "https://schema.org",
@@ -95,8 +99,9 @@ export default async function CollectionByHandlePage({ params, searchParams }: P
   };
 
   return (
-    <main className="storefront-page-shell max-w-[1600px] pb-16">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }} />
+    <CmsEditableStorefrontPage slug="collection" mode="prepend">
+      <main className="storefront-page-shell max-w-[1600px] pb-16">
+      <script type="application/ld+json" /* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- JSON-LD is escaped by serializeJsonLd. */ dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }} />
       {cms?.banner_url ? <div className="relative mb-10 aspect-[21/9] overflow-hidden rounded-2xl bg-surface-container-low"><Image src={cms.banner_url} alt={cms.banner_alt ?? `${categoryLabel} collection banner`} fill priority className="object-cover" sizes="100vw" unoptimized={shouldUnoptimizeImage(cms.banner_url)} /></div> : null}
       <header className="mb-10 max-w-3xl">
         <nav aria-label="Breadcrumb" className="mb-5 text-sm text-on-surface-variant">
@@ -105,7 +110,7 @@ export default async function CollectionByHandlePage({ params, searchParams }: P
           <span aria-current="page">{categoryLabel}</span>
         </nav>
         <h1 className="font-headline text-4xl font-bold tracking-tighter text-primary sm:text-6xl">{categoryLabel}</h1>
-        {cms?.intro_html?.trim() ? <div className="mt-4 leading-relaxed text-on-surface-variant" dangerouslySetInnerHTML={{ __html: sanitizeCmsHtml(String(cms.intro_html)) }} /> : <p className="mt-4 text-on-surface-variant">Browse instruments and gear in the {categoryLabel} collection.</p>}
+        {cms?.intro_html?.trim() ? <div className="mt-4 leading-relaxed text-on-surface-variant" /* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- CMS HTML is sanitized before rendering. */ dangerouslySetInnerHTML={{ __html: sanitizeCmsHtml(String(cms.intro_html)) }} /> : <p className="mt-4 text-on-surface-variant">Browse instruments and gear in the {categoryLabel} collection.</p>}
         <p className="mt-4 text-sm text-on-surface-variant" aria-live="polite">
           {page.total === 0 ? "No products currently available" : `Showing ${page.total} ${page.total === 1 ? "product" : "products"}`}
         </p>
@@ -132,6 +137,7 @@ export default async function CollectionByHandlePage({ params, searchParams }: P
           {currentPage < Math.ceil(page.total / pageSize) ? <Link href={`/collections/${encodeURIComponent(h)}?sort=${sort}&page=${currentPage + 1}`} className="min-h-11 rounded border border-outline-variant/40 px-4 py-2 text-sm font-semibold hover:border-primary">Next</Link> : <span />}
         </nav>
       ) : null}
-    </main>
+      </main>
+    </CmsEditableStorefrontPage>
   );
 }

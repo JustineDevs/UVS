@@ -2,7 +2,7 @@
 
 /**
  * Removes `<app>/.next` before `next build`. Used from app package.json so the path
- * does not depend on `stress-test/` (that tree may be absent on hosts that do not ship it).
+ * does not depend on `scripts/stress-test/` (that tree may be absent on hosts that do not ship it).
  * On Windows, a single rm can fail with ENOTEMPTY/EPERM when handles are still releasing.
  */
 
@@ -12,10 +12,13 @@ const path = require("node:path");
 const root = path.join(__dirname, "..");
 const rel = process.argv[2] || "apps/web";
 const appRoot = path.join(root, rel);
-// Local dev uses `.next`; local production builds use the isolated output. Vercel
-// always builds `.next`, so never remove the dev directory from a local build.
-const nextOutputDir = process.env.VERCEL === "1" ? ".next" : ".next-production";
-const nextDirs = [path.join(appRoot, nextOutputDir)];
+// The app has historically used three output names across local dev, production,
+// and isolated verification builds. Stale route types from any one of them can
+// make the next build type-check against deleted routes, so clean all generated
+// Next output directories before a production build.
+const nextDirs = [".next", ".next-dev", ".next-production"].map((dir) =>
+  path.join(appRoot, dir),
+);
 
 const ATTEMPTS = 10;
 const BASE_DELAY_MS = 200;
@@ -61,7 +64,7 @@ function lockErrorCode(err) {
 (async () => {
   if (process.env.SKIP_NEXT_CLEAN === "1") {
     console.warn(
-      `[clean-next-dir] SKIP_NEXT_CLEAN=1 set; leaving ${rel}/${nextOutputDir} in place.`,
+      `[clean-next-dir] SKIP_NEXT_CLEAN=1 set; leaving ${nextDirs.join(", ")} in place.`,
     );
     return;
   }
@@ -71,7 +74,7 @@ function lockErrorCode(err) {
     const code = lockErrorCode(err);
     if (code) {
       console.warn(
-        `[clean-next-dir] Cannot remove ${rel}/${nextOutputDir} (${code}) after ${ATTEMPTS} attempts.`,
+        `[clean-next-dir] Cannot remove one or more generated Next directories (${nextDirs.join(", ")}) (${code}) after ${ATTEMPTS} attempts.`,
       );
       console.warn(
         "[clean-next-dir] Another process is likely using that folder (often `next dev`).",

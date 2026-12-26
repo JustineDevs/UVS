@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "slug": "privacy",
+  "title": "Privacy policy",
+  "route": "/privacy",
+  "renderer": "native-route",
+  "sections": []
+}

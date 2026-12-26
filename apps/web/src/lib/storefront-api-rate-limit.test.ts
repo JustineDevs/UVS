@@ -6,6 +6,8 @@ import {
   rateLimitFixedWindow,
 } from "./storefront-api-rate-limit";
 
+const env = process.env as Record<string, string | undefined>;
+
 test("parseUpstashRestNumber accepts JSON result", () => {
   assert.equal(parseUpstashRestNumber('{"result":7}'), 7);
   assert.equal(parseUpstashRestNumber('{"result":-1}'), -1);
@@ -27,5 +29,56 @@ test("fixed window allows up to max requests then rejects", async () => {
   assert.equal(blocked.ok, false);
   if (!blocked.ok) {
     assert.ok(blocked.retryAfterSec >= 1);
+  }
+});
+
+test("production fails closed when the shared limiter is not configured", async () => {
+  const originalNodeEnv = env.NODE_ENV;
+  const originalUrl = env.UPSTASH_REDIS_REST_URL;
+  const originalToken = env.UPSTASH_REDIS_REST_TOKEN;
+  const originalLocal = env.UVS_E2E_LOCAL;
+  env.NODE_ENV = "production";
+  delete env.UPSTASH_REDIS_REST_URL;
+  delete env.UPSTASH_REDIS_REST_TOKEN;
+  delete env.UVS_E2E_LOCAL;
+  try {
+    const result = await rateLimitFixedWindow(`missing-${Date.now()}`, 10, 60_000);
+    assert.equal(result.ok, false);
+  } finally {
+    if (originalNodeEnv === undefined) delete env.NODE_ENV;
+    else env.NODE_ENV = originalNodeEnv;
+    if (originalUrl === undefined) delete env.UPSTASH_REDIS_REST_URL;
+    else env.UPSTASH_REDIS_REST_URL = originalUrl;
+    if (originalToken === undefined) delete env.UPSTASH_REDIS_REST_TOKEN;
+    else env.UPSTASH_REDIS_REST_TOKEN = originalToken;
+    if (originalLocal === undefined) delete env.UVS_E2E_LOCAL;
+    else env.UVS_E2E_LOCAL = originalLocal;
+  }
+});
+
+test("production fails closed when the shared limiter request fails", async () => {
+  const originalNodeEnv = env.NODE_ENV;
+  const originalUrl = env.UPSTASH_REDIS_REST_URL;
+  const originalToken = env.UPSTASH_REDIS_REST_TOKEN;
+  const originalLocal = env.UVS_E2E_LOCAL;
+  const originalFetch = globalThis.fetch;
+  env.NODE_ENV = "production";
+  env.UPSTASH_REDIS_REST_URL = "https://redis.example.test";
+  env.UPSTASH_REDIS_REST_TOKEN = "test-token";
+  delete env.UVS_E2E_LOCAL;
+  globalThis.fetch = async () => { throw new Error("redis unavailable"); };
+  try {
+    const result = await rateLimitFixedWindow(`failure-${Date.now()}`, 10, 60_000);
+    assert.equal(result.ok, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalNodeEnv === undefined) delete env.NODE_ENV;
+    else env.NODE_ENV = originalNodeEnv;
+    if (originalUrl === undefined) delete env.UPSTASH_REDIS_REST_URL;
+    else env.UPSTASH_REDIS_REST_URL = originalUrl;
+    if (originalToken === undefined) delete env.UPSTASH_REDIS_REST_TOKEN;
+    else env.UPSTASH_REDIS_REST_TOKEN = originalToken;
+    if (originalLocal === undefined) delete env.UVS_E2E_LOCAL;
+    else env.UVS_E2E_LOCAL = originalLocal;
   }
 });

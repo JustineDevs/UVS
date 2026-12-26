@@ -1,0 +1,40 @@
+meta {
+  name: Pancake catalog preview
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{workerBaseUrl}}/api/storefront/pancake-preview
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Authorization: Bearer {{adminBearerToken}}
+}
+
+tests {
+  test("requires authorization and preserves preview fields when authorized", function () {
+    const body = res.getBody();
+    expect(body).to.be.an("object");
+    if (res.getStatus() === 401) {
+      expect(body).to.have.property("error").that.equals("unauthorized");
+      return;
+    }
+    expect(res.getStatus()).to.equal(200);
+    expect(body).to.have.property("products").that.is.an("array");
+    body.products.forEach(function (product) {
+      expect(product).to.have.property("images").that.is.an("array");
+      expect(product).to.have.property("warehouses").that.is.an("array");
+    });
+  });
+}
+
+docs {
+  Reads the authorized POS catalog preview through the Worker. The response must retain media and warehouse projection data instead of replacing it with empty arrays.
+  The provider base URL is resolved server-side from PANCAKE_POS_API_URL; this request never exposes provider credentials to the browser.
+  The Worker rejects a Pancake shop that does not match the active dev/preview or production organization before contacting POS.
+  The local inventory parity check compares the preview POS variation projection with the Worker catalog without enabling order creation.
+  Source: workers/backend/src/router.ts and workers/backend/src/pancake-catalog.ts
+}

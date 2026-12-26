@@ -1,4 +1,4 @@
-const PLACEHOLDER_VALUES = new Set(["n/a", "na", "none", "null", "unknown", "-", "—"]);
+const PLACEHOLDER_VALUES = new Set(["n/a", "na", "none", "null", "unknown", "-"]);
 
 export function normalizeCatalogFacetValue(value: unknown): string | null {
   if (typeof value !== "string") return null;

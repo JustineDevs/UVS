@@ -33,7 +33,7 @@ export async function handleAdminReviewsRequest(request: Request, database: Work
   if (!canRead(claims)) return json({ error: "forbidden" }, 403);
   const params = new URL(request.url).searchParams;
   const status = params.get("status")?.trim().toLowerCase() ?? "";
-  const productId = params.get("medusaProductId")?.trim() ?? "";
+  const productId = params.get("webcakeProductId")?.trim() ?? "";
   const search = params.get("q")?.trim().toLowerCase() ?? "";
   const rawLimit = params.get("limit"); const limit = rawLimit === null ? 80 : Number(rawLimit);
   if (!Number.isInteger(limit) || limit < 1 || limit > 200) return json({ error: "invalid_limit" }, 400);
@@ -41,9 +41,9 @@ export async function handleAdminReviewsRequest(request: Request, database: Work
   if (productId.length > 200 || search.length > 200) return json({ error: "invalid_filter" }, 400);
   const values: unknown[] = []; const filters: string[] = [];
   if (status) { values.push(status); filters.push(`pr.status = $${values.length}`); }
-  if (productId) { values.push(productId); filters.push(`pr.medusa_product_id = $${values.length}`); }
+  if (productId) { values.push(productId); filters.push(`pr.webcake_product_id = $${values.length}`); }
   if (search.length >= 2) { values.push(`%${search.replace(/[%_]/g, " ").trim()}%`); filters.push(`pr.body ILIKE $${values.length}`); }
   values.push(limit);
-  const result = await database.query<ReviewRow>(`SELECT pr.id, pr.product_slug, pr.medusa_product_id, pr.rating, pr.author_name, pr.body, pr.status, pr.created_at, pr.customer_email, pr.medusa_customer_id, pr.verified_medusa_order_id, pr.moderated_by_staff_email, pr.is_verified_buyer, pr.risk_score, pr.shadow_banned, pr.moderated_at, pr.moderation_note, (SELECT COUNT(*)::int FROM public.product_review_reports r WHERE r.review_id = pr.id AND r.status = 'open') AS open_report_count FROM public.product_reviews pr${filters.length ? ` WHERE ${filters.join(" AND ")}` : ""} ORDER BY pr.created_at DESC LIMIT $${values.length}`, values);
+  const result = await database.query<ReviewRow>(`SELECT pr.id, pr.product_slug, pr.webcake_product_id, pr.rating, pr.author_name, pr.body, pr.status, pr.created_at, pr.customer_email, pr.webcake_customer_id, pr.verified_webcake_order_id, pr.moderated_by_staff_email, pr.is_verified_buyer, pr.risk_score, pr.shadow_banned, pr.moderated_at, pr.moderation_note, (SELECT COUNT(*)::int FROM public.product_review_reports r WHERE r.review_id = pr.id AND r.status = 'open') AS open_report_count FROM public.product_reviews pr${filters.length ? ` WHERE ${filters.join(" AND ")}` : ""} ORDER BY pr.created_at DESC LIMIT $${values.length}`, values);
   return json({ reviews: result.rows });
 }

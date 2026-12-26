@@ -1,0 +1,20 @@
+meta {
+  name: Put Cart Line
+  type: http
+  seq: 100
+}
+
+put {
+  url: {{webBaseUrl}}/api/cart/line
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{customerSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/cart/line/route.ts
+}

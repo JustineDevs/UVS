@@ -22,7 +22,7 @@ const ciConcurrency = boundedInteger(
   process.env.UVS_CI_CONCURRENCY,
   1,
   4,
-  1,
+  2,
 );
 
 function boundedInteger(name, value, min, max, fallback) {
@@ -71,7 +71,7 @@ function runExec(label, file, args, env = process.env) {
 if (process.env.PREFLIGHT_SKIP_RUNTIME_CHECK !== "1") {
   const rt = path.join(root, "stress-test", "scripts", "check-test-runtime.cjs");
   if (fs.existsSync(rt)) {
-    const code = runExec("Node 20 + esbuild native runtime", process.execPath, [rt, "esbuild"]);
+    const code = runExec("Node 22+ + esbuild native runtime", process.execPath, [rt, "esbuild"]);
     if (code !== 0) {
       process.exit(code);
     }

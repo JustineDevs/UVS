@@ -29,9 +29,15 @@ export function WorkflowQueueExplorer() {
   const [transitioning, setTransitioning] = useState<string | null>(null);
 
   const load = useCallback(() => {
+    const normalizedEntityType = entityType.trim();
+    if (normalizedEntityType && !/^[a-z][a-z0-9_]{0,63}$/.test(normalizedEntityType)) {
+      setError("Entity type must start with a lowercase letter and contain only lowercase letters, numbers, or underscores.");
+      setRows([]);
+      return;
+    }
     const params = new URLSearchParams();
     params.set("limit", String(Math.min(200, Math.max(1, limit))));
-    if (entityType.trim()) params.set("entity_type", entityType.trim());
+    if (normalizedEntityType) params.set("entity_type", normalizedEntityType);
 
     setError(null);
     setRows(null);
@@ -61,7 +67,14 @@ export function WorkflowQueueExplorer() {
   async function transition(row: WorkflowRow, toState: string) {
     setTransitioning(row.id);
     setError(null);
-    const response = await fetch("/api/admin/workflow/transition", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ entity_type: row.entity_type, entity_id: row.entity_id, to_state: toState }) });
+    const response = await fetch("/api/admin/workflow/transition", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": `workflow-transition-${row.id}-${crypto.randomUUID()}`,
+      },
+      body: JSON.stringify({ entity_type: row.entity_type, entity_id: row.entity_id, to_state: toState }),
+    });
     if (!response.ok) {
       const body = await response.json().catch(() => ({})) as { error?: string };
       setError(body.error ?? "Workflow transition failed");
@@ -97,13 +110,15 @@ export function WorkflowQueueExplorer() {
           />
         </label>
         <div className="flex flex-wrap items-end gap-2 md:col-span-2">
-          <button
+          <Button
+            variant="default"
+            size="sm"
             type="button"
             onClick={() => load()}
             className="rounded bg-primary px-4 py-2 text-sm font-semibold text-on-primary"
           >
             Apply filters
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -147,10 +162,10 @@ export function WorkflowQueueExplorer() {
                     </td>
                     <td className="px-4 py-3 align-top text-on-surface">{row.state}</td>
                     <td className="px-4 py-3 align-top text-on-surface-variant">
-                      {row.previous_state ?? "—"}
+                      {row.previous_state ?? "N/A"}
                     </td>
                     <td className="px-4 py-3 align-top text-on-surface-variant">
-                      {row.actor_email ?? "—"}
+                      {row.actor_email ?? "N/A"}
                     </td>
                     <td className="px-4 py-3 align-top text-xs text-on-surface-variant">
                       {new Date(row.updated_at).toLocaleString()}

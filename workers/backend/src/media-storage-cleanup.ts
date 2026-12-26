@@ -3,7 +3,7 @@ import type { WorkerDatabaseClient } from "./database.ts";
 export type MediaStorageCleanupEnv = {
   SUPABASE_URL?: string;
   SUPABASE_STORAGE_URL?: string;
-  SUPABASE_SERVICE_ROLE_KEY?: string;
+  SUPABASE_SECRET_KEY?: string;
 };
 
 type CleanupCandidate = {
@@ -24,8 +24,8 @@ export async function runMediaStorageCleanupSweep(
   fetcher: typeof fetch = fetch,
 ): Promise<{ scanned: number; deleted: number; retried: number }> {
   const storageUrl = env.SUPABASE_STORAGE_URL?.trim() || env.SUPABASE_URL?.trim();
-  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-  if (!storageUrl || !serviceKey) throw new Error("media_storage_not_configured");
+  const secretKey = env.SUPABASE_SECRET_KEY?.trim();
+  if (!storageUrl || !secretKey) throw new Error("media_storage_not_configured");
 
   const candidates = await appDatabase.query<CleanupCandidate>(
     `SELECT id::text, storage_path, tags, storage_cleanup_attempts AS attempts
@@ -69,7 +69,7 @@ export async function runMediaStorageCleanupSweep(
     try {
       const response = await fetcher(storageObjectUrl(storageUrl, bucket, claimed.storage_path), {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${serviceKey}`, apikey: serviceKey },
+        headers: { apikey: secretKey },
         signal: AbortSignal.timeout(15_000),
       });
       if (!response.ok && response.status !== 404) throw new Error("storage_delete_rejected");

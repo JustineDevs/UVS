@@ -47,7 +47,7 @@ export function utcMonthWindow(now: Date, monthsAgo: number): {
 
 /**
  * Compute CLV for a customer based on loyalty_transactions data.
- * In production this would join Medusa order data. Here we use
+ * In production this joins Webcake order data. Here we use
  * loyalty points as a proxy for spend tracking.
  */
 export async function computeClv(

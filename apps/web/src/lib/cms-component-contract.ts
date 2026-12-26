@@ -85,6 +85,7 @@ const previewRectSchema = z.object({
 
 const previewTargetSchema = z.object({
   id: z.string().min(1).max(200).nullable().optional(),
+  selectionEpoch: z.number().int().nonnegative().optional(),
   blockId: z.string().min(1).max(200).nullable().optional(),
   visualPath: z.string().max(200).optional(),
   label: z.string().max(200).optional(),
@@ -96,6 +97,7 @@ const previewTargetSchema = z.object({
   href: z.string().max(2_000).optional(),
   src: z.string().max(2_000).optional(),
   style: z.record(z.string().max(80), z.string().max(1_000)).optional(),
+  attributes: z.record(z.string().max(40), z.string().max(200)).optional(),
   parentId: z.string().max(200).nullable().optional(),
   propertyKey: z.string().max(80).nullable().optional(),
   arrayIndex: z.number().int().nonnegative().nullable().optional(),
@@ -104,7 +106,7 @@ const previewTargetSchema = z.object({
 export const cmsPreviewMessageSchema = z.union(
   [
     z.object({ source: z.literal("cms-preview-ready") }).strict(),
-    z.object({ source: z.literal("cms-builder-select"), id: z.string().max(200).nullable() }).strict(),
+    z.object({ source: z.literal("cms-builder-select"), id: z.string().max(200).nullable(), selectionEpoch: z.number().int().nonnegative().optional() }).strict(),
     z.object({ source: z.literal("cms-builder-frame-state"), state: z.string().max(32), theme: z.enum(["light", "dark"]).nullable(), showHidden: z.boolean() }).strict(),
     z.object({ source: z.literal("cms-builder-css-request") }).strict(),
     z.object({ source: z.literal("cms-preview-css-variables"), palette: z.object({ font: z.record(z.string(), z.unknown()), color: z.record(z.string(), z.unknown()), dimensions: z.record(z.string(), z.unknown()) }).strict() }).strict(),

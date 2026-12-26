@@ -137,15 +137,19 @@ function ReportButton({ reviewId }: { reviewId: string }) {
 export function ProductReviewsFeedClient({
   reviews,
   productSlug,
-  medusaProductId,
+  webcakeProductId,
   onReviewsChange,
 }: {
   reviews: ProductReviewRow[];
   productSlug: string;
-  medusaProductId: string;
+  webcakeProductId: string;
   onReviewsChange?: (_reviews: ProductReviewRow[]) => void;
 }) {
-  const [allReviews, setAllReviews] = useState(reviews);
+  const [additionalReviews, setAdditionalReviews] = useState<ProductReviewRow[]>([]);
+  const allReviews = useMemo(() => {
+    const seen = new Set(reviews.map((review) => review.id));
+    return [...reviews, ...additionalReviews.filter((review) => !seen.has(review.id))];
+  }, [additionalReviews, reviews]);
   const [nextCursor, setNextCursor] = useState(
     reviews.length >= 50
       ? (() => {
@@ -166,7 +170,7 @@ export function ProductReviewsFeedClient({
     try {
       const params = new URLSearchParams({
         productSlug,
-        medusaProductId,
+        webcakeProductId,
         cursor: nextCursor,
         limit: "50",
       });
@@ -188,7 +192,7 @@ export function ProductReviewsFeedClient({
         existing.add(review.id);
         return true;
       });
-      setAllReviews((current) => [...current, ...additions]);
+      setAdditionalReviews((current) => [...current, ...additions]);
       onReviewsChange?.([...allReviews, ...additions]);
       setNextCursor(body.nextCursor ?? null);
     } catch {

@@ -1,6 +1,6 @@
 import { withWorkerTransaction, type WorkerDatabaseClient, type WorkerDatabaseEnv } from "./database.ts";
 import { createCommerceJob, enqueueCommerceJob, type WorkerQueue } from "./queue.ts";
-import { handleCatalogProductRequest } from "./catalog.ts";
+import { handlePancakeStorefrontProductRequest } from "./pancake-catalog.ts";
 
 type PublicMarketingEnv = WorkerDatabaseEnv & {
   DEFAULT_ORGANIZATION_ID?: string;
@@ -8,12 +8,6 @@ type PublicMarketingEnv = WorkerDatabaseEnv & {
   NEXT_PUBLIC_SITE_URL?: string;
   COMMERCE_QUEUE?: WorkerQueue;
   RECAPTCHA_SECRET_KEY?: string;
-  RECAPTCHA_PROVIDER?: string;
-  NEXT_PUBLIC_RECAPTCHA_PROVIDER?: string;
-  RECAPTCHA_PROJECT_ID?: string;
-  RECAPTCHA_ENTERPRISE_API_KEY?: string;
-  NEXT_PUBLIC_RECAPTCHA_SITE_KEY?: string;
-  RECAPTCHA_MIN_SCORE?: string;
 };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -49,24 +43,12 @@ async function sha256(value: string): Promise<string> {
 
 async function verifyRecaptcha(request: Request, tokenValue: unknown, env: PublicMarketingEnv): Promise<boolean> {
   if (typeof tokenValue !== "string" || tokenValue.length < 20 || tokenValue.length > 4096) return false;
-  const provider = (env.NEXT_PUBLIC_RECAPTCHA_PROVIDER || env.RECAPTCHA_PROVIDER || "enterprise").trim().toLowerCase();
-  const minimum = Number(env.RECAPTCHA_MIN_SCORE);
-  const minimumScore = Number.isFinite(minimum) && minimum >= 0 && minimum <= 1 ? minimum : 0.3;
   try {
-    if (provider === "standard") {
-      if (!env.RECAPTCHA_SECRET_KEY?.trim()) return false;
-      const payload = new URLSearchParams({ secret: env.RECAPTCHA_SECRET_KEY.trim(), response: tokenValue });
-      const response = await fetch("https://www.google.com/recaptcha/api/siteverify", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: payload });
-      const result = await response.json() as { success?: boolean; score?: number; action?: string };
-      return response.ok && result.success === true && result.action?.toLowerCase() === "signup" && Number(result.score ?? 0) >= minimumScore;
-    }
-    const projectId = env.RECAPTCHA_PROJECT_ID?.trim();
-    const apiKey = env.RECAPTCHA_ENTERPRISE_API_KEY?.trim();
-    const siteKey = env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY?.trim();
-    if (!projectId || !apiKey || !siteKey) return false;
-    const response = await fetch(`https://recaptchaenterprise.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/assessments?key=${encodeURIComponent(apiKey)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ event: { token: tokenValue, siteKey, expectedAction: "signup", userAgent: request.headers.get("user-agent") || undefined, userIpAddress: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || undefined } }) });
-    const result = await response.json() as { tokenProperties?: { valid?: boolean; action?: string }; riskAnalysis?: { score?: number } };
-    return response.ok && result.tokenProperties?.valid === true && result.tokenProperties.action?.toLowerCase() === "signup" && Number(result.riskAnalysis?.score ?? 0) >= minimumScore;
+    if (!env.RECAPTCHA_SECRET_KEY?.trim()) return false;
+    const payload = new URLSearchParams({ secret: env.RECAPTCHA_SECRET_KEY.trim(), response: tokenValue });
+    const response = await fetch("https://www.google.com/recaptcha/api/siteverify", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: payload });
+    const result = await response.json() as { success?: boolean; score?: number; action?: string };
+    return response.ok && result.success === true && result.action?.toLowerCase() === "signup" && Number(result.score ?? 0) >= 0.3;
   } catch {
     return false;
   }
@@ -191,7 +173,7 @@ export async function handleNewsletterUnsubscribeRequest(
 export async function handleBackInStockRequest(
   request: Request,
   appDatabase: WorkerDatabaseClient,
-  medusaDatabase: WorkerDatabaseClient,
+  env: PublicMarketingEnv,
 ): Promise<Response> {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { Allow: "POST" });
   const input = await body(request);
@@ -202,7 +184,12 @@ export async function handleBackInStockRequest(
   if (!subscriber || !productId || !productSlug || productId.length > 120 || productSlug.length > 180 || variantId && variantId.length > 120) {
     return json({ error: "invalid_payload" }, 400);
   }
-  const productResponse = await handleCatalogProductRequest(new Request(`https://worker/store/products/${encodeURIComponent(productSlug)}`), medusaDatabase, productSlug);
+  const productResponse = await handlePancakeStorefrontProductRequest(
+    new Request(`https://worker/store/pancake/products/${encodeURIComponent(productSlug)}`),
+    appDatabase,
+    env,
+    productSlug,
+  );
   if (!productResponse.ok) return json({ error: productResponse.status === 404 ? "product_not_found" : "catalog_unavailable" }, productResponse.status === 404 ? 404 : 503);
   const product = await productResponse.json() as { product?: { id?: string; variants?: Array<{ id?: string }> } };
   if (product.product?.id !== productId) return json({ error: "product_not_found" }, 404);

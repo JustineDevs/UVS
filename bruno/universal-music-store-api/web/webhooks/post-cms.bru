@@ -1,0 +1,19 @@
+meta {
+  name: Post Webhooks Cms
+  type: http
+  seq: 128
+}
+
+post {
+  url: {{webBaseUrl}}/api/webhooks/cms
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+}
+
+docs {
+  Source: apps/web/src/app/api/webhooks/cms/route.ts
+}

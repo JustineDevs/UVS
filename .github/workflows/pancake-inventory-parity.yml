@@ -1,0 +1,41 @@
+name: pancake-inventory-parity
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pancake-inventory-parity
+  cancel-in-progress: true
+
+jobs:
+  verify-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      APP_ENV: dev
+      UVS_INVENTORY_PARITY_TARGET: preview
+      UVS_INVENTORY_PARITY_ALLOW_REMOTE: "1"
+      PANCAKE_ORDER_CREATION_ENABLED: "false"
+      DEFAULT_ORGANIZATION_ID: uvs-preview
+      PANCAKE_SHOP_ID: "1943092442"
+      PANCAKE_POS_API_URL: https://pos.pages.fm/api/v1
+      PANCAKE_POS_API_KEY: ${{ secrets.PANCAKE_PREVIEW_READ_API_KEY }}
+      UVS_STRESS_WORKER_ORIGIN: https://uvs-backend-preview.pcg0255.workers.dev
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Install
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Verify preview POS and Storefront inventory parity
+        run: pnpm exec node scripts/check-pancake-inventory-parity.mjs

@@ -9,6 +9,7 @@ import {
 import { isSameOriginMutation } from "@/lib/request-origin";
 import { readResponseJson } from "@/lib/read-response-json";
 import { cartLineMutationResponseSchema } from "@/lib/admin-api-contracts";
+import { workerApiUrl } from "@/lib/worker-api-url";
 
 const bodySchema = z
   .object({
@@ -17,16 +18,11 @@ const bodySchema = z
   })
   .strict();
 
-function workerBaseUrl(): string | null {
-  const value = process.env.API_URL?.trim().replace(/\/$/, "");
-  return value || null;
-}
-
 async function workerCartLineIds(cartId: string, variantId: string): Promise<string[]> {
-  const baseUrl = workerBaseUrl();
-  if (!baseUrl) throw new Error("worker_api_not_configured");
+  const cartUrl = workerApiUrl(`/store/carts/${encodeURIComponent(cartId)}`);
+  if (!cartUrl) throw new Error("worker_api_not_configured");
   const response = await fetch(
-    `${baseUrl}/store/carts/${encodeURIComponent(cartId)}`,
+    cartUrl,
     { headers: { Accept: "application/json" }, cache: "no-store" },
   );
   if (response.status === 404) throw new Error("cart_not_found");
@@ -47,10 +43,10 @@ async function updateWorkerLine(
   lineId: string,
   quantity: number,
 ): Promise<Response> {
-  const baseUrl = workerBaseUrl();
-  if (!baseUrl) throw new Error("worker_api_not_configured");
+  const lineUrl = workerApiUrl(`/store/carts/${encodeURIComponent(cartId)}/line-items/${encodeURIComponent(lineId)}`);
+  if (!lineUrl) throw new Error("worker_api_not_configured");
   return fetch(
-    `${baseUrl}/store/carts/${encodeURIComponent(cartId)}/line-items/${encodeURIComponent(lineId)}`,
+    lineUrl,
     {
       method: "PUT",
       headers: {

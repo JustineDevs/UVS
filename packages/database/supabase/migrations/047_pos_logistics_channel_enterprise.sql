@@ -1,4 +1,4 @@
--- Enterprise operational controls. Medusa remains commerce source of truth.
+-- Enterprise operational controls. Webcake remains commerce source of truth.
 create table if not exists public.pos_fiscal_profiles (
   id uuid primary key default gen_random_uuid(), jurisdiction text not null, registration_number text not null,
   invoice_prefix text not null, enabled boolean not null default false, created_at timestamptz not null default now(),

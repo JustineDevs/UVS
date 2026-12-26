@@ -10,7 +10,7 @@ AS $$
       checkout_state = 'finalizing_order',
       updated_at = now()
   WHERE correlation_id = p_correlation_id
-    AND medusa_order_id IS NULL
+    AND webcake_order_id IS NULL
     AND (
       status IN ('initiated', 'paid_awaiting_order')
       OR (status = 'finalizing_order' AND updated_at < now() - interval '5 minutes')

@@ -5,5 +5,5 @@ import { HttpErrorPage } from "@/components/HttpErrorPage";
  * Header and footer come from `(public)/layout` via `StorefrontPublicChrome`.
  */
 export default function PublicNotFound() {
-  return <HttpErrorPage code={404} />;
+  return <HttpErrorPage code={404} mainContentId={false} />;
 }

@@ -1,0 +1,36 @@
+meta {
+  name: Admin routes require authentication
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{workerBaseUrl}}{{adminPath}}
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+script:pre-request {
+  const path = bru.runner.iterationData.get("admin_path");
+  if (!path) throw new Error("admin_path is required");
+  bru.setVar("adminPath", path);
+}
+
+tests {
+  test("admin route rejects unauthenticated access", function () {
+    expect([401, 403, 503]).to.include(res.getStatus());
+  });
+
+  test("admin rejection is a structured JSON error", function () {
+    expect(res.getBody()).to.be.an("object");
+    expect(res.getBody()).to.have.property("error");
+  });
+}
+
+docs {
+  Verifies that admin and operator surfaces cannot be read anonymously. This collection intentionally does not create or mutate staff data; authenticated admin workflows remain covered by the backend unit suite and require a dedicated local staff session fixture.
+}

@@ -1,14 +1,15 @@
 "use client";
 
 import { sanitizeCmsHtml } from "@universal-music-store/validation";
-import { sanitizeSafeUrl } from "@universal-music-store/sdk";
+import { sanitizeSafeUrl } from "@/lib/platform";
 import { z } from "zod";
 import { useEffect } from "react";
-import { normalizeCmsDomStyle } from "@/lib/cms-dom-edit";
-import { getAllCSSVariableNames } from "@/lib/visual-builder/color-palette";
+import { normalizeCmsDomAttribute, normalizeCmsDomStyle } from "@/lib/cms-dom-edit";
+import { getAllCSSVariableNames } from "@/lib/visual-editor/color-palette";
 
 type DraftBlock = {
   id: string;
+  type?: string;
   componentId?: string;
   props?: Record<string, unknown>;
   styles?: Record<string, unknown>;
@@ -24,6 +25,7 @@ type BuilderMessage = {
   tree?: unknown;
   prop?: unknown;
   value?: unknown;
+  selectionEpoch?: unknown;
 };
 
 function getParentOrigin() {
@@ -49,6 +51,7 @@ function draftBlocks(value: unknown): DraftBlock[] {
     if (!isRecord(item) || typeof item.id !== "string" || item.id.length > 200) return;
     result.push({
       id: item.id,
+      type: typeof item.type === "string" ? item.type : undefined,
       componentId: typeof item.componentId === "string" ? item.componentId : undefined,
       props: isRecord(item.props) ? item.props : undefined,
       styles: isRecord(item.styles) ? item.styles : undefined,
@@ -77,6 +80,7 @@ function draftTree(value: unknown): DraftBlock[] {
     if (!item) return;
     result.push({
       id,
+      type: typeof item.blockType === "string" ? item.blockType : undefined,
       componentId: typeof item.componentId === "string" ? item.componentId : undefined,
       props: isRecord(item.props) ? item.props : undefined,
       styles: isRecord(item.styles) ? item.styles : undefined,
@@ -177,6 +181,7 @@ const builderMessageSchema = z.object({
   mode: z.string().max(32).optional(),
   theme: z.enum(["light", "dark"]).nullable().optional(),
   showHidden: z.boolean().optional(),
+  selectionEpoch: z.number().int().nonnegative().optional(),
 });
 
 function applyDomEdit(node: HTMLElement, property: string, value: string) {
@@ -191,6 +196,14 @@ function applyDomEdit(node: HTMLElement, property: string, value: string) {
   if (property === "src" && (node instanceof HTMLImageElement || node instanceof HTMLVideoElement)) {
     setSafeUrl(node, value, "src");
     return node.hasAttribute("src");
+  }
+  if (property.startsWith("attribute.")) {
+    const normalized = normalizeCmsDomAttribute(property, value);
+    if (!normalized) return false;
+    const attribute = normalized.slice("attribute.".length);
+    if (value.trim()) node.setAttribute(attribute, value.trim());
+    else node.removeAttribute(attribute);
+    return true;
   }
   const styleProperty = normalizeCmsDomStyle(property, value);
   if (styleProperty) {
@@ -327,6 +340,7 @@ export function CmsPagePreviewBridge() {
     const allNodes = () => Array.from(document.querySelectorAll<HTMLElement>("[data-cms-id]"));
     const findNode = (id: string) => allNodes().find((node) => node.dataset.cmsId === id) ?? null;
     let selectedNode: HTMLElement | null = null;
+    let selectionEpoch = 0;
     const markSelected = (node: HTMLElement | null) => {
       selectedNode = node;
       for (const item of allNodes()) item.dataset.selected = item === node ? "true" : "false";
@@ -337,7 +351,7 @@ export function CmsPagePreviewBridge() {
           source,
           id: node?.dataset.cmsId ?? null,
           label: node?.dataset.cmsLabel ?? node?.dataset.cmsBlockType ?? null,
-          blockId: node?.dataset.cmsBlockId ?? null,
+          blockId: node?.dataset.cmsBlockId ?? "__cms-page-dom__",
           parentId:
             node?.parentElement?.closest<HTMLElement>(
               "[data-cms-id]:not([data-cms-generated='true'])",
@@ -387,7 +401,23 @@ export function CmsPagePreviewBridge() {
                 return result;
               }, {})
             : {},
+          attributes: node
+            ? [
+                "id",
+                "class",
+                "title",
+                "role",
+                "aria-label",
+                "aria-description",
+                "tabindex",
+              ].reduce<Record<string, string>>((result, attribute) => {
+                const value = node.getAttribute(attribute);
+                if (value !== null) result[attribute] = value;
+                return result;
+              }, {})
+            : {},
           rect: node ? nodeRect(node) : null,
+          selectionEpoch,
         },
         origin,
       );
@@ -401,11 +431,42 @@ export function CmsPagePreviewBridge() {
       markSelected(node);
       send("cms-builder", node);
     };
+    const onPointerOver = (event: PointerEvent) => {
+      const node = event.target instanceof Element
+        ? event.target.closest<HTMLElement>("[data-cms-id]")
+        : null;
+      const related = event.relatedTarget;
+      if (node && related instanceof Node && node.contains(related)) return;
+      send("cms-builder-hover", node);
+    };
+    const onPointerOut = (event: PointerEvent) => {
+      const node = event.target instanceof Element
+        ? event.target.closest<HTMLElement>("[data-cms-id]")
+        : null;
+      const related = event.relatedTarget;
+      if (node && related instanceof Node && node.contains(related)) return;
+      const relatedNode = related instanceof Element
+        ? related.closest<HTMLElement>("[data-cms-id]")
+        : null;
+      if (!relatedNode) {
+        send("cms-builder-hover", null);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (selectedNode) markSelected(null);
+      send("cms-builder", null);
+    };
     const onMessage = (event: MessageEvent<BuilderMessage>) => {
       if (event.source !== window.parent || event.origin !== origin) return;
       const message = builderMessageSchema.safeParse(event.data);
       if (!message.success) return;
       if (message.data.source === "cms-builder-select") {
+        if (message.data.selectionEpoch !== undefined) {
+          selectionEpoch = Math.max(selectionEpoch, message.data.selectionEpoch);
+        }
         const id = message.data.id ?? "";
         const node = id ? findNode(id) : null;
         markSelected(node);
@@ -416,7 +477,7 @@ export function CmsPagePreviewBridge() {
       if (message.data.source === "cms-builder-frame-state") {
         if (message.data.theme) document.documentElement.setAttribute("data-bs-theme", message.data.theme);
         else document.documentElement.removeAttribute("data-bs-theme");
-        const styleId = "vvveb-show-hidden-elements";
+        const styleId = "visual-editor-show-hidden-elements";
         document.getElementById(styleId)?.remove();
         if (message.data.showHidden) {
           const style = document.createElement("style");
@@ -447,7 +508,7 @@ export function CmsPagePreviewBridge() {
           {
             source: "cms-builder-dom-mutation",
             id,
-            blockId: selectedNode.dataset.cmsBlockId ?? null,
+            blockId: selectedNode.dataset.cmsBlockId ?? "__cms-page-dom__",
             prop: mutationProperty,
             value,
           },
@@ -464,6 +525,10 @@ export function CmsPagePreviewBridge() {
         const root = findNode(block.id);
         if (root) applyDraft(root, block);
       }
+      const pageDomBlock = draft.find(
+        (block) => block.id === "__cms-page-dom__" || block.type === "cms_page_dom",
+      );
+      if (pageDomBlock) applyDomOverrides(document.body, pageDomBlock.props?.domOverrides);
       enableInlineEditing();
     };
     const onInput = (event: Event) => {
@@ -483,6 +548,9 @@ export function CmsPagePreviewBridge() {
       );
     };
     document.addEventListener("click", onClick, true);
+    document.addEventListener("pointerover", onPointerOver, true);
+    document.addEventListener("pointerout", onPointerOut, true);
+    document.addEventListener("keydown", onKeyDown, true);
     document.addEventListener("input", onInput, true);
     window.addEventListener("message", onMessage);
     window.addEventListener("scroll", reportSelected, { passive: true });
@@ -490,6 +558,9 @@ export function CmsPagePreviewBridge() {
     window.parent.postMessage({ source: "cms-preview-ready" }, origin);
     return () => {
       document.removeEventListener("click", onClick, true);
+      document.removeEventListener("pointerover", onPointerOver, true);
+      document.removeEventListener("pointerout", onPointerOut, true);
+      document.removeEventListener("keydown", onKeyDown, true);
       document.removeEventListener("input", onInput, true);
       window.removeEventListener("message", onMessage);
       window.removeEventListener("scroll", reportSelected);

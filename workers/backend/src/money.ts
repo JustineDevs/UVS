@@ -19,7 +19,7 @@ const ZERO_DECIMAL_CURRENCIES = new Set([
 
 const THREE_DECIMAL_CURRENCIES = new Set(["BHD", "JOD", "KWD", "OMR", "TND"]);
 
-export function minorUnitDivisor(currencyCode: string): number {
+function minorUnitDivisor(currencyCode: string): number {
   const code = currencyCode.trim().toUpperCase();
   if (ZERO_DECIMAL_CURRENCIES.has(code)) return 1;
   if (THREE_DECIMAL_CURRENCIES.has(code)) return 1_000;
@@ -28,14 +28,4 @@ export function minorUnitDivisor(currencyCode: string): number {
 
 export function minorToMajor(amountMinor: number, currencyCode: string): number {
   return amountMinor / minorUnitDivisor(currencyCode);
-}
-
-export function majorToMinor(amountMajor: number, currencyCode: string): number {
-  return Math.round(amountMajor * minorUnitDivisor(currencyCode));
-}
-
-export function formatMajorAmount(amountMinor: number, currencyCode: string): string {
-  const divisor = minorUnitDivisor(currencyCode);
-  const fractionDigits = divisor === 1 ? 0 : divisor === 1_000 ? 3 : 2;
-  return minorToMajor(amountMinor, currencyCode).toFixed(fractionDigits);
 }

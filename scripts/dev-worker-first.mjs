@@ -15,20 +15,29 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import process from "node:process";
 import { config as loadDotenv } from "dotenv";
+import { createRequire } from "node:module";
+import { requireLocalDatabaseUrl } from "./dev-environment-contract.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const runtimeDir = join(root, ".uvs-dev-runtime");
 const lockPath = join(runtimeDir, "dev-supervisor.json");
+const require = createRequire(import.meta.url);
+const runtimeLock = require("./uvs-runtime-lock.cjs");
 const workerPort = Number(process.env.CLOUDFLARE_DEV_PORT || 8787);
 const workerHealthUrl = `http://127.0.0.1:${workerPort}/healthz`;
 const children = [];
 let shuttingDown = false;
 
 if (existsSync(join(root, ".env.local"))) {
-  // Keep explicit process overrides authoritative. This is important for
-  // sandbox/provider verification: a live value in .env.local must not
-  // silently replace PAYPAL_ENVIRONMENT=sandbox supplied for a test run.
-  loadDotenv({ path: join(root, ".env.local"), override: false });
+  // The unified local stack must use the checked-in local environment as its
+  // routing and database source of truth. A parent shell may still contain
+  // values from a production deploy or an older Worker, and allowing those
+  // values to win makes the local storefront silently call the wrong tenant.
+  // Keep NODE_ENV process-owned; Worker-specific tenant values are pinned
+  // below.
+  const inheritedNodeEnv = process.env.NODE_ENV;
+  loadDotenv({ path: join(root, ".env.local"), override: true });
+  if (inheritedNodeEnv) process.env.NODE_ENV = inheritedNodeEnv;
 }
 
 function isAlive(pid) {
@@ -41,28 +50,9 @@ function isAlive(pid) {
 }
 
 function acquireLock() {
+  runtimeLock.acquire("dev", { webPort: 3000, workerPort });
   mkdirSync(runtimeDir, { recursive: true });
-  try {
-    const existing = JSON.parse(readFileSync(lockPath, "utf8"));
-    if (Number.isInteger(existing.pid) && isAlive(existing.pid)) {
-      throw new Error(
-        `A development stack is already running (PID ${existing.pid}). Run pnpm cleanup:dev first.`,
-      );
-    }
-  } catch (error) {
-    if (
-      error instanceof Error &&
-      !error.message.startsWith("A development stack")
-    ) {
-      rmSync(lockPath, { force: true });
-    } else if (error instanceof Error) {
-      throw error;
-    }
-  }
-  writeFileSync(
-    lockPath,
-    `${JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() })}\n`,
-  );
+  writeFileSync(lockPath, `${JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() })}\n`);
 }
 
 function releaseLock() {
@@ -72,6 +62,7 @@ function releaseLock() {
   } catch {
     rmSync(lockPath, { force: true });
   }
+  runtimeLock.release();
 }
 
 function withHeap(env, heapMb) {
@@ -84,16 +75,33 @@ function withHeap(env, heapMb) {
 }
 
 function localWebEnv(heapMb) {
-  return withHeap({ ...process.env, NODE_ENV: "development" }, heapMb);
+  // Local browsers can accumulate auth, cart, and preview cookies while
+  // iterating. Keep the dev server usable until those cookies are cleared.
+  const env = withHeap({ ...process.env, NODE_ENV: "development" }, heapMb);
+  const existing = env.NODE_OPTIONS || "";
+  if (!existing.includes("--max-http-header-size=")) {
+    env.NODE_OPTIONS = `${existing} --max-http-header-size=65536`.trim();
+  }
+  return env;
 }
 
 function localWorkerEnv() {
+  const localCmsOrganization = "uvs-preview";
+  // The POS CLI stores the working shop token in a command-shaped value in
+  // local development. Prefer that token when present so local catalog/order
+  // checks do not silently use an expired legacy Open API key. Production
+  // deployments still receive PANCAKE_POS_API_KEY from their secret store.
+  const cliToken = process.env.PANCAKE_CLI_API_KEY?.match(/--token\s+(\S+)/)?.[1];
   return {
     ...localWebEnv(768),
-    CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_MEDUSA_HYPERDRIVE:
-      process.env.MEDUSA_DB_URL ?? "",
+    // Keep the web app and Worker on the same configured Preview tenant.
+    // Explicitly pass it because Wrangler's environment vars do not override
+    // inherited process values.
+    CMS_ORGANIZATION_ID: localCmsOrganization,
+    DEFAULT_ORGANIZATION_ID: localCmsOrganization,
+    ...(cliToken ? { PANCAKE_POS_API_KEY: cliToken } : {}),
     CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_APP_HYPERDRIVE:
-      process.env.APP_DB_URL ?? "",
+      requireLocalDatabaseUrl(process.env),
   };
 }
 
@@ -106,6 +114,12 @@ function spawnPnpm(args, env) {
     stdio: ["inherit", "pipe", "pipe"],
   });
   children.push(child);
+  runtimeLock.update({
+    children: children.filter((item) => item.pid).map((item) => item.pid),
+    childGroups: children
+      .filter((item) => item.pid)
+      .map((item) => runtimeLock.processGroupId(item.pid)),
+  });
   const prefix = `[${args.at(-1) === "dev" ? args[1] : "worker"}]`;
   for (const [stream, output] of [
     [child.stdout, process.stdout],
@@ -163,6 +177,16 @@ async function shutdown(code = 0) {
   if (code !== 0) process.exitCode = code;
 }
 
+try {
+  // Validate before spawning either child. Without this preflight, Next starts,
+  // Wrangler fails with a provider-specific Hyperdrive error, and the
+  // supervisor then terminates a partially started storefront.
+  requireLocalDatabaseUrl(process.env);
+} catch (error) {
+  console.error(`[dev] ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
+}
+
 acquireLock();
 process.on("exit", releaseLock);
 process.on("SIGINT", () => void shutdown(0));
@@ -179,8 +203,26 @@ const worker = spawnPnpm(
     "dev",
     "--local",
     "--show-interactive-dev-session=false",
+    "--ip",
+    "127.0.0.1",
     "--port",
     String(workerPort),
+    "--inspector-port",
+    "0",
+    // Local development must use the deterministic adapter. Keep provider
+    // order creation disabled even when real Pancake credentials are present.
+    "--var",
+    "UVS_E2E_LOCAL:1",
+    "--var",
+    "UVS_STRESS_PROFILE:local-simulated",
+    "--var",
+    "PANCAKE_ORDER_CREATION_ENABLED:false",
+    // Keep the Wrangler Worker tenant aligned with the web app's local CMS
+    // tenant so a page saved by the builder is readable by the storefront.
+    "--var",
+    `CMS_ORGANIZATION_ID:${process.env.CMS_ORGANIZATION_ID?.trim() || "uvs-preview"}`,
+    "--var",
+    `DEFAULT_ORGANIZATION_ID:${process.env.CMS_ORGANIZATION_ID?.trim() || "uvs-preview"}`,
   ],
   localWorkerEnv(),
 );

@@ -2,13 +2,12 @@ name: Storefront Operations Cron
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "* * * * *"
   workflow_dispatch:
 
 permissions: {}
 
-# A previous invocation must finish before the next scheduled run starts; these
-# jobs reconcile durable state and must not be cancelled halfway through.
+# A previous invocation must finish before the next scheduled run starts.
 concurrency:
   group: storefront-operations-cron
   cancel-in-progress: false
@@ -18,27 +17,86 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 4
     env:
-      BACKEND_WORKER_URL: ${{ vars.BACKEND_WORKER_URL }}
+      # Keep the production target explicit and environment-scoped. A missing
+      # optional repository variable must not silently disable all scheduled
+      # reconciliation jobs.
+      BACKEND_WORKER_URL: ${{ vars.BACKEND_WORKER_URL || 'https://uvs-backend-production.pcg0255.workers.dev' }}
       CRON_SECRET: ${{ secrets.STOREFRONT_CRON_SECRET }}
     steps:
+      - name: Require the production branch
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$REF_NAME" != "main" ]]; then
+            echo "Production cron may only run from main, not $REF_NAME" >&2
+            exit 1
+          fi
       - name: Invoke protected Worker jobs
         shell: bash
         run: |
           set -euo pipefail
           test -n "$BACKEND_WORKER_URL"
           test -n "$CRON_SECRET"
-          if [[ ! "$BACKEND_WORKER_URL" =~ ^https://[A-Za-z0-9.-]+\.workers\.dev/?$ ]]; then
-            echo "BACKEND_WORKER_URL must be an HTTPS Cloudflare workers.dev origin" >&2
+          CANONICAL_PRODUCTION_WORKER_URL="https://uvs-backend-production.pcg0255.workers.dev"
+          if [[ "$BACKEND_WORKER_URL" != "$CANONICAL_PRODUCTION_WORKER_URL" ]]; then
+            echo "Refusing to invoke scheduled production jobs outside the canonical production Worker" >&2
             exit 1
           fi
           BACKEND_WORKER_URL="${BACKEND_WORKER_URL%/}"
           for path in \
-            /internal/cron/finalize-payment-attempts \
             /internal/cron/campaigns \
-            /internal/cron/payment-reconciliation \
             /internal/cron/media-storage-cleanup \
-            /internal/cron/inventory-reservations \
+            /internal/cron/pancake-catalog-sweeper \
+            /internal/cron/pancake-catalog-reconcile \
+            /internal/cron/pancake-order-saga-outbox \
+            /internal/cron/inventory-holds \
+            /internal/cron/payment-recovery \
+            /internal/cron/payment-outbox \
+            /internal/cron/cod-cash-reconciliation \
             /internal/cron/back-in-stock; do
+            echo "Invoking ${path} on ${BACKEND_WORKER_URL}"
+            curl --fail-with-body --silent --show-error --max-time 30 \
+              -H "Authorization: Bearer $CRON_SECRET" \
+              "$BACKEND_WORKER_URL$path"
+            printf '\n'
+          done
+
+  invoke-preview-catalog:
+    # Preview reconciliation is deliberately separate from the production job.
+    # It uses the Preview GitHub environment and can only target the canonical
+    # Preview Worker, so a preview sync can never fall through to Production.
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    environment: preview
+    env:
+      BACKEND_WORKER_URL: https://uvs-backend-preview.pcg0255.workers.dev
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Require a development or default-branch scheduler
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$REF_NAME" != "main" && "$REF_NAME" != "dev" ]]; then
+            echo "Preview catalog cron may only run from main or dev, not $REF_NAME" >&2
+            exit 1
+          fi
+      - name: Invoke preview catalog reconciliation
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$BACKEND_WORKER_URL"
+          test -n "$CRON_SECRET"
+          CANONICAL_PREVIEW_WORKER_URL="https://uvs-backend-preview.pcg0255.workers.dev"
+          if [[ "$BACKEND_WORKER_URL" != "$CANONICAL_PREVIEW_WORKER_URL" ]]; then
+            echo "Refusing to invoke preview jobs outside the canonical Preview Worker" >&2
+            exit 1
+          fi
+          for path in \
+            /internal/cron/pancake-catalog-sweeper \
+            /internal/cron/pancake-catalog-reconcile; do
+            echo "Invoking ${path} on ${BACKEND_WORKER_URL}"
             curl --fail-with-body --silent --show-error --max-time 30 \
               -H "Authorization: Bearer $CRON_SECRET" \
               "$BACKEND_WORKER_URL$path"

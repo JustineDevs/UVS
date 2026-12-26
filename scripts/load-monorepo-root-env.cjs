@@ -2,7 +2,7 @@
  * Load the repo-root env file into `process.env` before Next reads config.
  * Used by the unified web app `next.config.*` only.
  *
- * Kept under `scripts/` (not `stress-test/`) so production and CI builds never depend on test-only paths.
+ * Kept under `scripts/` (not `scripts/stress-test/`) so production and CI builds never depend on test-only paths.
  */
 const fs = require("fs");
 const path = require("path");
@@ -43,8 +43,14 @@ function applyRootEnvFile(filePath, overrideExisting) {
 
 function loadMonorepoRootEnv(fromConfigDir) {
   const root = path.resolve(fromConfigDir, "../..");
+  // Next sets NODE_ENV=production for every `next build`, including local
+  // builds. Only Vercel is an actual deployment boundary; a local build/start
+  // must never silently select the production env file or Worker.
+  const isVercelBuild = process.env.VERCEL === "1" || Boolean(process.env.VERCEL_ENV);
   const envFileName =
-    process.env.NODE_ENV === "production" ? ".env.production" : ".env.local";
+    isVercelBuild && process.env.NODE_ENV === "production"
+      ? ".env.production"
+      : ".env.local";
   const envFilePath = path.join(root, envFileName);
   const invalidationKey = "STOREFRONT_INTERNAL_INVALIDATION_SECRET";
   const invalidationBefore = process.env[invalidationKey];
@@ -54,10 +60,13 @@ function loadMonorepoRootEnv(fromConfigDir) {
   const runtimeSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   const runtimeStorefrontUrl = process.env.NEXT_PUBLIC_STOREFRONT_URL?.trim();
   const runtimePublicStorefrontUrl = process.env.PUBLIC_STOREFRONT_URL?.trim();
-  // Deployment/runtime variables must win over repository defaults. This is
-  // also required by local multi-service verification, where the same bundle
-  // is pointed at an explicitly selected Medusa port.
-  applyRootEnvFile(envFilePath, false);
+  // Local development must use the checked-in local environment even when a
+  // parent shell still exports values from an older or production Worker.
+  // Vercel can invoke Next's config loader before it sets NODE_ENV to
+  // "production", so deployment-provided values must be authoritative whenever
+  // the platform marker is present. This prevents .env.local from replacing a
+  // Preview/Production Worker URL with localhost during `vercel build`.
+  applyRootEnvFile(envFilePath, !isVercelBuild);
   if (runtimePublicSiteUrl) {
     process.env.NEXT_PUBLIC_SITE_URL = runtimePublicSiteUrl;
   }

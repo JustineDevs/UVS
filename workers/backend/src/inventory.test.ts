@@ -71,3 +71,33 @@ test("returns a safe not-found response for invalid inventory", async () => {
     message: "Variant not found",
   });
 });
+
+test("reads availability from the tenant-scoped Pancake variation projection", async () => {
+  let values: readonly unknown[] = [];
+  let sql = "";
+  const availability = await getVariantAvailability("variation-1", {
+    async query<Row>(text: string, queryValues: readonly unknown[] = []): Promise<{ rows: Row[]; rowCount: number }> {
+      sql = text;
+      values = queryValues;
+      return {
+        rowCount: 1,
+        rows: [{
+          variant_id: "variation-1",
+          manage_inventory: true,
+          stocked_quantity: "8",
+          reserved_quantity: 0,
+          incoming_quantity: 0,
+          available: true,
+          availability: "available",
+        }] as Row[],
+      };
+    },
+    async end(): Promise<void> {},
+  }, { organizationId: "uvs-preview", shopId: "1943092442" });
+  assert.deepEqual(values, ["variation-1", "uvs-preview", "1943092442"]);
+  assert.match(sql, /JOIN public\.pancake_catalog_shop_bindings/);
+  assert.match(sql, /b\.reconcile_status='completed'/);
+  assert.match(sql, /checkout_inventory_holds/);
+  assert.match(sql, /h\.status='active'/);
+  assert.equal(availability?.availableQuantity, 8);
+});

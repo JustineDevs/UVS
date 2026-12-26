@@ -81,6 +81,27 @@ export function mergeStorefrontPublicMetadataPayload(
 }
 
 const ROW_ID = "default";
+const STOREFRONT_METADATA_CACHE_REVALIDATE_SECONDS = 30;
+const unavailableLocalWorkerUrls = new Set<string>();
+
+type NextWorkerRequestInit = RequestInit & {
+  next?: { revalidate?: number; tags?: string[] };
+};
+
+function isLocalWorkerUrl(workerUrl: string): boolean {
+  try {
+    const hostname = new URL(workerUrl).hostname;
+    return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
+  } catch {
+    return false;
+  }
+}
+
+function isConnectionRefused(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as { code?: unknown; cause?: unknown };
+  return candidate.code === "ECONNREFUSED" || isConnectionRefused(candidate.cause);
+}
 
 export async function getStorefrontPublicMetadata(
   supabase: SupabaseClient,
@@ -119,7 +140,7 @@ export async function upsertStorefrontPublicMetadata(
 }
 
 /**
- * Non-empty CMS field wins; otherwise uses NEXT_PUBLIC_* env (deploy-time fallback).
+ * Storefront profile and social links are owned by the CMS/database.
  */
 export function resolveStorefrontPublicMetadataWithEnv(
   cms: StorefrontPublicMetadataPayload,
@@ -127,14 +148,14 @@ export function resolveStorefrontPublicMetadataWithEnv(
   const env = (key: string) => process.env[key]?.trim() ?? "";
   return {
     storeName: cms.storeName || env("STORE_NAME"),
-    instagramUrl: cms.instagramUrl || env("NEXT_PUBLIC_INSTAGRAM_URL"),
-    facebookUrl: cms.facebookUrl || env("NEXT_PUBLIC_FACEBOOK_URL"),
-    tiktokUrl: cms.tiktokUrl || env("NEXT_PUBLIC_TIKTOK_URL"),
-    youtubeUrl: cms.youtubeUrl || env("NEXT_PUBLIC_YOUTUBE_URL"),
-    xUrl: cms.xUrl || env("NEXT_PUBLIC_X_URL"),
-    linkedinUrl: cms.linkedinUrl || env("NEXT_PUBLIC_LINKEDIN_URL"),
-    whatsappUrl: cms.whatsappUrl || env("NEXT_PUBLIC_WHATSAPP_URL"),
-    messengerUrl: cms.messengerUrl || env("NEXT_PUBLIC_MESSENGER_URL"),
+    instagramUrl: cms.instagramUrl,
+    facebookUrl: cms.facebookUrl,
+    tiktokUrl: cms.tiktokUrl,
+    youtubeUrl: cms.youtubeUrl,
+    xUrl: cms.xUrl,
+    linkedinUrl: cms.linkedinUrl,
+    whatsappUrl: cms.whatsappUrl,
+    messengerUrl: cms.messengerUrl,
     supportEmail: cms.supportEmail || env("NEXT_PUBLIC_SUPPORT_EMAIL"),
     supportPhone: cms.supportPhone || env("NEXT_PUBLIC_SUPPORT_PHONE"),
     shippingPolicyUrl: cms.shippingPolicyUrl || env("NEXT_PUBLIC_SHIPPING_POLICY_URL") || "/shipping",
@@ -183,25 +204,37 @@ export function storefrontSocialLinks(
 export async function loadStorefrontPublicMetadataForPublic(): Promise<StorefrontPublicMetadataPayload> {
   const workerUrl = process.env.API_URL?.trim().replace(/\/$/, "");
   if (workerUrl) {
+    if (unavailableLocalWorkerUrls.has(workerUrl)) {
+      return mergeStorefrontPublicMetadataPayload(null);
+    }
     try {
-      const response = await fetch(`${workerUrl}/storefront/public-metadata`, {
+      const requestInit: NextWorkerRequestInit = {
         headers: { Accept: "application/json" },
-      });
+        next: {
+          revalidate: STOREFRONT_METADATA_CACHE_REVALIDATE_SECONDS,
+          tags: ["storefront:metadata"],
+        },
+      };
+      const response = await fetch(`${workerUrl}/storefront/public-metadata`, requestInit);
       if (!response.ok) throw new Error(`worker_metadata_${response.status}`);
       const body = (await response.json()) as { metadata?: unknown };
       return mergeStorefrontPublicMetadataPayload(body.metadata);
     } catch (e) {
-      console.warn("[storefront-public-metadata] Worker read failed", e);
+      if (isLocalWorkerUrl(workerUrl) && isConnectionRefused(e)) {
+        unavailableLocalWorkerUrls.add(workerUrl);
+      } else {
+        console.warn("[storefront-public-metadata] Worker read failed", e);
+      }
       return mergeStorefrontPublicMetadataPayload(null);
     }
   }
   const url = process.env.SUPABASE_URL?.trim();
-  const anonKey = process.env.SUPABASE_ANON_KEY?.trim();
-  if (!url || !anonKey) {
+  const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
+  if (!url || !publishableKey) {
     return mergeStorefrontPublicMetadataPayload(null);
   }
   try {
-    const sb = createClient(url, anonKey);
+    const sb = createClient(url, publishableKey);
     return await getStorefrontPublicMetadata(sb);
   } catch (e) {
     console.warn("[storefront-public-metadata] loadStorefrontPublicMetadataForPublic", e);

@@ -1,0 +1,19 @@
+meta {
+  name: Get Admin Cms Block Presets
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{webBaseUrl}}/api/admin/cms/block-presets
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/cms/block-presets/route.ts
+}

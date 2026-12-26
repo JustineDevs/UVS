@@ -8,6 +8,8 @@ import {
   FaXTwitter,
 } from 'react-icons/fa6';
 
+const FooterArrow = FaArrowRight as unknown as (props: { className?: string }) => ReactNode;
+
 function LogoIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 100 100" aria-label="Universal Music Store" className={className} role="img">
@@ -33,7 +35,7 @@ interface Footer12SocialLink {
   icon: ReactNode;
 }
 
-export interface Footer12Props {
+interface Footer12Props {
   newsletterTitle?: string;
   inputPlaceholder?: string;
   subscribeText?: string;
@@ -173,7 +175,7 @@ export function Footer12({
                 className="text-md mt-5 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full bg-white px-5 font-medium text-neutral-950 shadow-[inset_0px_2px_2px_1px_rgba(255,255,255,1),inset_0_-2px_2px_1px_rgba(0,0,0,0.1)] outline-2 outline-stone-200 transition-[background-color,transform] duration-200 hover:bg-stone-50 active:scale-[0.98]"
               >
                 <span>{subscribeText}</span>
-                <FaArrowRight className="size-4" />
+                <FooterArrow className="size-4" />
               </motion.button>
             </form>
           </motion.div>
@@ -189,7 +191,7 @@ export function Footer12({
                 <h3 className="text-lg leading-none font-normal tracking-wide text-neutral-900 uppercase">
                   {column.title}
                 </h3>
-                <ul className="mt-5 space-y-3">
+                <ul className="mt-5 flex flex-col gap-3">
                   {column.links.map((link) => (
                     <li key={link.label}>
                       <a

@@ -1,0 +1,19 @@
+meta {
+  name: Get Admin Segments
+  type: http
+  seq: 83
+}
+
+get {
+  url: {{webBaseUrl}}/api/admin/segments
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{adminSessionCookie}}
+}
+
+docs {
+  Source: apps/web/src/app/api/admin/segments/route.ts
+}

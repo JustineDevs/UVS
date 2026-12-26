@@ -1,5 +1,5 @@
 -- D-27: resource context is server-owned and explicit. Commerce IDs remain
--- opaque here because Medusa owns store/channel/provider records.
+-- opaque here because Webcake owns store/channel/provider records.
 create table if not exists public.staff_resource_context_grants (
   id uuid primary key default gen_random_uuid(),
   organization_id text not null references public.organizations(id) on delete cascade,

@@ -1,0 +1,20 @@
+meta {
+  name: Post Newsletter
+  type: http
+  seq: 119
+}
+
+post {
+  url: {{webBaseUrl}}/api/newsletter
+  body: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+}
+
+docs {
+  Source: apps/web/src/app/api/newsletter/route.ts
+  Payload hint: email.
+}

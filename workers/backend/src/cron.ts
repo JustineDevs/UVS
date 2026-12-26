@@ -1,24 +1,170 @@
 import { withWorkerDatabase, type WorkerDatabaseClient, type WorkerDatabaseEnv } from "./database.ts";
-import { finalizeNativeOrderAcrossDatabases } from "./order-finalization.ts";
-import { createCommerceJob } from "./queue.ts";
-import { expireDueReservations } from "./jobs.ts";
-import { handleCatalogProductRequest } from "./catalog.ts";
+import { handlePancakeStorefrontProductRequest } from "./pancake-catalog.ts";
 import { runCampaignSweep } from "./campaigns-cron.ts";
-import { runPaymentReconciliationSweep } from "./payment-reconciliation-cron.ts";
 import { runMediaStorageCleanupSweep } from "./media-storage-cleanup.ts";
+import { sweepPancakeCatalogInbox } from "./pancake-catalog.ts";
+import { createCommerceJob } from "./queue.ts";
+import { dispatchPendingPancakeOrderSagaEvents } from "./pancake-order-saga.ts";
+import { dispatchPendingPaymentOutboxEvents } from "./payment-outbox.ts";
+import { runCodCashReconciliation } from "./cod-cash-reconciliation.ts";
+import { getHitPayPaymentRequest, type HitPayEnv } from "./hitpay.ts";
+import { assertExternalMutationAllowed, type ExternalMutationSafetyEnv } from "./external-mutation-safety.ts";
 
-export type WorkerCronEnv = WorkerDatabaseEnv & {
+export type WorkerCronEnv = WorkerDatabaseEnv & ExternalMutationSafetyEnv & {
+  DEFAULT_ORGANIZATION_ID?: string;
   CRON_SECRET?: string;
   RESEND_API_KEY?: string;
   RESEND_FROM_EMAIL?: string;
   RESEND_FROM?: string;
   PUBLIC_SITE_URL?: string;
-  NANGO_API_KEY?: string;
   SUPABASE_URL?: string;
   SUPABASE_STORAGE_URL?: string;
-  SUPABASE_SERVICE_ROLE_KEY?: string;
+  SUPABASE_SECRET_KEY?: string;
   fetch?: typeof fetch;
+  COMMERCE_QUEUE?: import("./queue.ts").WorkerQueue;
+  HITPAY_API_KEY?: string;
+  HITPAY_API_BASE_URL?: string;
 };
+
+export async function enqueuePancakeCatalogReconciles(
+  app: WorkerDatabaseClient,
+  queue: import("./queue.ts").WorkerQueue,
+): Promise<{ ok: true; bindings: number; enqueued: number }> {
+  const bindings = await app.query<{ organization_id: string; shop_id: string }>(
+    `SELECT organization_id, shop_id
+     FROM public.pancake_catalog_shop_bindings
+     WHERE enabled = true
+       AND (reconcile_status <> 'running' OR reconcile_started_at < now() - interval '15 minutes')
+       AND (reconcile_completed_at IS NULL OR reconcile_completed_at < now() - interval '15 minutes')
+     ORDER BY updated_at ASC
+     LIMIT 100`,
+  );
+  let enqueued = 0;
+  for (const binding of bindings.rows) {
+    try {
+      await queue.send(createCommerceJob("pancake-catalog-reconcile.v1", {
+        organizationId: binding.organization_id,
+        shopId: binding.shop_id,
+        limit: 100,
+      }));
+      enqueued += 1;
+    } catch {
+      // Keep the binding eligible for the next sweep when queue delivery fails.
+    }
+  }
+  return { ok: true, bindings: bindings.rows.length, enqueued };
+}
+
+async function runCheckoutInventoryHoldExpiry(
+  app: WorkerDatabaseClient,
+): Promise<{ ok: true; released: number }> {
+  const result = await app.query<{ count: number }>(
+    "SELECT public.expire_checkout_inventory_holds(500)::integer AS count",
+  );
+  return { ok: true, released: Number(result.rows[0]?.count ?? 0) };
+}
+
+export async function runGatewayPaymentRecovery(
+  app: WorkerDatabaseClient,
+  env: Pick<WorkerCronEnv, "APP_ENV" | "DEFAULT_ORGANIZATION_ID" | "HITPAY_API_KEY" | "HITPAY_API_BASE_URL" | "fetch">,
+): Promise<{ ok: true; reconciled: number; reviewed: number; failed: number }> {
+  assertExternalMutationAllowed(env, "hitpay");
+  const pending = await app.query<{
+    id: string;
+    provider_payment_id: string;
+    order_id: string | null;
+    amount_minor: number | string | null;
+    currency: string | null;
+  }>(
+    `SELECT id::text,provider_payment_id,order_id,amount_minor,currency
+       FROM public.payment_attempts
+      WHERE payment_method='gateway'
+        AND provider='hitpay'
+        AND collection_state IN ('authorizing','authorized')
+        AND provider_payment_id IS NOT NULL
+        AND updated_at < now() - interval '2 minutes'
+      ORDER BY updated_at ASC, id ASC
+      LIMIT 50`,
+  );
+  let reconciled = 0;
+  let failed = 0;
+  if (env.HITPAY_API_KEY?.trim()) {
+    for (const attempt of pending.rows) {
+      try {
+        const status = await getHitPayPaymentRequest({
+          APP_ENV: env.APP_ENV,
+          DEFAULT_ORGANIZATION_ID: env.DEFAULT_ORGANIZATION_ID,
+          HITPAY_API_KEY: env.HITPAY_API_KEY,
+          HITPAY_API_BASE_URL: env.HITPAY_API_BASE_URL,
+          fetch: env.fetch,
+        } satisfies HitPayEnv, attempt.provider_payment_id);
+        const normalizedStatus = status.status.toLowerCase();
+        const event = normalizedStatus === "completed" || normalizedStatus === "succeeded"
+          ? "captured"
+          : normalizedStatus === "failed"
+            ? "failed"
+            : normalizedStatus === "cancelled" || normalizedStatus === "canceled"
+              ? "cancelled"
+              : normalizedStatus === "refunded"
+                ? "refunded"
+                : null;
+        if (!event) continue;
+        const expectedAmount = attempt.amount_minor == null ? null : Number(attempt.amount_minor);
+        const providerAmount = status.amount.trim() ? Number(status.amount) * 100 : null;
+        const referenceMatches = Boolean(attempt.order_id && status.reference_number === attempt.order_id);
+        const amountMatches = providerAmount == null
+          ? event === "failed" || event === "cancelled"
+          : expectedAmount == null || (Number.isFinite(providerAmount) && Math.round(providerAmount) === expectedAmount);
+        const currencyMatches = !status.currency.trim()
+          ? event === "failed" || event === "cancelled"
+          : !attempt.currency || status.currency.toUpperCase() === attempt.currency.toUpperCase();
+        if (!referenceMatches || !amountMatches || !currencyMatches) {
+          await app.query(
+            `UPDATE public.payment_attempts
+                SET status='needs_review',checkout_state='needs_review',risk_state='review',
+                    last_error='gateway_status_mismatch',updated_at=now()
+              WHERE id=$1::uuid AND collection_state IN ('authorizing','authorized')`,
+            [attempt.id],
+          );
+          failed += 1;
+          continue;
+        }
+        await app.query(
+          `SELECT public.record_gateway_payment_event($1,$2,$3,$4,$5,$6,$7::jsonb) AS result`,
+          [
+            env.DEFAULT_ORGANIZATION_ID?.trim() || "",
+            status.reference_number,
+            event,
+            providerAmount != null && Number.isFinite(providerAmount) ? Math.round(providerAmount) : null,
+            status.currency || null,
+            `hitpay:status-reconciliation:${attempt.id}:${normalizedStatus}`,
+            JSON.stringify({ source: "hitpay_status_reconciliation", hitpay_payment_request_id: status.id, hitpay_status: normalizedStatus }),
+          ],
+        );
+        reconciled += 1;
+      } catch (error) {
+        await app.query(
+          `UPDATE public.payment_attempts
+              SET last_error=$2,updated_at=now()
+            WHERE id=$1::uuid AND collection_state IN ('authorizing','authorized')`,
+          [attempt.id, (error instanceof Error ? error.message : "hitpay_status_reconciliation_failed").slice(0, 2_000)],
+        );
+        failed += 1;
+      }
+    }
+  }
+  const result = await app.query<{ id: string }>(
+    `UPDATE public.payment_attempts
+     SET status='needs_review', checkout_state='needs_review', risk_state='review',
+         last_error='gateway_authorization_timeout', updated_at=now()
+     WHERE payment_method='gateway'
+       AND collection_state IN ('authorizing','authorized')
+       AND updated_at < now() - interval '15 minutes'
+       AND status NOT IN ('completed','cancelled','failed','refunded','needs_review')
+     RETURNING id::text`,
+  );
+  return { ok: true, reconciled, reviewed: result.rows.length, failed };
+}
 
 function json(value: unknown, status = 200): Response {
   return new Response(JSON.stringify(value), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -37,51 +183,12 @@ async function equalSecret(expected: string, actual: string): Promise<boolean> {
   return difference === 0;
 }
 
-export async function runPaymentFinalizationSweep(
-  app: WorkerDatabaseClient,
-  commerce: WorkerDatabaseClient,
-  finalize: typeof finalizeNativeOrderAcrossDatabases = finalizeNativeOrderAcrossDatabases,
-): Promise<{ ok: true; processed: number; completed: number; errors: string[] }> {
-  const attempts = await app.query<{ correlation_id: string }>(
-    `SELECT correlation_id::text FROM public.payment_attempts
-     WHERE medusa_order_id IS NULL
-       AND (status IN ('paid','paid_awaiting_order','completed','captured') OR (provider='cod' AND status='initiated'))
-       AND COALESCE(finalize_attempts, 0) < 12
-       AND (checkout_state <> 'finalizing' OR updated_at < now() - interval '10 minutes')
-     ORDER BY updated_at ASC LIMIT 25`,
-  );
-  let completed = 0;
-  const errors: string[] = [];
-  for (const attempt of attempts.rows) {
-    try {
-      await finalize(app, commerce, attempt.correlation_id);
-      completed += 1;
-    } catch {
-      errors.push(`${attempt.correlation_id}:finalization_failed`);
-    }
-  }
-  return { ok: true, processed: attempts.rows.length, completed, errors };
-}
-
-export async function runReservationExpirySweep(app: WorkerDatabaseClient): Promise<{ processed: number; expired: number }> {
-  const tenants = await app.query<{ tenant_id: string }>(
-    `SELECT DISTINCT tenant_id FROM public.inventory_reservations
-     WHERE status='active' AND expires_at IS NOT NULL AND expires_at <= now()
-     ORDER BY tenant_id LIMIT 1000`,
-  );
-  let expired = 0;
-  for (const row of tenants.rows) {
-    expired += await expireDueReservations(app, createCommerceJob("inventory-reservation-expiry", { tenantId: row.tenant_id, limit: 5000 }));
-  }
-  return { processed: tenants.rows.length, expired };
-}
-
 export async function runBackInStockSweep(
   app: WorkerDatabaseClient,
-  commerce: WorkerDatabaseClient,
   env: WorkerCronEnv,
   fetcher: typeof fetch = fetch,
 ): Promise<{ ok: true; inspected: number; sent: number; failed: number }> {
+  assertExternalMutationAllowed(env, "resend");
   const subscriptions = await app.query<{ id: string; email: string; product_id: string; product_slug: string; variant_id: string | null }>(
     `SELECT id::text, email, product_id, product_slug, variant_id
      FROM public.back_in_stock_notifications
@@ -95,9 +202,10 @@ export async function runBackInStockSweep(
     const key = `${subscription.product_id}:${subscription.product_slug}`;
     let availableVariants = productAvailability.get(key);
     if (!availableVariants) {
-      const response = await handleCatalogProductRequest(
-        new Request(`https://worker/store/products/${encodeURIComponent(subscription.product_slug)}`),
-        commerce,
+      const response = await handlePancakeStorefrontProductRequest(
+        new Request(`https://worker/store/pancake/products/${encodeURIComponent(subscription.product_slug)}`),
+        app,
+        env,
         subscription.product_slug,
       );
       if (!response.ok) continue;
@@ -143,7 +251,7 @@ export async function runBackInStockSweep(
       continue;
     }
     if (!env.RESEND_API_KEY?.trim()) throw new Error("resend_not_configured");
-    const productUrl = `${(env.PUBLIC_SITE_URL || "https://universalmusic.vercel.app").replace(/\/$/, "")}/shop/${encodeURIComponent(subscription.product_slug)}`;
+      const productUrl = `${(env.PUBLIC_SITE_URL || "https://uvmusicstore.shop").replace(/\/$/, "")}/shop/${encodeURIComponent(subscription.product_slug)}`;
     try {
       const response = await fetcher("https://api.resend.com/emails", {
         method: "POST",
@@ -176,26 +284,46 @@ export async function handleWorkerCronRequest(request: Request, env: WorkerCronE
   if (!configured || !provided || !(await equalSecret(configured, provided))) return json({ error: "unauthorized" }, 401);
   const task = new URL(request.url).pathname.match(/^\/internal\/cron\/([a-z-]+)$/)?.[1];
   try {
-    if (task === "inventory-reservations") {
-      return await withWorkerDatabase(env, async (app) => json(await runReservationExpirySweep(app)), "app");
-    }
     if (task === "back-in-stock") {
       if (!env.RESEND_API_KEY?.trim()) return json({ error: "back_in_stock_delivery_not_configured" }, 503);
-      return await withWorkerDatabase(env, async (app) =>
-        withWorkerDatabase(env, async (commerce) => json(await runBackInStockSweep(app, commerce, env)), "medusa"), "app");
+      return await withWorkerDatabase(env, async (app) => json(await runBackInStockSweep(app, env)), "app");
     }
     if (task === "campaigns") {
       return await withWorkerDatabase(env, async (app) => json(await runCampaignSweep(app, env)), "app");
     }
-    if (task === "payment-reconciliation") {
-      return await withWorkerDatabase(env, async (app) => json(await runPaymentReconciliationSweep(app, env)), "app");
-    }
     if (task === "media-storage-cleanup") {
       return await withWorkerDatabase(env, async (app) => json(await runMediaStorageCleanupSweep(app, env, env.fetch)), "app");
     }
-    if (task === "finalize-payment-attempts") {
-      return await withWorkerDatabase(env, async (app) =>
-        withWorkerDatabase(env, async (commerce) => json(await runPaymentFinalizationSweep(app, commerce)), "medusa"), "app");
+    if (task === "pancake-catalog-sweeper") {
+      if (!env.COMMERCE_QUEUE) return json({ error: "pancake_catalog_queue_unavailable" }, 503);
+      return await withWorkerDatabase(env, (app) => sweepPancakeCatalogInbox(app, env.COMMERCE_QUEUE!).then(json), "app");
+    }
+    if (task === "pancake-catalog-reconcile") {
+      if (!env.COMMERCE_QUEUE) return json({ error: "pancake_catalog_queue_unavailable" }, 503);
+      return await withWorkerDatabase(env, (app) => enqueuePancakeCatalogReconciles(app, env.COMMERCE_QUEUE!).then(json), "app");
+    }
+    if (task === "pancake-order-saga-outbox") {
+      if (!env.COMMERCE_QUEUE) return json({ error: "pancake_order_saga_queue_unavailable" }, 503);
+      return await withWorkerDatabase(env, (app) => dispatchPendingPancakeOrderSagaEvents(app, env.COMMERCE_QUEUE!).then(json), "app");
+    }
+    if (task === "inventory-holds") {
+      return await withWorkerDatabase(env, (app) => runCheckoutInventoryHoldExpiry(app).then(json), "app");
+    }
+    if (task === "payment-recovery") {
+      return await withWorkerDatabase(env, (app) => runGatewayPaymentRecovery(app, env).then(json), "app");
+    }
+    if (task === "payment-outbox") {
+      if (!env.COMMERCE_QUEUE) return json({ error: "queue_unavailable" }, 503);
+      return await withWorkerDatabase(env, (app) => dispatchPendingPaymentOutboxEvents(app, env.COMMERCE_QUEUE!).then(json), "app");
+    }
+    if (task === "cod-cash-reconciliation") {
+      const to = new Date();
+      const from = new Date(to.getTime() - 24 * 60 * 60 * 1000);
+      return await withWorkerDatabase(env, (app) => runCodCashReconciliation(
+        app,
+        env.DEFAULT_ORGANIZATION_ID?.trim() || "default",
+        { from, to },
+      ).then(json), "app");
     }
     return json({ error: "cron_task_not_found" }, 404);
   } catch {

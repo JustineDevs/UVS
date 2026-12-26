@@ -9,8 +9,8 @@ const componentInstanceSchema: z.ZodType<CmsComponentInstance> = z.lazy(() =>
     componentId: z.string().min(1).max(200),
     variantId: z.string().max(200).optional(),
     props: recordSchema,
-    slots: z.record(z.array(componentInstanceSchema)),
-    styleOverrides: z.record(z.string().max(2_000)).optional(),
+    slots: z.record(z.string(), z.array(componentInstanceSchema)),
+    styleOverrides: z.record(z.string(), z.string().max(2_000)).optional(),
     lockedStructure: z.boolean().optional(),
   }),
 );
@@ -21,7 +21,7 @@ const cmsNodeSchema: z.ZodType<CmsNode> = z.object({
   parentId: z.string().max(200).nullable(),
   slot: z.string().max(200).nullable(),
   props: recordSchema,
-  styles: z.record(z.string().max(2_000)),
+  styles: z.record(z.string(), z.string().max(2_000)),
   children: z.array(z.string().min(1).max(200)).max(1_000),
   variantId: z.string().max(200).optional(),
   blockType: z.string().max(200).optional(),
@@ -34,8 +34,8 @@ const cmsBlockSchema: z.ZodType<CmsBlock> = z.object({
   props: recordSchema,
   componentId: z.string().max(200).optional(),
   variantId: z.string().max(200).optional(),
-  slots: z.record(z.array(componentInstanceSchema)).optional(),
-  styleOverrides: z.record(z.string().max(2_000)).optional(),
+  slots: z.record(z.string(), z.array(componentInstanceSchema)).optional(),
+  styleOverrides: z.record(z.string(), z.string().max(2_000)).optional(),
 });
 
 const homePreviewMessageSchema = z.object({

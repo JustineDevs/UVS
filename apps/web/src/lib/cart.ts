@@ -1,3 +1,5 @@
+import { normalizeCurrencyCode } from "./catalog-money";
+
 export type CartLine = {
   variantId: string;
   quantity: number;
@@ -11,6 +13,8 @@ export type CartLine = {
   currencyCode?: string;
   /** Product thumbnail URL for checkout display. */
   thumbnail?: string;
+  /** Product-level starter kit snapshot captured when the line is added. */
+  includedItems?: string[];
   /** Latest catalog stock snapshot; never replaces the requested quantity. */
   availableQuantity?: number | null;
 };
@@ -68,7 +72,15 @@ export function parseCartQuantityInput(value: string): number | null {
 // v5 intentionally invalidates v3/v4 quantities created by the old stock-max bug.
 export const CART_STORAGE_KEY = "ums-commerce-cart-v5";
 const LEGACY_CART_STORAGE_KEYS = ["ums-commerce-cart-v3", "ums-commerce-cart-v4"];
-export const CART_UPDATED_EVENT = "ums-cart-updated";
+const CART_UPDATED_EVENT = "ums-cart-updated";
+const CART_BROADCAST_CHANNEL = "ums-cart-updated-v5";
+let cartBroadcastSource: string | undefined;
+function getCartBroadcastSource(): string {
+  cartBroadcastSource ??= typeof globalThis.crypto?.randomUUID === "function"
+    ? globalThis.crypto.randomUUID()
+    : Math.random().toString(36).slice(2);
+  return cartBroadcastSource;
+}
 const CART_MERGE_KEY = "ums-commerce-cart-merge-v1";
 const CART_STORAGE_VERSION = 1;
 
@@ -83,9 +95,42 @@ function isBrowser(): boolean {
   return typeof window !== "undefined" && typeof localStorage !== "undefined";
 }
 
-function notifyCartUpdated(): void {
-  if (typeof window?.dispatchEvent !== "function") return;
-  window.dispatchEvent(new Event(CART_UPDATED_EVENT));
+function notifyCartUpdated(options: { sameTab?: boolean } = {}): void {
+  if (options.sameTab !== false && typeof window?.dispatchEvent === "function") {
+    window.dispatchEvent(new Event(CART_UPDATED_EVENT));
+  }
+  if (typeof window.BroadcastChannel !== "function") return;
+  const channel = new window.BroadcastChannel(CART_BROADCAST_CHANNEL);
+  channel.postMessage({ type: "cart-updated", source: getCartBroadcastSource() });
+  channel.close();
+}
+
+/**
+ * Subscribe to cart changes made by this tab and by other tabs.
+ * BroadcastChannel is the primary cross-tab signal; the storage event remains
+ * as a compatibility fallback for browsers that do not implement it.
+ */
+export function subscribeToCartUpdates(onUpdate: () => void): () => void {
+  if (!isBrowser()) return () => undefined;
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === CART_STORAGE_KEY) onUpdate();
+  };
+  window.addEventListener(CART_UPDATED_EVENT, onUpdate);
+  window.addEventListener("storage", onStorage);
+  const channel =
+    typeof window.BroadcastChannel === "function"
+      ? new window.BroadcastChannel(CART_BROADCAST_CHANNEL)
+      : null;
+  const onBroadcast = (event: MessageEvent<{ source?: string }>) => {
+    if (event.data?.source !== getCartBroadcastSource()) onUpdate();
+  };
+  channel?.addEventListener("message", onBroadcast);
+  return () => {
+    window.removeEventListener(CART_UPDATED_EVENT, onUpdate);
+    window.removeEventListener("storage", onStorage);
+    channel?.removeEventListener("message", onBroadcast);
+    channel?.close();
+  };
 }
 
 function normalizeCartLine(line: unknown): CartLine | null {
@@ -100,8 +145,11 @@ function normalizeCartLine(line: unknown): CartLine | null {
   const thumb = typeof row.thumbnail === "string" && row.thumbnail.trim()
     ? row.thumbnail.trim()
     : undefined;
+  const includedItems = Array.isArray(row.includedItems)
+    ? [...new Set(row.includedItems.filter((item): item is string => typeof item === "string" && Boolean(item.trim())).map((item) => item.trim()))]
+    : undefined;
   const currencyCode = typeof row.currencyCode === "string" && row.currencyCode.trim()
-    ? row.currencyCode.trim().toUpperCase()
+    ? normalizeCurrencyCode(row.currencyCode)
     : undefined;
   const availableQuantity =
     typeof row.availableQuantity === "number" && Number.isFinite(row.availableQuantity)
@@ -124,6 +172,7 @@ function normalizeCartLine(line: unknown): CartLine | null {
     ...(currencyCode ? { currencyCode } : {}),
     ...(hasAvailableQuantity ? { availableQuantity } : {}),
     ...(thumb ? { thumbnail: thumb } : {}),
+    ...(includedItems?.length ? { includedItems } : {}),
   };
 }
 
@@ -185,6 +234,7 @@ export function mergeReconciledCartLines(
       ...(line.currencyCode ? { currencyCode: line.currencyCode.toUpperCase() } : {}),
       availableQuantity: line.availableQuantity ?? null,
       ...(line.thumbnail ? { thumbnail: line.thumbnail } : {}),
+      ...(line.includedItems?.length ? { includedItems: line.includedItems } : {}),
     };
   });
 }
@@ -216,7 +266,10 @@ export function readCart(): CartLine[] {
   return normalized;
 }
 
-export function writeCart(lines: CartLine[]): void {
+export function writeCart(
+  lines: CartLine[],
+  options: { notify?: boolean; sameTab?: boolean } = {},
+): void {
   if (!isBrowser()) return;
   const currentRaw = localStorage.getItem(CART_STORAGE_KEY);
   let revision = 0;
@@ -235,7 +288,7 @@ export function writeCart(lines: CartLine[]): void {
     lines: normalizeCartLines(lines),
   };
   localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(next));
-  notifyCartUpdated();
+  if (options.notify !== false) notifyCartUpdated(options);
 }
 
 export function readCartRevision(): number {

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "slug": "account",
+  "title": "Account",
+  "route": "/account",
+  "renderer": "native-route",
+  "sections": []
+}

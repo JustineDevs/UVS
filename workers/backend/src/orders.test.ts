@@ -1,131 +1,89 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { WorkerDatabaseClient } from "./database.ts";
 import { handleCustomerOrderDetailRequest, handleCustomerOrdersRequest, handleCustomerReceiptRequest } from "./orders.ts";
 
-async function workerToken(secret: string, claims: Record<string, unknown>): Promise<string> {
+async function token(): Promise<string> {
   const encode = (value: string): string => Buffer.from(value).toString("base64url");
   const header = encode(JSON.stringify({ alg: "HS256", typ: "JWT" }));
-  const payload = encode(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 60, ...claims }));
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const payload = encode(JSON.stringify({ sub: "customer_1", email: "buyer@example.com" }));
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode("secret"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${header}.${payload}`));
   return `${header}.${payload}.${Buffer.from(signature).toString("base64url")}`;
 }
 
-test("receipt retrieval rejects unauthenticated access before querying", async () => {
-  const database: WorkerDatabaseClient = {
-    async query<T extends Record<string, unknown> = Record<string, unknown>>(_text: string, _values: readonly unknown[] = []): Promise<{ rows: T[]; rowCount: number }> {
-      throw new Error("database must not be queried");
+function database() {
+  return {
+    async query<T extends Record<string, unknown>>(sql: string): Promise<{ rows: T[]; rowCount: number }> {
+      if (sql.includes("pancake_order_read_projection") && sql.trimStart().startsWith("SELECT")) {
+        return {
+          rows: [{
+            id: "projection-row",
+            external_order_id: "430189493-1001",
+            customer_email: "buyer@example.com",
+            customer_name: "Buyer",
+            customer_phone: "+639171234567",
+            payment_method: "cod",
+            payment_status: "pending",
+            storefront_status: "pending_payment",
+            fulfillment_status: "pending",
+            currency_code: "PHP",
+            subtotal_minor: "299100",
+            shipping_minor: "0",
+            discount_minor: "0",
+            tax_minor: "0",
+            total_minor: "299100",
+            items: [{ id: "v-1", title: "V-Black EA", quantity: 1, unit_price: 299100 }],
+            shipping_address: { fullName: "Buyer", address: "Main street", countryCode: "PH" },
+            metadata: {},
+            source_created_at: "2026-12-11T00:00:00.000Z",
+            source_updated_at: null,
+            created_at: "2026-12-11T00:00:00.000Z",
+            updated_at: "2026-12-11T00:00:00.000Z",
+          }] as unknown as T[],
+          rowCount: 1,
+        };
+      }
+      throw new Error("legacy_native_query_should_not_run");
     },
     async end() {},
   };
+}
+
+test("account order history reads Pancake projections before retired native tables", async () => {
+  const response = await handleCustomerOrdersRequest(
+    new Request("https://api.example/store/customers/me/orders", { headers: { Authorization: `Bearer ${await token()}` } }),
+    database(),
+    { JWT_SECRET: "secret", DEFAULT_ORGANIZATION_ID: "org-1" },
+  );
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).orders[0].id, "430189493-1001");
+});
+
+test("account order detail resolves an external Pancake ID without an order_ prefix", async () => {
+  const response = await handleCustomerOrderDetailRequest(
+    new Request("https://api.example/store/customers/me/orders/430189493-1001", { headers: { Authorization: `Bearer ${await token()}` } }),
+    database(),
+    { JWT_SECRET: "secret", DEFAULT_ORGANIZATION_ID: "org-1" },
+    "430189493-1001",
+  );
+  assert.equal(response.status, 200);
+  const body = await response.json() as { order?: Record<string, unknown> };
+  assert.equal(body.order?.id, "430189493-1001");
+  assert.equal(body.order?.payment_status, "pending");
+});
+
+test("account receipt rejects anonymous access before querying receipt data", async () => {
   const response = await handleCustomerReceiptRequest(
     new Request("https://api.example/store/customers/me/orders/order_1/receipt"),
-    database,
-    { JWT_SECRET: "secret" },
-    "order_1",
-  );
-  assert.equal(response.status, 404);
-});
-
-test("receipt retrieval accepts the authenticated email for a native order", async () => {
-  const token = await workerToken("secret", { sub: "auth-user-1", email: "buyer@example.com" });
-  let values: readonly unknown[] = [];
-  const response = await handleCustomerReceiptRequest(
-    new Request("https://api.example/store/customers/me/orders/order_1/receipt", { headers: { Authorization: `Bearer ${token}` } }),
     {
-      async query<Row>(_text: string, queryValues: readonly unknown[] = []): Promise<{ rows: Row[]; rowCount: number }> {
-        values = queryValues;
-        return { rows: [{ id: "receipt_1", order_id: "order_1", customer_email: "buyer@example.com", receipt_html: "<p>Receipt</p>", sent_at: null, created_at: "2026-01-01T00:00:00Z" }] as Row[], rowCount: 1 };
+      async query() {
+        throw new Error("anonymous_receipt_must_not_query");
       },
       async end() {},
     },
     { JWT_SECRET: "secret" },
     "order_1",
   );
-  assert.equal(response.status, 200);
-  assert.deepEqual(values, ["order_1", "auth-user-1", "buyer@example.com"]);
-});
-
-test("customer order listing reads quantities from order_item", async () => {
-  let query = "";
-  const encode = (value: string): string =>
-    Buffer.from(value).toString("base64url");
-  const header = encode(JSON.stringify({ alg: "HS256", typ: "JWT" }));
-  const payload = encode(JSON.stringify({ sub: "customer_1", exp: Math.floor(Date.now() / 1000) + 60 }));
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode("secret"),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const signature = await crypto.subtle.sign(
-    "HMAC",
-    key,
-    new TextEncoder().encode(`${header}.${payload}`),
-  );
-  const token = `${header}.${payload}.${Buffer.from(signature).toString("base64url")}`;
-  const response = await handleCustomerOrdersRequest(
-    new Request("https://api.example/store/customers/me/orders", {
-      headers: { Authorization: `Bearer ${token}` },
-    }),
-    {
-      async query<Row>(text: string): Promise<{ rows: Row[]; rowCount: number }> {
-        query = text;
-        return { rows: [] as Row[], rowCount: 0 };
-      },
-      async end() {},
-    },
-    { JWT_SECRET: "secret" },
-  );
-  assert.equal(response.status, 200);
-  assert.match(query, /SUM\(oi\.quantity\)/);
-  assert.match(query, /order_item oi/);
-});
-
-test("customer order listing falls back to the authenticated email for native orders", async () => {
-  let values: readonly unknown[] = [];
-  const encode = (value: string): string => Buffer.from(value).toString("base64url");
-  const header = encode(JSON.stringify({ alg: "HS256", typ: "JWT" }));
-  const payload = encode(JSON.stringify({ sub: "auth-user-1", email: "buyer@example.com", exp: Math.floor(Date.now() / 1000) + 60 }));
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode("secret"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${header}.${payload}`));
-  const token = `${header}.${payload}.${Buffer.from(signature).toString("base64url")}`;
-  const response = await handleCustomerOrdersRequest(
-    new Request("https://api.example/store/customers/me/orders", { headers: { Authorization: `Bearer ${token}` } }),
-    {
-      async query<Row>(_text: string, queryValues: readonly unknown[] = []): Promise<{ rows: Row[]; rowCount: number }> {
-        values = queryValues;
-        return { rows: [] as Row[], rowCount: 0 };
-      },
-      async end() {},
-    },
-    { JWT_SECRET: "secret" },
-  );
-  assert.equal(response.status, 200);
-  assert.deepEqual(values, ["auth-user-1", "buyer@example.com", 20, 0]);
-});
-
-test("customer order detail returns native items and totals only for the authenticated owner", async () => {
-  const token = await workerToken("secret", { sub: "auth-user-1", email: "buyer@example.com" });
-  const response = await handleCustomerOrderDetailRequest(
-    new Request("https://api.example/store/customers/me/orders/order_1", { headers: { Authorization: `Bearer ${token}` } }),
-    {
-      async query<Row>(text: string): Promise<{ rows: Row[]; rowCount: number }> {
-        if (text.includes("jsonb_build_object")) {
-          return { rows: [{ id: "order_1", display_id: 42, status: "pending", total: "5997", subtotal: "5997", tax_total: "0", shipping_total: "0", discount_total: "0", currency_code: "php", created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z", payment_status: "captured", fulfillment_status: "not_fulfilled", customer_id: "auth-user-1", email: "buyer@example.com", metadata: {}, shipping_address: { city: "Manila" }, item_count: "1" }] as Row[], rowCount: 1 };
-        }
-        return { rows: [{ id: "oli_1", title: "Canary", quantity: "1", unit_price: "5997", variant_sku: "GUITAR-1", thumbnail: null }] as Row[], rowCount: 1 };
-      },
-      async end() {},
-    },
-    { JWT_SECRET: "secret" },
-    "order_1",
-  );
-  assert.equal(response.status, 200);
-  const body = (await response.json()) as { order: { total: string; items: Array<{ total: number; variant: { sku: string } }> } };
-  assert.equal(body.order.total, "5997");
-  assert.equal(body.order.items[0]?.total, 5997);
-  assert.equal(body.order.items[0]?.variant.sku, "GUITAR-1");
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: "unauthorized" });
 });

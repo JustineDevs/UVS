@@ -2,33 +2,33 @@
  * @universal-music-store/platform-data
  *
  * Supabase-backed platform data: identity, RBAC, compliance.
- * Per ADR-0002: Medusa owns commerce; Supabase owns identity, compliance, archive.
+ * Per ADR-0002: Webcake owns commerce; Supabase owns identity, compliance, archive.
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 export function createSupabaseClient() {
   const url = process.env.SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const anonKey = process.env.SUPABASE_ANON_KEY;
+  const secretKey = process.env.SUPABASE_SECRET_KEY;
+  const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
 
   if (!url) throw new Error("Missing SUPABASE_URL");
 
   if (process.env.NODE_ENV === "production") {
-    if (!serviceKey) {
+    if (!secretKey) {
       throw new Error(
-        "SUPABASE_SERVICE_ROLE_KEY is required in production (anon key bypass is disabled)",
+        "SUPABASE_SECRET_KEY is required in production (publishable key bypass is disabled)",
       );
     }
-    return createClient(url, serviceKey);
+    return createClient(url, secretKey);
   }
 
-  if (!serviceKey && !anonKey) {
-    throw new Error("Missing Supabase credentials (set SUPABASE_SERVICE_ROLE_KEY or SUPABASE_ANON_KEY)");
+  if (!secretKey && !publishableKey) {
+    throw new Error("Missing Supabase credentials (set SUPABASE_SECRET_KEY or SUPABASE_PUBLISHABLE_KEY)");
   }
-  if (!serviceKey) {
-    console.warn("[platform-data] SUPABASE_SERVICE_ROLE_KEY not set — falling back to anon key (dev only)");
+  if (!secretKey) {
+    console.warn("[platform-data] SUPABASE_SECRET_KEY not set; falling back to publishable key (dev only)");
   }
-  return createClient(url, serviceKey ?? anonKey!);
+  return createClient(url, secretKey ?? publishableKey!);
 }
 
 /**
@@ -47,24 +47,14 @@ export function tryCreateSupabaseClient(): SupabaseClient | null {
 }
 
 export { isMissingTableOrSchemaError } from "./supabase-errors.js";
+export { assertPaymentCheckoutTransition, isPaymentCheckoutState } from "./payment-state-machine.js";
 export {
   defaultPlatformRuntimeSettings,
   getPlatformRuntimeSettings,
   mergePlatformRuntimeSettings,
   upsertPlatformRuntimeSettings,
-  RUNTIME_PAYMENT_PROVIDERS,
   type PlatformRuntimeSettings,
-  type RuntimePaymentProvider,
 } from "./runtime-settings.js";
-export {
-  assertPaymentCheckoutTransition,
-  isPaymentCheckoutState,
-} from "./payment-state-machine.js";
-export {
-  recordCommerceAttribution,
-  linkCommerceAttributionOrder,
-  recordCommerceAttributionRefund,
-} from "./commerce-attribution.js";
 export {
   archiveCmsComponentDefinition,
   getCmsComponentDefinitionForOrganization,
@@ -74,41 +64,14 @@ export {
   saveCmsComponentDefinition,
   type CmsComponentDefinitionRow,
 } from "./cms-components.js";
-export {
-  buildPaymentTerminalArtifactBindingRows,
-  listPaymentProviderArtifacts,
-  upsertPaymentProviderArtifact,
-  upsertPaymentTerminalArtifactBinding,
-  type PaymentProviderArtifactRow,
-  type PaymentProviderArtifactType,
-  type PaymentTerminalArtifactBindingInput,
-} from "./payment-provider-artifacts.js";
-export {
-  attachMedusaInventoryReservation,
-  closeMedusaInventoryReservation,
-  commitInventoryReservation,
-  releaseInventoryReservation,
-  reserveInventory,
-  expireDueInventoryReservations,
-  expireInventoryReservation,
-  setInventoryReservationExpiry,
-  type FinalizeInventoryReservationInput,
-  type InventoryReservationRow,
-  type InventoryReservationStatus,
-  type InventoryReservationReconciliationStatus,
-  type ReserveInventoryInput,
-  deriveInventoryQuantitySemantics,
-  type InventoryQuantitySemantics,
-} from "./inventory-reservations.js";
-
-/** Anon client for public reads (e.g. storefront home CMS). Requires SUPABASE_ANON_KEY. */
-export function createSupabaseAnonClient() {
+/** Publishable client for public reads (e.g. storefront home CMS). */
+export function createSupabasePublishableClient() {
   const url = process.env.SUPABASE_URL;
-  const anonKey = process.env.SUPABASE_ANON_KEY;
-  if (!url?.trim() || !anonKey?.trim()) {
-    throw new Error("Missing SUPABASE_URL or SUPABASE_ANON_KEY");
+  const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
+  if (!url?.trim() || !publishableKey?.trim()) {
+    throw new Error("Missing SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY");
   }
-  return createClient(url.trim(), anonKey.trim());
+  return createClient(url.trim(), publishableKey.trim());
 }
 
 export {
@@ -172,53 +135,6 @@ export {
 } from "./employee-pins.js";
 
 export {
-  openShift,
-  closeShift,
-  getActiveShift,
-  getShiftById,
-  listShifts,
-  type PosShift,
-} from "./pos-shifts.js";
-
-export {
-  recordVoid,
-  listVoids,
-  type PosVoid,
-  type VoidAction,
-  type RecordVoidInput,
-} from "./pos-voids.js";
-
-export {
-  listDevices,
-  getDeviceByName,
-  updateDevice,
-  upsertDevice,
-  deactivateDevice,
-  heartbeatDevice,
-  type PosDevice,
-  type DeviceType,
-} from "./pos-devices.js";
-
-export {
-  getOrCreateLoyaltyAccount,
-  lookupByQr,
-  lookupByPhone,
-  addPoints,
-  redeemPoints,
-  listLoyaltyAccounts,
-  type LoyaltyAccount,
-  type LoyaltyTier,
-} from "./loyalty.js";
-
-export {
-  listRewards,
-  createReward,
-  updateReward,
-  type LoyaltyReward,
-  type RewardType,
-} from "./loyalty-rewards.js";
-
-export {
   listReasonRegistry,
   upsertReasonRegistry,
   deleteReasonRegistry,
@@ -226,140 +142,7 @@ export {
   type ReasonRegistryKind,
 } from "./reason-registry.js";
 
-export {
-  CRM_SYSTEM_CHECKLIST,
-  buildCrmFeatureCoverageMetadata,
-  buildNangoCustomerFeatureMappingMetadata,
-  buildNangoCrmConnectionMetadata,
-  buildNangoCrmConnectionTags,
-  buildNangoCrmRecordMetadata,
-  deleteCrmIntegrationMapping,
-  deleteCrmIntegrationConnection,
-  deleteCrmIntegrationRecord,
-  listCrmIntegrationConnections,
-  listCrmIntegrationMappings,
-  listCrmIntegrationRecords,
-  NANGO_CRM_SUPPORTED_APPS,
-  upsertCrmIntegrationConnection,
-  upsertCrmIntegrationMapping,
-  upsertCrmIntegrationRecord,
-  type CrmIntegrationConnectionRow,
-  type CrmIntegrationEntityType,
-  type CrmIntegrationMappingRow,
-  type CrmIntegrationRecordKind,
-  type CrmIntegrationRecordRow,
-  type CrmIntegrationProvider,
-  type CrmIntegrationSyncMode,
-  type CrmIntegrationSyncState,
-  type CrmIntegrationSyncScope,
-  type CrmChecklistGroup,
-  type CrmChecklistItem,
-  type CrmCapabilityStatus,
-  type CrmIntegrationSupportedApp,
-  type CrmIntegrationSupportedAppCategory,
-} from "./crm-integration-mappings.js";
-
-export {
-  POS_FEATURE_MAPPINGS,
-  buildPosSaleFeatureMetadata,
-  type PosFeatureMapping,
-  type PosSaleFeatureMetadata,
-} from "./pos-feature-mappings.js";
-
-export {
-  PLATFORM_FEATURE_MAPPINGS,
-  buildPlatformFeatureMappingMetadata,
-  buildPublicPlatformFeatureMappingMetadata,
-  type PlatformFeatureDomain,
-  type PlatformFeatureMapping,
-  type PlatformFeatureStatus,
-} from "./platform-feature-mappings.js";
-
-export {
-  DELIVERY_LOGISTICS_CHECKLIST,
-  DELIVERY_LOGISTICS_SUPPORTED_APPS,
-  buildDeliveryLogisticsCoverageMetadata,
-  type DeliveryLogisticsChecklistGroup,
-  type DeliveryLogisticsChecklistItem,
-  type DeliveryLogisticsCapabilityStatus,
-  type DeliveryLogisticsSupportedApp,
-  type DeliveryLogisticsSupportedAppCategory,
-} from "./delivery-logistics-checklist.js";
-
-export {
-  appendDeliveryLogisticsEvent,
-  listDeliveryLogisticsEvents,
-  listDeliveryLogisticsShipments,
-  normalizeDeliveryLogisticsEventRow,
-  normalizeDeliveryLogisticsShipmentRow,
-  upsertDeliveryLogisticsShipment,
-  type DeliveryLogisticsEventRow,
-  type DeliveryLogisticsSettlementStatus,
-  type DeliveryLogisticsShipmentRow,
-  type DeliveryLogisticsShipmentStatus,
-  projectDeliveryStatus,
-} from "./delivery-logistics-ledger.js";
-export {
-  appendCanonicalOrderState,
-  assertCanonicalOrderTransition,
-  type CanonicalOrderStatus,
-  canonicalOrderStatusFor,
-} from "./order-delivery-ledger.js";
-export {
-  reconcileSettlement,
-  recordSettlementReconciliation,
-  type SettlementMatchInput,
-  type SettlementReconciliationStatus,
-} from "./payment-settlement-reconciliation.js";
 export { assertRefundTransition, recordRefundLifecycle, type RefundLifecycleRow, type RefundLifecycleStatus } from "./refund-lifecycle.js";
-export {
-  assertInvoiceTransition,
-  recordInvoiceLifecycle,
-  type InvoiceLifecycleStatus,
-  type InvoiceLifecycleEvent,
-  type InvoiceStatus,
-} from "./invoice-lifecycle.js";
-
-export {
-  calculatePosReconciliation,
-  countCash,
-  validateFiscalProfile,
-  validateTerminalCertification,
-  type PosCashCount,
-  type PosReconciliation,
-  type PosFiscalProfile,
-  type PosTerminalCertification,
-} from "./pos-enterprise.js";
-
-export {
-  assertDeliveryGeofence,
-  validateCourierCashEntry,
-  calculateDriverEarnings,
-  buildRoutingRequest,
-  type CourierCashLedgerEntry,
-} from "./delivery-enterprise.js";
-
-
-export {
-  assignDeliverySla,
-  buildBatches,
-  calculateDeliveryPrice,
-  calculatePackageMetrics,
-  distanceKm,
-  estimateEtaMinutes,
-  normalizeAddress,
-  optimizeRoute,
-  selectCourier,
-  validateGeoPoint,
-  verifyDeliveryProof,
-  type CourierCapacity,
-  type DeliveryProofInput,
-  type DeliverySla,
-  type DeliveryStop,
-  type GeoPoint,
-  type PackageSpec,
-} from "./delivery-logistics-operations.js";
-
 export {
   activityMetrics,
   crmDeduplicationKey,
@@ -372,16 +155,6 @@ export {
 } from "./crm-operations.js";
 
 export {
-  listSegments,
-  createSegment,
-  addSegmentMembers,
-  getSegmentMembers,
-  deleteSegment,
-  type Segment,
-  type SegmentRuleType,
-} from "./customer-segments.js";
-
-export {
   listCampaigns,
   createCampaign,
   updateCampaign,
@@ -390,59 +163,6 @@ export {
   type Campaign,
   type CampaignType,
 } from "./campaigns.js";
-
-export {
-  buildReceiptHtml,
-  saveReceipt,
-  markReceiptSent,
-  getReceiptByOrder,
-  type DigitalReceipt,
-} from "./digital-receipts.js";
-
-export {
-  CATALOG_PROVIDER_DEFINITIONS,
-  buildCatalogProviderCapabilityMap,
-  clearCatalogProviderProjections,
-  defaultCatalogProviderDrafts,
-  expandProviderDraftToArtifactRows,
-  getCatalogProviderDefinition,
-  listCatalogProviderProjections,
-  upsertCatalogProviderProjection,
-  upsertCatalogProviderProjections,
-  type CatalogProviderArtifactType,
-  type CatalogProviderCapability,
-  type CatalogProviderDefinition,
-  type CatalogProviderPublishingDraft,
-  type CatalogProviderKey,
-  type CatalogProviderProjectionRow,
-  type CatalogProviderSyncMode,
-  type CatalogProviderSyncState,
-} from "./catalog-provider-projections.js";
-
-export {
-  PAYMENT_PROVIDER_CAPABILITIES,
-  getPaymentProviderCapabilities,
-  paymentProviderSupports,
-  type PaymentCapability,
-  type PaymentProvider,
-  type PaymentProviderCapabilities,
-} from "./payment-provider-capabilities.js";
-
-export {
-  enqueueOfflineSale,
-  listPendingQueue,
-  markSynced,
-  markFailed,
-  retryFailed,
-  type OfflineQueueItem,
-} from "./offline-queue.js";
-
-export {
-  getPosOfflineCommit,
-  insertPosOfflineCommit,
-  insertPosOfflineCommitOrRecover,
-  type PosOfflineCommitRow,
-} from "./pos-offline-idempotency.js";
 
 export {
   computeClv,
@@ -645,15 +365,6 @@ export {
 } from "./cms-blog.js";
 
 export {
-  listCmsPaymentLinks,
-  getCmsPaymentLinkById,
-  upsertCmsPaymentLink,
-  deleteCmsPaymentLink,
-  type CmsPaymentLinkRow,
-  type UpsertCmsPaymentLinkInput,
-} from "./cms-payment-links.js";
-
-export {
   listCmsFormSubmissions,
   insertCmsFormSubmission,
   updateCmsFormSubmission,
@@ -692,6 +403,7 @@ export {
   loadCmsBlogListPublic,
   loadCmsBlogPostPublic,
   loadCmsAbExperimentsActivePublic,
+  loadCmsStorefrontChromePublic,
   loadCmsSitemapEntries,
 } from "./cms-storefront.js";
 
@@ -699,10 +411,10 @@ export {
   findOpenPaymentAttemptForCart,
   registerPaymentAttempt,
   getPaymentAttemptByCorrelationId,
-  findPaymentAttemptByMedusaOrderId,
+  findPaymentAttemptByWebcakeOrderId,
   updatePaymentAttemptByCorrelationId,
   mergePaymentAttemptProviderPayload,
-  mergePaymentAttemptPayloadByMedusaOrderId,
+  mergePaymentAttemptPayloadByWebcakeOrderId,
   incrementFinalizeAttempts,
   claimPaymentAttemptForFinalization,
   listOpenPaymentAttempts,
@@ -716,18 +428,42 @@ export {
   shouldReusePaymentAttempt,
   type PaymentAttemptRow,
   type RegisterPaymentAttemptInput,
+  COD_PAYMENT_PROVIDER,
 } from "./payment-ledger.js";
 
-export {
-  insertPaymentRefundAudit,
-  completePaymentRefundAudit,
-  insertCustomerReturnRequestAudit,
-  type PaymentRefundAuditRow,
-} from "./payment-ops-audit.js";
-
-export { getPaymentPlatformMetrics, type PaymentPlatformMetrics } from "./payment-platform-metrics.js";
-
 export { PAYMENT_OUTBOX_EVENT_TYPES } from "./payment-outbox-events.js";
+
+export {
+  PAYMENT_METHODS,
+  PAYMENT_STATES,
+  assessCodEligibility,
+  assertPaymentStateTransition,
+  createCodPaymentAdapter,
+  createGatewayPaymentAdapter,
+  createPaymentService,
+  ledgerPostingForPayment,
+  type CodEligibilityInput,
+  type GatewayTransport,
+  type PaymentAdapter,
+  type PaymentInitiationInput,
+  type PaymentIntent,
+  type PaymentMethod,
+  type PaymentState,
+  type LedgerAccount,
+  type PaymentLedgerPosting,
+} from "./payment-service.js";
+
+export {
+  isAuthorizingPaymentStale,
+  paymentStateFromGatewayEvent,
+  reconcileGatewaySettlement,
+  reconcileGatewaySettlementBatch,
+  type GatewaySettlementRow,
+  type GatewaySettlementProvider,
+  type GatewayWebhookEvent,
+  type PaymentReconciliationDifference,
+  type PaymentReconciliationResult,
+} from "./payment-reconciliation.js";
 
 export {
   enqueueJob,
@@ -745,24 +481,9 @@ export {
 } from "./campaign-schedule.js";
 
 export {
-  PAYMENT_RECONCILIATION_JOB_TYPES,
-  enqueueReconciliationJob,
-  requestProviderReconciliationJob,
-  type ProviderReconciliationJobRequest,
-  type ProviderReconciliationRequest,
-} from "./payment-reconciliation-jobs.js";
-
-export {
-  recordWebhookEvent,
-  markWebhookProcessed,
-  type PaymentWebhookEventRow,
-} from "./payment-webhook-inbox.js";
-
-export {
   enqueueOutboxEvent,
   listPendingOutboxEvents,
   processOutboxBatch,
   failOutboxEventWithBackoff,
   type OutboxEvent,
 } from "./outbox.js";
-export { claimPosSaleCommand, completePosSaleCommand, getPosSaleCommand, type PosSaleCommand } from "./pos-sale-commands.js";

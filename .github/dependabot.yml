@@ -1,0 +1,35 @@
+version: 2
+
+updates:
+  # Check the pnpm workspace and lockfile every day for version and security
+  # updates. Security updates still require the repository review gate.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: daily
+      time: "02:00"
+      timezone: Asia/Manila
+    open-pull-requests-limit: 10
+    labels:
+      - dependencies
+      - security
+    commit-message:
+      prefix: build(deps)
+      include: scope
+
+  # Keep third-party GitHub Actions current without creating a daily stream of
+  # workflow PRs. Action references must remain pinned in the workflows.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "03:00"
+      timezone: Asia/Manila
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - ci
+    commit-message:
+      prefix: ci(deps)
+      include: scope
