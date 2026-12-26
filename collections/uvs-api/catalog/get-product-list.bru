@@ -69,7 +69,10 @@ docs {
   `product.deleted` event retires the product and its variations directly
   without refetching the deleted POS object. Full reconciliation batches each
   POS page into one product upsert and one variation upsert while retaining the
-  monotonic timestamp predicate. Published quantities subtract active,
+  monotonic timestamp predicate. Product rows are deduplicated by product ID
+  while distinct variation rows are retained, so a multi-variation Pancake page
+  cannot collide inside one PostgreSQL `ON CONFLICT` statement. Published
+  quantities subtract active,
   unexpired checkout holds before they are exposed to Storefront or checkout.
   The catalog page and shared category/facet metadata are resolved in parallel;
   both remain part of this single response contract.

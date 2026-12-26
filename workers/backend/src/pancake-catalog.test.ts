@@ -124,6 +124,35 @@ test("Pancake reconciliation writes the complete read projection row", async () 
   assert.ok(statements.some((entry) => entry.sql.includes("UPDATE public.pancake_catalog_variation_projection SET available=false")));
 });
 
+test("Pancake reconciliation deduplicates product rows while retaining variations", async () => {
+  const statements: Array<{ sql: string; values: readonly unknown[] }> = [];
+  const database = {
+    async query<T extends Record<string, unknown>>(sql: string, values: readonly unknown[] = []) {
+      statements.push({ sql, values });
+      if (sql.startsWith("SELECT currency_code,id::text,reconcile_cursor")) {
+        return { rows: [{ id: "00000000-0000-4000-8000-000000000005", currency_code: "PHP", reconcile_cursor: null, reconcile_updated_since: null }] as unknown as T[], rowCount: 1 };
+      }
+      return { rows: [] as unknown as T[], rowCount: 1 };
+    },
+    async end() {},
+  };
+  const result = await processPancakeCatalogReconcile(
+    { PANCAKE_POS_API_KEY: "server-only", PANCAKE_SHOP_ID: "shop-a", fetch: async () => new Response(JSON.stringify({ data: [
+      { id: "v1", product_id: "p1", variation_id: "v1", name: "Piano", retail_price: "12999" },
+      { id: "v2", product_id: "p1", variation_id: "v2", name: "Piano", retail_price: "13999" },
+    ], total_pages: 1 }), { status: 200 }) },
+    database,
+    { id: "job-dedupe", name: "pancake-catalog-reconcile.v1", payload: { organizationId: "org-a", shopId: "shop-a", limit: 100 }, attempt: 0, createdAt: new Date().toISOString() },
+  );
+  const productInsert = statements.find((entry) => entry.sql.includes("INSERT INTO public.pancake_catalog_read_projection"));
+  const variationInsert = statements.find((entry) => entry.sql.includes("INSERT INTO public.pancake_catalog_variation_projection"));
+  assert.deepEqual(result, { fetched: 2, applied: 2 });
+  assert.ok(productInsert);
+  assert.equal(productInsert.values.length, 20);
+  assert.ok(variationInsert);
+  assert.equal(variationInsert.values.length, 36);
+});
+
 test("hard stress: a 100-row POS page uses one batch upsert per projection", async () => {
   const statements: Array<{ sql: string; values: readonly unknown[] }> = [];
   const database = {

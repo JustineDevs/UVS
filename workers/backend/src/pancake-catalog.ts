@@ -728,19 +728,31 @@ async function applyNormalizedProducts(
   normalizedRows: Record<string, unknown>[],
 ): Promise<void> {
   if (normalizedRows.length === 0) return;
+  // Pancake's variations endpoint can return one row per variation. Product
+  // projection keys are product-scoped, so keep one deterministic row for
+  // that table while retaining every distinct variation for the variation
+  // projection. Without this split PostgreSQL rejects a single INSERT that
+  // tries to update the same ON CONFLICT row twice.
+  const productRows = [...new Map(normalizedRows
+    .filter((normalized) => normalized.pancakeProductId)
+    .map((normalized) => [String(normalized.pancakeProductId), normalized])).values()];
+  const variationRows = [...new Map(normalizedRows
+    .filter((normalized) => normalized.pancakeProductId && normalized.pancakeVariationId)
+    .map((normalized) => [String(normalized.pancakeVariationId), normalized])).values()];
   const productValues: unknown[] = [];
   const variationValues: unknown[] = [];
-  for (const normalized of normalizedRows) {
+  for (const normalized of productRows) {
     const quality = evaluatePancakeCatalogPublication(normalized);
     productValues.push(organizationId, shopId, bindingId, normalized.pancakeProductId, normalized.name, normalized.sku, normalized.barcode, normalized.rawPrice, normalized.price, normalized.priceMinorUnitScale, normalized.currency, normalized.stock, normalized.availability, JSON.stringify(normalized.images), JSON.stringify(normalized.warehouses), normalized.updatedAt, JSON.stringify(normalized.sourceFields), JSON.stringify(normalized.metadata), normalized.purchaseMapping, quality.publishable);
-    if (normalized.pancakeProductId && normalized.pancakeVariationId) {
-      variationValues.push(organizationId, shopId, bindingId, normalized.pancakeProductId, normalized.pancakeVariationId, normalized.name, normalized.sku, normalized.barcode, normalized.rawPrice, normalized.price, normalized.priceMinorUnitScale, normalized.currency, normalized.stock, normalized.availability, normalized.updatedAt, JSON.stringify(normalized.metadata), normalized.purchaseMapping, quality.publishable);
-    }
+  }
+  for (const normalized of variationRows) {
+    const quality = evaluatePancakeCatalogPublication(normalized);
+    variationValues.push(organizationId, shopId, bindingId, normalized.pancakeProductId, normalized.pancakeVariationId, normalized.name, normalized.sku, normalized.barcode, normalized.rawPrice, normalized.price, normalized.priceMinorUnitScale, normalized.currency, normalized.stock, normalized.availability, normalized.updatedAt, JSON.stringify(normalized.metadata), normalized.purchaseMapping, quality.publishable);
   }
   // Keep one statement per projection table per POS page. This preserves the
   // monotonic source timestamp predicates while avoiding hundreds of sequential
   // round trips inside one transaction.
-  const productValuesSql = normalizedRows.map((_, index) => {
+  const productValuesSql = productRows.map((_, index) => {
     const start = index * 20;
     const values = Array.from({ length: 20 }, (_, column) => `$${start + column + 1}`);
     values[2] += "::uuid";
@@ -750,9 +762,11 @@ async function applyNormalizedProducts(
     values[17] += "::jsonb";
     return `(${values.join(",")})`;
   }).join(",");
-  await database.query(`INSERT INTO public.pancake_catalog_read_projection (organization_id,shop_id,binding_id,pancake_product_id,name,sku,barcode,raw_price,price_major,price_minor_unit_scale,currency_code,remain_quantity,availability,images,warehouses,source_updated_at,source_fields,metadata,purchase_mapping,available) VALUES ${productValuesSql} ON CONFLICT (organization_id,shop_id,pancake_product_id) DO UPDATE SET name=EXCLUDED.name,sku=EXCLUDED.sku,barcode=EXCLUDED.barcode,raw_price=EXCLUDED.raw_price,price_major=EXCLUDED.price_major,price_minor_unit_scale=EXCLUDED.price_minor_unit_scale,currency_code=EXCLUDED.currency_code,remain_quantity=EXCLUDED.remain_quantity,availability=EXCLUDED.availability,images=EXCLUDED.images,warehouses=EXCLUDED.warehouses,source_updated_at=EXCLUDED.source_updated_at,source_fields=EXCLUDED.source_fields,metadata=EXCLUDED.metadata,purchase_mapping=EXCLUDED.purchase_mapping,available=EXCLUDED.available,updated_at=now() WHERE public.pancake_catalog_read_projection.source_updated_at IS NULL OR (EXCLUDED.source_updated_at IS NOT NULL AND EXCLUDED.source_updated_at >= public.pancake_catalog_read_projection.source_updated_at)`, productValues);
+  if (productValues.length > 0) {
+    await database.query(`INSERT INTO public.pancake_catalog_read_projection (organization_id,shop_id,binding_id,pancake_product_id,name,sku,barcode,raw_price,price_major,price_minor_unit_scale,currency_code,remain_quantity,availability,images,warehouses,source_updated_at,source_fields,metadata,purchase_mapping,available) VALUES ${productValuesSql} ON CONFLICT (organization_id,shop_id,pancake_product_id) DO UPDATE SET name=EXCLUDED.name,sku=EXCLUDED.sku,barcode=EXCLUDED.barcode,raw_price=EXCLUDED.raw_price,price_major=EXCLUDED.price_major,price_minor_unit_scale=EXCLUDED.price_minor_unit_scale,currency_code=EXCLUDED.currency_code,remain_quantity=EXCLUDED.remain_quantity,availability=EXCLUDED.availability,images=EXCLUDED.images,warehouses=EXCLUDED.warehouses,source_updated_at=EXCLUDED.source_updated_at,source_fields=EXCLUDED.source_fields,metadata=EXCLUDED.metadata,purchase_mapping=EXCLUDED.purchase_mapping,available=EXCLUDED.available,updated_at=now() WHERE public.pancake_catalog_read_projection.source_updated_at IS NULL OR (EXCLUDED.source_updated_at IS NOT NULL AND EXCLUDED.source_updated_at >= public.pancake_catalog_read_projection.source_updated_at)`, productValues);
+  }
   if (variationValues.length > 0) {
-    const variationRowsSql = normalizedRows.flatMap((normalized) => normalized.pancakeProductId && normalized.pancakeVariationId ? [normalized] : []).map((_, index) => {
+    const variationRowsSql = variationRows.map((_, index) => {
       const start = index * 18;
       const values = Array.from({ length: 18 }, (_, column) => `$${start + column + 1}`);
       values[2] += "::uuid";
