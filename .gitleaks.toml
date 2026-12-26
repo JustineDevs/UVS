@@ -1,0 +1,5 @@
+# This historical commit contains a deterministic Bruno test fixture value,
+# not a credential. Keep the exception constrained to that commit and file.
+[allowlist]
+commits = ["50c019a066b077f4c86b96f147b349784148f2fe"]
+paths = ["^collections/uvs-api/cart/post-merge-cart\\.bru$"]
