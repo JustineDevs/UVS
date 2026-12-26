@@ -143,7 +143,6 @@ jobs:
           INTERNAL_API_KEY: ${{ secrets.INTERNAL_API_KEY }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           PANCAKE_POS_API_KEY: ${{ secrets.PANCAKE_POS_API_KEY }}
-          PANCAKE_POS_API_URL: ${{ secrets.PANCAKE_POS_API_URL }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}

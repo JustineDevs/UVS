@@ -79,6 +79,7 @@
     "check:sandbox-canary-workflow": "node scripts/check-sandbox-canary-workflow.mjs",
     "check:sandbox-worker-deploy-workflow": "node scripts/check-sandbox-worker-deploy-workflow.mjs",
     "check:github-governance-workflow": "node scripts/check-github-governance-workflow.mjs",
+    "check:github-deployment-environments": "node scripts/check-github-deployment-environments.mjs",
     "smoke:pancake:preview:lifecycle": "node scripts/pancake-preview-lifecycle-smoke.mjs",
     "smoke:pancake:preview:projection": "tsx scripts/pancake-preview-local-projection-smoke.ts",
     "test:local-env": "node --test scripts/load-monorepo-root-env.test.cjs",
