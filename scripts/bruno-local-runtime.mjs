@@ -145,7 +145,11 @@ export async function createStateMatrixCollection(localEnv, workerUrl = `http://
     .replace("CHANGE_ME_LOCAL_HITPAY_SALT", localEnv.get("HITPAY_SALT"))
     .replace("CHANGE_ME_LOCAL_PANCAKE_WEBHOOK_TOKEN", pancakeToken)
     .replace("STATE_MATRIX_VARIANT_ID", stateMatrixVariantId)
-    .replace(/\nvars:secret \[\n  hitpaySalt,\n  pancakeWebhookToken\n\]\n?/, "\n");
+    // The generated environment contains concrete, process-local fixtures. Do
+    // not leave a vars:secret declaration behind: Bruno treats those names as
+    // secret-store lookups and can ignore the values we just injected, which
+    // makes correctly signed local webhook requests look unauthorized.
+    .replace(/\nvars:secret \[\n(?:[^\n]*\n)*?\]\n?/, "\n");
   writeFileSync(envPath, environment, { mode: 0o600 });
   return { path: tempCollection, cleanup: () => rmSync(tempCollection, { recursive: true, force: true }) };
 }
