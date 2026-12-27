@@ -108,6 +108,7 @@ function contractMetadata(method, apiPath, source) {
     ? "local-e2e-credentials"
     : guard?.[1] ?? guard?.[2] ?? workerPermission?.[1]?.trim() ?? (auth.class === "staff-session" ? "staff-session" : "not-applicable");
   const webhook = /webhook/i.test(apiPath);
+  const readsRequestBody = /\b(?:request|req|_req)\.(?:json|text|formData)\s*\(|\breadBoundedRequestBody\s*\(/i.test(source);
   return {
     operationId: operationId(method, apiPath),
     mutation,
@@ -125,7 +126,7 @@ function contractMetadata(method, apiPath, source) {
     // Only a request-body read creates a request contract. Broad `.json()`
     // matching incorrectly classified response.json() in bodyless mutations
     // (for example payment retry) as unresolved request schemas.
-    bodyContract: mutation && method !== "delete" && !webhook && /parseAdminJson|parseBoundedJson|\b(?:request|req|_req)\.json\s*\(|\b(?:request|req)\.formData\s*\(/i.test(source)
+    bodyContract: mutation && method !== "delete" && !webhook && (readsRequestBody || /parseAdminJson|parseBoundedJson/i.test(source))
       ? `${operationId(method, apiPath)}Request`
       : null,
     responseContract: `${operationId(method, apiPath)}Response`,

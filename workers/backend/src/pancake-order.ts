@@ -53,6 +53,26 @@ export type CheckoutPaymentMethods = {
   card: boolean;
 };
 
+const MAX_CHECKOUT_BODY_BYTES = 64 * 1024;
+
+async function readCheckoutJson(
+  request: Request,
+): Promise<{ value: unknown; tooLarge: boolean; valid: boolean; raw: string }> {
+  const declaredLength = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_CHECKOUT_BODY_BYTES) {
+    return { value: null, tooLarge: true, valid: false, raw: "" };
+  }
+  const raw = await request.text();
+  if (new TextEncoder().encode(raw).byteLength > MAX_CHECKOUT_BODY_BYTES) {
+    return { value: null, tooLarge: true, valid: false, raw: "" };
+  }
+  try {
+    return { value: JSON.parse(raw || "null"), tooLarge: false, valid: true, raw };
+  } catch {
+    return { value: null, tooLarge: false, valid: false, raw };
+  }
+}
+
 function enabledFlag(value: string | undefined): boolean {
   return value === undefined || value.trim().toLowerCase() === "true";
 }
@@ -299,15 +319,11 @@ export async function handlePancakeCheckoutPreviewRequest(
     return json({ error: "pancake_checkout_not_configured" }, 503);
   const catalogHealthError = await pancakeCheckoutCatalogHealth(database, organizationId, env);
   if (catalogHealthError) return json({ error: catalogHealthError }, 503);
-  let input: Record<string, unknown>;
-  try {
-    const body: unknown = await request.json();
-    if (!body || typeof body !== "object" || Array.isArray(body))
-      return json({ error: "invalid_preview" }, 400);
-    input = body as Record<string, unknown>;
-  } catch {
-    return json({ error: "invalid_json" }, 400);
-  }
+  const parsed = await readCheckoutJson(request);
+  if (parsed.tooLarge) return json({ error: "payload_too_large" }, 413);
+  if (!parsed.valid || !parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value))
+    return json({ error: "invalid_preview" }, 400);
+  const input = parsed.value as Record<string, unknown>;
   const rawLines = input.lines;
   if (!Array.isArray(rawLines) || rawLines.length === 0 || rawLines.length > 50)
     return json({ error: "lines_required" }, 400);
@@ -441,16 +457,13 @@ export async function handlePancakeOrderCreateRequest(
     return json({ error: "pancake_order_creation_disabled" }, 503);
   if (!key || key.length > 255)
     return json({ error: "idempotency_key_required" }, 400);
-  const raw = await request.text();
-  let input: Record<string, unknown>;
-  try {
-    const body: unknown = JSON.parse(raw);
-    if (!body || typeof body !== "object" || Array.isArray(body))
-      return json({ error: "invalid_order" }, 400);
-    input = body as Record<string, unknown>;
-  } catch {
-    return json({ error: "invalid_json" }, 400);
-  }
+  const parsed = await readCheckoutJson(request);
+  if (parsed.tooLarge) return json({ error: "payload_too_large" }, 413);
+  if (!parsed.valid) return json({ error: "invalid_json" }, 400);
+  if (!parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value))
+    return json({ error: "invalid_order" }, 400);
+  const raw = parsed.raw;
+  const input = parsed.value as Record<string, unknown>;
   const paymentMethod = input.paymentMethod === undefined ? "cod" : input.paymentMethod;
   if (paymentMethod !== "cod" && paymentMethod !== "gateway")
     return json({ error: "invalid_payment_method" }, 400);

@@ -74,6 +74,24 @@ export const pancakeOrderRequestSchema = z
   })
   .passthrough();
 
+export const pancakeCheckoutPreviewRequestSchema = z
+  .object({
+    lines: z
+      .array(
+        z.object({
+          variantId: z.string().trim().min(1),
+          quantity: z.number().int().positive(),
+        }),
+      )
+      .min(1)
+      .max(50),
+    shippingAddress: z.record(z.string(), z.unknown()),
+    fullName: z.string().trim().optional(),
+    phone: z.string().trim().optional(),
+    shippingMethodId: z.string().trim().optional(),
+  })
+  .passthrough();
+
 export const pancakeOrderResponseSchema = z.record(z.string(), z.unknown());
 
 export const cmsPreviewSessionRequestSchema = z
