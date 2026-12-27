@@ -27,6 +27,8 @@ const workerPort = Number(process.env.CLOUDFLARE_DEV_PORT || 8787);
 const workerHealthUrl = `http://127.0.0.1:${workerPort}/healthz`;
 const children = [];
 let shuttingDown = false;
+const generatedDevVarsPath = join(root, ".dev.vars");
+let generatedDevVars = false;
 
 if (existsSync(join(root, ".env.local"))) {
   // The unified local stack must use the checked-in local environment as its
@@ -62,7 +64,35 @@ function releaseLock() {
   } catch {
     rmSync(lockPath, { force: true });
   }
+  if (generatedDevVars) rmSync(generatedDevVarsPath, { force: true });
   runtimeLock.release();
+}
+
+function ensureLocalWorkerSecrets() {
+  if (existsSync(generatedDevVarsPath)) return;
+  const secretNames = [
+    "AUTH_SECRET",
+    "CMS_ADMIN_JWT_SECRET",
+    "CRON_SECRET",
+    "HITPAY_API_KEY",
+    "HITPAY_SALT",
+    "INTERNAL_API_KEY",
+    "JWT_SECRET",
+    "PANCAKE_POS_API_KEY",
+    "RESEND_API_KEY",
+    "RESEND_FROM_EMAIL",
+    "SUPABASE_SECRET_KEY",
+  ];
+  const values = secretNames
+    .map((name) => [name, (name === "CMS_ADMIN_JWT_SECRET"
+      ? process.env.JWT_SECRET
+      : process.env[name])?.trim() ?? ""])
+    .filter(([, value]) => value.length > 0)
+    .map(([name, value]) => `${name}=${value}`)
+    .join("\n");
+  if (!values) return;
+  writeFileSync(generatedDevVarsPath, `${values}\n`, { mode: 0o600, flag: "wx" });
+  generatedDevVars = true;
 }
 
 function withHeap(env, heapMb) {
@@ -82,6 +112,11 @@ function localWebEnv(heapMb) {
   if (!existing.includes("--max-http-header-size=")) {
     env.NODE_OPTIONS = `${existing} --max-http-header-size=65536`.trim();
   }
+  // Keep the local bridge and Wrangler worker on one deterministic signing
+  // key. Production deploys receive CMS_ADMIN_JWT_SECRET explicitly; local
+  // development may fall back to the existing JWT_SECRET when no separate
+  // admin secret has been provisioned.
+  if (env.JWT_SECRET?.trim()) env.CMS_ADMIN_JWT_SECRET = env.JWT_SECRET.trim();
   return env;
 }
 
@@ -188,6 +223,7 @@ try {
 }
 
 acquireLock();
+ensureLocalWorkerSecrets();
 process.on("exit", releaseLock);
 process.on("SIGINT", () => void shutdown(0));
 process.on("SIGTERM", () => void shutdown(0));
