@@ -25,7 +25,7 @@ export function HomeHeroProductCard({
   return (
     <Card className="relative h-full min-h-[24rem] overflow-hidden rounded-none border-0 bg-transparent shadow-none lg:min-h-full">
       <CardContent className="relative h-full min-h-[24rem] p-0 lg:min-h-full">
-        <div className="absolute inset-0 overflow-hidden bg-transparent">
+        <div className="absolute inset-0 h-full min-h-[24rem] overflow-hidden bg-transparent">
           {imageUrl && !imageUnavailable ? (
             <Image
               src={imageUrl}
