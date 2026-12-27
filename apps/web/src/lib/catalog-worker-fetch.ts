@@ -471,6 +471,12 @@ export async function fetchWorkerProducts(
         };
       },
     );
+    if (!Array.isArray(payload.products)) {
+      return {
+        kind: "service_error",
+        message: "Worker catalog returned an invalid or oversized response",
+      };
+    }
     const products = (payload.products ?? []).reduce<Product[]>(
       (matches, rawProduct) => {
         const product = mapWorkerCatalogProduct(rawProduct);

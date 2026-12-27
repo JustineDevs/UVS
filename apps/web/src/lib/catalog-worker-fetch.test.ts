@@ -368,6 +368,27 @@ test("keeps sitemap catalog failures distinct from a genuinely empty catalog", a
   }
 });
 
+test("does not turn an oversized Worker response into a healthy empty catalog", async () => {
+  const previousApiUrl = process.env.API_URL;
+  const previousFetch = globalThis.fetch;
+  process.env.API_URL = "https://worker.test";
+  globalThis.fetch = async () =>
+    new Response(JSON.stringify({ products: [] }), {
+      status: 200,
+      headers: { "content-length": String(1_048_577) },
+    });
+
+  try {
+    const result = await fetchWorkerProducts(20, {});
+    assert.equal(result.kind, "service_error");
+    assert.match(result.message, /invalid or oversized/);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousApiUrl === undefined) delete process.env.API_URL;
+    else process.env.API_URL = previousApiUrl;
+  }
+});
+
 test("uses the published projection for featured catalog reads by default", async () => {
   const previousApiUrl = process.env.API_URL;
   const previousFetch = globalThis.fetch;
