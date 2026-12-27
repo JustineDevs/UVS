@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PRIVATE_PAGE_CONTRACT, runChecks, validatePrivatePageResponse } from './check-deployed-private-page-contract.mjs';
+import { DEFAULT_BASE_URL, PRIVATE_PAGE_CONTRACT, runChecks, validatePrivatePageResponse } from './check-deployed-private-page-contract.mjs';
+
+test('live private-page probe targets the canonical storefront hostname', () => {
+  assert.equal(DEFAULT_BASE_URL, 'https://www.uvmusicstore.shop');
+});
 
 test('private-page contract requires no-store and no-referrer', () => {
   const failures = validatePrivatePageResponse({
