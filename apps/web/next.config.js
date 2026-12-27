@@ -109,6 +109,7 @@ function imageRemotePatterns() {
     ...fromEnv,
     { protocol: "https", hostname: "images.unsplash.com", pathname: "/**" },
     { protocol: "https", hostname: "content.pancake.vn", pathname: "/**" },
+    { protocol: "https", hostname: "statics.pancake.vn", pathname: "/**" },
     { protocol: "https", hostname: "cdn.brandfetch.io", pathname: "/**" },
     {
       protocol: "https",

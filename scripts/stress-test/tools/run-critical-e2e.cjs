@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+const fs = require("fs");
 const path = require("path");
 const { spawnSync } = require("child_process");
 
@@ -10,6 +11,21 @@ const root = path.resolve(__dirname, "..", "..");
 const e2eWebPort = process.env.PLAYWRIGHT_WEB_PORT || "3000";
 const e2eWorkerPort = process.env.CLOUDFLARE_DEV_PORT || "8787";
 const isolatedPorts = [e2eWebPort, e2eWorkerPort].filter((port) => /^\d{2,5}$/.test(port));
+
+function ensureProductionBuild() {
+  const buildId = path.join(root, "apps", "web", ".next-production", "BUILD_ID");
+  if (fs.existsSync(buildId)) return;
+  console.log("[critical-e2e] No production storefront artifact found; building it before starting Next.");
+  const result = spawnSync("pnpm", ["build"], {
+    cwd: root,
+    shell: true,
+    stdio: "inherit",
+    env: { ...process.env, UVS_BUILD_REASON: "critical-e2e" },
+  });
+  if (result.status !== 0) {
+    throw new Error("The critical E2E suite requires a successful production build before it can start.");
+  }
+}
 
 function cleanupRunnerPorts() {
   // cleanup:dev handles workspace-owned processes; this exact-port fallback
@@ -76,6 +92,12 @@ const security = [
 ];
 
 let failed = cleanup().status !== 0;
+try {
+  ensureProductionBuild();
+} catch (error) {
+  console.error(`[critical-e2e] ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
+}
 if (run("Critical commerce and admin E2E (local deterministic identity)", commerce, {
   UVS_E2E_LOCAL: "1",
   UVS_E2E_REAL_SESSION: "1",
