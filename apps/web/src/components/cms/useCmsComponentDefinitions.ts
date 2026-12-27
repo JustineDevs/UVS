@@ -46,7 +46,22 @@ export function useCmsComponentDefinitions(): UseCmsComponentDefinitionsResult {
           null,
         );
         if (!payload?.data?.length) return;
-        setComponentDefinitions(payload.data.map(canonicalCmsBlockDefinition));
+        const storedById = new Map(
+          payload.data.map((definition) => [definition.id, definition]),
+        );
+        const localDefinitions = listCmsComponentDefinitions();
+        const mergedDefinitions = [
+          ...localDefinitions.map((definition) =>
+            canonicalCmsBlockDefinition(storedById.get(definition.id) ?? definition),
+          ),
+          ...payload.data
+            .filter(
+              (definition) =>
+                !localDefinitions.some((local) => local.id === definition.id),
+            )
+            .map(canonicalCmsBlockDefinition),
+        ];
+        setComponentDefinitions(mergedDefinitions);
         componentVersionsRef.current = Object.fromEntries(
           (payload.meta?.records ?? []).map((record) => [record.id, record.version]),
         );

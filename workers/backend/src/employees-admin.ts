@@ -258,7 +258,7 @@ export async function handleAdminEmployeesRequest(
     input.email === undefined ? null : input.email,
     input.phone === undefined ? null : input.phone,
     input.role ?? "staff",
-    input.hired_at ?? null,
+    input.hired_at === "" ? null : input.hired_at ?? null,
     input.user_id ?? null,
     JSON.stringify(input.metadata ?? {}),
     input.is_active ?? true,
@@ -277,7 +277,7 @@ export async function handleAdminEmployeesRequest(
                 values,
               )
             : await database.query<Record<string, unknown>>(
-                `UPDATE public.employees SET full_name=COALESCE($1,full_name),email=CASE WHEN $2::boolean THEN $3::text ELSE email END,phone=CASE WHEN $4::boolean THEN $5::text ELSE phone END,role=COALESCE($6,role),hired_at=CASE WHEN $7::boolean THEN $8::timestamptz ELSE hired_at END,user_id=CASE WHEN $9::boolean THEN $10::text ELSE user_id END,metadata=CASE WHEN $11::boolean THEN $12::jsonb ELSE metadata END,is_active=COALESCE($13,is_active),updated_at=now() WHERE id=$14 AND organization_id=$15 RETURNING ${projection}`,
+                `UPDATE public.employees SET full_name=COALESCE($1,full_name),email=CASE WHEN $2::boolean THEN $3::text ELSE email END,phone=CASE WHEN $4::boolean THEN $5::text ELSE phone END,role=COALESCE($6,role),hired_at=CASE WHEN $7::boolean THEN $8::date ELSE hired_at END,user_id=CASE WHEN $9::boolean THEN $10::uuid ELSE user_id END,metadata=CASE WHEN $11::boolean THEN $12::jsonb ELSE metadata END,is_active=COALESCE($13,is_active),updated_at=now() WHERE id=$14 AND organization_id=$15 RETURNING ${projection}`,
                 [
                   input.full_name === undefined
                     ? null
@@ -288,7 +288,7 @@ export async function handleAdminEmployeesRequest(
                   input.phone ?? null,
                   input.role ?? null,
                   input.hired_at !== undefined,
-                  input.hired_at ?? null,
+                  input.hired_at === "" ? null : input.hired_at ?? null,
                   input.user_id !== undefined,
                   input.user_id ?? null,
                   input.metadata !== undefined,

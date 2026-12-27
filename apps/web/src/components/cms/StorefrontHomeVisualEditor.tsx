@@ -40,6 +40,15 @@ const IDS = {
 } as const;
 
 function getStorefrontPublicOrigin(): string {
+  // Local editor previews must use the browser's actual origin. The same
+  // workstation can be opened as localhost or 127.0.0.1, and a fixed dotenv
+  // hostname would make CSP and postMessage origin checks reject the iframe.
+  if (
+    typeof window !== "undefined" &&
+    /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(window.location.hostname)
+  ) {
+    return window.location.origin;
+  }
   const raw =
     process.env.NEXT_PUBLIC_CMS_PREVIEW_BASE_URL?.trim() ||
     process.env.NEXT_PUBLIC_STOREFRONT_URL?.trim() ||

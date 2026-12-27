@@ -1,0 +1,46 @@
+meta {
+  name: Get admin employees
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{workerBaseUrl}}/api/admin/employees
+  body: none
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{adminBearerToken}}
+}
+
+tests {
+  test("returns a bounded employee directory contract", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 401, 403, 503]);
+    expect(res.getBody()).to.be.an("object");
+    expect(res.getHeader("x-request-id")).to.be.a("string");
+    expect(res.getHeader("cache-control")).to.equal("no-store");
+  });
+
+  test("authenticated employee reads expose normalized rows", function () {
+    if (res.getStatus() !== 200) return;
+    const body = res.getBody();
+    expect(body.data).to.be.an("array");
+    for (const employee of body.data) {
+      expect(employee.id).to.be.a("string");
+      expect(employee.full_name).to.be.a("string");
+      expect(employee.role).to.be.a("string");
+      expect(employee.is_active).to.be.a("boolean");
+    }
+  });
+}
+
+docs {
+  Read-only owner/admin employee directory contract. Employee create/update/delete mutations use the same tenant-scoped route family;
+  Worker route tests cover optional date clearing and UUID-linked edits.
+  Source: workers/backend/src/employees-admin.ts
+}
