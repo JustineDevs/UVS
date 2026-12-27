@@ -46,6 +46,12 @@ From project root:
 
 Focused runs: `node scripts/stress-test/tools/run-e2e.js --grep @layout` or pass a single file. See `scripts/stress-test/e2e/README.md`.
 
+The runner refuses to reuse an already-running local stack unless the
+operator explicitly sets `PLAYWRIGHT_REUSE_EXISTING_STACK=1`. This prevents a
+test from silently exercising a server started with a different auth, tenant,
+or stress profile. Stop the existing stack for an isolated run; only opt into
+reuse after verifying its complete profile.
+
 ### Admin E2E (full stress run)
 
 For `flows/admin-operations-flow.spec.ts` and `flows/admin-e2e-credentials.spec.ts`:
