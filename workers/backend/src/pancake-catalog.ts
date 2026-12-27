@@ -957,6 +957,42 @@ export async function handlePancakeBindingAdmin(request: Request, database: Work
   if (!claims) return json({ error: "unauthorized" }, 401);
   if (!can(claims, "integrations:pancake:manage")) return json({ error: "forbidden" }, 403);
   const organizationId = org(claims); if (!organizationId) return json({ error: "organization_claim_required" }, 403);
+  if (request.method === "GET") {
+    const requestedShopId = shopId ?? new URL(request.url).searchParams.get("shopId")?.trim() ?? null;
+    const binding = await database.query<{
+      shop_id: string;
+      currency_code: string;
+      enabled: boolean;
+      reconcile_status: string | null;
+      reconcile_completed_at: string | null;
+      reconcile_last_fetched_count: number | null;
+      reconcile_last_applied_count: number | null;
+      reconcile_last_error: string | null;
+      updated_at: string | null;
+    }>(
+      `SELECT shop_id,currency_code,enabled,reconcile_status,reconcile_completed_at,
+              reconcile_last_fetched_count,reconcile_last_applied_count,reconcile_last_error,updated_at
+         FROM public.pancake_catalog_shop_bindings
+        WHERE organization_id=$1 AND enabled=true AND ($2::text IS NULL OR shop_id=$2)
+        ORDER BY updated_at DESC LIMIT 1`,
+      [organizationId, requestedShopId],
+    );
+    const row = binding.rows[0];
+    return json({
+      ok: true,
+      binding: row ? {
+        shopId: row.shop_id,
+        currency: row.currency_code,
+        enabled: row.enabled,
+        reconcileStatus: row.reconcile_status ?? "idle",
+        reconcileCompletedAt: row.reconcile_completed_at,
+        lastFetchedCount: row.reconcile_last_fetched_count ?? 0,
+        lastAppliedCount: row.reconcile_last_applied_count ?? 0,
+        lastError: row.reconcile_last_error,
+        updatedAt: row.updated_at,
+      } : null,
+    });
+  }
   if (request.method === "DELETE") {
     if (!shopId) return json({ error: "shop_id_required" }, 400);
     const result = await database.query("UPDATE public.pancake_catalog_shop_bindings SET enabled=false,updated_at=now() WHERE organization_id=$1 AND shop_id=$2 AND enabled=true", [organizationId, shopId]);

@@ -1,0 +1,39 @@
+meta {
+  name: Get active Pancake storefront binding
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{workerBaseUrl}}/api/admin/integrations/pancake/bindings
+  body: none
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{adminBearerToken}}
+}
+
+tests {
+  test("returns the tenant-scoped projection lifecycle", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 401, 403, 503]);
+    if (res.getStatus() !== 200) return;
+    const body = res.getBody();
+    expect(body.ok).to.equal(true);
+    if (body.binding === null) return;
+    expect(body.binding.shopId).to.be.a("string");
+    expect(body.binding.reconcileStatus).to.be.oneOf(["idle", "running", "completed", "failed"]);
+    expect(body.binding.lastFetchedCount).to.be.a("number");
+    expect(body.binding.lastAppliedCount).to.be.a("number");
+  });
+}
+
+docs {
+  Read-only owner/admin status for the active Pancake-to-Storefront projection.
+  Credential readiness and reconciliation health are deliberately separate states.
+  Source: workers/backend/src/pancake-catalog.ts
+}
