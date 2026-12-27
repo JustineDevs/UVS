@@ -64,6 +64,11 @@ export function CartSyncOnSignIn() {
           });
           if (!active || controller.signal.aborted) return;
           if (res.status === 401) return;
+          if (res.status === 429) {
+            // A mounted session should not retry into the same rate-limit
+            // window. A later sign-in/navigation remount can try again.
+            return;
+          }
           if (!res.ok) throw new Error("Cart attachment failed");
         }
       } catch {

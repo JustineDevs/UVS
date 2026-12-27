@@ -5033,7 +5033,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 401, 403, 503]
-      x-source-sha256: 534c7029dfdc15089dbfbb0d741ce973b625ee8524e142a301fcbc245678bfc2
+      x-source-sha256: 58434916adc2a17cdf764b0121332207adc1f5a31631be8b6ed346fd4c4bcbca
       security:
         - CustomerSession: []
         - name: Idempotency-Key
@@ -7571,7 +7571,7 @@ components:
       type: object
       additionalProperties: true
       description: "Response contract for POST /cart/attach-customer. Runtime source: apps/web/src/app/api/cart/attach-customer/route.ts."
-      x-source-sha256: 534c7029dfdc15089dbfbb0d741ce973b625ee8524e142a301fcbc245678bfc2
+      x-source-sha256: 58434916adc2a17cdf764b0121332207adc1f5a31631be8b6ed346fd4c4bcbca
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:
