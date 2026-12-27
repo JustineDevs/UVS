@@ -779,8 +779,10 @@
         "get"
       ],
       "source": "apps/web/src/app/api/cart/resume/route.ts",
-      "owner": "web-runtime",
-      "signals": []
+      "owner": "worker-origin",
+      "signals": [
+        "worker-proxy"
+      ]
     },
     {
       "route": "/catalog/product-default-variant",
@@ -1031,8 +1033,10 @@
         "get"
       ],
       "source": "apps/web/src/app/api/shop/search-suggest/route.ts",
-      "owner": "web-runtime",
-      "signals": []
+      "owner": "worker-origin",
+      "signals": [
+        "worker-proxy"
+      ]
     },
     {
       "route": "/webhooks/cms",
