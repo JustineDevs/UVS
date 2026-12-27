@@ -3,6 +3,7 @@
 import Image from "next/image";
 import type { Product } from "@universal-music-store/types";
 import { Card, CardContent } from "@universal-music-store/ui";
+import { useState } from "react";
 import {
   isKnownUnavailableExternalImage,
   shouldUnoptimizeImage,
@@ -16,8 +17,9 @@ export function HomeHeroProductCard({
   product,
 }: HomeHeroProductCardProps) {
   const imageUrl = product?.images.find((image) => image.imageUrl)?.imageUrl;
+  const [brokenImageUrl, setBrokenImageUrl] = useState<string | null>(null);
   const imageUnavailable = imageUrl
-    ? isKnownUnavailableExternalImage(imageUrl)
+    ? isKnownUnavailableExternalImage(imageUrl) || brokenImageUrl === imageUrl
     : false;
 
   return (
@@ -33,8 +35,13 @@ export function HomeHeroProductCard({
               className="object-cover object-center"
               unoptimized={shouldUnoptimizeImage(imageUrl)}
               priority
+              onError={() => setBrokenImageUrl(imageUrl)}
             />
-          ) : null}
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center bg-surface-container-high p-5 text-center text-xs font-semibold uppercase tracking-[0.2em] text-on-surface-variant">
+              Photo unavailable
+            </div>
+          )}
         </div>
         <div className="absolute left-4 top-4 z-10 sm:left-6 sm:top-6">
           <span className="rounded-full bg-error px-3 py-1 text-[0.65rem] font-bold uppercase tracking-[0.18em] text-on-error shadow-sm">

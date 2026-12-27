@@ -36,6 +36,9 @@ export function CatalogProductCard({
     if (image.imageUrl) urls.push(image.imageUrl);
   }
   const [idx, setIdx] = useState(0);
+  const [brokenImageUrls, setBrokenImageUrls] = useState<Set<string>>(
+    () => new Set(),
+  );
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const types = [
@@ -73,7 +76,8 @@ export function CatalogProductCard({
 
   const imageUrl = urls[idx] ?? urls[0];
   const imageUnavailable =
-    imageUrl && isKnownUnavailableExternalImage(imageUrl);
+    imageUrl &&
+    (isKnownUnavailableExternalImage(imageUrl) || brokenImageUrls.has(imageUrl));
   const firstVariant = product.variants[0];
   const initialInventorySignature = buildFreshnessSignature(product.variants);
 
@@ -137,6 +141,13 @@ export function CatalogProductCard({
                 className="object-cover transition-transform duration-700 group-hover:scale-[1.02]"
                 unoptimized={shouldUnoptimizeImage(imageUrl)}
                 priority={priority || idx === 0}
+                onError={() => {
+                  setBrokenImageUrls((current) => {
+                    const next = new Set(current);
+                    next.add(imageUrl);
+                    return next;
+                  });
+                }}
               />
             ) : (
               <div className="absolute inset-0 flex flex-col bg-surface-container-high p-5 text-primary">
