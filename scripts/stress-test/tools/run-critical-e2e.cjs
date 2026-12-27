@@ -5,6 +5,11 @@ const path = require("path");
 const { spawnSync } = require("child_process");
 
 const root = path.resolve(__dirname, "..", "..");
+// A developer shell often exports NODE_ENV=development. Passing that value
+// through to `next build` makes Next.js reject the production build before the
+// critical suite can start. Keep the runner's inherited environment otherwise
+// intact, but remove this build-only ambient override.
+const { NODE_ENV: _nodeEnv, ...baseEnv } = process.env;
 // The critical specs use the canonical local storefront/Worker URLs directly.
 // The runner therefore owns the normal sandbox ports for each bounded pass;
 // cleanup runs before and after the suite so it cannot share a live session.
@@ -20,7 +25,7 @@ function ensureProductionBuild() {
     cwd: root,
     shell: true,
     stdio: "inherit",
-    env: { ...process.env, UVS_BUILD_REASON: "critical-e2e" },
+    env: { ...baseEnv, UVS_BUILD_REASON: "critical-e2e" },
   });
   if (result.status !== 0) {
     throw new Error("The critical E2E suite requires a successful production build before it can start.");
