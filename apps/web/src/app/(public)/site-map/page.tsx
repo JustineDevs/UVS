@@ -17,6 +17,11 @@ export const metadata: Metadata = buildPageMetadata({
   noindex: true,
 });
 
+// Catalog-backed links must refresh after POS/CMS changes instead of being
+// frozen at the build-time catalog snapshot. This page is noindex and serves
+// as an operator-facing diagnostic, so a live read is the honest contract.
+export const dynamic = "force-dynamic";
+
 const links: { href: string; label: string }[] = [
   { href: "/", label: "Home" },
   { href: "/shop", label: "Shop" },

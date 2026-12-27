@@ -88,6 +88,7 @@
     "check:route-ownership": "node scripts/check-route-ownership.mjs",
     "generate:route-state": "node scripts/generate-route-state-manifest.mjs",
     "check:route-state": "node scripts/check-route-state-manifest.mjs",
+    "check:site-map-runtime": "node scripts/check-site-map-runtime-contract.mjs",
     "check:responsive-contract": "node scripts/check-responsive-design-contract.mjs",
     "check:cron-workflow": "node scripts/check-cron-workflow-contract.mjs",
     "check:pr-conversation-workflow": "node scripts/check-pr-conversation-workflow.mjs",
