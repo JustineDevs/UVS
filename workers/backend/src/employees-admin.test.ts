@@ -15,6 +15,7 @@ test("employee routes are tenant-scoped, projected, bounded, and replayable", as
   assert.equal(create.status, 201);
   const update = await handleAdminEmployeesRequest(new Request("https://api.test/api/admin/employees/e1", { method: "PATCH", headers: { ...headers, "Idempotency-Key": "employee-2" }, body: JSON.stringify({ full_name: "Alex Updated", hired_at: "" }) }), database, { CMS_ADMIN_JWT_SECRET: "secret" }, "e1");
   assert.equal(update.status, 200);
+  assert.ok(statements.some((statement) => statement.includes("hired_at=CASE WHEN $7::boolean THEN $8::date") && statement.includes("user_id=CASE WHEN $9::boolean THEN $10::uuid")));
   const pin = await handleAdminEmployeePinRequest(new Request("https://api.test/api/admin/employees/e1/pin", { method: "POST", headers: { ...headers, "Idempotency-Key": "pin-1" }, body: JSON.stringify({ pin: "1234" }) }), database, { CMS_ADMIN_JWT_SECRET: "secret" }, "e1");
   assert.equal(pin.status, 200);
   assert.ok(statements.some((statement) => statement.includes("organization_id=$1") && statement.includes("LIMIT 500")));

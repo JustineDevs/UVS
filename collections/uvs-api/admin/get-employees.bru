@@ -40,6 +40,7 @@ tests {
 }
 
 docs {
-  Read-only owner/admin employee directory contract. Mutation behavior is covered by the Worker route tests.
+  Read-only owner/admin employee directory contract. Employee create/update/delete mutations use the same tenant-scoped route family;
+  Worker route tests cover optional date clearing and UUID-linked edits.
   Source: workers/backend/src/employees-admin.ts
 }
