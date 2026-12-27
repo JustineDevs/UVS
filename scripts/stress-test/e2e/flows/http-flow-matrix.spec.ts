@@ -105,6 +105,7 @@ test.describe.serial("Storefront HTTP matrix", () => {
     await skipUnlessStorefrontReachable(request);
     const res = await request.get(`${base()}/api/health/sop`);
     expect([200, 503]).toContain(res.status());
+    expect(res.headers()["content-type"], "/api/health/sop must return JSON; a protected HTML page usually means the preview gate is blocking the probe").toMatch(/application\/json/i);
     const json = (await res.json()) as {
       commerceSource?: string;
       status?: string;
