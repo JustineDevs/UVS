@@ -1,0 +1,18 @@
+meta {
+  name: Get Shop Products
+  type: http
+  seq: 128
+}
+
+get {
+  url: {{webBaseUrl}}/api/shop/products
+  body: none
+}
+
+headers {
+  Accept: application/json
+}
+
+docs {
+  Source: apps/web/src/app/api/shop/products/route.ts
+}
