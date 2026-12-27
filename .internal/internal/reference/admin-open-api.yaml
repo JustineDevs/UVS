@@ -6909,11 +6909,11 @@ components:
       x-contract-status: executable
     get_admin_segmentsResponse:
       type: object
-      additionalProperties: false
+      additionalProperties: true
       description: "Response contract for GET /admin/segments. Runtime source: apps/web/src/app/api/admin/segments/route.ts."
       x-source-sha256: a5ed1187c595ba6d572b5de4f8a7e0208af0b48f3d3ca5ca556104eb5bba3a50
-      x-contract-inference: source-regex
-      x-contract-status: heuristic
+      x-contract-inference: runtime-zod
+      x-contract-status: executable
       properties:
         error:
           type: string
@@ -7628,11 +7628,11 @@ components:
       x-contract-status: executable
     post_checkout_pancake_previewResponse:
       type: object
-      additionalProperties: false
+      additionalProperties: true
       description: "Response contract for POST /checkout/pancake-preview. Runtime source: apps/web/src/app/api/checkout/pancake-preview/route.ts."
       x-source-sha256: 8c3aecd944847d395405dcea3511114b36c4e88ff24b302532c6245e31985c67
-      x-contract-inference: source-regex
-      x-contract-status: heuristic
+      x-contract-inference: runtime-zod
+      x-contract-status: executable
       properties:
         error:
           type: string
@@ -7789,11 +7789,11 @@ components:
       x-contract-status: executable
     post_webhooks_cmsResponse:
       type: object
-      additionalProperties: false
+      additionalProperties: true
       description: "Response contract for POST /webhooks/cms. Runtime source: apps/web/src/app/api/webhooks/cms/route.ts."
       x-source-sha256: 0caf7bf90f8a34e581e43f58d8b64db3ea59e3d3d4a30b0b51fab50421436b40
-      x-contract-inference: source-regex
-      x-contract-status: heuristic
+      x-contract-inference: runtime-zod
+      x-contract-status: executable
       properties:
         error:
           type: string
