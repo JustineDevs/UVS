@@ -3341,9 +3341,10 @@ paths:
       requestBody:
         required: true
         content:
-          application/json:
+          text/csv:
             schema:
-              $ref: '#/components/schemas/post_admin_cms_redirects_importRequest'
+              type: string
+              maxLength: 1048576
       responses:
         "200":
           description: Operation completed successfully.
@@ -7217,8 +7218,8 @@ components:
       additionalProperties: true
       description: "Validated request payload for PATCH /admin/reviews/{id}. Runtime source: apps/web/src/app/api/admin/reviews/[id]/route.ts."
       x-source-sha256: bd3aeb3b7e95632eceba84363e764a7aef67f0b7113acd5d8d62c06875e46d24
-      x-contract-inference: unresolved
-      x-contract-status: non-authoritative
+      x-contract-inference: runtime-zod
+      x-contract-status: executable
     patch_admin_reviews_idResponse:
       type: object
       additionalProperties: true
@@ -7389,13 +7390,6 @@ components:
       x-source-sha256: 5782e82de21c511dbbe41e8a2e1228c55530a62ecb9e990416bb62f8d2d2bfaa
       x-contract-inference: runtime-zod
       x-contract-status: executable
-    post_admin_cms_redirects_importRequest:
-      type: object
-      additionalProperties: true
-      description: "Validated request payload for POST /admin/cms/redirects/import. Runtime source: apps/web/src/app/api/admin/cms/redirects/import/route.ts."
-      x-source-sha256: 90ce74fbaface7b51b410d13140cd20b6a81ec4230dec202235913e756f6ef5c
-      x-contract-inference: unresolved
-      x-contract-status: non-authoritative
     post_admin_cms_redirects_importResponse:
       type: object
       additionalProperties: true

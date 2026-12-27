@@ -81,6 +81,7 @@ export const adminRequestContracts = {
     schemas.internalCommerceInvalidationSchema,
   "post /checkout/pancake-order": schemas.pancakeOrderRequestSchema,
   "post /checkout/pancake-preview": schemas.pancakeCheckoutPreviewRequestSchema,
+  "patch /admin/reviews/{id}": schemas.adminReviewPatchRequestSchema,
   "post /cms/preview/session": schemas.cmsPreviewSessionRequestSchema,
 } as const;
 

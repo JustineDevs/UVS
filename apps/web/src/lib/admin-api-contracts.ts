@@ -92,6 +92,15 @@ export const pancakeCheckoutPreviewRequestSchema = z
   })
   .passthrough();
 
+export const adminReviewPatchRequestSchema = z
+  .object({
+    status: z.enum(["pending", "approved", "rejected", "hidden"]),
+    moderation_note: z.string().max(2_000).optional(),
+    shadow_banned: z.boolean().optional(),
+    expected_updated_at: z.string().datetime().optional(),
+  })
+  .strict();
+
 export const pancakeOrderResponseSchema = z.record(z.string(), z.unknown());
 
 export const cmsPreviewSessionRequestSchema = z

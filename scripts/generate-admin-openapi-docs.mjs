@@ -287,7 +287,17 @@ function operationYaml(method, apiPath, tag, source, sourcePath) {
     lines.push("        - name: Idempotency-Key", "          in: header", "          required: true", "          schema:", "            type: string", "            minLength: 8", "            maxLength: 200");
   }
   if (contract.bodyContract) {
-    if (method === "post" && ["/admin/cms/media", "/admin/catalog/media"].includes(apiPath)) {
+    if (apiPath === "/admin/cms/redirects/import") {
+      lines.push(
+        "      requestBody:",
+        "        required: true",
+        "        content:",
+        "          text/csv:",
+        "            schema:",
+        "              type: string",
+        "              maxLength: 1048576",
+      );
+    } else if (method === "post" && ["/admin/cms/media", "/admin/catalog/media"].includes(apiPath)) {
       lines.push(
         "      requestBody:",
         "        required: true",
@@ -464,7 +474,7 @@ const schemas = new Map();
 for (const endpoint of endpoints) {
   const source = await fs.readFile(path.join(root, endpoint.source), "utf8");
   const contract = contractMetadata(endpoint.method, endpoint.path, source);
-  if (contract.bodyContract) {
+  if (contract.bodyContract && endpoint.path !== "/admin/cms/redirects/import") {
     const runtimeContract = contractRegistry[`${endpoint.method} ${endpoint.path}`];
     const request = runtimeContract
       ? (() => {
