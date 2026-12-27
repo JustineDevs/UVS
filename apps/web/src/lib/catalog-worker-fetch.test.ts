@@ -8,6 +8,7 @@ import {
   fetchWorkerProducts,
   fetchProductsPage,
   fetchProductSlugsForSitemap,
+  fetchProductSlugsForSitemapResult,
   fetchVariantFacets,
   mapWorkerCatalogProduct,
   sortImageAvailableFirst,
@@ -342,6 +343,24 @@ test("uses bounded catalog pages when building product sitemap slugs", async () 
     assert.equal(new URL(requests[0] ?? "https://worker.test").searchParams.get("limit"), "100");
     assert.equal(new URL(requests[0] ?? "https://worker.test").searchParams.get("projection"), "slugs");
     assert.equal(new URL(requests[1] ?? "https://worker.test").searchParams.get("offset"), "100");
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousApiUrl === undefined) delete process.env.API_URL;
+    else process.env.API_URL = previousApiUrl;
+  }
+});
+
+test("keeps sitemap catalog failures distinct from a genuinely empty catalog", async () => {
+  const previousApiUrl = process.env.API_URL;
+  const previousFetch = globalThis.fetch;
+  process.env.API_URL = "https://worker.test";
+  globalThis.fetch = async () => new Response("upstream unavailable", { status: 503 });
+
+  try {
+    const result = await fetchProductSlugsForSitemapResult(10);
+    assert.equal(result.kind, "service_error");
+    assert.match(result.message, /503/);
+    assert.deepEqual(await fetchProductSlugsForSitemap(10), []);
   } finally {
     globalThis.fetch = previousFetch;
     if (previousApiUrl === undefined) delete process.env.API_URL;

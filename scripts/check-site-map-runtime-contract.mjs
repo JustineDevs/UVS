@@ -10,7 +10,7 @@ const source = await fs.readFile(file, "utf8");
 if (!/export const dynamic\s*=\s*["']force-dynamic["']\s*;/.test(source)) {
   throw new Error("site-map must dynamically read its catalog-backed links");
 }
-if (!/fetchProductSlugsForSitemap\(1000\)/.test(source)) {
+if (!/fetchProductSlugsForSitemapResult\(1000\)/.test(source)) {
   throw new Error("site-map must render product links from the Worker catalog");
 }
 

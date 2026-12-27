@@ -14,6 +14,7 @@ export {
   fetchFeaturedProducts,
   fetchProductBySlug,
   fetchProductSlugsForSitemap,
+  fetchProductSlugsForSitemapResult,
   fetchProductsPage,
   fetchRelatedProducts,
   fetchVariantFacets,

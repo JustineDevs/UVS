@@ -150,6 +150,10 @@ export type FeaturedProductsResult =
   | { kind: "ok"; products: Product[] }
   | CommerceFetchFailure;
 
+export type ProductSlugsResult =
+  | { kind: "ok"; slugs: string[] }
+  | CommerceFetchFailure;
+
 type WorkerCatalogProduct = {
   id?: string;
   title?: string;
@@ -832,10 +836,11 @@ export async function fetchVariantFacets(
   return request;
 }
 
-export async function fetchProductSlugsForSitemap(
+export async function fetchProductSlugsForSitemapResult(
   maxItems?: number,
-): Promise<string[]> {
-  if (!workerApiBaseUrl()) return [];
+): Promise<ProductSlugsResult> {
+  if (!workerApiBaseUrl())
+    return misconfigured("Set API_URL to the deployed Worker address.");
   const slugs: string[] = [];
   const seenSlugs = new Set<string>();
   // Product metadata is intentionally excluded here. The catalog's full card
@@ -848,7 +853,7 @@ export async function fetchProductSlugsForSitemap(
     offset += pageSize
   ) {
     const result = await fetchWorkerProducts(pageSize, { offset, slugOnly: true });
-    if (result.kind !== "ok") return [];
+    if (result.kind !== "ok") return result;
     for (const product of result.products)
       if (product.slug && !seenSlugs.has(product.slug)) {
         seenSlugs.add(product.slug);
@@ -863,5 +868,12 @@ export async function fetchProductSlugsForSitemap(
       break;
     }
   }
-  return maxItems == null ? slugs : slugs.slice(0, maxItems);
+  return { kind: "ok", slugs: maxItems == null ? slugs : slugs.slice(0, maxItems) };
+}
+
+export async function fetchProductSlugsForSitemap(
+  maxItems?: number,
+): Promise<string[]> {
+  const result = await fetchProductSlugsForSitemapResult(maxItems);
+  return result.kind === "ok" ? result.slugs : [];
 }
