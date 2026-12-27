@@ -219,4 +219,6 @@ jobs:
           UVS_EXPECTED_WORKER_COMMIT: ${{ github.sha }}
           UVS_REQUIRE_CATALOG_PRODUCTS: "1"
           UVS_REQUIRE_CATALOG_BINDING: "1"
+          UVS_WORKER_SMOKE_ATTEMPTS: "3"
+          UVS_WORKER_SMOKE_DELAY_MS: "5000"
         run: pnpm exec node scripts/cloudflare-worker-smoke.mjs --json
