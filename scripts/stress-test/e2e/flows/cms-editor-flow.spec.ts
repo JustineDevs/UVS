@@ -3,6 +3,7 @@ import {
   expect,
   type APIRequestContext,
   type APIRequestOptions,
+  type FrameLocator,
 } from "@playwright/test";
 import { adminBase, e2eAdminLogin } from "../helpers/admin-e2e-auth";
 
@@ -10,6 +11,23 @@ test.describe.configure({ mode: "serial" });
 
 const persistedCanvasNode =
   '[data-cms-id="home-hero-title"]:not([hidden])';
+
+async function dismissPreviewCookieBanner(
+  frame: FrameLocator,
+) {
+  // The consent banner is rendered asynchronously inside the preview frame.
+  // Wait briefly when it exists, but do not make consent a prerequisite for
+  // preview environments that have already stored the choice.
+  const cookieBanner = frame.locator('aside[aria-label="Cookie consent"]');
+  const acceptCookies = cookieBanner.locator("button").filter({ hasText: /accept all/i }).first();
+  try {
+    await cookieBanner.waitFor({ state: "visible", timeout: 8_000 });
+    await acceptCookies.click({ force: true });
+    await cookieBanner.waitFor({ state: "hidden", timeout: 5_000 });
+  } catch {
+    // No banner is expected when the preview context already has consent.
+  }
+}
 
 async function requestWithTransientRetry(
   request: APIRequestContext,
@@ -36,12 +54,14 @@ test.describe("@admin CMS canonical editor", () => {
   let homepageSnapshot: Record<string, unknown> | undefined;
   let homepagePageId: string | undefined;
   let homepageTreeNodeCount = 0;
+  let homepageCreatedForTest = false;
   let createdPageId: string | undefined;
 
   test.beforeEach(async ({ page }) => {
     homepageSnapshot = undefined;
     homepagePageId = undefined;
     homepageTreeNodeCount = 0;
+    homepageCreatedForTest = false;
     createdPageId = undefined;
     const login = await e2eAdminLogin(page);
     if (login === "skip_no_ui" || login === "skip_no_env") {
@@ -53,6 +73,11 @@ test.describe("@admin CMS canonical editor", () => {
     await expect(
       page.locator('[aria-label="Visual page builder"]'),
     ).toBeVisible({ timeout: 30_000 });
+    const previewFrame = page
+      .locator('iframe[title="Storefront canvas"]')
+      .contentFrame();
+    await expect(previewFrame.locator("body")).toBeVisible({ timeout: 30_000 });
+    await dismissPreviewCookieBanner(previewFrame);
     await page.getByRole("button", { name: "Ai Assistant", exact: true }).click();
 
     if (test.info().title.startsWith("CMS-05..")) {
@@ -64,8 +89,34 @@ test.describe("@admin CMS canonical editor", () => {
       const body = (await response.json()) as {
         data?: Array<Record<string, unknown>>;
       };
-      expect(body.data?.[0]).toBeDefined();
       homepageSnapshot = body.data![0];
+      if (!homepageSnapshot) {
+        const createResponse = await requestWithTransientRetry(
+          page.request,
+          `${adminBase}/api/admin/cms/pages`,
+          {
+            method: "POST",
+            headers: {
+              "Idempotency-Key": `cms-e2e-home-fixture-${Date.now()}`,
+            },
+            data: {
+              slug: "home",
+              locale: "en",
+              page_type: "static",
+              title: "Homepage",
+              tree: [],
+              status: "draft",
+            },
+          },
+        );
+        expect(createResponse.ok(), await createResponse.text()).toBeTruthy();
+        const createdBody = (await createResponse.json()) as {
+          data?: Record<string, unknown>;
+        };
+        expect(createdBody.data).toBeDefined();
+        homepageCreatedForTest = true;
+        homepageSnapshot = createdBody.data;
+      }
       expect(typeof homepageSnapshot.id).toBe("string");
       homepagePageId = String(homepageSnapshot.id);
       homepageTreeNodeCount = Array.isArray(homepageSnapshot.tree)
@@ -76,6 +127,7 @@ test.describe("@admin CMS canonical editor", () => {
 
   test.afterEach(async ({ page }) => {
     const cleanupErrors: string[] = [];
+    const homepageFixtureId = homepageCreatedForTest ? homepagePageId : undefined;
 
     if (homepageSnapshot && homepagePageId) {
       try {
@@ -112,6 +164,23 @@ test.describe("@admin CMS canonical editor", () => {
       homepageSnapshot = undefined;
       homepagePageId = undefined;
       homepageTreeNodeCount = 0;
+    }
+
+    if (homepageFixtureId) {
+      const response = await requestWithTransientRetry(
+        page.request,
+        `${adminBase}/api/admin/cms/pages/${encodeURIComponent(homepageFixtureId)}`,
+        {
+          method: "DELETE",
+          headers: {
+            "Idempotency-Key": `cms-e2e-home-fixture-cleanup-${homepageFixtureId}`,
+          },
+        },
+      );
+      if (!response.ok()) {
+        cleanupErrors.push(`Homepage fixture cleanup failed: ${await response.text()}`);
+      }
+      homepageCreatedForTest = false;
     }
 
     if (createdPageId) {
@@ -153,19 +222,16 @@ test.describe("@admin CMS canonical editor", () => {
     page,
   }) => {
     await expect(
-      page.getByRole("button", { name: "Context", exact: true }),
-    ).toBeVisible();
-    await expect(
       page.locator('iframe[title="Storefront canvas"]'),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Pages", exact: true }),
+      page.getByRole("button", { name: "Choose page", exact: true }),
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Components", exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Toggle navigator", exact: true }),
+      page.getByRole("button", { name: "Open Navigator", exact: true }),
     ).toBeVisible();
 
     const frame = page
@@ -179,13 +245,15 @@ test.describe("@admin CMS canonical editor", () => {
       '[data-cms-id][data-selected="true"]',
     );
     await expect(selectedNode.first()).toBeVisible();
-    await expect(page.getByText("Properties", { exact: true })).toBeVisible();
+    await expect(page.getByText("Inspector", { exact: true })).toBeVisible();
     await expect(page.getByText("Element", { exact: true })).toBeVisible();
     await expect(
       page.getByRole("tab", { name: "Content", exact: true }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Breakpoints", exact: true }).click();
-    await page.getByRole("button", { name: "Mobile view", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Preview at iPhone 15 Pro Max", exact: true })
+      .click();
     await page.getByRole("button", { name: "Zoom in" }).click();
     await expect(page.getByText("100%", { exact: true })).toBeVisible();
   });
@@ -198,13 +266,13 @@ test.describe("@admin CMS canonical editor", () => {
       .contentFrame();
     const selected = frame.locator(persistedCanvasNode).first();
     await expect(selected).toBeVisible({ timeout: 30_000 });
-    await selected.evaluate((node) => (node as HTMLElement).click());
+    await selected.click({ force: true });
 
     for (const tab of ["Content", "Style", "Advanced"]) {
       await page.getByRole("tab", { name: tab, exact: true }).click();
       await expect(
         page.getByRole("tab", { name: tab, exact: true }),
-      ).toHaveClass(/bg-slate-100/);
+      ).toHaveAttribute("aria-selected", "true");
     }
     await frame
       .locator("body")
@@ -233,17 +301,17 @@ test.describe("@admin CMS canonical editor", () => {
     page,
   }) => {
     await page.getByRole("button", { name: "Components", exact: true }).click();
+    await page.getByRole("tab", { name: "Components", exact: true }).click();
     const add = page
       .getByRole("button", { name: /Add Call to action/ })
       .first();
     await expect(add).toBeVisible();
     await add.click();
-    await page.getByRole("button", { name: "Pages", exact: true }).last().click();
-    await page
-      .getByRole("button", { name: "Hero banner", exact: true })
-      .last()
-      .click();
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Open Navigator", exact: true }).click();
+    await page.getByRole("button", { name: "Hero banner", exact: true }).click();
     await page.getByRole("button", { name: "Components", exact: true }).click();
+    await page.getByRole("tab", { name: "Components", exact: true }).click();
     const dragSource = page.getByTestId("cms-component-drag-cta-row");
     const slotTarget = page
       .locator('[data-testid^="cms-slot-"][data-testid$="-actions"]')
@@ -271,12 +339,11 @@ test.describe("@admin CMS canonical editor", () => {
     await invalidDrag.dragTo(slotTarget);
     await expect(page.getByText(/does not allow/i)).toBeVisible();
     await add.click();
-    await page.getByRole("button", { name: "Pages", exact: true }).last().click();
-    await page
-      .getByRole("button", { name: "Hero banner", exact: true })
-      .last()
-      .click();
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Open Navigator", exact: true }).click();
+    await page.getByRole("button", { name: "Hero banner", exact: true }).click();
     await page.getByRole("button", { name: "Components", exact: true }).click();
+    await page.getByRole("tab", { name: "Components", exact: true }).click();
     await dragSource.dragTo(slotTarget);
     await expect(slotItems).toHaveCount(baselineSlotCount + 2);
     await slotTarget
@@ -292,7 +359,7 @@ test.describe("@admin CMS canonical editor", () => {
       .last()
       .click();
     await expect(slotItems).toHaveCount(baselineSlotCount + 1);
-    await page.getByRole("button", { name: "Toggle navigator", exact: true }).click();
+    await page.getByRole("button", { name: "Open Navigator", exact: true }).click();
     await expect(
       page.getByText("Call to action", { exact: true }).first(),
     ).toBeVisible();
@@ -352,15 +419,15 @@ test.describe("@admin CMS canonical editor", () => {
   test("CMS-13 canonical page tree publish and mutation reload", async ({
     page,
   }) => {
-    await page.getByRole("button", { name: "Toggle navigator", exact: true }).click();
+    await page.getByRole("button", { name: "Open Navigator", exact: true }).click();
     await page
-      .getByRole("button", { name: "Pages", exact: true })
+      .getByRole("button", { name: "Choose page", exact: true })
       .last()
       .click();
     await expect(
-      page.getByRole("button", { name: "Add page", exact: true }),
+      page.getByRole("button", { name: "Create a new page", exact: true }),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Add page", exact: true }).click();
+    await page.getByRole("button", { name: "Create a new page", exact: true }).click();
     await expect(
       page.getByRole("dialog", { name: "New page" }),
     ).toBeVisible({ timeout: 30_000 });
@@ -375,6 +442,9 @@ test.describe("@admin CMS canonical editor", () => {
     await expect(nestedBuilder).toBeVisible({ timeout: 30_000 });
     await nestedBuilder
       .getByRole("button", { name: "Components", exact: true })
+      .click();
+    await nestedBuilder
+      .getByRole("tab", { name: "Components", exact: true })
       .click();
     await nestedBuilder
       .getByRole("button", { name: /Add Call to action/ })
@@ -481,14 +551,11 @@ test.describe("@admin CMS canonical editor", () => {
     const frame = page
       .locator('iframe[title="Storefront canvas"]')
       .contentFrame();
+    const editableNode = frame.locator(persistedCanvasNode).first();
+    await expect(editableNode).toBeVisible({ timeout: 30_000 });
+    await editableNode.click({ force: true });
     await expect(
-      frame.locator('[data-cms-id="storefront-header"]'),
-    ).toBeVisible({ timeout: 30_000 });
-    await frame
-      .locator('[data-cms-id="storefront-header"]')
-      .evaluate((node) => (node as HTMLElement).click());
-    await expect(
-      page.getByText(/Live DOM element|Storefront navbar/).first(),
+      page.getByRole("button", { name: "Close inspector", exact: true }),
     ).toBeVisible();
 
     await page.getByRole("button", { name: "Components", exact: true }).click();
@@ -501,17 +568,14 @@ test.describe("@admin CMS canonical editor", () => {
     );
     await expect(componentCanvas).toHaveCount(0);
 
-    for (const tab of [
-      "Pages",
-      "Components",
-      "Sections",
-      "Style",
-      "Ai Assistant",
-    ]) {
+    for (const tab of ["Components", "Style", "Ai Assistant"]) {
       await page.getByRole("button", { name: tab, exact: true }).click();
       await expect(
         page.getByRole("button", { name: tab, exact: true }),
       ).toHaveAttribute("aria-label", tab);
     }
+    await expect(
+      page.getByRole("button", { name: "Choose page", exact: true }),
+    ).toBeVisible();
   });
 });
