@@ -214,7 +214,17 @@ function PancakeIntegrationContent({
 
 export default function PancakeIntegrationCard() {
   const { data: shopsResponse, error: shopsError, mutate } = useSWR<Response>("/api/admin/integrations/pancake?resource=shops", fetcher, { revalidateOnFocus: false });
-  const { data: bindingResponse, mutate: mutateBinding } = useSWR<BindingResponse>("/api/admin/integrations/pancake/bindings", bindingFetcher, { revalidateOnFocus: false });
+  const { data: bindingResponse, mutate: mutateBinding } = useSWR<BindingResponse>(
+    "/api/admin/integrations/pancake/bindings",
+    bindingFetcher,
+    {
+      revalidateOnFocus: false,
+      // Reconciliation can span multiple bounded Worker jobs. Keep the
+      // operator view truthful while it is running, then stop polling once a
+      // terminal state is persisted.
+      refreshInterval: (latest) => latest?.binding?.reconcileStatus === "running" ? 3_000 : 0,
+    },
+  );
   const shops = Array.isArray(shopsResponse?.data) ? shopsResponse.data as Shop[] : [];
   const [shopId, setShopId] = useState("");
   const [resource, setResource] = useState("orders");
