@@ -444,6 +444,42 @@ test("public storefront catalog returns only mapped Webcake variations", async (
   assert.equal(freshResponse.headers.get("Cache-Control"), "no-store");
 });
 
+test("public storefront catalog exposes a bounded distinct-product slug projection", async () => {
+  let catalogSql = "";
+  let catalogValues: readonly unknown[] = [];
+  const database = { async query<T extends Record<string, unknown>>(sql: string, values: readonly unknown[] = []) {
+    if (sql.includes("GROUP BY v.pancake_product_id")) {
+      catalogSql = sql;
+      catalogValues = values;
+      return { rows: [
+        { pancake_product_id: "p1", product_name: "Studio Guitar", updated_at: "2026-12-20T00:00:00Z", total_count: "2" },
+        { pancake_product_id: "p2", product_name: "Stage Piano", updated_at: "2026-12-19T00:00:00Z", total_count: "2" },
+      ] as unknown as T[], rowCount: 2 };
+    }
+    if (sql.includes("pancake_catalog_shop_bindings")) return { rows: [{ shop_id: "shop-a", reconcile_status: "completed" }] as unknown as T[], rowCount: 1 };
+    return { rows: [] as unknown as T[], rowCount: 0 };
+  }, async end() {} };
+  const response = await handlePancakeStorefrontCatalogRequest(
+    new Request("https://store.test/store/pancake/catalog?projection=slugs&limit=2&offset=0"),
+    database,
+    { DEFAULT_ORGANIZATION_ID: "org-a" },
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    products: [
+      { id: "p1", title: "Studio Guitar", handle: "studio-guitar-p1" },
+      { id: "p2", title: "Stage Piano", handle: "stage-piano-p2" },
+    ],
+    count: 2,
+    limit: 2,
+    offset: 0,
+  });
+  assert.match(catalogSql, /COUNT\(\*\) OVER\(\)/);
+  assert.match(catalogSql, /GROUP BY v\.pancake_product_id/);
+  assert.equal(catalogValues.at(-2), 2);
+  assert.equal(catalogValues.at(-1), 0);
+});
+
 test("public storefront catalog serializes inventory quantities as numbers", async () => {
   const database = { async query<T extends Record<string, unknown>>(sql: string) {
     if (sql.includes("platform_runtime_settings")) return { rows: [{ payload: { featureFlags: { pancakeCatalogReadPreview: true } } }] as unknown as T[], rowCount: 1 };

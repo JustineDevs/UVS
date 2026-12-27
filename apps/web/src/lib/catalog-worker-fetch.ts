@@ -38,6 +38,8 @@ export type CatalogQuery = {
   includeMetadata?: boolean;
   /** Skip the global filtered count when the caller only renders products. */
   includeCount?: boolean;
+  /** Request the bounded product identity projection used by sitemap generation. */
+  slugOnly?: boolean;
   revalidate?: number;
 };
 
@@ -425,6 +427,7 @@ export async function fetchWorkerProducts(
   if (options.fresh || options.revalidate === 0) params.set("fresh", "1");
   if (options.includeMetadata) params.set("includeMetadata", "1");
   if (options.includeCount === false) params.set("includeCount", "0");
+  if (options.slugOnly) params.set("projection", "slugs");
   const request = async (requestParams: URLSearchParams) =>
     fetchCatalog(`${base}?${requestParams}`, {
       headers: { Accept: "application/json" },
@@ -835,20 +838,30 @@ export async function fetchProductSlugsForSitemap(
   if (!workerApiBaseUrl()) return [];
   const slugs: string[] = [];
   const seenSlugs = new Set<string>();
+  // Product metadata is intentionally excluded here. The catalog's full card
+  // projection can exceed the shared 1 MiB JSON safety limit even when the
+  // catalog is healthy, while sitemap generation only needs the public slug.
   const pageSize = 100;
   for (
     let offset = 0;
     maxItems == null || slugs.length < maxItems;
     offset += pageSize
   ) {
-    const result = await fetchWorkerProducts(pageSize, { offset });
+    const result = await fetchWorkerProducts(pageSize, { offset, slugOnly: true });
     if (result.kind !== "ok") return [];
     for (const product of result.products)
       if (product.slug && !seenSlugs.has(product.slug)) {
         seenSlugs.add(product.slug);
         slugs.push(product.slug);
       }
-    if (result.products.length < pageSize) break;
+    const targetCount = maxItems == null
+      ? result.total
+      : Math.min(maxItems, result.total);
+    if (targetCount > 0) {
+      if (slugs.length >= targetCount) break;
+    } else if (result.products.length < pageSize) {
+      break;
+    }
   }
   return maxItems == null ? slugs : slugs.slice(0, maxItems);
 }
