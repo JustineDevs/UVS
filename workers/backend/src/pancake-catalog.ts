@@ -391,6 +391,7 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
   )].slice(0, 8);
   const sort = url.searchParams.get("sort")?.trim() ?? "newest";
   const fresh = url.searchParams.get("fresh") === "1";
+  const slugOnly = url.searchParams.get("projection") === "slugs";
   const binding = await database.query<{ shop_id: string; reconcile_status?: string; reconcile_completed_at?: string | null; reconcile_last_fetched_count?: number | null }>("SELECT shop_id,reconcile_status,reconcile_completed_at,reconcile_last_fetched_count FROM public.pancake_catalog_shop_bindings WHERE organization_id=$1 AND enabled=true ORDER BY shop_id LIMIT 1", [organizationId]);
   if (!binding.rows[0]) return json({ error: "pancake_shop_not_configured" }, 404);
   const healthError = pancakeCatalogHealthError(env, binding.rows[0]);
@@ -430,7 +431,46 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
   const maxPriceParam = url.searchParams.get("maxPrice");
   const maxPrice = maxPriceParam === null || maxPriceParam.trim() === "" ? null : Number(maxPriceParam);
   if (maxPrice !== null && Number.isFinite(maxPrice) && maxPrice >= 0) { values.push(maxPrice); filters.push(`COALESCE(v.price_major::numeric,0)<=$${values.length}`); }
-  const orderBy = sort === "name_asc" ? "name ASC" : sort === "price_asc" ? "price_major::numeric ASC NULLS LAST" : sort === "price_desc" ? "price_major::numeric DESC NULLS LAST" : "updated_at DESC";
+
+  if (slugOnly) {
+    const slugRows = await database.query<Record<string, unknown>>(`WITH eligible AS (
+      SELECT v.pancake_product_id,
+        COALESCE(p.name,v.name) AS product_name,
+        MAX(v.updated_at) AS updated_at
+      FROM public.pancake_catalog_variation_projection v
+      LEFT JOIN public.pancake_catalog_read_projection p
+        ON p.organization_id=v.organization_id
+        AND p.shop_id=v.shop_id
+        AND p.pancake_product_id=v.pancake_product_id
+      WHERE ${filters.join(" AND ")}
+      GROUP BY v.pancake_product_id, COALESCE(p.name,v.name)
+    ), paged AS (
+      SELECT pancake_product_id,product_name,updated_at,COUNT(*) OVER() AS total_count
+      FROM eligible
+      ORDER BY updated_at DESC NULLS LAST, pancake_product_id
+      LIMIT $${values.length + 1} OFFSET $${values.length + 2}
+    )
+    SELECT * FROM paged`, [...values, requestedLimit, offset]);
+    const products = slugRows.rows.map((row) => {
+      const id = String(row.pancake_product_id);
+      const title = String(row.product_name ?? "Unnamed product");
+      return { id, title, handle: storefrontSlug(title, id) };
+    });
+    return json({
+      products,
+      count: Number(slugRows.rows[0]?.total_count ?? 0),
+      limit: requestedLimit,
+      offset,
+    }, 200, { "Cache-Control": PUBLIC_CATALOG_CACHE_CONTROL });
+  }
+
+  const productOrderBy = sort === "name_asc"
+    ? "MIN(name) ASC"
+    : sort === "price_asc"
+      ? "MIN(price_major::numeric) ASC NULLS LAST"
+      : sort === "price_desc"
+        ? "MAX(price_major::numeric) DESC NULLS LAST"
+        : "MAX(updated_at) DESC NULLS LAST";
   const includeTotalCount = handles.length === 0 && names.length === 0 && url.searchParams.get("includeCount") !== "0";
   // Return the page and its product count in one database round trip. The old
   // implementation ran an identical filtered join again for COUNT(DISTINCT),
@@ -446,14 +486,29 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
     FROM public.pancake_catalog_variation_projection v
     LEFT JOIN public.pancake_catalog_read_projection p ON p.organization_id=v.organization_id AND p.shop_id=v.shop_id AND p.pancake_product_id=v.pancake_product_id
     WHERE ${filters.join(" AND ")}
+  ), product_page AS (
+    SELECT pancake_product_id,
+      MIN(name) AS product_name,
+      MIN(price_major::numeric) AS minimum_price,
+      MAX(price_major::numeric) AS maximum_price,
+      MAX(updated_at) AS latest_updated_at,
+      ROW_NUMBER() OVER (ORDER BY ${productOrderBy}, pancake_product_id) AS product_rank
+    FROM eligible
+    GROUP BY pancake_product_id
+    ORDER BY ${productOrderBy}, pancake_product_id
+    LIMIT $${values.length + 1} OFFSET $${values.length + 2}
   ), paged AS (
-    SELECT * FROM eligible ORDER BY ${orderBy} LIMIT $${values.length + 1} OFFSET $${values.length + 2}
+    SELECT eligible.*, product_page.product_rank
+    FROM eligible
+    INNER JOIN product_page USING (pancake_product_id)
   ), paged_with_inventory AS (
     SELECT paged.*, GREATEST(COALESCE(paged.remain_quantity,0)-COALESCE(checkout_holds.reserved_quantity,0),0) AS computed_remain_quantity
     FROM paged
     LEFT JOIN LATERAL (SELECT COALESCE(SUM(h.quantity),0) AS reserved_quantity FROM public.checkout_inventory_holds h WHERE h.organization_id=paged.organization_id AND h.variant_id=paged.pancake_variation_id AND h.status='active' AND h.expires_at>now()) checkout_holds ON true
   )
-  SELECT paged_with_inventory.*${includeTotalCount ? ",(SELECT COUNT(DISTINCT pancake_product_id)::text FROM eligible) AS total_count" : ""} FROM paged_with_inventory`, [...values, requestedLimit * 10, offset]),
+  SELECT paged_with_inventory.*${includeTotalCount ? ",(SELECT COUNT(DISTINCT pancake_product_id)::text FROM eligible) AS total_count" : ""}
+  FROM paged_with_inventory
+  ORDER BY product_rank, updated_at DESC NULLS LAST, pancake_variation_id`, [...values, requestedLimit, offset]),
     catalogMetadataPromise ?? Promise.resolve(undefined),
   ]);
   const freshImages = new Map<string, Array<{ url: string; alt?: string }>>();

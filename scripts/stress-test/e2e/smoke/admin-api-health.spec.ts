@@ -50,17 +50,23 @@ test.describe("Admin API — unauthenticated requests return 401", () => {
 });
 
 test.describe("Admin API — authenticated requests return 200", () => {
-  test.skip(
-    process.env.E2E_ADMIN_AUTH !== "1" ||
-      !process.env.ADMIN_ALLOWED_EMAILS ||
-      !process.env.AUTH_SECRET,
-    "Skipped: set E2E_ADMIN_AUTH=1 with ADMIN_ALLOWED_EMAILS and AUTH_SECRET after e2e:ensure-staff",
-  );
-
   for (const route of selectedAdminApiRoutes) {
     test(`GET ${route} returns 200 with valid session`, async ({ page, request }) => {
+      const configured =
+        process.env.E2E_ADMIN_AUTH === "1" &&
+        Boolean(process.env.ADMIN_ALLOWED_EMAILS) &&
+        Boolean(process.env.AUTH_SECRET);
+      if (!configured) {
+        if (process.env.CI_STRICT_E2E === "1" || process.env.UVS_E2E_REQUIRE_ADMIN === "1") {
+          throw new Error("Admin API E2E prerequisites are missing. Configure E2E_ADMIN_AUTH, ADMIN_ALLOWED_EMAILS, AUTH_SECRET, and e2e:ensure-staff.");
+        }
+        test.skip(true, "Skipped: set E2E_ADMIN_AUTH=1 with ADMIN_ALLOWED_EMAILS and AUTH_SECRET after e2e:ensure-staff");
+      }
       const result = await e2eAdminLogin(page);
       if (result !== "ok") {
+        if (process.env.CI_STRICT_E2E === "1" || process.env.UVS_E2E_REQUIRE_ADMIN === "1") {
+          throw new Error(`Admin API E2E prerequisites are missing: ${result}. Configure E2E_ADMIN_AUTH, ADMIN_ALLOWED_EMAILS, AUTH_SECRET, and e2e:ensure-staff.`);
+        }
         test.skip(true, `Admin login not available: ${result}`);
         return;
       }

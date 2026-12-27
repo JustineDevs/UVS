@@ -11,8 +11,8 @@
     {
       "id": "cross-app-health",
       "prerequisites": ["storefront", "admin dev"],
-      "steps": ["storefront /api/health", "admin /admin probe"],
-      "outputs": ["both apps respond"],
+      "steps": ["storefront /api/health", "storefront /api/health/sop", "human sitemap state", "admin /admin probe", "unauthenticated admin API guard"],
+      "outputs": ["storefront, Worker, CMS route, and admin boundary respond with truthful states"],
       "tags": ["@cross-app"]
     },
     {
@@ -34,7 +34,7 @@
     {
       "from": "storefront order placement",
       "to": "admin /admin/orders visibility",
-      "note": "Full projection requires seeded Webcake catalog, checkout completion, and a Webcake order; harness verifies routes and health when order is absent."
+      "note": "Full projection requires seeded Webcake catalog, checkout completion, and a Webcake order; the harness verifies storefront, Worker, CMS, and admin boundaries while order reflection remains an explicitly sandbox-mutation scenario."
     }
   ]
 }

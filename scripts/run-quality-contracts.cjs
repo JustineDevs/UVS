@@ -18,6 +18,7 @@ const commands = [
   "pnpm run check:secret-file-permissions",
   "pnpm run check:route-ownership",
   "pnpm run check:route-state",
+  "pnpm run check:site-map-runtime",
   "pnpm run check:storefront-client",
   "pnpm run check:migration-boundary",
   "pnpm run check:responsive-contract",

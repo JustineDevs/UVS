@@ -80,6 +80,8 @@ export const adminRequestContracts = {
   "post /internal/invalidate-commerce-state":
     schemas.internalCommerceInvalidationSchema,
   "post /checkout/pancake-order": schemas.pancakeOrderRequestSchema,
+  "post /checkout/pancake-preview": schemas.pancakeCheckoutPreviewRequestSchema,
+  "patch /admin/reviews/{id}": schemas.adminReviewPatchRequestSchema,
   "post /cms/preview/session": schemas.cmsPreviewSessionRequestSchema,
 } as const;
 
@@ -94,6 +96,7 @@ export const adminResponseContracts = {
   "get /admin/runtime-settings": schemas.adminRuntimeSettingsResponseSchema,
   "put /admin/runtime-settings": schemas.adminRuntimeSettingsResponseSchema,
   "get /admin/integration-health": schemas.adminIntegrationHealthResponseSchema,
+  "get /admin/segments": schemas.adminSegmentsResponseSchema,
   "get /admin/roles": schemas.adminRolesResponseSchema,
   "get /auth/session": schemas.authSessionResponseSchema,
   "get /health": schemas.healthResponseSchema,
@@ -128,6 +131,8 @@ export const adminResponseContracts = {
   "post /internal/invalidate-commerce-state":
     schemas.commerceInvalidationResponseSchema,
   "post /checkout/pancake-order": schemas.pancakeOrderResponseSchema,
+  "post /checkout/pancake-preview": schemas.pancakeCheckoutPreviewResponseSchema,
+  "post /webhooks/cms": schemas.cmsWebhookResponseSchema,
   "post /cms/preview/session": schemas.cmsPreviewSessionResponseSchema,
   "get /account/privacy/export": schemas.accountPrivacyExportResponseSchema,
   "post /forms/{formKey}": schemas.cmsFormSubmissionResponseSchema,

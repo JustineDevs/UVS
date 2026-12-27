@@ -74,6 +74,79 @@ export const pancakeOrderRequestSchema = z
   })
   .passthrough();
 
+export const pancakeCheckoutPreviewRequestSchema = z
+  .object({
+    lines: z
+      .array(
+        z.object({
+          variantId: z.string().trim().min(1),
+          quantity: z.number().int().positive(),
+        }),
+      )
+      .min(1)
+      .max(50),
+    shippingAddress: z.record(z.string(), z.unknown()),
+    fullName: z.string().trim().optional(),
+    phone: z.string().trim().optional(),
+    shippingMethodId: z.string().trim().optional(),
+  })
+  .passthrough();
+
+export const adminReviewPatchRequestSchema = z
+  .object({
+    status: z.enum(["pending", "approved", "rejected", "hidden"]),
+    moderation_note: z.string().max(2_000).optional(),
+    shadow_banned: z.boolean().optional(),
+    expected_updated_at: z.string().datetime().optional(),
+  })
+  .strict();
+
+export const adminSegmentsResponseSchema = z
+  .object({
+    segments: z
+      .array(
+        z
+          .object({
+            id: z.string(),
+            name: z.string(),
+            member_count: z.number().int().min(0),
+          })
+          .strict(),
+      )
+      .max(500),
+  })
+  .strict();
+
+export const pancakeCheckoutPreviewResponseSchema = z
+  .object({
+    subtotal: z.number().min(0).optional(),
+    taxTotal: z.number().min(0).optional(),
+    shippingTotal: z.number().min(0).optional(),
+    discountTotal: z.number().min(0).optional(),
+    total: z.number().min(0).optional(),
+    currencyCode: z.string().length(3).optional(),
+    quoteFingerprint: z.string().length(64).optional(),
+    variantIds: z.array(z.string()).max(50).optional(),
+    productIds: z.array(z.string()).max(50).optional(),
+    shippingMethodIds: z.array(z.string()).max(20).optional(),
+    regionId: z.string().nullable().optional(),
+    shippingOptions: z.array(z.record(z.string(), z.unknown())).max(20).optional(),
+    appliedShippingOptionId: z.string().optional(),
+    shippingServiceability: z.record(z.string(), z.unknown()).optional(),
+    paymentMethods: z.record(z.string(), z.boolean()).optional(),
+  })
+  .passthrough();
+
+export const cmsWebhookResponseSchema = z
+  .object({
+    ok: z.literal(true),
+    duplicate: z.boolean(),
+    eventId: z.string(),
+    paths: z.array(z.string()).max(100),
+    tags: z.array(z.string()).max(100),
+  })
+  .strict();
+
 export const pancakeOrderResponseSchema = z.record(z.string(), z.unknown());
 
 export const cmsPreviewSessionRequestSchema = z

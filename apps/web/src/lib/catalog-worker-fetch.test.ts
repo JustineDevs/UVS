@@ -7,6 +7,8 @@ import {
   fetchRelatedProducts,
   fetchWorkerProducts,
   fetchProductsPage,
+  fetchProductSlugsForSitemap,
+  fetchProductSlugsForSitemapResult,
   fetchVariantFacets,
   mapWorkerCatalogProduct,
   sortImageAvailableFirst,
@@ -303,6 +305,83 @@ test("uses the published projection when a storefront read has bounded revalidat
     const result = await fetchWorkerProducts(24, { revalidate: 30 });
     assert.equal(result.kind, "ok");
     assert.equal(new URL(requestUrl).searchParams.has("fresh"), false);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousApiUrl === undefined) delete process.env.API_URL;
+    else process.env.API_URL = previousApiUrl;
+  }
+});
+
+test("uses bounded catalog pages when building product sitemap slugs", async () => {
+  const previousApiUrl = process.env.API_URL;
+  const previousFetch = globalThis.fetch;
+  process.env.API_URL = "https://worker.test";
+  const requests: string[] = [];
+  globalThis.fetch = async (input) => {
+    requests.push(String(input));
+    const offset = new URL(String(input)).searchParams.get("offset");
+    return new Response(
+      JSON.stringify({
+        products: [
+          {
+            id: offset === "0" ? "prod_1" : "prod_2",
+            title: offset === "0" ? "Studio Guitar" : "Stage Piano",
+            handle: offset === "0" ? "studio-guitar" : "stage-piano",
+            metadata: { provider_payload: "x".repeat(100_000) },
+            variants: [{ id: offset === "0" ? "variant_1" : "variant_2" }],
+          },
+        ],
+        count: 2,
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    );
+  };
+
+  try {
+    const slugs = await fetchProductSlugsForSitemap(10);
+    assert.deepEqual(slugs, ["studio-guitar", "stage-piano"]);
+    assert.equal(new URL(requests[0] ?? "https://worker.test").searchParams.get("limit"), "100");
+    assert.equal(new URL(requests[0] ?? "https://worker.test").searchParams.get("projection"), "slugs");
+    assert.equal(new URL(requests[1] ?? "https://worker.test").searchParams.get("offset"), "100");
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousApiUrl === undefined) delete process.env.API_URL;
+    else process.env.API_URL = previousApiUrl;
+  }
+});
+
+test("keeps sitemap catalog failures distinct from a genuinely empty catalog", async () => {
+  const previousApiUrl = process.env.API_URL;
+  const previousFetch = globalThis.fetch;
+  process.env.API_URL = "https://worker.test";
+  globalThis.fetch = async () => new Response("upstream unavailable", { status: 503 });
+
+  try {
+    const result = await fetchProductSlugsForSitemapResult(10);
+    assert.equal(result.kind, "service_error");
+    assert.match(result.message, /503/);
+    assert.deepEqual(await fetchProductSlugsForSitemap(10), []);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousApiUrl === undefined) delete process.env.API_URL;
+    else process.env.API_URL = previousApiUrl;
+  }
+});
+
+test("does not turn an oversized Worker response into a healthy empty catalog", async () => {
+  const previousApiUrl = process.env.API_URL;
+  const previousFetch = globalThis.fetch;
+  process.env.API_URL = "https://worker.test";
+  globalThis.fetch = async () =>
+    new Response(JSON.stringify({ products: [] }), {
+      status: 200,
+      headers: { "content-length": String(1_048_577) },
+    });
+
+  try {
+    const result = await fetchWorkerProducts(20, {});
+    assert.equal(result.kind, "service_error");
+    assert.match(result.message, /invalid or oversized/);
   } finally {
     globalThis.fetch = previousFetch;
     if (previousApiUrl === undefined) delete process.env.API_URL;
