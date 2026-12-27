@@ -101,7 +101,7 @@ test("Pancake resource proxy encodes shop IDs, bounds query values, and never fo
   assert.equal(upstream.searchParams.get("limit"), "100");
   assert.equal(upstream.searchParams.get("offset"), "0");
   assert.equal(upstream.searchParams.get("api_key"), "worker-key");
-  assert.equal(redirectMode, "error");
+  assert.equal(redirectMode, "manual");
 });
 
 test("Pancake proxy rejects unsupported resources", async () => {

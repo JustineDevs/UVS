@@ -1,0 +1,48 @@
+meta {
+  name: Get configured Pancake shops
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{workerBaseUrl}}/api/admin/integrations/pancake?resource=shops
+  body: none
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{adminBearerToken}}
+}
+
+tests {
+  test("returns a bounded shop integration contract", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 401, 403, 503]);
+    expect(res.getBody()).to.be.an("object");
+    expect(res.getHeader("x-request-id")).to.be.a("string");
+    expect(res.getHeader("cache-control")).to.equal("no-store");
+  });
+
+  test("authenticated shop reads expose normalized shop rows", function () {
+    if (res.getStatus() !== 200) return;
+    const body = res.getBody();
+    expect(body.configured).to.equal(true);
+    expect(body.provider).to.equal("pancake_pos");
+    expect(body.resource).to.equal("shops");
+    expect(body.data).to.be.an("array");
+    for (const shop of body.data) {
+      expect(shop.id).to.be.a("number");
+      expect(shop.name).to.be.a("string");
+      expect(shop.pages).to.be.an("array");
+    }
+  });
+}
+
+docs {
+  Read-only owner/admin integration discovery. The Worker calls Pancake server-side,
+  returns only the configured shop, and normalizes page metadata without exposing the API key.
+  Source: workers/backend/src/pancake-admin.ts
+}
