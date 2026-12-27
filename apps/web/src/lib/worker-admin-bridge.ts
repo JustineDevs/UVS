@@ -36,7 +36,9 @@ type WorkerAdminContextResult =
  * authenticated server session and membership ledger.
  */
 export async function createInternalWorkerAdminToken(session: Session): Promise<string | null> {
-  const secret = process.env.JWT_SECRET?.trim();
+  // Admin routes in the Worker verify CMS_ADMIN_JWT_SECRET. JWT_SECRET is the
+  // customer/order token and must not be used to mint an admin credential.
+  const secret = process.env.CMS_ADMIN_JWT_SECRET?.trim();
   if (!secret) return null;
 
   const email = session.user.email?.trim().toLowerCase();
