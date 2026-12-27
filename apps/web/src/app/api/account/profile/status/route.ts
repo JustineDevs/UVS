@@ -80,6 +80,16 @@ export async function GET() {
         signal: AbortSignal.timeout(15_000),
       });
       if (!response.ok) {
+        if (response.status === 401) {
+          // The browser session can outlive the short-lived Worker token. This
+          // is an authentication boundary, not a service outage: let the
+          // client restart sign-in instead of trapping the customer behind a
+          // generic retry screen.
+          return profileStatusJson(
+            { authenticated: false, complete: false },
+            { headers: privateNoStore },
+          );
+        }
         return profileStatusJson(
           {
             authenticated: true,
