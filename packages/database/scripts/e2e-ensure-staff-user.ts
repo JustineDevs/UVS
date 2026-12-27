@@ -42,7 +42,14 @@ async function main(): Promise<void> {
   }
 
   async function ensureOrganizationMembership(userId: string): Promise<void> {
-    const organizationId = "e2e-admin";
+    // Reuse the local Preview tenant when one is configured. Creating a second
+    // active membership for an already-provisioned admin makes the server-side
+    // tenant resolver fail closed because it cannot safely choose a tenant.
+    const organizationId =
+      process.env.UVS_E2E_LOCAL_ORGANIZATION_ID?.trim() ||
+      process.env.DEFAULT_ORGANIZATION_ID?.trim() ||
+      process.env.CMS_ORGANIZATION_ID?.trim() ||
+      "uvs-preview";
     const { error: organizationError } = await supabase
       .from("organizations")
       .upsert(
