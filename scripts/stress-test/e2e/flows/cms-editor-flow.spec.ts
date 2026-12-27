@@ -65,6 +65,9 @@ test.describe("@admin CMS canonical editor", () => {
     createdPageId = undefined;
     const login = await e2eAdminLogin(page);
     if (login === "skip_no_ui" || login === "skip_no_env") {
+      if (process.env.CI_STRICT_E2E === "1" || process.env.UVS_E2E_REQUIRE_ADMIN === "1") {
+        throw new Error(`CMS E2E prerequisites are missing: ${login}. Configure E2E_ADMIN_AUTH, ADMIN_ALLOWED_EMAILS, AUTH_SECRET, and e2e:ensure-staff.`);
+      }
       test.skip(true, "Admin E2E auth is not configured.");
     }
     await page.goto(`${adminBase}/admin/cms/builder`, {

@@ -438,10 +438,54 @@ test("public storefront catalog returns only mapped Webcake variations", async (
   assert.deepEqual(valuesSeen[1]?.slice(0, 3), ["org-a", "shop-a", "%Piano%"]);
   assert.match(catalogSql, /checkout_inventory_holds/);
   assert.match(catalogSql, /total_count/);
+  assert.match(catalogSql, /product_page AS/);
+  assert.match(catalogSql, /GROUP BY pancake_product_id/);
+  assert.match(catalogSql, /INNER JOIN product_page USING \(pancake_product_id\)/);
   assert.match(catalogSql, /GREATEST\(COALESCE\(paged\.remain_quantity,0\)/);
   assert.match(catalogSql, /FROM paged/);
   const freshResponse = await handlePancakeStorefrontCatalogRequest(new Request("https://store.test/store/pancake/catalog?fresh=1"), database, { DEFAULT_ORGANIZATION_ID: "org-a" });
   assert.equal(freshResponse.headers.get("Cache-Control"), "no-store");
+});
+
+test("public storefront catalog paginates complete products instead of variation rows", async () => {
+  let catalogSql = "";
+  let catalogValues: readonly unknown[] = [];
+  const database = { async query<T extends Record<string, unknown>>(sql: string, values: readonly unknown[] = []) {
+    if (sql.includes("SELECT v.pancake_product_id")) {
+      catalogSql = sql;
+      catalogValues = values;
+    }
+    if (sql.includes("pancake_catalog_shop_bindings")) {
+      return { rows: [{ shop_id: "shop-a", reconcile_status: "completed" }] as unknown as T[], rowCount: 1 };
+    }
+    return { rows: [{
+      pancake_product_id: "p2",
+      pancake_variation_id: "v2-a",
+      name: "Second product",
+      price_major: "12999",
+      price_minor_unit_scale: 0,
+      currency_code: "PHP",
+      remain_quantity: 4,
+      availability: "available",
+      variation_metadata: {},
+      images: [],
+      product_metadata: {},
+      total_count: "3",
+    }] as unknown as T[], rowCount: 1 };
+  }, async end() {} };
+
+  const response = await handlePancakeStorefrontCatalogRequest(
+    new Request("https://store.test/store/pancake/catalog?limit=1&offset=1"),
+    database,
+    { DEFAULT_ORGANIZATION_ID: "org-a" },
+  );
+  assert.equal(response.status, 200);
+  assert.match(catalogSql, /product_page AS/);
+  assert.match(catalogSql, /GROUP BY pancake_product_id/);
+  assert.match(catalogSql, /ROW_NUMBER\(\) OVER/);
+  assert.match(catalogSql, /INNER JOIN product_page USING \(pancake_product_id\)/);
+  assert.equal(catalogValues.at(-2), 1, "page size must be a product count");
+  assert.equal(catalogValues.at(-1), 1, "offset must be a product offset");
 });
 
 test("public storefront catalog exposes a bounded distinct-product slug projection", async () => {
