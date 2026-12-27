@@ -459,7 +459,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 503]
-      x-source-sha256: 31ffbb8c3d09e3bb89dd3273953addd9f1a314fdb9a5f748313961a85bc61b3d
+      x-source-sha256: 895863933d58930e8ecba7522d5626a8eb9a4c65470923b7afce799bf7780d99
       security:
         - CustomerSession: []
       responses:
@@ -6716,7 +6716,7 @@ components:
       type: object
       additionalProperties: true
       description: "Response contract for GET /account/profile/status. Runtime source: apps/web/src/app/api/account/profile/status/route.ts."
-      x-source-sha256: 31ffbb8c3d09e3bb89dd3273953addd9f1a314fdb9a5f748313961a85bc61b3d
+      x-source-sha256: 895863933d58930e8ecba7522d5626a8eb9a4c65470923b7afce799bf7780d99
       x-contract-inference: runtime-zod
       x-contract-status: executable
     get_admin_campaigns_idResponse:
