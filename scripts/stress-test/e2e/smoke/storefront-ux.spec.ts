@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 
 import { gotoFirstCatalogPdp } from "../helpers/storefront";
 import { setViewport } from "../helpers/viewports";
+import { strictCatalog } from "../fixtures/env";
 
 async function skipIfCatalogUnavailable(page: import("@playwright/test").Page) {
   const alert = page
@@ -9,6 +10,9 @@ async function skipIfCatalogUnavailable(page: import("@playwright/test").Page) {
     .filter({ hasText: /products are temporarily unavailable|shop cannot show products yet/i })
     .first();
   if (await alert.isVisible().catch(() => false)) {
+    if (strictCatalog()) {
+      throw new Error("Catalog E2E prerequisite missing: the storefront reported catalog unavailable.");
+    }
     test.skip(true, "Catalog data is unavailable in the current local environment");
     return true;
   }
@@ -246,6 +250,9 @@ test.describe("storefront UX and compliance", () => {
       .getByRole("status")
       .filter({ hasText: /Showing \d+–\d+ of \d+/ });
     if (!(await status.isVisible().catch(() => false))) {
+      if (strictCatalog()) {
+        throw new Error("Catalog E2E prerequisite missing: shop result range was not rendered.");
+      }
       test.skip(true, "No seeded catalog products available");
       return;
     }
@@ -418,10 +425,19 @@ test.describe("storefront UX and compliance", () => {
     page,
   }) => {
     const slug = await gotoFirstCatalogPdp(page);
-    if (!slug) test.skip(true, "No seeded catalog product available");
+    if (!slug) {
+      if (strictCatalog()) {
+        throw new Error("Catalog E2E prerequisite missing: no product is available for image zoom.");
+      }
+      test.skip(true, "No seeded catalog product available");
+      return;
+    }
 
     const trigger = page.getByRole("button", { name: /View larger:/ }).first();
     if (!(await trigger.isVisible().catch(() => false))) {
+      if (strictCatalog()) {
+        throw new Error("Catalog E2E prerequisite missing: selected product has no usable image for zoom.");
+      }
       test.skip(
         true,
         "The selected catalog product has no usable image to zoom.",

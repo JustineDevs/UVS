@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 
 import { expectCheckoutShellVisible, gotoFirstCatalogPdp } from "../helpers/storefront";
 import { setViewport } from "../helpers/viewports";
+import { strictCatalog } from "../fixtures/env";
 
 test.describe("Webcake-backed storefront smoke", () => {
   test("home renders the primary storefront navigation", async ({ page }) => {
@@ -19,6 +20,9 @@ test.describe("Webcake-backed storefront smoke", () => {
   test("first Webcake catalog product can open its detail page", async ({ page }) => {
     const slug = await gotoFirstCatalogPdp(page);
     if (!slug) {
+      if (strictCatalog()) {
+        throw new Error("Catalog E2E prerequisite missing: no published storefront product is available.");
+      }
       test.skip(true, "No published Webcake products are available for this environment.");
       return;
     }

@@ -14,6 +14,7 @@ export async function assertCrossAppHttpProbes(request: APIRequestContext): Prom
 
   const sop = await request.get("/api/health/sop");
   expect(sop.ok(), `/api/health/sop ${sop.status()}`).toBeTruthy();
+  expect(sop.headers()["content-type"], "/api/health/sop must return JSON; a protected HTML page usually means the preview gate is blocking the probe").toMatch(/application\/json/i);
   const sopBody = (await sop.json()) as { commerceSource?: unknown };
   expect(sopBody.commerceSource).toBe("cloudflare_worker");
 

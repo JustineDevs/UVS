@@ -1,12 +1,19 @@
 import { expect, test } from "@playwright/test";
 
 import { e2eAdminLogin, ensureE2eProfileComplete } from "../helpers/admin-e2e-auth";
+import { strictAdminE2e } from "../fixtures/env";
 
 test.describe("Authenticated account logout and session invalidation", () => {
   test("sign out invalidates private requests and persists after reload", async ({ page }) => {
-    test.skip(process.env.AUTH_DISABLED === "true", "Auth-disabled mode cannot prove real session invalidation.");
+    if (process.env.AUTH_DISABLED === "true") {
+      if (strictAdminE2e()) throw new Error("Account logout E2E requires real authentication; AUTH_DISABLED is enabled.");
+      test.skip(true, "Auth-disabled mode cannot prove real session invalidation.");
+    }
     const login = await e2eAdminLogin(page);
-    test.skip(login !== "ok", "A real local authenticated session is required for logout proof.");
+    if (login !== "ok") {
+      if (strictAdminE2e()) throw new Error(`Account logout E2E prerequisite missing: ${login}. Configure E2E admin auth.`);
+      test.skip(true, "A real local authenticated session is required for logout proof.");
+    }
     await ensureE2eProfileComplete(page);
 
     await page.goto("/account", { waitUntil: "domcontentloaded" });

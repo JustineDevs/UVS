@@ -6440,8 +6440,8 @@ paths:
       tags: ["Shop / Products"]
       x-source-path: "apps/web/src/app/api/shop/products/route.ts"
       x-permission: "not-applicable"
-      x-authentication-class: "unclassified"
-      x-authentication-metadata-status: not-documented
+      x-authentication-class: "public"
+      x-authentication-metadata-status: source-inferred
       x-tenant-scoped: false
       x-idempotency-required: false
       x-idempotency-persisted: true
@@ -6449,6 +6449,7 @@ paths:
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200]
       x-source-sha256: 2e44b2316680ecfe4feffd172722d27765aff643ff1f57e6c96267235f324aee
+      security: []
       responses:
         "200":
           description: Operation completed successfully.

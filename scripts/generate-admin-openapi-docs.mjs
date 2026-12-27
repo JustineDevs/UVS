@@ -56,7 +56,7 @@ function operationId(method, apiPath) {
 function authenticationMetadata(method, apiPath, source) {
   if (apiPath === "/auth/e2e") return { class: "local-e2e-credentials", schemes: [], status: "explicit" };
   if (apiPath === "/auth/callback") return { class: "oauth-callback", schemes: [], status: "source-inferred" };
-  if (apiPath === "/auth/session" || apiPath === "/catalog/product-default-variant" || apiPath === "/shop/product" || apiPath === "/shop/search-suggest" || apiPath === "/reviews/csrf" || apiPath === "/cart/bind-token" || apiPath === "/checkout/available-payment-methods") {
+  if (apiPath === "/auth/session" || apiPath === "/catalog/product-default-variant" || apiPath === "/shop/product" || apiPath === "/shop/products" || apiPath === "/shop/search-suggest" || apiPath === "/reviews/csrf" || apiPath === "/cart/bind-token" || apiPath === "/checkout/available-payment-methods") {
     return { class: "public", schemes: [], status: "source-inferred" };
   }
   if (["/cart/abandonment", "/checkout/commerce-telemetry", "/checkout/verify-stock"].includes(apiPath)) {
