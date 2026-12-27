@@ -1,5 +1,6 @@
 import "../runtime-logs-init";
 import { test, type APIRequestContext } from "@playwright/test";
+import { strictAdminE2e } from "../fixtures/env";
 
 export function storefrontHttpBase(): string {
   return process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000";
@@ -21,6 +22,9 @@ export async function skipUnlessStorefrontReachable(
     .get(`${base}/api/health`, { failOnStatusCode: false })
     .catch(() => null);
   if (!res?.ok()) {
+    if (strictAdminE2e()) {
+      throw new Error(`Storefront E2E prerequisite missing: ${base}/api/health is unavailable.`);
+    }
     test.skip(true, `Storefront not reachable at ${base} (start Next storefront)`);
   }
 }
@@ -33,6 +37,9 @@ async function skipUnlessWorkerReachable(
     .get(`${base}/healthz`, { failOnStatusCode: false })
     .catch(() => null);
   if (!res?.ok()) {
+    if (strictAdminE2e()) {
+      throw new Error(`Worker E2E prerequisite missing: ${base}/healthz is unavailable.`);
+    }
     test.skip(true, `Cloudflare Worker not reachable at ${base}`);
   }
 }

@@ -1,5 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { signInAsAdmin } from "../fixtures/admin-auth";
+import { strictAdminE2e } from "../fixtures/env";
+
+function skipOrFailWithoutAdmin(auth: string): void {
+  if (auth === "ok") return;
+  if (strictAdminE2e()) {
+    throw new Error(`Admin E2E prerequisite missing: ${auth}. Configure E2E_ADMIN_AUTH and staff fixtures.`);
+  }
+  test.skip(true, `Admin authentication unavailable: ${auth}`);
+}
 
 async function gotoWithRetry(page: Parameters<typeof signInAsAdmin>[0], route: string) {
   let lastError: unknown;
@@ -18,7 +27,7 @@ async function gotoWithRetry(page: Parameters<typeof signInAsAdmin>[0], route: s
 test.describe("admin responsive interactions", () => {
   test("mobile navigation opens, closes, and stays within the viewport", async ({ page }) => {
     const auth = await signInAsAdmin(page);
-    test.skip(auth !== "ok", `Admin authentication unavailable: ${auth}`);
+    skipOrFailWithoutAdmin(auth);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await gotoWithRetry(page, "/admin");
@@ -37,7 +46,7 @@ test.describe("admin responsive interactions", () => {
 
   test("narrow laptop header uses visible icon controls", async ({ page }) => {
     const auth = await signInAsAdmin(page);
-    test.skip(auth !== "ok", `Admin authentication unavailable: ${auth}`);
+    skipOrFailWithoutAdmin(auth);
 
     await page.setViewportSize({ width: 980, height: 926 });
     await gotoWithRetry(page, "/admin");
@@ -53,7 +62,7 @@ test.describe("admin responsive interactions", () => {
 
   test("product preview expands and closes without phone overflow", async ({ page }) => {
     const auth = await signInAsAdmin(page);
-    test.skip(auth !== "ok", `Admin authentication unavailable: ${auth}`);
+    skipOrFailWithoutAdmin(auth);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await gotoWithRetry(page, "/admin/catalog/new");
@@ -70,7 +79,7 @@ test.describe("admin responsive interactions", () => {
 
   test("order row actions do not collide with the order toolbar", async ({ page }) => {
     const auth = await signInAsAdmin(page);
-    test.skip(auth !== "ok", `Admin authentication unavailable: ${auth}`);
+    skipOrFailWithoutAdmin(auth);
 
     await page.setViewportSize({ width: 1280, height: 800 });
     await gotoWithRetry(page, "/admin/orders");
@@ -88,7 +97,7 @@ test.describe("admin responsive interactions", () => {
 
   test("campaign dialog remains contained and closable at phone width", async ({ page }) => {
     const auth = await signInAsAdmin(page);
-    test.skip(auth !== "ok", `Admin authentication unavailable: ${auth}`);
+    skipOrFailWithoutAdmin(auth);
 
     await page.setViewportSize({ width: 320, height: 568 });
     await gotoWithRetry(page, "/admin/campaigns");
@@ -115,7 +124,7 @@ test.describe("admin responsive interactions", () => {
 
   test("users dialog remains accessible and closable at phone width", async ({ page }) => {
     const auth = await signInAsAdmin(page);
-    test.skip(auth !== "ok", `Admin authentication unavailable: ${auth}`);
+    skipOrFailWithoutAdmin(auth);
 
     await page.setViewportSize({ width: 320, height: 568 });
     await gotoWithRetry(page, "/admin/users");
