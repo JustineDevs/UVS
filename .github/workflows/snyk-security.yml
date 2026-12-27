@@ -15,25 +15,44 @@ concurrency:
 permissions: {}
 
 jobs:
+  configuration:
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      enabled: ${{ steps.detect.outputs.enabled }}
+    steps:
+      - id: detect
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$SNYK_TOKEN" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  not-configured:
+    needs: configuration
+    if: ${{ needs.configuration.outputs.enabled != 'true' }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Report missing Snyk token
+        run: |
+          echo "Snyk dependency scanning is not configured: repository secret SNYK_TOKEN is absent."
+          echo "Configure SNYK_TOKEN to enable the dependency scan; this workflow does not claim a scan was run."
+
   dependency-scan:
     # Never expose SNYK_TOKEN to an untrusted fork pull request.
-    if: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (github.event_name != 'pull_request' || secrets.SNYK_TOKEN != '') }}
+    needs: configuration
+    if: ${{ needs.configuration.outputs.enabled == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      - name: Require Snyk token
-        env:
-          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-        run: |
-          set -euo pipefail
-          if [[ -z "$SNYK_TOKEN" ]]; then
-            echo "SNYK_TOKEN is not configured for this repository." >&2
-            exit 1
-          fi
 
       - name: Scan dependencies with Snyk
         uses: snyk/actions/node@9adf32b1121593767fc3c057af55b55db032dc04 # v1.0.0
