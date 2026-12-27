@@ -79,4 +79,4 @@ Running `pnpm exec playwright test` without the wrapper still creates a timestam
 
 ## Admin E2E
 
-Same as parent `scripts/stress-test/README.md`: `ADMIN_ALLOWED_EMAILS`, `AUTH_SECRET`, `pnpm e2e:ensure-staff`, and `E2E_ADMIN_AUTH=1` for the authenticated pass through `/sign-in/e2e`.
+Same as parent `scripts/stress-test/README.md`: `ADMIN_ALLOWED_EMAILS`, `AUTH_SECRET`, `pnpm e2e:ensure-staff`, `UVS_E2E_REAL_SESSION=1`, and `E2E_ADMIN_AUTH=1` for the authenticated pass through `/sign-in/e2e`.
