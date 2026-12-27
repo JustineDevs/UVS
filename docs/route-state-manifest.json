@@ -132,7 +132,7 @@
         "unauthorized": true,
         "failure": true,
         "retry": false,
-        "success": false
+        "success": true
       }
     },
     {
@@ -413,7 +413,7 @@
         "form": false,
         "loading": true,
         "empty": false,
-        "blocked": true,
+        "blocked": false,
         "unauthorized": false,
         "failure": true,
         "retry": false,
@@ -839,7 +839,7 @@
       }
     },
     {
-      "route": "/(public)",
+      "route": "/",
       "source": "apps/web/src/app/(public)/page.tsx",
       "client": false,
       "loadingBoundary": "apps/web/src/app/loading.tsx",
@@ -854,7 +854,7 @@
         "unauthorized": false,
         "failure": true,
         "retry": false,
-        "success": false
+        "success": true
       }
     },
     {
@@ -982,12 +982,12 @@
         "fetch": false,
         "form": false,
         "loading": true,
-        "empty": false,
+        "empty": true,
         "blocked": false,
         "unauthorized": false,
         "failure": true,
         "retry": false,
-        "success": false
+        "success": true
       }
     },
     {
@@ -1021,10 +1021,10 @@
         "form": false,
         "loading": true,
         "empty": false,
-        "blocked": false,
+        "blocked": true,
         "unauthorized": false,
         "failure": true,
-        "retry": false,
+        "retry": true,
         "success": false
       }
     },

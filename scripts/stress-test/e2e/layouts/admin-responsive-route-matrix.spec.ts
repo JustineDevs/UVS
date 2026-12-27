@@ -1,25 +1,17 @@
 import { expect, test } from "@playwright/test";
+import fs from "node:fs";
+import path from "node:path";
 import { signInAsAdmin } from "../fixtures/admin-auth";
 import { VIEWPORTS } from "../helpers/viewports";
 import { strictAdminE2e } from "../fixtures/env";
 
-const ADMIN_ROUTES = [
-  "/admin",
-  "/admin/api-reference",
-  "/admin/build",
-  "/admin/campaigns",
-  "/admin/cms",
-  "/admin/cms/builder",
-  "/admin/employees",
-  "/admin/reviews",
-  "/admin/roles",
-  "/admin/settings/integrations",
-  "/admin/settings/preferences",
-  "/admin/settings/runtime",
-  "/admin/settings/storefront",
-  "/admin/users",
-  "/admin/workflow",
-] as const;
+type RouteManifest = { entries: Array<{ route: string }> };
+const manifest = JSON.parse(
+  fs.readFileSync(path.join(process.cwd(), "docs/route-state-manifest.json"), "utf8"),
+) as RouteManifest;
+const ADMIN_ROUTES = manifest.entries
+  .map((entry) => entry.route)
+  .filter((route) => route.startsWith("/admin"));
 
 const VIEWPORT_CASES = Object.entries(VIEWPORTS) as Array<[
   keyof typeof VIEWPORTS,
