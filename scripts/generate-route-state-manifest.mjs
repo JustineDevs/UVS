@@ -14,7 +14,15 @@ async function walk(dir) {
   return files;
 }
 function routeFor(file) {
-  return `/${path.relative(appRoot, path.dirname(file)).split(path.sep).join("/").replace(/\([^)]*\)\//g, "").replace(/\[\[?\.\.\.[^\]]+\]?\]/g, "{catchAll}").replace(/\[([^\]]+)\]/g, "{$1}").replace(/\/+/g, "/")}`.replace(/\/$/, "") || "/";
+  const segments = path.relative(appRoot, path.dirname(file)).split(path.sep).filter(Boolean);
+  const routeSegments = segments
+    .filter((segment) => !/^\([^)]*\)$/.test(segment))
+    .map((segment) => {
+      if (/^\[\.\.\.(.+)\]$/.test(segment) || /^\[\[\.\.\.(.+)\]\]$/.test(segment)) return "{catchAll}";
+      if (/^\[(.+)\]$/.test(segment)) return `{${segment.slice(1, -1)}}`;
+      return segment;
+    });
+  return `/${routeSegments.join("/")}`.replace(/\/+/g, "/").replace(/\/$/, "") || "/";
 }
 const files = await walk(appRoot);
 const pages = files.filter((file) => path.basename(file) === "page.tsx");

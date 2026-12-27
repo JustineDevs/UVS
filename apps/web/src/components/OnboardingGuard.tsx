@@ -122,7 +122,7 @@ export function OnboardingGuard({ children }: { children: React.ReactNode }) {
     requiresStorefrontOnboarding(pathname)
   ) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center font-body text-sm text-on-surface-variant">
+      <div data-testid="onboarding-guard-loading" className="flex min-h-[40vh] items-center justify-center font-body text-sm text-on-surface-variant">
         Loading your profile…
       </div>
     );
@@ -135,7 +135,7 @@ export function OnboardingGuard({ children }: { children: React.ReactNode }) {
     requiresStorefrontOnboarding(pathname)
   ) {
     return (
-      <div className="mx-auto flex min-h-[40vh] max-w-md flex-col items-center justify-center gap-3 px-6 text-center font-body text-sm text-on-surface-variant">
+      <div data-testid="onboarding-guard-error" className="mx-auto flex min-h-[40vh] max-w-md flex-col items-center justify-center gap-3 px-6 text-center font-body text-sm text-on-surface-variant">
         <p>We could not verify your profile right now.</p>
         <button
           type="button"
