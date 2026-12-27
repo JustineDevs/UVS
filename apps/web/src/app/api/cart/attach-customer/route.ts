@@ -32,6 +32,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  // There is nothing to attach when the browser has no cart cookie. Return
+  // before consuming either rate-limit bucket; the sign-in synchronizer calls
+  // this endpoint for every authenticated storefront session.
+  const cartId = await readCartIdFromCookie();
+  if (!cartId) {
+    return NextResponse.json(cartAttachCustomerResponseSchema.parse({ ok: false, skipped: true }));
+  }
+
   const rl = await applyRateLimit(
     req,
     "cart-attach",
@@ -42,11 +50,6 @@ export async function POST(req: Request) {
 
   const userRl = await applyUserRateLimit(email, "cart-attach", 15, 60_000);
   if (!userRl.ok) return userRl.response;
-
-  const cartId = await readCartIdFromCookie();
-  if (!cartId) {
-    return NextResponse.json(cartAttachCustomerResponseSchema.parse({ ok: false, skipped: true }));
-  }
 
   try {
     const cartUrl = workerApiUrl(`/store/carts/${encodeURIComponent(cartId)}`);
