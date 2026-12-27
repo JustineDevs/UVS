@@ -3,7 +3,11 @@
 import { useSession } from "@/lib/auth-client";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { isExplicitGuestCheckout, requiresStorefrontOnboarding } from "./onboarding-guard-rules";
+import {
+  isExplicitGuestCheckout,
+  requiresStorefrontOnboarding,
+  shouldReauthenticateForProfileStatus,
+} from "./onboarding-guard-rules";
 import { useHydrated } from "@/lib/use-hydrated";
 
 export function OnboardingGuard({ children }: { children: React.ReactNode }) {
@@ -66,8 +70,18 @@ export function OnboardingGuard({ children }: { children: React.ReactNode }) {
           if (!response.ok) {
             throw new Error(`Profile status request failed (${response.status})`);
           }
-          const j = (await response.json()) as { complete?: boolean };
+          const j = (await response.json()) as {
+            authenticated?: boolean;
+            complete?: boolean;
+          };
           if (cancelled) return;
+          if (shouldReauthenticateForProfileStatus(j)) {
+            if (redirecting.current) return;
+            redirecting.current = true;
+            const next = `${pathname}${search ? `?${search}` : ""}`;
+            router.replace(`/login?callbackUrl=${encodeURIComponent(next)}`);
+            return;
+          }
           if (j.complete === true) {
             setChecked(true);
             return;
