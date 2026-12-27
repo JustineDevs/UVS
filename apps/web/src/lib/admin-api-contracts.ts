@@ -1661,6 +1661,7 @@ export const adminCampaignExecuteResponseSchema = z.union([
 ]);
 const pancakeResourceSchema = z.enum([
   "shops",
+  "catalog_quality",
   "orders",
   "customers",
   "products",
@@ -1698,6 +1699,21 @@ export const adminPancakeBindingCreateResponseSchema = z
     bindingId: z.string().min(1).max(200),
   })
   .strict();
+const adminPancakeBindingStatusSchema = z.object({
+  shopId: z.string().min(1).max(128),
+  currency: z.string().length(3),
+  enabled: z.boolean(),
+  reconcileStatus: z.enum(["idle", "running", "completed", "failed"]),
+  reconcileCompletedAt: z.string().datetime().nullable(),
+  lastFetchedCount: z.number().int().nonnegative(),
+  lastAppliedCount: z.number().int().nonnegative(),
+  lastError: z.string().max(500).nullable(),
+  updatedAt: z.string().datetime().nullable(),
+}).strict();
+export const adminPancakeBindingStatusResponseSchema = z.object({
+  ok: z.literal(true),
+  binding: adminPancakeBindingStatusSchema.nullable(),
+}).strict();
 export const adminPancakeReconcileSchema = z
   .object({
     reset: z.boolean().optional(),

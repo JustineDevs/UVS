@@ -420,6 +420,50 @@ test("Pancake binding management requires the explicit integration permission", 
   assert.deepEqual(await response.json(), { error: "forbidden" });
 });
 
+test("Pancake binding status exposes the live storefront projection state without credentials", async () => {
+  const statements: string[] = [];
+  const database = {
+    async query<T extends Record<string, unknown>>(sql: string) {
+      statements.push(sql);
+      return {
+        rows: [{
+          shop_id: "shop-a",
+          currency_code: "PHP",
+          enabled: true,
+          reconcile_status: "completed",
+          reconcile_completed_at: "2026-12-27T23:00:00.000Z",
+          reconcile_last_fetched_count: 12,
+          reconcile_last_applied_count: 10,
+          reconcile_last_error: null,
+          updated_at: "2026-12-27T23:00:01.000Z",
+        }] as unknown as T[],
+        rowCount: 1,
+      };
+    },
+    async end() {},
+  };
+  const request = new Request("https://worker.test/api/admin/integrations/pancake/bindings", {
+    headers: { Authorization: `Bearer ${await internalToken({ organization_id: "org-a", permissions: ["integrations:pancake:manage"] })}` },
+  });
+  const response = await handlePancakeBindingAdmin(request, database, { CMS_ADMIN_JWT_SECRET: "test-secret" });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    ok: true,
+    binding: {
+      shopId: "shop-a",
+      currency: "PHP",
+      enabled: true,
+      reconcileStatus: "completed",
+      reconcileCompletedAt: "2026-12-27T23:00:00.000Z",
+      lastFetchedCount: 12,
+      lastAppliedCount: 10,
+      lastError: null,
+      updatedAt: "2026-12-27T23:00:01.000Z",
+    },
+  });
+  assert.match(statements[0] ?? "", /reconcile_last_applied_count/);
+});
+
 test("public storefront catalog returns only mapped Webcake variations", async () => {
   const valuesSeen: unknown[][] = [];
   let catalogSql = "";

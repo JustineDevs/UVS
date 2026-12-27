@@ -215,6 +215,8 @@ export const adminResponseContracts = {
   "get /admin/integrations/pancake": schemas.adminPancakeIntegrationResponseSchema,
   "post /admin/integrations/pancake/bindings":
     schemas.adminPancakeBindingCreateResponseSchema,
+  "get /admin/integrations/pancake/bindings":
+    schemas.adminPancakeBindingStatusResponseSchema,
   "post /admin/integrations/pancake/{shopId}/reconcile":
     schemas.adminPancakeReconcileResponseSchema,
   "get /admin/reviews": schemas.adminReviewsResponseSchema,

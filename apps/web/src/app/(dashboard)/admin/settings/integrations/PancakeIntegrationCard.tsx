@@ -6,6 +6,18 @@ import { Button } from "@/components/ui/button";
 
 type Shop = { id: number; name: string; pages: Array<{ id: string; name: string; platform: string | null; autoCreateOrder: boolean | null }> };
 type Response = { configured: boolean; data: unknown; message?: string };
+type Binding = {
+  shopId: string;
+  currency: string;
+  enabled: boolean;
+  reconcileStatus: "idle" | "running" | "completed" | "failed";
+  reconcileCompletedAt: string | null;
+  lastFetchedCount: number;
+  lastAppliedCount: number;
+  lastError: string | null;
+  updatedAt: string | null;
+};
+type BindingResponse = { ok: true; binding: Binding | null };
 
 const fetcher = async (url: string) => {
   const controller = new AbortController();
@@ -20,6 +32,13 @@ const fetcher = async (url: string) => {
   } finally {
     window.clearTimeout(timeout);
   }
+};
+
+const bindingFetcher = async (url: string): Promise<BindingResponse> => {
+  const res = await fetch(url, { credentials: "include", cache: "no-store" });
+  const body = await res.json() as BindingResponse;
+  if (!res.ok) throw new Error("Storefront binding status could not be checked.");
+  return body;
 };
 
 type PancakeIntegrationContentProps = {
@@ -39,6 +58,7 @@ type PancakeIntegrationContentProps = {
     error?: Error;
     isLoading: boolean;
   };
+  bindingResponse?: BindingResponse;
 };
 
 type PancakeIntegrationControlsProps = Omit<
@@ -57,6 +77,7 @@ function PancakeIntegrationControls({
   action,
   actionMessage,
   resourceResponse,
+  bindingResponse,
 }: PancakeIntegrationControlsProps) {
   const resources = [
     "orders",
@@ -119,6 +140,23 @@ function PancakeIntegrationControls({
           </Button>
         </div>
       </div>
+      <div className="mt-3 rounded-md border border-neutral-200 bg-white p-3 text-xs" aria-live="polite">
+        <p className="font-semibold text-neutral-900">Storefront projection</p>
+        {!bindingResponse ? (
+          <p className="mt-1 text-neutral-500">Checking the active storefront binding…</p>
+        ) : bindingResponse.binding ? (
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-neutral-600">
+            <span>Shop {bindingResponse.binding.shopId}</span>
+            <span className={bindingResponse.binding.reconcileStatus === "completed" ? "text-green-700" : bindingResponse.binding.reconcileStatus === "failed" ? "text-red-700" : "text-amber-700"}>
+              {bindingResponse.binding.reconcileStatus === "completed" ? "Live projection" : bindingResponse.binding.reconcileStatus === "failed" ? "Sync failed" : `Sync ${bindingResponse.binding.reconcileStatus}`}
+            </span>
+            <span>{bindingResponse.binding.lastAppliedCount} catalog rows applied</span>
+          </div>
+        ) : (
+          <p className="mt-1 text-amber-700">Credentials are available, but no shop is bound to the storefront projection.</p>
+        )}
+        {bindingResponse?.binding?.lastError ? <p className="mt-1 text-red-700">{bindingResponse.binding.lastError}</p> : null}
+      </div>
       <div className="mt-4 grid gap-3 rounded-md border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-600 sm:grid-cols-3">
         <div>
           <p className="font-semibold text-neutral-900">Storefront</p>
@@ -176,6 +214,7 @@ function PancakeIntegrationContent({
 
 export default function PancakeIntegrationCard() {
   const { data: shopsResponse, error: shopsError, mutate } = useSWR<Response>("/api/admin/integrations/pancake?resource=shops", fetcher, { revalidateOnFocus: false });
+  const { data: bindingResponse, mutate: mutateBinding } = useSWR<BindingResponse>("/api/admin/integrations/pancake/bindings", bindingFetcher, { revalidateOnFocus: false });
   const shops = Array.isArray(shopsResponse?.data) ? shopsResponse.data as Shop[] : [];
   const [shopId, setShopId] = useState("");
   const [resource, setResource] = useState("orders");
@@ -216,6 +255,7 @@ export default function PancakeIntegrationCard() {
       if (!reconcile.ok) throw new Error("The catalog connection was saved, but reconciliation could not start.");
       setAction("idle");
       setActionMessage("Storefront catalog reconciliation started. Refresh the storefront after it completes.");
+      await mutateBinding();
     } catch (error) {
       setAction("error");
       setActionMessage(error instanceof Error ? error.message : "Catalog setup failed.");
@@ -229,8 +269,8 @@ export default function PancakeIntegrationCard() {
           <h2 className="text-base font-semibold">Commerce integration</h2>
           <p className="mt-1 max-w-2xl text-sm text-neutral-500">Use the connected commerce platform as the operational source for products, inventory, orders, customers, and delivery progress. This CMS keeps the storefront presentation and read-only integration context in sync.</p>
         </div>
-        <span className={`w-fit rounded-full px-2.5 py-1 text-xs font-medium ${shopsError ? "bg-red-50 text-red-700" : shopsResponse?.configured ? "bg-green-50 text-green-700" : "bg-neutral-100 text-neutral-500"}`}>
-          {shopsError ? "Unavailable" : shopsResponse ? (shopsResponse.configured ? "Connected" : "Not connected") : "Checking"}
+        <span className={`w-fit rounded-full px-2.5 py-1 text-xs font-medium ${shopsError ? "bg-red-50 text-red-700" : bindingResponse?.binding?.reconcileStatus === "completed" ? "bg-green-50 text-green-700" : shopsResponse?.configured ? "bg-amber-50 text-amber-700" : "bg-neutral-100 text-neutral-500"}`}>
+          {shopsError ? "Unavailable" : bindingResponse?.binding?.reconcileStatus === "completed" ? "Live" : shopsResponse ? (shopsResponse.configured ? "Credentials ready" : "Not connected") : "Checking"}
         </span>
       </div>
       <PancakeIntegrationContent
@@ -246,6 +286,7 @@ export default function PancakeIntegrationCard() {
         action={action}
         actionMessage={actionMessage}
         resourceResponse={resourceResponse}
+        bindingResponse={bindingResponse}
       />
     </section>
   );
