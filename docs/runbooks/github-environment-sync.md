@@ -45,6 +45,11 @@ UPSTASH_REDIS_REST_TOKEN
 non-secret API origin declared in `wrangler.jsonc`. Do not duplicate it in
 Vercel or GitHub secret stores.
 
+The repository-level `SNYK_TOKEN` secret is optional for deployment but required
+for the Snyk dependency scan. When it is absent, the Snyk workflow reports an
+explicit not-configured result and does not claim that a scan ran. Configure the
+token before treating Snyk coverage as part of the security evidence.
+
 ## Audit and repair workflow
 
 Run the name-only audit from a checkout with a GitHub token that can read

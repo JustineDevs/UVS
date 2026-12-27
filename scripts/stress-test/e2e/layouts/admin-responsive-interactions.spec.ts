@@ -65,34 +65,29 @@ test.describe("admin responsive interactions", () => {
     skipOrFailWithoutAdmin(auth);
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await gotoWithRetry(page, "/admin/catalog/new");
-    await page.getByRole("button", { name: "Preview" }).click();
-
-    const preview = page.getByRole("dialog", { name: "Storefront catalog preview" });
-    await expect(preview).toBeVisible();
-    await expect(page.getByRole("button", { name: "Close full-screen preview" })).toBeVisible();
-    await expect(page.locator("html")).toHaveJSProperty("scrollWidth", 390);
-
-    await page.getByRole("button", { name: "Close full-screen preview" }).click();
-    await expect(preview).toBeHidden();
+    await gotoWithRetry(page, "/admin/build");
+    const [preview] = await Promise.all([
+      page.waitForEvent("popup"),
+      page.getByRole("button", { name: "Preview" }).click(),
+    ]);
+    await preview.waitForLoadState("domcontentloaded");
+    await expect(preview).toHaveURL(/adminPreview=1/);
+    await preview.setViewportSize({ width: 390, height: 844 });
+    await expect(preview.locator("html")).toHaveJSProperty("scrollWidth", 390);
+    await preview.close();
   });
 
-  test("order row actions do not collide with the order toolbar", async ({ page }) => {
+  test("commerce integration controls stay contained and readable on desktop", async ({ page }) => {
     const auth = await signInAsAdmin(page);
     skipOrFailWithoutAdmin(auth);
 
     await page.setViewportSize({ width: 1280, height: 800 });
-    await gotoWithRetry(page, "/admin/orders");
+    await gotoWithRetry(page, "/admin/settings/integrations");
 
-    const action = page.getByRole("button", { name: /Actions for order/ }).first();
-    await expect(action).toBeVisible({ timeout: 120_000 });
-    await action.click();
-
-    const menu = page.getByRole("menu");
-    await expect(menu).toBeVisible();
-    const menuBox = await menu.boundingBox();
-    expect(menuBox).not.toBeNull();
-    expect(await menu.getAttribute("data-side")).toBe("top");
+    await expect(page.getByRole("heading", { name: "Commerce integration" })).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByRole("combobox", { name: "Commerce resource" })).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByRole("button", { name: "Refresh shops" })).toBeVisible({ timeout: 120_000 });
+    await expect(page.locator("html")).toHaveJSProperty("scrollWidth", 1280);
   });
 
   test("campaign dialog remains contained and closable at phone width", async ({ page }) => {

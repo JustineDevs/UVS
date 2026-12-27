@@ -62,7 +62,7 @@ const workerAdminBridgeIsAuthenticated =
   workerAdminBridgeEntryPointsAreAuthenticated &&
   workerAdminContextIsAuthenticated &&
   /async function createInternalWorkerAdminToken\(/.test(workerAdminBridge) &&
-  /process\.env\.JWT_SECRET\?\.trim\(\)/.test(workerAdminBridge) &&
+  /process\.env\.CMS_ADMIN_JWT_SECRET\?\.trim\(\)/.test(workerAdminBridge) &&
   /resolveStaffOrganization\(supabase,\s*email\)/.test(workerAdminBridge) &&
   /organization_id:\s*(?:organization|effectiveOrganization)\.id/.test(workerAdminBridge) &&
   /permissions:\s*session\.user\.permissions\s*\?\?\s*\[\]/.test(workerAdminBridge) &&

@@ -1,5 +1,33 @@
 # Operator notes: memory and production hardening
 
+## Current audit snapshot — 2026-12-28
+
+This section is the authoritative present-day evidence for this document. The
+dated snapshots farther below are retained as history and must not be used as
+current route, schema, deployment, or coverage counts.
+
+- `pnpm run check:admin-openapi`: 81 route operations match the checked-in
+  reference; 169 schemas are executable, 0 are heuristic, and 0 are unresolved.
+- `pnpm run check:admin-openapi-source`: 298 operation hashes match the current
+  route tree.
+- `pnpm run check:route-ownership`: 94 API route files have explicit ownership;
+  no unsafe Worker-origin database imports were found.
+- `pnpm run check:route-state`: 58 page routes have loading and error
+  boundaries. Static state signals are loading 58, empty 4, blocked 16,
+  unauthorized 16, failure 58, retry 7, and success 14. This is source
+  evidence; authenticated browser verification remains a separate requirement.
+- PRs #108, #109, #110, and #111 were merged only after their required checks
+  and unresolved-conversation gates passed. PR #110's Snyk workflow reports
+  `not-configured` because `SNYK_TOKEN` is absent; it does not claim a Snyk scan.
+- Preview Worker deployment evidence is read-only and commit-bound to
+  `origin/dev`; provider-backed payment, logistics, and hosted interactive
+  browser execution remain unproven unless separately recorded against the
+  intended sandbox.
+
+Run `pnpm run quality:contracts` and the focused browser/provider checks after
+route, deployment, or integration changes. Do not replace this snapshot with
+numbers copied from the historical sections below.
+
 ## Historical production checkpoint — 2026-10-01
 
 This checkpoint described the earlier COD-only rollout and is retained for audit
@@ -23,12 +51,13 @@ opening the database or calling Pancake. `INTERNAL_API_KEY` must therefore be
 present in the Next deployment environment and as a Cloudflare Worker secret
 in both Preview and Production. Never expose it as `NEXT_PUBLIC_*`.
 
-## Fresh verification snapshot — 2026-12-26
+## Historical verification snapshot — 2026-12-26
 
-The latest local generation produced 128 OpenAPI operations, 148 executable
+The local generation at that time produced 128 OpenAPI operations, 148 executable
 schemas, 2 heuristic schemas, 0 unresolved schemas, and 278 matching
 source hashes. The checked admin subset reports 80 route operations. This
-supersedes the older numeric snapshots below.
+section is retained for history and is superseded by the current audit snapshot
+above.
 
 The checked-in OpenAPI reference is generated from the current route tree. The
 current contract reports 128 total operations, 148 executable schemas, 2

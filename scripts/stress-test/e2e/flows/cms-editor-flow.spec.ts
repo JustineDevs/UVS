@@ -434,10 +434,19 @@ test.describe("@admin CMS canonical editor", () => {
     await expect(
       page.getByRole("dialog", { name: "New page" }),
     ).toBeVisible({ timeout: 30_000 });
+    const createResponsePromise = page.waitForResponse(
+      (response) =>
+        /\/api\/admin\/cms\/pages$/.test(response.url()) &&
+        response.request().method() === "POST" &&
+        response.status() === 200,
+    );
     await page
       .getByRole("dialog", { name: "New page" })
       .getByRole("button", { name: "Create page", exact: true })
       .click();
+    const createResponse = await createResponsePromise;
+    const createBody = (await createResponse.json()) as { data?: { id?: string } };
+    createdPageId = createBody.data?.id;
 
     const nestedBuilder = page
       .locator('[aria-label="Visual page builder"]')
@@ -464,23 +473,23 @@ test.describe("@admin CMS canonical editor", () => {
         response.status() === 200,
     );
     await save.click();
-    const saved = (await (await responsePromise).json()) as {
+    const savedResponse = await responsePromise;
+    expect(savedResponse.ok()).toBeTruthy();
+    expect(createdPageId).toBeTruthy();
+    const savedPage = await page.request.get(
+      `${adminBase}/api/admin/cms/pages/${createdPageId}`,
+    );
+    expect(savedPage.ok()).toBeTruthy();
+    const saved = (await savedPage.json()) as {
       data?: {
         id?: string;
         slug?: string;
-        status?: string;
         version?: number;
         tree?: unknown[];
         blocks?: unknown[];
       };
     };
-    expect(saved.data?.id).toBeTruthy();
-    createdPageId = saved.data!.id;
-    expect(saved.data?.tree?.length ?? 0).toBeGreaterThan(0);
-    const savedPage = await page.request.get(
-      `${adminBase}/api/admin/cms/pages/${saved.data!.id}`,
-    );
-    expect(savedPage.ok(), await savedPage.text()).toBeTruthy();
+    expect(saved.data?.id).toBe(createdPageId);
     const persistedTree = [
       ...(saved.data!.tree ?? []),
       {

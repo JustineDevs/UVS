@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import {
   blockFromComponentInstance,
@@ -16,6 +15,7 @@ import { getCachedProductBySlug } from "@/lib/cached-product";
 import { fetchProductsPage } from "@/lib/catalog-fetch";
 import { isDirectVideoUrl, youtubeEmbedUrl } from "@/lib/product-media";
 import { shouldUnoptimizeImage } from "@/lib/image-helpers";
+import { CmsMediaImage } from "@/components/CmsMediaImage";
 
 const visualRootStyleProperties = new Set([
   "display", "position", "width", "height", "min-width", "max-width",
@@ -291,7 +291,7 @@ async function renderCmsBlocks(
           >
             {imageUrl ? (
               <div className="relative aspect-[21/9] w-full">
-                <Image
+                <CmsMediaImage
                   data-cms-id={`${b.id}::image`}
                   data-cms-label="Hero image"
                   data-cms-url-prop="imageUrl"
@@ -373,7 +373,7 @@ async function renderCmsBlocks(
             className="overflow-hidden rounded-xl"
           >
             <div className="relative aspect-video w-full">
-              <Image
+              <CmsMediaImage
                 data-cms-id={`${b.id}::media`}
                 data-cms-label="Image"
                 data-cms-prop="alt"
@@ -443,7 +443,7 @@ async function renderCmsBlocks(
           >
             {mediaSlot ?? (imageUrl ? (
               <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-surface-container-low">
-                <Image
+                <CmsMediaImage
                   data-cms-id={`${b.id}::media`}
                   data-cms-label="Image"
                   data-cms-prop="imageAlt"

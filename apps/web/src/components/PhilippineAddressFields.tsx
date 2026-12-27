@@ -235,10 +235,10 @@ export function PhilippineAddressFields({ address, onChange, idPrefix = "shippin
     const province = provinces.find((item) => item.psgc_code === code);
     onChange({ ...address, province: province?.name ?? (selectedRegion?.name ?? ""), city: "", barangay: "" });
   };
-  const selectClass = "mt-1 w-full rounded border border-outline-variant/30 bg-surface-container-lowest px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-60";
+  const selectClass = "mt-1 min-w-0 w-full rounded border border-outline-variant/30 bg-surface-container-lowest px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-60";
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
       <section className="relative overflow-hidden rounded-2xl border border-outline-variant/25 bg-transparent p-4 shadow-[0_12px_28px_rgba(15,23,42,0.06)] sm:col-span-2" aria-labelledby={`${idPrefix}-address-assistance-title`} data-testid={`${idPrefix}-address-assistance`}>
         <div className="pr-12">
           <div className="flex min-w-0 items-start gap-3">
@@ -257,22 +257,22 @@ export function PhilippineAddressFields({ address, onChange, idPrefix = "shippin
           {googleState === "error" ? <span className="mt-1 block text-xs font-normal text-on-surface-variant">Search is unavailable right now. You can continue below.</span> : null}
         </div> : null}
       </section>
-      <label className="block text-sm font-medium text-primary sm:col-span-2" htmlFor={`${idPrefix}-line1`}>
+      <label className="block min-w-0 text-sm font-medium text-primary sm:col-span-2" htmlFor={`${idPrefix}-line1`}>
         Street address
         <input id={`${idPrefix}-line1`} required maxLength={200} className="mt-1 w-full rounded border border-outline-variant/30 bg-surface-container-lowest px-3 py-2 text-sm" value={address.line1} onChange={(e) => update("line1", e.target.value)} name="shipping-address-line1" autoComplete="shipping address-line1" />
       </label>
-      <label className="block text-sm font-medium text-primary sm:col-span-2" htmlFor={`${idPrefix}-line2`}>
+      <label className="block min-w-0 text-sm font-medium text-primary sm:col-span-2" htmlFor={`${idPrefix}-line2`}>
         Apartment, unit, or landmark <span className="font-normal text-on-surface-variant">(optional)</span>
         <input id={`${idPrefix}-line2`} maxLength={200} className="mt-1 w-full rounded border border-outline-variant/30 bg-surface-container-lowest px-3 py-2 text-sm" value={address.line2 ?? ""} onChange={(e) => update("line2", e.target.value)} name="shipping-address-line2" autoComplete="shipping address-line2" />
       </label>
-      <label className="block text-sm font-medium text-primary" htmlFor={`${idPrefix}-region`}>
+      <label className="block min-w-0 text-sm font-medium text-primary" htmlFor={`${idPrefix}-region`}>
         Region
         <select id={`${idPrefix}-region`} required className={selectClass} value={regionCode} onChange={(e) => changeRegion(e.target.value)} autoComplete="shipping address-level1">
           <option value="">Select region</option>
           {regions.map((area) => <option key={area.psgc_code} value={area.psgc_code}>{area.name}</option>)}
         </select>
       </label>
-      <label className="block text-sm font-medium text-primary" htmlFor={`${idPrefix}-province`}>
+      <label className="block min-w-0 text-sm font-medium text-primary" htmlFor={`${idPrefix}-province`}>
         Province
         <select id={`${idPrefix}-province`} required className={selectClass} value={provinceCode} onChange={(e) => changeProvince(e.target.value)} disabled={!regionCode || loading === "province"} autoComplete="shipping address-level1">
           <option value="">{loading === "province" ? "Loading provinces…" : "Select province"}</option>
@@ -280,21 +280,21 @@ export function PhilippineAddressFields({ address, onChange, idPrefix = "shippin
           {provinces.map((area) => <option key={area.psgc_code} value={area.psgc_code}>{area.name}</option>)}
         </select>
       </label>
-      <label className="block text-sm font-medium text-primary" htmlFor={`${idPrefix}-city`}>
+      <label className="block min-w-0 text-sm font-medium text-primary" htmlFor={`${idPrefix}-city`}>
         City or municipality
         <select id={`${idPrefix}-city`} required className={selectClass} value={localityCode} onChange={(e) => { const code = e.target.value; dispatch({ type: "localityCode", value: code }); const locality = localities.find((item) => item.psgc_code === code); onChange({ ...address, city: locality?.name ?? "", barangay: "" }); }} disabled={!regionCode || loading === "locality"} autoComplete="shipping address-level2">
           <option value="">{loading === "locality" ? "Loading cities…" : "Select city or municipality"}</option>
           {localities.map((area) => <option key={area.psgc_code} value={area.psgc_code}>{optionLabel(area)}</option>)}
         </select>
       </label>
-      <label className="block text-sm font-medium text-primary" htmlFor={`${idPrefix}-barangay`}>
+      <label className="block min-w-0 text-sm font-medium text-primary" htmlFor={`${idPrefix}-barangay`}>
         Barangay
         <select id={`${idPrefix}-barangay`} required className={selectClass} value={address.barangay ?? ""} onChange={(e) => update("barangay", e.target.value)} disabled={!localityCode || loading === "barangay"} autoComplete="shipping address-level3">
           <option value="">{loading === "barangay" ? "Loading barangays…" : "Select barangay"}</option>
           {barangays.map((area) => <option key={area.psgc_code} value={area.name}>{area.name}</option>)}
         </select>
       </label>
-      <label className="block text-sm font-medium text-primary" htmlFor={`${idPrefix}-postal-code`}>
+      <label className="block min-w-0 text-sm font-medium text-primary" htmlFor={`${idPrefix}-postal-code`}>
         Postal code
         <input id={`${idPrefix}-postal-code`} required inputMode="numeric" pattern="[0-9]{4}" maxLength={4} title="Enter a 4-digit Philippine postal code" className="mt-1 w-full rounded border border-outline-variant/30 bg-surface-container-lowest px-3 py-2 text-sm" value={address.postalCode ?? ""} onChange={(e) => update("postalCode", e.target.value.replace(/\D/g, "").slice(0, 4))} name="shipping-address-postal-code" autoComplete="shipping postal-code" />
       </label>

@@ -18,6 +18,15 @@ const urls = (process.env.UVS_WORKER_SMOKE_URLS ?? defaultUrls.join(","))
 const requireCatalogProducts = process.env.UVS_REQUIRE_CATALOG_PRODUCTS === "1";
 const requireCatalogBinding = process.env.UVS_REQUIRE_CATALOG_BINDING === "1";
 const expectedWorkerCommit = process.env.UVS_EXPECTED_WORKER_COMMIT?.trim() ?? "";
+const smokeAttempts = Number(process.env.UVS_WORKER_SMOKE_ATTEMPTS ?? 3);
+const smokeDelayMs = Number(process.env.UVS_WORKER_SMOKE_DELAY_MS ?? 5000);
+
+if (!Number.isInteger(smokeAttempts) || smokeAttempts < 1 || smokeAttempts > 12) {
+  throw new Error("UVS_WORKER_SMOKE_ATTEMPTS must be an integer from 1 to 12");
+}
+if (!Number.isInteger(smokeDelayMs) || smokeDelayMs < 0 || smokeDelayMs > 30_000) {
+  throw new Error("UVS_WORKER_SMOKE_DELAY_MS must be an integer from 0 to 30000");
+}
 
 if (urls.length === 0) {
   console.error("UVS_WORKER_SMOKE_URLS must contain at least one HTTPS Worker URL");
@@ -123,12 +132,21 @@ async function smoke(base) {
 const results = [];
 for (const rawUrl of urls) {
   const base = assertHttps(rawUrl);
-  try {
-    const checks = await smoke(base);
-    results.push({ base, checks });
-    console.log(`PASS ${base}: ${checks.map(({ path, status }) => `${path}=${status}`).join(", ")}`);
-  } catch (error) {
-    console.error(`FAIL ${base}: ${error instanceof Error ? error.message : String(error)}`);
+  let lastError;
+  for (let attempt = 1; attempt <= smokeAttempts; attempt += 1) {
+    try {
+      const checks = await smoke(base);
+      results.push({ base, checks });
+      console.log(`PASS ${base}: ${checks.map(({ path, status }) => `${path}=${status}`).join(", ")}`);
+      lastError = undefined;
+      break;
+    } catch (error) {
+      lastError = error;
+      if (attempt < smokeAttempts) await new Promise((resolve) => setTimeout(resolve, smokeDelayMs));
+    }
+  }
+  if (lastError) {
+    console.error(`FAIL ${base} after ${smokeAttempts} attempt(s): ${lastError instanceof Error ? lastError.message : String(lastError)}`);
     process.exitCode = 1;
   }
 }

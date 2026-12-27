@@ -249,7 +249,7 @@ export function AccountAddressesEditor({
                         </button>
                       </div>
                     </div>
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
                       <div className="sm:col-span-2">
                         <label htmlFor={`account-address-${index}-full-name`} className="text-sm font-medium text-primary">
                           Full name

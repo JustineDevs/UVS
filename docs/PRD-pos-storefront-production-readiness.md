@@ -112,7 +112,7 @@ Observed POS order controls and fields:
 
 Required storefront mapping:
 
-- Checkout sends variant IDs, quantities, customer identity, phone, email, shipping address, delivery note, shipping method, payment method COD, and an idempotency key.
+- Checkout sends variant IDs, quantities, customer identity, phone, email, shipping address, delivery note, shipping method, the selected enabled payment method, and an idempotency key.
 - Worker creates the order in Pancake and records the external order ID.
 - Confirmation displays the external order reference safely.
 - Account orders and tracking map POS status to a stable storefront status enum.
@@ -122,13 +122,22 @@ Required storefront mapping:
 
 Observed POS state includes COD order totals. POS settings also expose QR/manual transfer and automatic-payment configuration.
 
-For this release:
+Current runtime contract:
 
-- Public storefront exposes COD only.
-- Storefront and Worker reject all non-COD payment modes.
-- No card, QR, bank-transfer, or prepayment UI may be reachable from checkout.
-- POS order payload must explicitly identify COD.
-- Any future payment method requires a separate design, security review, and production gate.
+- Public checkout exposes COD plus the HitPay card and QR Ph methods only when
+  those methods are enabled by the Worker quote and configured in the merchant
+  account.
+- The Worker owns payment-method allowlisting, idempotency, and webhook
+  verification. The browser cannot mark an order paid.
+- Pancake POS remains the authority for COD collection and fulfillment. HitPay
+  is the authority for hosted card/QR payment completion, with the Worker
+  projection updated only by verified provider state.
+- Any additional payment method requires a separate design, security review,
+  and production gate.
+
+Historical note: this dossier previously described a COD-only release. That
+description is retained in repository history, but it is no longer the current
+runtime contract.
 
 ### 3.5 Shipping dossier
 

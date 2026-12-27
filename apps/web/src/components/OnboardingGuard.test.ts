@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   isExplicitGuestCheckout,
   requiresStorefrontOnboarding,
+  shouldReauthenticateForProfileStatus,
 } from "./onboarding-guard-rules";
 
 test("onboarding only gates profile-dependent storefront flows", () => {
@@ -25,4 +26,10 @@ test("explicit guest checkout is exempt from the authenticated profile guard", (
 
 test("guest checkout bypasses the render-time profile loading gate", () => {
   assert.equal(isExplicitGuestCheckout("/checkout", "guest=1"), true);
+});
+
+test("expired Worker authentication restarts sign-in instead of onboarding", () => {
+  assert.equal(shouldReauthenticateForProfileStatus({ authenticated: false }), true);
+  assert.equal(shouldReauthenticateForProfileStatus({ authenticated: true }), false);
+  assert.equal(shouldReauthenticateForProfileStatus({}), false);
 });
