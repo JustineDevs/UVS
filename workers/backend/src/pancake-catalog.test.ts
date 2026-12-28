@@ -248,6 +248,10 @@ test("hard stress: a 100-row POS page uses one batch upsert per projection", asy
   assert.equal(productInsert[0].values.length, 2_000);
   assert.equal(variationInsert.length, 1);
   assert.equal(variationInsert[0].values.length, 1_800);
+  const productRebind = statements.find((entry) => entry.sql.startsWith("UPDATE public.pancake_catalog_read_projection SET binding_id"));
+  const variationRebind = statements.find((entry) => entry.sql.startsWith("UPDATE public.pancake_catalog_variation_projection SET binding_id"));
+  assert.deepEqual(productRebind?.values, ["org-a", "shop-a", "00000000-0000-4000-8000-000000000004", Array.from({ length: 100 }, (_, index) => `p-${index}`)]);
+  assert.deepEqual(variationRebind?.values, ["org-a", "shop-a", "00000000-0000-4000-8000-000000000004", Array.from({ length: 100 }, (_, index) => `v-${index}`)]);
 });
 
 test("hard stress: 1,000 out-of-order POS catalog events keep the newest projection", async () => {
@@ -461,6 +465,36 @@ test("Pancake binding management requires the explicit integration permission", 
   const response = await handlePancakeBindingAdmin(request, database, { CMS_ADMIN_JWT_SECRET: "test-secret" });
   assert.equal(response.status, 403);
   assert.deepEqual(await response.json(), { error: "forbidden" });
+});
+
+test("reconnecting a Pancake shop reuses its existing binding id", async () => {
+  const statements: Array<{ sql: string; values: readonly unknown[] }> = [];
+  const database = {
+    async query<T extends Record<string, unknown>>(sql: string, values: readonly unknown[] = []) {
+      statements.push({ sql, values });
+      if (sql.startsWith("SELECT id::text FROM public.pancake_catalog_shop_bindings")) {
+        return { rows: [{ id: "00000000-0000-4000-8000-000000000009" }] as unknown as T[], rowCount: 1 };
+      }
+      return { rows: [] as unknown as T[], rowCount: 1 };
+    },
+    async end() {},
+  };
+  const request = new Request("https://worker.test/api/admin/integrations/pancake/bindings", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${await internalToken({ organization_id: "org-a", permissions: ["integrations:pancake:manage"] })}` },
+    body: JSON.stringify({ shopId: "shop-a" }),
+  });
+  const response = await handlePancakeBindingAdmin(request, database, {
+    CMS_ADMIN_JWT_SECRET: "test-secret",
+    PANCAKE_POS_API_KEY: "server-only",
+    PANCAKE_SHOP_ID: "shop-a",
+    fetch: async () => new Response(JSON.stringify({ data: [{ id: "shop-a", currency_code: "PHP" }] }), { status: 200 }),
+  });
+  assert.equal(response.status, 201);
+  assert.deepEqual(await response.json(), { ok: true, shopId: "shop-a", currency: "PHP", bindingId: "00000000-0000-4000-8000-000000000009" });
+  assert.ok(statements.some(({ sql }) => sql.startsWith("SELECT pg_advisory_xact_lock")));
+  assert.ok(statements.some(({ sql, values }) => sql.startsWith("UPDATE public.pancake_catalog_shop_bindings SET enabled=true") && values[0] === "00000000-0000-4000-8000-000000000009"));
+  assert.equal(statements.filter(({ sql }) => sql.startsWith("INSERT INTO public.pancake_catalog_shop_bindings")).length, 0);
 });
 
 test("Pancake binding status exposes the live storefront projection state without credentials", async () => {

@@ -40,6 +40,8 @@ tests {
 
 docs {
   Read-only owner/admin status for the active Pancake-to-Storefront projection.
+  Reconnecting the same Pancake shop reuses its existing binding identity so
+  reconciled projection rows remain attached to the active shop binding.
   Credential readiness and reconciliation health are deliberately separate states.
   Reconciliation reports `running` while queued POS catalog pages remain; the
   status endpoint can be polled until the last page reports `completed` or `failed`.

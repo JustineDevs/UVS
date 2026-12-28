@@ -819,6 +819,13 @@ async function applyNormalizedProducts(
   }).join(",");
   if (productValues.length > 0) {
     await database.query(`INSERT INTO public.pancake_catalog_read_projection (organization_id,shop_id,binding_id,pancake_product_id,name,sku,barcode,raw_price,price_major,price_minor_unit_scale,currency_code,remain_quantity,availability,images,warehouses,source_updated_at,source_fields,metadata,purchase_mapping,available) VALUES ${productValuesSql} ON CONFLICT (organization_id,shop_id,pancake_product_id) DO UPDATE SET name=EXCLUDED.name,sku=EXCLUDED.sku,barcode=EXCLUDED.barcode,raw_price=EXCLUDED.raw_price,price_major=EXCLUDED.price_major,price_minor_unit_scale=EXCLUDED.price_minor_unit_scale,currency_code=EXCLUDED.currency_code,remain_quantity=EXCLUDED.remain_quantity,availability=EXCLUDED.availability,images=EXCLUDED.images,warehouses=EXCLUDED.warehouses,source_updated_at=EXCLUDED.source_updated_at,source_fields=EXCLUDED.source_fields,metadata=EXCLUDED.metadata,purchase_mapping=EXCLUDED.purchase_mapping,available=EXCLUDED.available,updated_at=now() WHERE public.pancake_catalog_read_projection.source_updated_at IS NULL OR (EXCLUDED.source_updated_at IS NOT NULL AND EXCLUDED.source_updated_at >= public.pancake_catalog_read_projection.source_updated_at)`, productValues);
+    // A reconnect may select a new active binding after older projection rows
+    // already exist. Reassign ownership separately so stale source timestamps
+    // cannot prevent the row from becoming visible under the active binding.
+    await database.query(
+      "UPDATE public.pancake_catalog_read_projection SET binding_id=$3::uuid,updated_at=now() WHERE organization_id=$1 AND shop_id=$2 AND pancake_product_id=ANY($4::text[]) AND binding_id IS DISTINCT FROM $3::uuid",
+      [organizationId, shopId, bindingId, productRows.map((row) => String(row.pancakeProductId))],
+    );
   }
   if (variationValues.length > 0) {
     const variationRowsSql = variationRows.map((_, index) => {
@@ -829,6 +836,10 @@ async function applyNormalizedProducts(
       return `(${values.join(",")})`;
     }).join(",");
     await database.query(`INSERT INTO public.pancake_catalog_variation_projection (organization_id,shop_id,binding_id,pancake_product_id,pancake_variation_id,name,sku,barcode,raw_price,price_major,price_minor_unit_scale,currency_code,remain_quantity,availability,source_updated_at,metadata,purchase_mapping,available) VALUES ${variationRowsSql} ON CONFLICT (organization_id,shop_id,pancake_variation_id) DO UPDATE SET pancake_product_id=EXCLUDED.pancake_product_id,name=EXCLUDED.name,sku=EXCLUDED.sku,barcode=EXCLUDED.barcode,raw_price=EXCLUDED.raw_price,price_major=EXCLUDED.price_major,price_minor_unit_scale=EXCLUDED.price_minor_unit_scale,currency_code=EXCLUDED.currency_code,remain_quantity=EXCLUDED.remain_quantity,availability=EXCLUDED.availability,source_updated_at=EXCLUDED.source_updated_at,metadata=EXCLUDED.metadata,purchase_mapping=EXCLUDED.purchase_mapping,available=EXCLUDED.available,updated_at=now() WHERE public.pancake_catalog_variation_projection.source_updated_at IS NULL OR (EXCLUDED.source_updated_at IS NOT NULL AND EXCLUDED.source_updated_at >= public.pancake_catalog_variation_projection.source_updated_at)`, variationValues);
+    await database.query(
+      "UPDATE public.pancake_catalog_variation_projection SET binding_id=$3::uuid,updated_at=now() WHERE organization_id=$1 AND shop_id=$2 AND pancake_variation_id=ANY($4::text[]) AND binding_id IS DISTINCT FROM $3::uuid",
+      [organizationId, shopId, bindingId, variationRows.map((row) => String(row.pancakeVariationId))],
+    );
   }
 }
 
@@ -1014,8 +1025,14 @@ export async function handlePancakeBindingAdmin(request: Request, database: Work
   try {
     const sourceShop = await createPancakeCatalogClient(env).getShop(requestedShopId);
     const result = await withWorkerTransaction(database, async (tx) => {
+      await tx.query("SELECT pg_advisory_xact_lock(hashtext($1))", [organizationId]);
       await tx.query("UPDATE public.pancake_catalog_shop_bindings SET enabled=false,updated_at=now() WHERE organization_id=$1 AND enabled=true", [organizationId]);
-      const inserted = await tx.query<{ id: string }>("INSERT INTO public.pancake_catalog_shop_bindings (organization_id,shop_id,enabled,currency_code,reconcile_status,reconcile_cursor,reconcile_updated_since,reconcile_fetched_count,reconcile_applied_count,reconcile_skipped_count,reconcile_error_count) VALUES ($1,$2,true,$3,'idle',NULL,NULL,0,0,0,0) ON CONFLICT (organization_id,shop_id,id) DO UPDATE SET enabled=true,currency_code=EXCLUDED.currency_code,updated_at=now() RETURNING id::text", [organizationId, requestedShopId, sourceShop.currency]);
+      const existing = await tx.query<{ id: string }>("SELECT id::text FROM public.pancake_catalog_shop_bindings WHERE organization_id=$1 AND shop_id=$2 ORDER BY updated_at DESC LIMIT 1 FOR UPDATE", [organizationId, requestedShopId]);
+      if (existing.rows[0]?.id) {
+        await tx.query("UPDATE public.pancake_catalog_shop_bindings SET enabled=true,currency_code=$2,reconcile_status='idle',reconcile_cursor=NULL,reconcile_updated_since=NULL,reconcile_last_error=NULL,updated_at=now() WHERE id=$1::uuid AND organization_id=$3", [existing.rows[0].id, sourceShop.currency, organizationId]);
+        return existing.rows[0].id;
+      }
+      const inserted = await tx.query<{ id: string }>("INSERT INTO public.pancake_catalog_shop_bindings (organization_id,shop_id,enabled,currency_code,reconcile_status,reconcile_cursor,reconcile_updated_since,reconcile_fetched_count,reconcile_applied_count,reconcile_skipped_count,reconcile_error_count) VALUES ($1,$2,true,$3,'idle',NULL,NULL,0,0,0,0,0) RETURNING id::text", [organizationId, requestedShopId, sourceShop.currency]);
       return inserted.rows[0]?.id;
     });
     return json({ ok: true, shopId: requestedShopId, currency: sourceShop.currency, bindingId: result }, 201);
