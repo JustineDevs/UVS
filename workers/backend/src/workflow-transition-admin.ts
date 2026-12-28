@@ -19,8 +19,8 @@ export async function handleAdminWorkflowTransitionRequest(request: Request, app
   const organizationId = tenant(claims); if (!organizationId) return json({ error: "organization_claim_required", requestId: correlationId }, 403);
   let body: unknown; try { const raw = await request.arrayBuffer(); if (raw.byteLength > 32 * 1024) return json({ error: "payload_too_large", requestId: correlationId }, 413); body = JSON.parse(new TextDecoder().decode(raw)); } catch { return json({ error: "invalid_json", requestId: correlationId }, 400); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "invalid_payload", requestId: correlationId }, 400);
-  const input = body as Record<string, unknown>; const type = input.entity_type; const id = safeText(input.entity_id, 200); const toState = safeText(input.to_state, 40); const notes = input.notes == null ? null : safeText(input.notes, 2_000); const expected = input.expected_updated_at == null ? null : safeText(input.expected_updated_at, 80);
-  if (!entityType(type) || !id || !toState || (input.notes != null && notes === null) || (input.expected_updated_at != null && expected === null)) return json({ error: "invalid_payload", requestId: correlationId }, 400);
+  const input = body as Record<string, unknown>; const type = input.entity_type; const id = safeText(input.entity_id, 200); const toState = safeText(input.to_state, 40); const notes = input.notes == null ? null : safeText(input.notes, 2_000); const expected = safeText(input.expected_updated_at, 80);
+  if (!entityType(type) || !id || !toState || !expected || (input.notes != null && notes === null)) return json({ error: "invalid_payload", requestId: correlationId }, 400);
   if (!allowed(claims, permissions[type])) return json({ error: "forbidden", requestId: correlationId }, 403);
   const key = request.headers.get("Idempotency-Key")?.trim(); if (!key || key.length > 255) return json({ error: "idempotency_key_required", requestId: correlationId }, 400);
   if (!transitions[toState]) return json({ error: "invalid_state", requestId: correlationId }, 400);
@@ -35,7 +35,7 @@ export async function handleAdminWorkflowTransitionRequest(request: Request, app
     }
     const current = await appDatabase.query<{ state: string; updated_at: string }>("SELECT state, updated_at FROM public.admin_entity_workflow WHERE organization_id=$1 AND entity_type=$2 AND entity_id=$3 LIMIT 1", [organizationId, type, id]);
     const from = String(current.rows[0]?.state ?? "draft");
-    if (expected && (!current.rows[0] || String(current.rows[0].updated_at) !== expected)) return json({ error: "WORKFLOW_CONFLICT", message: "Workflow changed; reload before transitioning", requestId: correlationId }, 409);
+    if (!current.rows[0] || String(current.rows[0].updated_at) !== expected) return json({ error: "WORKFLOW_CONFLICT", message: "Workflow changed; reload before transitioning", requestId: correlationId }, 409);
     if (!transitions[from]?.has(toState)) return json({ error: "WORKFLOW_TRANSITION", message: `Cannot transition from ${from} to ${toState}`, requestId: correlationId }, 400);
     await appDatabase.query("INSERT INTO public.admin_entity_workflow (entity_type,entity_id,organization_id,state,previous_state,notes,actor_email,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,now()) ON CONFLICT (organization_id,entity_type,entity_id) DO UPDATE SET state=EXCLUDED.state, previous_state=EXCLUDED.previous_state, notes=EXCLUDED.notes, actor_email=EXCLUDED.actor_email, updated_at=now()", [type, id, organizationId, toState, from, notes, actor]);
     await appDatabase.query("INSERT INTO public.audit_logs (action,resource,details) VALUES ($1,$2,$3::jsonb)", ["workflow.transition", `${type}:${id}`, JSON.stringify({ organization_id: organizationId, actor_subject: actor, from_state: from, to_state: toState, expected_updated_at: expected, correlation_id: correlationId, idempotency_key: key })]);
