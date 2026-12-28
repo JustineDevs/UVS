@@ -16,15 +16,16 @@ Storefront ↔ POS integration boundary. Production writes were not performed.
 - The Worker readiness endpoint reported database connectivity, `app` and
   `app-read` roles, a ready catalog, and complete configuration after the
   latest merge. It now reports the merged Preview commit
-  `32fe68a2331ec15ed692c53c9c3053349ddaea37`.
+  `aa8a20114fd6cc04dff6e4c2d6d19ec96cf8c68f`.
 - The authenticated Preview admin session was verified as
   `tradergofficial@gmail.com` with the `admin` role. The Supabase Preview
   membership ledger was repaired with the missing `auth_user_id` linkage and
   verified against the matching application user.
-- The Preview CMS bridge secret was synchronized between Vercel Preview
-  (`dev`) and the Preview Worker deployment workflow. The Worker was redeployed
-  successfully; the normal `dev` web deployment still needs to consume the
-  updated Preview value before the CMS save path can be reverified.
+- The Preview Worker was redeployed successfully and reports complete
+  configuration, but the authenticated CMS bridge still returns `401
+  unauthorized`. A direct signed-token probe also returned `401`, proving the
+  Vercel Preview and Worker-side `CMS_ADMIN_JWT_SECRET` values are not currently
+  the same. No authentication bypass was introduced.
 - Pancake POS product management was exercised interactively in Preview: a
   product was created with two variations, edited to
   `UVS-PREVIEW-AUDIT-EDITED`, and the edited row was verified in the product
@@ -47,10 +48,12 @@ performed.
 
 ## Evidence limits
 
-- The live CMS editor still needs one fresh Vercel Preview deployment after the
-  secret synchronization; the existing deployment returns the Worker bridge's
-  `unauthorized` response because it was built before the updated Preview
-  environment value was available.
+- The live CMS editor remains blocked on the Preview secret mismatch. The
+  current `dev` deployment is ready, and the Worker readiness check is healthy,
+  so another redeploy alone cannot resolve this mismatch. The write-only Vercel
+  secret and GitHub environment secret must be reconciled through an
+  authenticated provider-management session before CMS save/reload can be
+  reverified.
 - POS add and edit were submitted successfully. Delete is the only remaining
   interactive mutation in this fixture, and must be performed only after the
   exact-product action-time confirmation is received.
