@@ -16,6 +16,8 @@ const required = [
   'UVS_STRESS_CRON_SECRET',
   'scope=preview-smoke',
   'result.bindings !== 1 || result.enqueued !== 1',
+  'response.status === 503',
+  'storefront_projection_unavailable_503_after_reconciliation',
   'quantity == null || last.every',
   'last.every(predicate)',
   'ctx.persistent ? null : 0',
