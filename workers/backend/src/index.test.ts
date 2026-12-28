@@ -35,6 +35,15 @@ test("local Worker profile cannot inherit the browser CMS tenant", () => {
   assert.equal(normalized.DEFAULT_ORGANIZATION_ID, "uvs-preview");
 });
 
+test("Preview keeps its dedicated CMS bridge secret separate from JWT_SECRET", () => {
+  const normalized = normalizeLocalWorkerTenant({
+    APP_ENV: "dev",
+    CMS_ADMIN_JWT_SECRET: "cms-bridge-secret",
+    JWT_SECRET: "customer-token-secret",
+  });
+  assert.equal(normalized.CMS_ADMIN_JWT_SECRET, "cms-bridge-secret");
+});
+
 test("reports a missing Worker table as a schema outage instead of a catalog outage", async () => {
   const response = nativeRouteFailureResponse({ code: "42P01" }, "req_schema");
   assert.equal(response.status, 503);
