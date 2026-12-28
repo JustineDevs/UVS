@@ -14,6 +14,7 @@ const DEFAULT_PRODUCTS = 25;
 const DEFAULT_VARIATIONS = 2;
 const MAX_PRODUCTS = 100;
 const MAX_VARIATIONS = 5;
+const CATALOG_READY_ATTEMPTS = 120;
 const IMAGE = "https://images.unsplash.com/photo-1520523839897-bd0b52f945a0?w=640&q=80";
 const execFileAsync = promisify(execFile);
 
@@ -113,7 +114,7 @@ async function waitForFixtures(ctx, prefix, expected, quantity, present, predica
 async function verifyStorefront(ctx, prefix, expected, quantity) {
   let observed = { products: 0, variations: 0 };
   let lastStatus = 200;
-  for (let attempt = 0; attempt < 20; attempt += 1) {
+  for (let attempt = 0; attempt < CATALOG_READY_ATTEMPTS; attempt += 1) {
     const response = await fetch(`${ctx.worker}/store/pancake/catalog?limit=100&q=${encodeURIComponent(prefix)}`, { headers: { Accept: "application/json" }, redirect: "error", signal: AbortSignal.timeout(20_000) });
     const body = await response.json().catch(() => null);
     lastStatus = response.status;

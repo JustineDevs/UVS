@@ -60,13 +60,19 @@ export async function enqueuePancakePreviewSmokeReconcile(
   queue: import("./queue.ts").WorkerQueue,
 ): Promise<{ ok: true; bindings: number; enqueued: number }> {
   const bindings = await app.query<{ organization_id: string; shop_id: string }>(
-    `SELECT organization_id, shop_id
-     FROM public.pancake_catalog_shop_bindings
+    `UPDATE public.pancake_catalog_shop_bindings
+     SET reconcile_status='idle',
+         reconcile_cursor=NULL,
+         reconcile_updated_since=NULL,
+         reconcile_last_fetched_count=0,
+         reconcile_last_applied_count=0,
+         reconcile_last_error=NULL,
+         updated_at=now()
      WHERE organization_id = 'uvs-preview'
        AND shop_id = '1943092442'
        AND enabled = true
        AND (reconcile_status <> 'running' OR reconcile_started_at < now() - interval '15 minutes')
-     LIMIT 1`,
+     RETURNING organization_id, shop_id`,
   );
   let enqueued = 0;
   for (const binding of bindings.rows) {
