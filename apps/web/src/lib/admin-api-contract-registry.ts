@@ -140,6 +140,7 @@ export const adminResponseContracts = {
   "get /internal/dev-diagnostics": schemas.devDiagnosticsResponseSchema,
   "get /reviews/csrf": schemas.reviewCsrfResponseSchema,
   "get /reviews": schemas.storefrontReviewsResponseSchema,
+  "get /reviews/feed": schemas.storefrontReviewsResponseSchema,
   "post /reviews": schemas.storefrontReviewCreateResponseSchema,
   "get /shop/product": schemas.shopProductResponseSchema,
   "get /shop/products": schemas.shopProductsResponseSchema,
