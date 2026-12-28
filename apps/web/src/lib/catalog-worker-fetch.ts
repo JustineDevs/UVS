@@ -319,6 +319,7 @@ async function cacheSuccessfulRead<T extends { kind: string }>(
 
 export function mapWorkerCatalogProduct(
   raw: WorkerCatalogProduct,
+  options: { preserveEmptyVariants?: boolean } = {},
 ): Product | null {
   if (!raw.id || !raw.title || !raw.handle) return null;
   const variants = (raw.variants ?? []).map((variant) => ({
@@ -368,7 +369,7 @@ export function mapWorkerCatalogProduct(
         : [],
     categories: raw.categories ?? [],
     variants,
-  } as never);
+  } as never, options);
 }
 
 export async function fetchWorkerProducts(
@@ -479,7 +480,9 @@ export async function fetchWorkerProducts(
     }
     const products = (payload.products ?? []).reduce<Product[]>(
       (matches, rawProduct) => {
-        const product = mapWorkerCatalogProduct(rawProduct);
+        const product = mapWorkerCatalogProduct(rawProduct, {
+          preserveEmptyVariants: options.slugOnly,
+        });
         if (
           product &&
           (!usedCategoryFallback ||

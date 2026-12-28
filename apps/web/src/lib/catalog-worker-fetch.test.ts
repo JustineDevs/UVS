@@ -328,7 +328,6 @@ test("uses bounded catalog pages when building product sitemap slugs", async () 
             title: offset === "0" ? "Studio Guitar" : "Stage Piano",
             handle: offset === "0" ? "studio-guitar" : "stage-piano",
             metadata: { provider_payload: "x".repeat(100_000) },
-            variants: [{ id: offset === "0" ? "variant_1" : "variant_2" }],
           },
         ],
         count: 2,
