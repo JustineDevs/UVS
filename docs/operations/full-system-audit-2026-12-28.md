@@ -16,15 +16,15 @@ Storefront ↔ POS integration boundary. Production writes were not performed.
 - The Worker readiness endpoint reported database connectivity, `app` and
   `app-read` roles, a ready catalog, and complete configuration after the
   latest merge. It now reports the merged Preview commit
-  `b3c9b737b62215ad80f04462280685aa5633c4a2`.
+  `32fe68a2331ec15ed692c53c9c3053349ddaea37`.
 - The authenticated Preview admin session was verified as
   `tradergofficial@gmail.com` with the `admin` role. The Supabase Preview
   membership ledger was repaired with the missing `auth_user_id` linkage and
   verified against the matching application user.
 - The Preview CMS bridge secret was synchronized between Vercel Preview
-  (`dev`) and the Preview Worker deployment workflow. A new Vercel Preview
-  deployment is still required before the existing web deployment can consume
-  the updated value.
+  (`dev`) and the Preview Worker deployment workflow. The Worker was redeployed
+  successfully; the normal `dev` web deployment still needs to consume the
+  updated Preview value before the CMS save path can be reverified.
 - Pancake POS product management was exercised interactively in Preview: a
   product was created with two variations, edited to
   `UVS-PREVIEW-AUDIT-EDITED`, and the edited row was verified in the product
@@ -54,9 +54,6 @@ performed.
 - POS add and edit were submitted successfully. Delete is the only remaining
   interactive mutation in this fixture, and must be performed only after the
   exact-product action-time confirmation is received.
-- Strix did not provide a security review because its trial/billing entitlement
-  had expired. Snyk and Socket configuration checks passed where configured,
-  but that is not equivalent to a provider-backed vulnerability scan.
 - Separate Preview/Production deployment access controls and CMS webhook
   registration remain deployment-owner configuration tasks; repository code
   cannot prove those external settings. Production settings were not changed.
