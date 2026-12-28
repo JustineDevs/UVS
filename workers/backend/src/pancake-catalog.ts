@@ -995,11 +995,11 @@ export async function handlePancakeBindingAdmin(request: Request, database: Work
         currency: row.currency_code,
         enabled: row.enabled,
         reconcileStatus: row.reconcile_status ?? "idle",
-        reconcileCompletedAt: row.reconcile_completed_at,
+        reconcileCompletedAt: iso(row.reconcile_completed_at),
         lastFetchedCount: row.reconcile_last_fetched_count ?? 0,
         lastAppliedCount: row.reconcile_last_applied_count ?? 0,
         lastError: row.reconcile_last_error,
-        updatedAt: row.updated_at,
+        updatedAt: iso(row.updated_at),
       } : null,
     });
   }
