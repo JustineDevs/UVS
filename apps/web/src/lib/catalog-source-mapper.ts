@@ -556,9 +556,12 @@ export function sourceProductRawHasSellableVariant(raw: {
   );
 }
 
-function productWithSellableVariantsOnly(p: Product): Product | null {
+function productWithSellableVariantsOnly(
+  p: Product,
+  preserveEmptyVariants = false,
+): Product | null {
   const variants = p.variants.filter((x) => x.isActive);
-  if (variants.length === 0) return null;
+  if (variants.length === 0) return preserveEmptyVariants ? { ...p, variants: [] } : null;
   if (variants.length === p.variants.length) return p;
   return { ...p, variants };
 }
@@ -566,6 +569,7 @@ function productWithSellableVariantsOnly(p: Product): Product | null {
 /** Map source catalog product JSON and drop variants (and products) with no sellable stock. */
 export function catalogProductFromSourceRaw(
   raw: SourceProductRaw,
+  options: { preserveEmptyVariants?: boolean } = {},
 ): Product | null {
   if (typeof raw.id !== "string" || !raw.id.trim()) return null;
   const canonicalRaw: SourceProductRaw & { id: string } = {
@@ -573,7 +577,7 @@ export function catalogProductFromSourceRaw(
     id: raw.id.trim(),
   };
   const p = mapSourceProductToProduct(canonicalRaw);
-  return productWithSellableVariantsOnly(p);
+  return productWithSellableVariantsOnly(p, options.preserveEmptyVariants);
 }
 
 function mapSourceProductToProduct(
