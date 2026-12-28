@@ -38,7 +38,7 @@ export async function handleAdminWorkflowTransitionRequest(request: Request, app
     if (expected && (!current.rows[0] || String(current.rows[0].updated_at) !== expected)) return json({ error: "WORKFLOW_CONFLICT", message: "Workflow changed; reload before transitioning", requestId: correlationId }, 409);
     if (!transitions[from]?.has(toState)) return json({ error: "WORKFLOW_TRANSITION", message: `Cannot transition from ${from} to ${toState}`, requestId: correlationId }, 400);
     await appDatabase.query("INSERT INTO public.admin_entity_workflow (entity_type,entity_id,organization_id,state,previous_state,notes,actor_email,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,now()) ON CONFLICT (organization_id,entity_type,entity_id) DO UPDATE SET state=EXCLUDED.state, previous_state=EXCLUDED.previous_state, notes=EXCLUDED.notes, actor_email=EXCLUDED.actor_email, updated_at=now()", [type, id, organizationId, toState, from, notes, actor]);
-    await appDatabase.query("INSERT INTO public.audit_logs (action,resource,details) VALUES ($1,$2,$3::jsonb)", ["workflow.transition", `${type}:${id}`, JSON.stringify({ organization_id: organizationId, actor_subject: actor, from_state: from, to_state: toState })]);
+    await appDatabase.query("INSERT INTO public.audit_logs (action,resource,details) VALUES ($1,$2,$3::jsonb)", ["workflow.transition", `${type}:${id}`, JSON.stringify({ organization_id: organizationId, actor_subject: actor, from_state: from, to_state: toState, expected_updated_at: expected, correlation_id: correlationId, idempotency_key: key })]);
     return json({ state: toState });
   })).response;
 }

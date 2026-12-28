@@ -1,0 +1,45 @@
+meta {
+  name: Post workflow transition
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{workerBaseUrl}}/api/admin/workflow/transition
+  body: json
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Idempotency-Key: workflow-transition-bruno
+}
+
+auth:bearer {
+  token: {{adminBearerToken}}
+}
+
+body:json {
+  {
+    "entity_type": "campaign",
+    "entity_id": "{{campaignId}}",
+    "to_state": "pending_review",
+    "expected_updated_at": "{{workflowUpdatedAt}}"
+  }
+}
+
+tests {
+  test("returns a structured workflow transition response", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 400, 401, 403, 404, 409, 503]);
+    expect(res.getBody()).to.be.an("object");
+    expect(res.getHeader("cache-control")).to.equal("no-store");
+  });
+}
+
+docs {
+  Staff-authenticated workflow transition contract. The expected_updated_at field
+  binds the mutation to the operator's observed row version and must produce a
+  conflict instead of overwriting a newer state.
+  Source: workers/backend/src/workflow-transition-admin.ts
+}
