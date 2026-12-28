@@ -1494,8 +1494,10 @@ export function normalizeLocalWorkerTenant(configuredEnv: BackendEnv): BackendEn
           DEFAULT_ORGANIZATION_ID: "uvs-preview",
         }
       : configuredEnv;
-  const canonicalAdminSecret = tenantEnv.JWT_SECRET?.trim();
-  return canonicalAdminSecret
-    ? { ...tenantEnv, CMS_ADMIN_JWT_SECRET: canonicalAdminSecret }
+  const localAdminSecret = tenantEnv.UVS_E2E_LOCAL === "1"
+    ? tenantEnv.JWT_SECRET?.trim()
+    : undefined;
+  return localAdminSecret
+    ? { ...tenantEnv, CMS_ADMIN_JWT_SECRET: localAdminSecret }
     : tenantEnv;
 }
