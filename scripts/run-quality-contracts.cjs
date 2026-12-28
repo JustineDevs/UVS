@@ -7,6 +7,7 @@ const commands = [
   "pnpm run check:admin-api-guard",
   "pnpm run check:admin-openapi",
   "pnpm run check:admin-openapi-source",
+  "pnpm run check:api-contract-coverage",
   "pnpm run check:webhook-proxy-boundary",
   "pnpm run check:cms-env-boundary",
   "pnpm run check:cms-build-boundary",
