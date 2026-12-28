@@ -14,6 +14,8 @@ const required = [
   'UVS_PREVIEW_SMOKE_LOCAL_PROJECTION',
   'pancake-preview-local-projection-smoke.ts',
   'UVS_STRESS_CRON_SECRET',
+  'scope=preview-smoke',
+  'result.bindings !== 1 || result.enqueued !== 1',
   'quantity == null || last.every',
   'last.every(predicate)',
   'ctx.persistent ? null : 0',
