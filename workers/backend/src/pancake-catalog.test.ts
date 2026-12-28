@@ -474,11 +474,11 @@ test("Pancake binding status exposes the live storefront projection state withou
           currency_code: "PHP",
           enabled: true,
           reconcile_status: "completed",
-          reconcile_completed_at: "2026-12-27T23:00:00.000Z",
+          reconcile_completed_at: "2026-12-27 23:00:00+00",
           reconcile_last_fetched_count: 12,
           reconcile_last_applied_count: 10,
           reconcile_last_error: null,
-          updated_at: "2026-12-27T23:00:01.000Z",
+          updated_at: "2026-12-27 23:00:01+00",
         }] as unknown as T[],
         rowCount: 1,
       };
@@ -507,7 +507,7 @@ test("Pancake binding status exposes the live storefront projection state withou
   assert.match(statements[0] ?? "", /reconcile_last_applied_count/);
 });
 
-test("public storefront catalog returns only mapped Webcake variations", async () => {
+test("public storefront catalog returns only mapped Pancake POS variations", async () => {
   const valuesSeen: unknown[][] = [];
   let catalogSql = "";
   const database = { async query<T extends Record<string, unknown>>(sql: string, values: readonly unknown[] = []) {
