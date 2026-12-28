@@ -83,6 +83,7 @@ function main() {
       headers,
       source: route.source,
       bodyHint: inferBodyHint(route),
+      jsonBody: inferJsonBody(route),
     });
 
     ensureFolderChain(requestRoot, folderSegments);
@@ -262,6 +263,10 @@ function inferHeaders(route) {
     headers.push("Cookie: {{adminSessionCookie}}");
   }
 
+  if (route.app === "web" && routePath === "/api/admin/workflow/transition") {
+    headers.push("Idempotency-Key: workflow-transition-bruno");
+  }
+
   if (route.app === "web" && routePath === "/api/integrations/channels/webhook") {
     headers.push("x-channel-secret: {{channelWebhookSecret}}");
   }
@@ -307,10 +312,28 @@ function inferBodyHint(route) {
     return "Payload hint: multipart form-data with orderId and receipt file.";
   }
 
+  if (routePath === "/api/admin/workflow/transition") {
+    return "Payload hint: entity_type, entity_id, to_state, and expected_updated_at.";
+  }
+
   return "";
 }
 
-function renderRequest({ seq, name, method, url, headers, source, bodyHint }) {
+function inferJsonBody(route) {
+  if (route.app === "web" && route.method === "POST" && route.path === "/api/admin/workflow/transition") {
+    return [
+      "{",
+      '  "entity_type": "campaign",',
+      '  "entity_id": "{{campaignId}}",',
+      '  "to_state": "pending_review",',
+      '  "expected_updated_at": "{{workflowUpdatedAt}}"',
+      "}",
+    ];
+  }
+  return null;
+}
+
+function renderRequest({ seq, name, method, url, headers, source, bodyHint, jsonBody }) {
   const lines = [];
   lines.push("meta {");
   lines.push(`  name: ${name}`);
@@ -320,7 +343,7 @@ function renderRequest({ seq, name, method, url, headers, source, bodyHint }) {
   lines.push("");
   lines.push(`${method.toLowerCase()} {`);
   lines.push(`  url: ${url}`);
-  lines.push("  body: none");
+  lines.push(`  body: ${jsonBody ? "json" : "none"}`);
   lines.push("}");
   lines.push("");
   if (headers.length > 0) {
@@ -328,6 +351,12 @@ function renderRequest({ seq, name, method, url, headers, source, bodyHint }) {
     for (const header of headers) {
       lines.push(`  ${header}`);
     }
+    lines.push("}");
+    lines.push("");
+  }
+  if (jsonBody) {
+    lines.push("body:json {");
+    lines.push(...jsonBody);
     lines.push("}");
     lines.push("");
   }
