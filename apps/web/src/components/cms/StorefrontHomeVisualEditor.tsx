@@ -131,7 +131,7 @@ export function StorefrontHomeVisualEditor({
   pages?: Array<{ id: string; title: string; slug: string; status: string }>;
   onSelectPage?: (_id: string) => void;
 }) {
-  const { data: session } = useSession();
+  const { data: session, status: sessionStatus } = useSession();
   const [devMode, setDevMode] = useState(false);
   const canWrite = devMode || process.env.NODE_ENV === "development" || session?.user?.role === "admin" || staffHasPermission(
     session?.user?.permissions ?? [],
@@ -145,6 +145,7 @@ export function StorefrontHomeVisualEditor({
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
+    if (sessionStatus === "loading") return;
     let cancelled = false;
     const controller = new AbortController();
     void withinPublicReadDeadline(
@@ -201,9 +202,10 @@ export function StorefrontHomeVisualEditor({
       cancelled = true;
       controller.abort();
     };
-  }, []);
+  }, [sessionStatus]);
 
   useEffect(() => {
+    if (sessionStatus === "loading") return;
     let cancelled = false;
     void fetch("/api/cms/preview/session", {
       method: "POST",
@@ -225,7 +227,7 @@ export function StorefrontHomeVisualEditor({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [sessionStatus]);
 
   const previewUrl = securePreview?.url ?? "";
   const save = async (currentBlocks = blocks) => {
