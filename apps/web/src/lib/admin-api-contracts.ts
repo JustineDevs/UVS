@@ -1588,6 +1588,7 @@ export const adminCampaignExecuteResponseSchema = z.union([
 ]);
 const pancakeResourceSchema = z.enum([
   "shops",
+  "catalog_quality",
   "orders",
   "customers",
   "products",
@@ -1607,6 +1608,16 @@ export const adminPancakeIntegrationResponseSchema = z
     shopId: z.string().min(1).max(200).optional(),
     data: z.unknown(),
     message: z.string().max(500).optional(),
+    summary: z
+      .object({
+        rowsChecked: z.number().int().nonnegative(),
+        publishableRows: z.number().int().nonnegative(),
+        blockedRows: z.number().int().nonnegative(),
+        issueCounts: z.record(z.string(), z.number().int().nonnegative()),
+        warningCounts: z.record(z.string(), z.number().int().nonnegative()),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 export const adminPancakeBindingCreateSchema = z
