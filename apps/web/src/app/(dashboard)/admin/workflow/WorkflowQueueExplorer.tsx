@@ -179,7 +179,7 @@ export function WorkflowQueueExplorer() {
                     <td className="px-4 py-3 align-top text-xs text-on-surface-variant">
                       {new Date(row.updated_at).toLocaleString()}
                     </td>
-                    <td className="px-4 py-3 align-top"><div className="flex flex-wrap gap-1">{(NEXT_STATES[row.state] ?? []).slice(0, 2).map((next) => <Button key={next} size="sm" variant="outline" disabled={transitioning === row.id} onClick={() => void transition(row, next)}>{next.replace(/_/g, " ")}</Button>)}</div></td>
+                    <td className="px-4 py-3 align-top"><div className="flex flex-wrap gap-1">{(NEXT_STATES[row.state] ?? []).map((next) => <Button key={next} size="sm" variant="outline" disabled={transitioning === row.id} onClick={() => void transition(row, next)}>{next.replace(/_/g, " ")}</Button>)}</div></td>
                   </tr>
                 ))}
               </tbody>

@@ -38,8 +38,8 @@ tests {
 }
 
 docs {
-  Staff-authenticated workflow transition contract. The expected_updated_at field
-  binds the mutation to the operator's observed row version and must produce a
-  conflict instead of overwriting a newer state.
+  Staff-authenticated workflow transition contract. The required expected_updated_at
+  field binds the mutation to the operator's observed row version and must produce
+  a conflict instead of overwriting a newer state.
   Source: workers/backend/src/workflow-transition-admin.ts
 }
