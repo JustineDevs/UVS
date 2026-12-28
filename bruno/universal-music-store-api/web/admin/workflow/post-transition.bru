@@ -6,13 +6,23 @@ meta {
 
 post {
   url: {{webBaseUrl}}/api/admin/workflow/transition
-  body: none
+  body: json
 }
 
 headers {
   Accept: application/json
   Content-Type: application/json
+  Idempotency-Key: workflow-transition-bruno
   Cookie: {{adminSessionCookie}}
+}
+
+body:json {
+  {
+    "entity_type": "campaign",
+    "entity_id": "{{campaignId}}",
+    "to_state": "pending_review",
+    "expected_updated_at": "{{workflowUpdatedAt}}"
+  }
 }
 
 docs {
