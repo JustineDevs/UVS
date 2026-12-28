@@ -3,6 +3,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import useSWR from "swr";
 import { Button } from "@/components/ui/button";
+import { resolvePancakeBindingLookup } from "./pancake-binding-status";
 
 type Shop = { id: number; name: string; pages: Array<{ id: string; name: string; platform: string | null; autoCreateOrder: boolean | null }> };
 type Response = { configured: boolean; data: unknown; message?: string };
@@ -35,10 +36,18 @@ const fetcher = async (url: string) => {
 };
 
 const bindingFetcher = async (url: string): Promise<BindingResponse> => {
-  const res = await fetch(url, { credentials: "include", cache: "no-store" });
-  const body = await res.json() as BindingResponse;
-  if (!res.ok) throw new Error("Storefront binding status could not be checked.");
-  return body;
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 8_000);
+  try {
+    const res = await fetch(url, { credentials: "include", cache: "no-store", signal: controller.signal });
+    const body = await res.json() as BindingResponse;
+    if (!res.ok) throw new Error("Storefront binding status could not be checked. Try again shortly.");
+    return body;
+  } catch {
+    throw new Error("Storefront binding status could not be checked. Try again shortly.");
+  } finally {
+    window.clearTimeout(timeout);
+  }
 };
 
 type PancakeIntegrationContentProps = {
@@ -59,6 +68,8 @@ type PancakeIntegrationContentProps = {
     isLoading: boolean;
   };
   bindingResponse?: BindingResponse;
+  bindingError?: Error;
+  onBindingRefresh: () => void;
 };
 
 type PancakeIntegrationControlsProps = Omit<
@@ -78,7 +89,10 @@ function PancakeIntegrationControls({
   actionMessage,
   resourceResponse,
   bindingResponse,
+  bindingError,
+  onBindingRefresh,
 }: PancakeIntegrationControlsProps) {
+  const bindingLookup = resolvePancakeBindingLookup(bindingResponse, bindingError);
   const resources = [
     "orders",
     "customers",
@@ -142,20 +156,27 @@ function PancakeIntegrationControls({
       </div>
       <div className="mt-3 rounded-md border border-neutral-200 bg-white p-3 text-xs" aria-live="polite">
         <p className="font-semibold text-neutral-900">Storefront projection</p>
-        {!bindingResponse ? (
+        {bindingLookup.state === "loading" ? (
           <p className="mt-1 text-neutral-500">Checking the active storefront binding…</p>
-        ) : bindingResponse.binding ? (
+        ) : bindingLookup.state === "error" ? (
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-red-700" role="alert">
+            <span>{bindingLookup.message}</span>
+            <Button type="button" variant="outline" size="sm" onClick={onBindingRefresh}>
+              Retry status
+            </Button>
+          </div>
+        ) : bindingLookup.state === "ready" ? (
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-neutral-600">
-            <span>Shop {bindingResponse.binding.shopId}</span>
-            <span className={bindingResponse.binding.reconcileStatus === "completed" ? "text-green-700" : bindingResponse.binding.reconcileStatus === "failed" ? "text-red-700" : "text-amber-700"}>
-              {bindingResponse.binding.reconcileStatus === "completed" ? "Live projection" : bindingResponse.binding.reconcileStatus === "failed" ? "Sync failed" : `Sync ${bindingResponse.binding.reconcileStatus}`}
+            <span>Shop {bindingLookup.binding.shopId}</span>
+            <span className={bindingLookup.binding.reconcileStatus === "completed" ? "text-green-700" : bindingLookup.binding.reconcileStatus === "failed" ? "text-red-700" : "text-amber-700"}>
+              {bindingLookup.binding.reconcileStatus === "completed" ? "Live projection" : bindingLookup.binding.reconcileStatus === "failed" ? "Sync failed" : `Sync ${bindingLookup.binding.reconcileStatus}`}
             </span>
-            <span>{bindingResponse.binding.lastAppliedCount} catalog rows applied</span>
+            <span>{bindingLookup.binding.lastAppliedCount} catalog rows applied</span>
           </div>
         ) : (
           <p className="mt-1 text-amber-700">Credentials are available, but no shop is bound to the storefront projection.</p>
         )}
-        {bindingResponse?.binding?.lastError ? <p className="mt-1 text-red-700">{bindingResponse.binding.lastError}</p> : null}
+        {bindingLookup.state === "ready" && bindingLookup.binding.lastError ? <p className="mt-1 text-red-700">{bindingLookup.binding.lastError}</p> : null}
       </div>
       <div className="mt-4 grid gap-3 rounded-md border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-600 sm:grid-cols-3">
         <div>
@@ -214,7 +235,7 @@ function PancakeIntegrationContent({
 
 export default function PancakeIntegrationCard() {
   const { data: shopsResponse, error: shopsError, mutate } = useSWR<Response>("/api/admin/integrations/pancake?resource=shops", fetcher, { revalidateOnFocus: false });
-  const { data: bindingResponse, mutate: mutateBinding } = useSWR<BindingResponse>(
+  const { data: bindingResponse, error: bindingError, mutate: mutateBinding } = useSWR<BindingResponse>(
     "/api/admin/integrations/pancake/bindings",
     bindingFetcher,
     {
@@ -297,6 +318,8 @@ export default function PancakeIntegrationCard() {
         actionMessage={actionMessage}
         resourceResponse={resourceResponse}
         bindingResponse={bindingResponse}
+        bindingError={bindingError}
+        onBindingRefresh={() => void mutateBinding()}
       />
     </section>
   );
