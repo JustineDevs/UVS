@@ -55,6 +55,31 @@ export async function enqueuePancakeCatalogReconciles(
   return { ok: true, bindings: bindings.rows.length, enqueued };
 }
 
+export async function enqueuePancakePreviewSmokeReconcile(
+  app: WorkerDatabaseClient,
+  queue: import("./queue.ts").WorkerQueue,
+): Promise<{ ok: true; bindings: number; enqueued: number }> {
+  const bindings = await app.query<{ organization_id: string; shop_id: string }>(
+    `SELECT organization_id, shop_id
+     FROM public.pancake_catalog_shop_bindings
+     WHERE organization_id = 'uvs-preview'
+       AND shop_id = '1943092442'
+       AND enabled = true
+       AND (reconcile_status <> 'running' OR reconcile_started_at < now() - interval '15 minutes')
+     LIMIT 1`,
+  );
+  let enqueued = 0;
+  for (const binding of bindings.rows) {
+    await queue.send(createCommerceJob("pancake-catalog-reconcile.v1", {
+      organizationId: binding.organization_id,
+      shopId: binding.shop_id,
+      limit: 100,
+    }));
+    enqueued += 1;
+  }
+  return { ok: true, bindings: bindings.rows.length, enqueued };
+}
+
 async function runCheckoutInventoryHoldExpiry(
   app: WorkerDatabaseClient,
 ): Promise<{ ok: true; released: number }> {
@@ -300,6 +325,10 @@ export async function handleWorkerCronRequest(request: Request, env: WorkerCronE
     }
     if (task === "pancake-catalog-reconcile") {
       if (!env.COMMERCE_QUEUE) return json({ error: "pancake_catalog_queue_unavailable" }, 503);
+      if (new URL(request.url).searchParams.get("scope") === "preview-smoke") {
+        if (env.APP_ENV !== "dev" || env.DEFAULT_ORGANIZATION_ID !== "uvs-preview") return json({ error: "preview_smoke_scope_unavailable" }, 403);
+        return await withWorkerDatabase(env, (app) => enqueuePancakePreviewSmokeReconcile(app, env.COMMERCE_QUEUE!).then(json), "app");
+      }
       return await withWorkerDatabase(env, (app) => enqueuePancakeCatalogReconciles(app, env.COMMERCE_QUEUE!).then(json), "app");
     }
     if (task === "pancake-order-saga-outbox") {

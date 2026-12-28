@@ -126,13 +126,17 @@ async function verifyStorefront(ctx, prefix, expected, quantity) {
 }
 
 async function requestCatalogReconcile(ctx) {
-  const response = await fetch(`${ctx.worker}/internal/cron/pancake-catalog-reconcile`, {
+  const response = await fetch(`${ctx.worker}/internal/cron/pancake-catalog-reconcile?scope=preview-smoke`, {
     headers: { Accept: "application/json", Authorization: `Bearer ${ctx.cronSecret}` },
     redirect: "error",
     signal: AbortSignal.timeout(20_000),
   });
   if (!response.ok) throw new Error(`storefront_reconcile_http_${response.status}`);
-  return response.json().catch(() => null);
+  const result = await response.json().catch(() => null);
+  if (result?.ok !== true || result.bindings !== 1 || result.enqueued !== 1) {
+    throw new Error(`storefront_reconcile_not_enqueued_${Number(result?.bindings || 0)}bindings_${Number(result?.enqueued || 0)}jobs`);
+  }
+  return result;
 }
 
 async function createProduct(ctx, name, index) {

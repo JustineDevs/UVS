@@ -1,0 +1,37 @@
+meta {
+  name: Enqueue Preview Pancake catalog reconciliation
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{workerBaseUrl}}/internal/cron/pancake-catalog-reconcile?scope=preview-smoke
+  body: none
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{previewCronSecret}}
+}
+
+tests {
+  test("enqueues exactly the fixed Preview Pancake binding", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 401, 403, 503]);
+    if (res.getStatus() !== 200) return;
+    const body = res.getBody();
+    expect(body.ok).to.equal(true);
+    expect(body.bindings).to.equal(1);
+    expect(body.enqueued).to.equal(1);
+  });
+}
+
+docs {
+  Authenticated, Preview-only smoke operation for the UVS Preview Pancake shop.
+  It queues a catalog reconciliation without bypassing the routine global cron cooldown.
+  Never run against Production.
+  Source: workers/backend/src/cron.ts
+}
