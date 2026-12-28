@@ -945,10 +945,20 @@ export async function handlePancakeAdminReconcile(request: Request, database: Wo
       }
       await tx.query("UPDATE public.pancake_catalog_shop_bindings SET reconcile_status=$1,reconcile_cursor=$2,reconcile_updated_since=$3,reconcile_completed_at=CASE WHEN $4 THEN now() ELSE reconcile_completed_at END,reconcile_fetched_count=reconcile_fetched_count+$5,reconcile_applied_count=reconcile_applied_count+$6,reconcile_skipped_count=reconcile_skipped_count+$7,reconcile_last_fetched_count=CASE WHEN $4 THEN $5 ELSE reconcile_last_fetched_count END,reconcile_last_applied_count=CASE WHEN $4 THEN $6 ELSE reconcile_last_applied_count END,updated_at=now() WHERE id=$8 AND organization_id=$9", [complete ? "completed" : "running", complete ? null : String(result.page + 1), updatedSince ?? null, complete, result.products.length, applied, Math.max(0, result.products.length - applied), state.id, organizationId]);
     });
+    if (result.page < result.totalPages) {
+      if (!env.COMMERCE_QUEUE) throw new Error("pancake_reconcile_queue_unavailable");
+      await env.COMMERCE_QUEUE.send(createCommerceJob("pancake-catalog-reconcile.v1", {
+        organizationId,
+        shopId,
+        limit,
+        updatedSince,
+      }));
+    }
     return json({ ok: true, fetched: result.products.length, applied, skipped: Math.max(0, result.products.length - applied), page: result.page, totalPages: result.totalPages, status: result.page >= result.totalPages ? "completed" : "running" });
   } catch (error) {
-    await database.query("UPDATE public.pancake_catalog_shop_bindings SET reconcile_status='failed',reconcile_error_count=reconcile_error_count+1,reconcile_last_error=$1,updated_at=now() WHERE id=$2 AND organization_id=$3", [error instanceof PancakeApiError ? error.code : "pancake_reconciliation_failed", state.id, organizationId]);
-    return json({ error: error instanceof PancakeApiError ? error.code : "pancake_reconciliation_failed" }, error instanceof PancakeApiError && error.transient ? 503 : 502);
+    const code = error instanceof PancakeApiError ? error.code : error instanceof Error && error.message === "pancake_reconcile_queue_unavailable" ? error.message : "pancake_reconciliation_failed";
+    await database.query("UPDATE public.pancake_catalog_shop_bindings SET reconcile_status='failed',reconcile_error_count=reconcile_error_count+1,reconcile_last_error=$1,updated_at=now() WHERE id=$2 AND organization_id=$3", [code, state.id, organizationId]);
+    return json({ error: code }, error instanceof PancakeApiError && error.transient ? 503 : 502);
   }
 }
 

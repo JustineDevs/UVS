@@ -35,5 +35,7 @@ tests {
 docs {
   Read-only owner/admin status for the active Pancake-to-Storefront projection.
   Credential readiness and reconciliation health are deliberately separate states.
+  Reconciliation reports `running` while queued POS catalog pages remain; the
+  status endpoint can be polled until the last page reports `completed` or `failed`.
   Source: workers/backend/src/pancake-catalog.ts
 }

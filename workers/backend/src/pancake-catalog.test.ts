@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createPancakeCatalogClient, evaluatePancakeCatalogPublication, normalizePancakeProduct, previewDto, pancakeCatalogHealthError, handlePancakeCatalogWebhook, handlePancakeBindingAdmin, handlePancakePreviewRequest, handlePancakeStorefrontCatalogRequest, handlePancakeStorefrontProductRequest, processPancakeCatalogEvent, processPancakeCatalogReconcile } from "./pancake-catalog.ts";
+import { createPancakeCatalogClient, evaluatePancakeCatalogPublication, normalizePancakeProduct, previewDto, pancakeCatalogHealthError, handlePancakeCatalogWebhook, handlePancakeAdminReconcile, handlePancakeBindingAdmin, handlePancakePreviewRequest, handlePancakeStorefrontCatalogRequest, handlePancakeStorefrontProductRequest, processPancakeCatalogEvent, processPancakeCatalogReconcile } from "./pancake-catalog.ts";
 
 function b64(value: unknown): string { return btoa(JSON.stringify(value)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_"); }
 async function internalToken(claims: Record<string, unknown>): Promise<string> {
@@ -11,6 +11,49 @@ async function internalToken(claims: Record<string, unknown>): Promise<string> {
   const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(input)));
   return `${input}.${btoa(String.fromCharCode(...signature)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_")}`;
 }
+
+test("admin Pancake reconciliation queues the next page", async () => {
+  const jobs: unknown[] = [];
+  const statements: string[] = [];
+  const database = {
+    async query<T extends Record<string, unknown>>(sql: string) {
+      statements.push(sql);
+      if (sql.startsWith("SELECT id::text,currency_code,reconcile_cursor")) {
+        return { rows: [{ id: "00000000-0000-4000-8000-000000000010", currency_code: "PHP", reconcile_cursor: null, reconcile_updated_since: null, reconcile_status: "completed" }] as unknown as T[], rowCount: 1 };
+      }
+      return { rows: [] as unknown as T[], rowCount: 1 };
+    },
+    async end() {},
+  };
+  const token = await internalToken({ organization_id: "org-a", role: "admin" });
+  const response = await handlePancakeAdminReconcile(
+    new Request("https://worker.test/api/admin/integrations/pancake/shop-a/reconcile", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ reset: true, limit: 100 }),
+    }),
+    database,
+    {
+      CMS_ADMIN_JWT_SECRET: "test-secret",
+      PANCAKE_POS_API_KEY: "server-only",
+      PANCAKE_SHOP_ID: "shop-a",
+      COMMERCE_QUEUE: { send: async (job) => { jobs.push(job); } },
+      fetch: async () => new Response(JSON.stringify({ data: [{ id: "v1", product_id: "p1", name: "Piano", retail_price: "12999" }], total_pages: 2 }), { status: 200 }),
+    },
+    "shop-a",
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, fetched: 1, applied: 1, skipped: 0, page: 1, totalPages: 2, status: "running" });
+  assert.equal(jobs.length, 1);
+  assert.equal((jobs[0] as { name: string }).name, "pancake-catalog-reconcile.v1");
+  assert.deepEqual((jobs[0] as { payload: Record<string, unknown> }).payload, {
+    organizationId: "org-a",
+    shopId: "shop-a",
+    limit: 100,
+    updatedSince: undefined,
+  });
+  assert.ok(statements.some((sql) => sql.includes("reconcile_cursor=$2")));
+});
 
 test("Pancake product pagination uses page_number/page_size and total_pages", async () => {
   const requests: string[] = [];
