@@ -31,7 +31,8 @@ tests {
 
 docs {
   Authenticated, Preview-only smoke operation for the UVS Preview Pancake shop.
-  It queues a catalog reconciliation without bypassing the routine global cron cooldown.
+  It resets the fixed Preview binding's saved cursor and incremental watermark, then queues a full catalog reconciliation.
+  It does not change the routine global cron cooldown.
   Never run against Production.
   Source: workers/backend/src/cron.ts
 }

@@ -149,8 +149,15 @@ test("Preview smoke reconciliation scopes and enqueues only the configured Previ
   });
   const result = await enqueuePancakePreviewSmokeReconcile(app, { async send(job: unknown) { sent.push(job); } });
   assert.deepEqual(result, { ok: true, bindings: 1, enqueued: 1 });
+  assert.match(statements[0] ?? "", /^UPDATE public\.pancake_catalog_shop_bindings/u);
   assert.match(statements[0] ?? "", /organization_id = 'uvs-preview'/);
   assert.match(statements[0] ?? "", /shop_id = '1943092442'/);
+  assert.match(statements[0] ?? "", /reconcile_cursor=NULL/u);
+  assert.match(statements[0] ?? "", /reconcile_updated_since=NULL/u);
+  assert.match(statements[0] ?? "", /reconcile_last_fetched_count=0/u);
+  assert.match(statements[0] ?? "", /reconcile_last_applied_count=0/u);
+  assert.match(statements[0] ?? "", /reconcile_status <> 'running'/u);
+  assert.match(statements[0] ?? "", /RETURNING organization_id, shop_id/u);
   assert.deepEqual((sent[0] as { payload: unknown }).payload, { organizationId: "uvs-preview", shopId: "1943092442", limit: 100 });
 });
 
