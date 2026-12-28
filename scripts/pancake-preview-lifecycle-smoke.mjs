@@ -112,9 +112,15 @@ async function waitForFixtures(ctx, prefix, expected, quantity, present, predica
 
 async function verifyStorefront(ctx, prefix, expected, quantity) {
   let observed = { products: 0, variations: 0 };
+  let lastStatus = 200;
   for (let attempt = 0; attempt < 20; attempt += 1) {
     const response = await fetch(`${ctx.worker}/store/pancake/catalog?limit=100&q=${encodeURIComponent(prefix)}`, { headers: { Accept: "application/json" }, redirect: "error", signal: AbortSignal.timeout(20_000) });
     const body = await response.json().catch(() => null);
+    lastStatus = response.status;
+    if (response.status === 503) {
+      await new Promise((resolve) => setTimeout(resolve, 2_000));
+      continue;
+    }
     if (!response.ok) throw new Error(`storefront_projection_http_${response.status}`);
     const products = Array.isArray(body?.products) ? body.products.filter((product) => String(product?.title || product?.name || "").startsWith(prefix)) : [];
     const variants = products.flatMap((product) => Array.isArray(product?.variants) ? product.variants : []);
@@ -122,6 +128,7 @@ async function verifyStorefront(ctx, prefix, expected, quantity) {
     if (products.length === expected && variants.length === expected * ctx.variations && variants.every((variant) => Number(variant?.inventory_quantity) === quantity)) return { ...observed, quantity };
     await new Promise((resolve) => setTimeout(resolve, 2_000));
   }
+  if (lastStatus === 503) throw new Error("storefront_projection_unavailable_503_after_reconciliation");
   throw new Error(`storefront_projection_mismatch_${observed.products}products_${observed.variations}variations`);
 }
 
