@@ -14,6 +14,7 @@ const DEFAULT_PRODUCTS = 25;
 const DEFAULT_VARIATIONS = 2;
 const MAX_PRODUCTS = 100;
 const MAX_VARIATIONS = 5;
+const CATALOG_READY_ATTEMPTS = 120;
 const IMAGE = "https://images.unsplash.com/photo-1520523839897-bd0b52f945a0?w=640&q=80";
 const execFileAsync = promisify(execFile);
 
@@ -112,9 +113,15 @@ async function waitForFixtures(ctx, prefix, expected, quantity, present, predica
 
 async function verifyStorefront(ctx, prefix, expected, quantity) {
   let observed = { products: 0, variations: 0 };
-  for (let attempt = 0; attempt < 20; attempt += 1) {
+  let lastStatus = 200;
+  for (let attempt = 0; attempt < CATALOG_READY_ATTEMPTS; attempt += 1) {
     const response = await fetch(`${ctx.worker}/store/pancake/catalog?limit=100&q=${encodeURIComponent(prefix)}`, { headers: { Accept: "application/json" }, redirect: "error", signal: AbortSignal.timeout(20_000) });
     const body = await response.json().catch(() => null);
+    lastStatus = response.status;
+    if (response.status === 503) {
+      await new Promise((resolve) => setTimeout(resolve, 2_000));
+      continue;
+    }
     if (!response.ok) throw new Error(`storefront_projection_http_${response.status}`);
     const products = Array.isArray(body?.products) ? body.products.filter((product) => String(product?.title || product?.name || "").startsWith(prefix)) : [];
     const variants = products.flatMap((product) => Array.isArray(product?.variants) ? product.variants : []);
@@ -122,17 +129,22 @@ async function verifyStorefront(ctx, prefix, expected, quantity) {
     if (products.length === expected && variants.length === expected * ctx.variations && variants.every((variant) => Number(variant?.inventory_quantity) === quantity)) return { ...observed, quantity };
     await new Promise((resolve) => setTimeout(resolve, 2_000));
   }
+  if (lastStatus === 503) throw new Error("storefront_projection_unavailable_503_after_reconciliation");
   throw new Error(`storefront_projection_mismatch_${observed.products}products_${observed.variations}variations`);
 }
 
 async function requestCatalogReconcile(ctx) {
-  const response = await fetch(`${ctx.worker}/internal/cron/pancake-catalog-reconcile`, {
+  const response = await fetch(`${ctx.worker}/internal/cron/pancake-catalog-reconcile?scope=preview-smoke`, {
     headers: { Accept: "application/json", Authorization: `Bearer ${ctx.cronSecret}` },
     redirect: "error",
     signal: AbortSignal.timeout(20_000),
   });
   if (!response.ok) throw new Error(`storefront_reconcile_http_${response.status}`);
-  return response.json().catch(() => null);
+  const result = await response.json().catch(() => null);
+  if (result?.ok !== true || result.bindings !== 1 || result.enqueued !== 1) {
+    throw new Error(`storefront_reconcile_not_enqueued_${Number(result?.bindings || 0)}bindings_${Number(result?.enqueued || 0)}jobs`);
+  }
+  return result;
 }
 
 async function createProduct(ctx, name, index) {

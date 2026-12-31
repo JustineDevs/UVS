@@ -33,6 +33,7 @@ async function classify(route, source) {
     /fetchWorkerCatalogProductsForAdmin/.test(await fs.readFile(path.join(root, "apps/web/src/lib/chat-order-catalog-search.ts"), "utf8"));
   const workerProxy = workerAdminBridge || chatOrderWorkerSearch ||
     /proxyWorker(?:Admin|Public|Storefront)Route|(?:fetchWorker|saveWorker|deleteWorker|bulkDeleteWorker|publishWorker)[A-Z]/.test(source) ||
+    /\bworkerApi(?:Base)?Url\s*\(/.test(source) ||
     (/process\.env\.API_URL/.test(source) && /\bfetch\s*\(/.test(source));
   // `createSupabaseServerClient` is also used by Worker proxies only to read
   // the caller's session token. Treat it as direct database access only when

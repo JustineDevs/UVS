@@ -147,6 +147,13 @@ async function configureExistingStackReuse() {
   if (process.env.PLAYWRIGHT_SKIP_WEBSERVER) return;
   if (process.env.CI || process.env.PLAYWRIGHT_SERVER_MODE === "production") return;
 
+  // A healthy endpoint does not prove that the running stack has the same
+  // auth, tenant, or stress profile as this test invocation. Reusing it by
+  // default can therefore turn a valid test into misleading evidence (for
+  // example, an auth-disabled test exercising a real-auth server). Reuse is
+  // still supported, but it must be an explicit operator choice.
+  const reuseExistingStack = process.env.PLAYWRIGHT_REUSE_EXISTING_STACK === "1";
+
   const storefrontBase = process.env.PLAYWRIGHT_BASE_URL || "http://127.0.0.1:3000";
   const workerBase = process.env.PLAYWRIGHT_WORKER_URL || "http://127.0.0.1:8787";
   const [storefrontReady, workerReady] = await Promise.all([
@@ -155,6 +162,11 @@ async function configureExistingStackReuse() {
   ]);
 
   if (storefrontReady && workerReady) {
+    if (!reuseExistingStack) {
+      throw new Error(
+        "A healthy local E2E stack is already running with an unknown profile. Stop it before this run, or set PLAYWRIGHT_REUSE_EXISTING_STACK=1 only when its auth, tenant, and stress profile are verified to match.",
+      );
+    }
     process.env.PLAYWRIGHT_SKIP_WEBSERVER = "1";
     // `env` is captured before the async health probe completes. Keep the
     // child Playwright process in sync with the reuse decision; otherwise the

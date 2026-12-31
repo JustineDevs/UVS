@@ -15,6 +15,18 @@ export function strictCatalog(): boolean {
 }
 
 /**
+ * Strict browser lanes must prove the authenticated admin surface instead of
+ * turning missing credentials into a successful-looking skipped run.
+ */
+export function strictAdminE2e(): boolean {
+  return (
+    process.env.CI_STRICT_E2E === "1" ||
+    process.env.CI === "true" ||
+    process.env.UVS_E2E_REQUIRE_ADMIN === "1"
+  );
+}
+
+/**
  * Stress / payment matrix: fail instead of skip when PSP env is missing.
  * Does not inherit plain `CI=true` so default CI jobs keep skipping optional PSP specs.
  */

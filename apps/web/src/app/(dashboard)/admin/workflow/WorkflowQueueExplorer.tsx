@@ -65,6 +65,10 @@ export function WorkflowQueueExplorer() {
   }, [load]);
 
   async function transition(row: WorkflowRow, toState: string) {
+    const requiresConfirmation = ["published", "archived", "canceled"].includes(toState);
+    if (requiresConfirmation && !window.confirm(`Transition ${row.entity_type} ${row.entity_id} to ${toState.replace(/_/g, " ")}?`)) {
+      return;
+    }
     setTransitioning(row.id);
     setError(null);
     const response = await fetch("/api/admin/workflow/transition", {
@@ -73,7 +77,12 @@ export function WorkflowQueueExplorer() {
         "Content-Type": "application/json",
         "Idempotency-Key": `workflow-transition-${row.id}-${crypto.randomUUID()}`,
       },
-      body: JSON.stringify({ entity_type: row.entity_type, entity_id: row.entity_id, to_state: toState }),
+      body: JSON.stringify({
+        entity_type: row.entity_type,
+        entity_id: row.entity_id,
+        to_state: toState,
+        expected_updated_at: row.updated_at,
+      }),
     });
     if (!response.ok) {
       const body = await response.json().catch(() => ({})) as { error?: string };
@@ -170,7 +179,7 @@ export function WorkflowQueueExplorer() {
                     <td className="px-4 py-3 align-top text-xs text-on-surface-variant">
                       {new Date(row.updated_at).toLocaleString()}
                     </td>
-                    <td className="px-4 py-3 align-top"><div className="flex flex-wrap gap-1">{(NEXT_STATES[row.state] ?? []).slice(0, 2).map((next) => <Button key={next} size="sm" variant="outline" disabled={transitioning === row.id} onClick={() => void transition(row, next)}>{next.replace(/_/g, " ")}</Button>)}</div></td>
+                    <td className="px-4 py-3 align-top"><div className="flex flex-wrap gap-1">{(NEXT_STATES[row.state] ?? []).map((next) => <Button key={next} size="sm" variant="outline" disabled={transitioning === row.id} onClick={() => void transition(row, next)}>{next.replace(/_/g, " ")}</Button>)}</div></td>
                   </tr>
                 ))}
               </tbody>

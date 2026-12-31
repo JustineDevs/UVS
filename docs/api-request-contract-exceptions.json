@@ -1,0 +1,15 @@
+[
+  { "method": "POST", "path": "/admin/campaigns/{id}/execute", "reason": "The route sends an intentionally empty JSON object; the contract is the campaign path identity plus the required idempotency key." },
+  { "method": "POST", "path": "/admin/cms/category-content", "reason": "The Worker owns category-content validation and accepts a CMS-specific payload with opaque block data." },
+  { "method": "POST", "path": "/admin/cms/media", "reason": "Multipart media upload; the request contract is the bounded multipart form and upload metadata, not an application/json body." },
+  { "method": "PATCH", "path": "/admin/cms/media/{id}", "reason": "Media metadata patch is forwarded to the Worker and supports a deliberately sparse metadata object." },
+  { "method": "POST", "path": "/admin/cms/navigation/publish", "reason": "The route has no request body; the required idempotency key is the mutation contract." },
+  { "method": "POST", "path": "/admin/cms/redirects/import", "reason": "Raw CSV import; the bounded CSV body is not an application/json payload." },
+  { "method": "POST", "path": "/back-in-stock", "reason": "The Worker owns product and variant existence validation for this customer notification payload." },
+  { "method": "POST", "path": "/cart/attach-customer", "reason": "The route has no request body; authenticated session and cookie-bound cart ownership form the request contract." },
+  { "method": "POST", "path": "/cart/bind", "reason": "The route validates the cart bind proof and cookie ownership internally before forwarding the request." },
+  { "method": "PUT", "path": "/cart/line", "reason": "The route validates the quantity mutation with its local cart-line schema before touching the Worker." },
+  { "method": "POST", "path": "/newsletter", "reason": "The Worker owns newsletter and reCAPTCHA validation; the route forwards the bounded JSON payload." },
+  { "method": "POST", "path": "/newsletter/unsubscribe", "reason": "The Worker owns newsletter email validation; the route forwards the bounded JSON payload." },
+  { "method": "POST", "path": "/webhooks/cms", "reason": "Signed webhook payloads are validated by the CMS webhook policy after signature verification, not by the generic route registry." }
+]

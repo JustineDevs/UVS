@@ -1,26 +1,17 @@
 import { expect, test } from "@playwright/test";
+import fs from "node:fs";
+import path from "node:path";
 import { signInAsAdmin } from "../fixtures/admin-auth";
 import { VIEWPORTS } from "../helpers/viewports";
+import { strictAdminE2e } from "../fixtures/env";
 
-const ADMIN_ROUTES = [
-  "/admin",
-  "/admin/api-reference",
-  "/admin/build",
-  "/admin/campaigns",
-  "/admin/channels",
-  "/admin/chat-orders",
-  "/admin/cms",
-  "/admin/cms/builder",
-  "/admin/employees",
-  "/admin/reviews",
-  "/admin/roles",
-  "/admin/settings/integrations",
-  "/admin/settings/preferences",
-  "/admin/settings/runtime",
-  "/admin/settings/storefront",
-  "/admin/users",
-  "/admin/workflow",
-] as const;
+type RouteManifest = { entries: Array<{ route: string }> };
+const manifest = JSON.parse(
+  fs.readFileSync(path.join(process.cwd(), "docs/route-state-manifest.json"), "utf8"),
+) as RouteManifest;
+const ADMIN_ROUTES = manifest.entries
+  .map((entry) => entry.route)
+  .filter((route) => route.startsWith("/admin"));
 
 const VIEWPORT_CASES = Object.entries(VIEWPORTS) as Array<[
   keyof typeof VIEWPORTS,
@@ -33,7 +24,12 @@ test.describe("admin responsive route matrix", () => {
   for (const route of ADMIN_ROUTES) {
     test(`${route} stays within the viewport at every supported dimension`, async ({ page }) => {
       const auth = await signInAsAdmin(page);
-      test.skip(auth !== "ok", `Admin authentication unavailable: ${auth}`);
+      if (auth !== "ok") {
+        if (strictAdminE2e()) {
+          throw new Error(`Admin E2E prerequisite missing: ${auth}. Configure E2E_ADMIN_AUTH and staff fixtures.`);
+        }
+        test.skip(true, `Admin authentication unavailable: ${auth}`);
+      }
 
       for (const [viewportName, viewport] of VIEWPORT_CASES) {
         await page.setViewportSize(viewport);

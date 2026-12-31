@@ -1,0 +1,35 @@
+meta {
+  name: Get public storefront chrome
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{workerBaseUrl}}/store/chrome?locale=en
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+tests {
+  test("returns HTTP 200 when all public projections are readable", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("returns the composite public-read shape", function () {
+    const body = res.getBody();
+    expect(body).to.have.all.keys("navigation", "announcements", "experiments", "metadata");
+    expect(body.announcements).to.be.an("array");
+    expect(body.experiments).to.be.an("array");
+    expect(body.metadata).to.be.an("object");
+  });
+}
+
+docs {
+  Reads the composite public storefront chrome boundary. The Worker returns
+  503 instead of an empty 200 when one of the underlying public projections is
+  unavailable, so an outage cannot be mistaken for empty CMS content.
+}

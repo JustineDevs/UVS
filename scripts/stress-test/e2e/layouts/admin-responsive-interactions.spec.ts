@@ -1,5 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { signInAsAdmin } from "../fixtures/admin-auth";
+import { strictAdminE2e } from "../fixtures/env";
+
+function skipOrFailWithoutAdmin(auth: string): void {
+  if (auth === "ok") return;
+  if (strictAdminE2e()) {
+    throw new Error(`Admin E2E prerequisite missing: ${auth}. Configure E2E_ADMIN_AUTH and staff fixtures.`);
+  }
+  test.skip(true, `Admin authentication unavailable: ${auth}`);
+}
 
 async function gotoWithRetry(page: Parameters<typeof signInAsAdmin>[0], route: string) {
   let lastError: unknown;
@@ -18,7 +27,7 @@ async function gotoWithRetry(page: Parameters<typeof signInAsAdmin>[0], route: s
 test.describe("admin responsive interactions", () => {
   test("mobile navigation opens, closes, and stays within the viewport", async ({ page }) => {
     const auth = await signInAsAdmin(page);
-    test.skip(auth !== "ok", `Admin authentication unavailable: ${auth}`);
+    skipOrFailWithoutAdmin(auth);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await gotoWithRetry(page, "/admin");
@@ -37,7 +46,7 @@ test.describe("admin responsive interactions", () => {
 
   test("narrow laptop header uses visible icon controls", async ({ page }) => {
     const auth = await signInAsAdmin(page);
-    test.skip(auth !== "ok", `Admin authentication unavailable: ${auth}`);
+    skipOrFailWithoutAdmin(auth);
 
     await page.setViewportSize({ width: 980, height: 926 });
     await gotoWithRetry(page, "/admin");
@@ -53,42 +62,37 @@ test.describe("admin responsive interactions", () => {
 
   test("product preview expands and closes without phone overflow", async ({ page }) => {
     const auth = await signInAsAdmin(page);
-    test.skip(auth !== "ok", `Admin authentication unavailable: ${auth}`);
+    skipOrFailWithoutAdmin(auth);
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await gotoWithRetry(page, "/admin/catalog/new");
-    await page.getByRole("button", { name: "Preview" }).click();
-
-    const preview = page.getByRole("dialog", { name: "Storefront catalog preview" });
-    await expect(preview).toBeVisible();
-    await expect(page.getByRole("button", { name: "Close full-screen preview" })).toBeVisible();
-    await expect(page.locator("html")).toHaveJSProperty("scrollWidth", 390);
-
-    await page.getByRole("button", { name: "Close full-screen preview" }).click();
-    await expect(preview).toBeHidden();
+    await gotoWithRetry(page, "/admin/build");
+    const [preview] = await Promise.all([
+      page.waitForEvent("popup"),
+      page.getByRole("button", { name: "Preview" }).click(),
+    ]);
+    await preview.waitForLoadState("domcontentloaded");
+    await expect(preview).toHaveURL(/adminPreview=1/);
+    await preview.setViewportSize({ width: 390, height: 844 });
+    await expect(preview.locator("html")).toHaveJSProperty("scrollWidth", 390);
+    await preview.close();
   });
 
-  test("order row actions do not collide with the order toolbar", async ({ page }) => {
+  test("commerce integration controls stay contained and readable on desktop", async ({ page }) => {
     const auth = await signInAsAdmin(page);
-    test.skip(auth !== "ok", `Admin authentication unavailable: ${auth}`);
+    skipOrFailWithoutAdmin(auth);
 
     await page.setViewportSize({ width: 1280, height: 800 });
-    await gotoWithRetry(page, "/admin/orders");
+    await gotoWithRetry(page, "/admin/settings/integrations");
 
-    const action = page.getByRole("button", { name: /Actions for order/ }).first();
-    await expect(action).toBeVisible({ timeout: 120_000 });
-    await action.click();
-
-    const menu = page.getByRole("menu");
-    await expect(menu).toBeVisible();
-    const menuBox = await menu.boundingBox();
-    expect(menuBox).not.toBeNull();
-    expect(await menu.getAttribute("data-side")).toBe("top");
+    await expect(page.getByRole("heading", { name: "Commerce integration" })).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByRole("combobox", { name: "Commerce resource" })).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByRole("button", { name: "Refresh shops" })).toBeVisible({ timeout: 120_000 });
+    await expect(page.locator("html")).toHaveJSProperty("scrollWidth", 1280);
   });
 
   test("campaign dialog remains contained and closable at phone width", async ({ page }) => {
     const auth = await signInAsAdmin(page);
-    test.skip(auth !== "ok", `Admin authentication unavailable: ${auth}`);
+    skipOrFailWithoutAdmin(auth);
 
     await page.setViewportSize({ width: 320, height: 568 });
     await gotoWithRetry(page, "/admin/campaigns");
@@ -115,7 +119,7 @@ test.describe("admin responsive interactions", () => {
 
   test("users dialog remains accessible and closable at phone width", async ({ page }) => {
     const auth = await signInAsAdmin(page);
-    test.skip(auth !== "ok", `Admin authentication unavailable: ${auth}`);
+    skipOrFailWithoutAdmin(auth);
 
     await page.setViewportSize({ width: 320, height: 568 });
     await gotoWithRetry(page, "/admin/users");

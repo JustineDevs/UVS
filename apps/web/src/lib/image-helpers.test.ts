@@ -20,3 +20,21 @@ test("keeps URLs on the active Supabase project eligible", () => {
     false,
   );
 });
+
+test("rejects the known missing Pancake reference fixture image", () => {
+  assert.equal(
+    isKnownUnavailableExternalImage(
+      "https://statics.pancake.vn/user-content.pancake.vn/2021/8/5/fccd6.jpg",
+    ),
+    true,
+  );
+});
+
+test("does not reject other Pancake catalog images", () => {
+  assert.equal(
+    isKnownUnavailableExternalImage(
+      "https://statics.pancake.vn/user-content.pancake.vn/2023/4/12/05138842c6f772cde332fd8e1be1bff58245f19e.png",
+    ),
+    false,
+  );
+});

@@ -1,20 +1,31 @@
 meta {
   name: Post Admin Workflow Transition
   type: http
-  seq: 89
+  seq: 90
 }
 
 post {
   url: {{webBaseUrl}}/api/admin/workflow/transition
-  body: none
+  body: json
 }
 
 headers {
   Accept: application/json
   Content-Type: application/json
   Cookie: {{adminSessionCookie}}
+  Idempotency-Key: workflow-transition-bruno
+}
+
+body:json {
+{
+  "entity_type": "campaign",
+  "entity_id": "{{campaignId}}",
+  "to_state": "pending_review",
+  "expected_updated_at": "{{workflowUpdatedAt}}"
+}
 }
 
 docs {
   Source: apps/web/src/app/api/admin/workflow/transition/route.ts
+  Payload hint: entity_type, entity_id, to_state, and expected_updated_at.
 }

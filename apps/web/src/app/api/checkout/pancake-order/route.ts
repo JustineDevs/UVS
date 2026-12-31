@@ -5,8 +5,10 @@ import { loadCustomerProfile } from "@/lib/server-customer-profile";
 import { profileToPancakeCheckoutAddress } from "@/lib/checkout-address";
 import { storefrontShippingAddressSchema } from "@universal-music-store/validation";
 import { workerApiUrl } from "@/lib/worker-api-url";
+import { readBoundedRequestBody } from "@/lib/bounded-request-body";
 
 export const dynamic = "force-dynamic";
+const MAX_CHECKOUT_BODY_BYTES = 64 * 1024;
 
 export async function POST(request: Request): Promise<Response> {
   if (!isSameOriginMutation(request)) {
@@ -28,9 +30,11 @@ export async function POST(request: Request): Promise<Response> {
   const email = session?.user?.email?.trim().toLowerCase();
   if (!email) return Response.json({ error: "Sign in to checkout." }, { status: 401 });
 
+  const bounded = await readBoundedRequestBody(request, MAX_CHECKOUT_BODY_BYTES);
+  if (bounded.tooLarge) return Response.json({ error: "Request body too large" }, { status: 413 });
   let input: unknown;
   try {
-    input = await request.json();
+    input = JSON.parse(bounded.body);
   } catch {
     return Response.json({ error: "invalid_json" }, { status: 400 });
   }

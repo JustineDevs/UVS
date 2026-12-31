@@ -391,6 +391,7 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
   )].slice(0, 8);
   const sort = url.searchParams.get("sort")?.trim() ?? "newest";
   const fresh = url.searchParams.get("fresh") === "1";
+  const slugOnly = url.searchParams.get("projection") === "slugs";
   const binding = await database.query<{ shop_id: string; reconcile_status?: string; reconcile_completed_at?: string | null; reconcile_last_fetched_count?: number | null }>("SELECT shop_id,reconcile_status,reconcile_completed_at,reconcile_last_fetched_count FROM public.pancake_catalog_shop_bindings WHERE organization_id=$1 AND enabled=true ORDER BY shop_id LIMIT 1", [organizationId]);
   if (!binding.rows[0]) return json({ error: "pancake_shop_not_configured" }, 404);
   const healthError = pancakeCatalogHealthError(env, binding.rows[0]);
@@ -430,7 +431,46 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
   const maxPriceParam = url.searchParams.get("maxPrice");
   const maxPrice = maxPriceParam === null || maxPriceParam.trim() === "" ? null : Number(maxPriceParam);
   if (maxPrice !== null && Number.isFinite(maxPrice) && maxPrice >= 0) { values.push(maxPrice); filters.push(`COALESCE(v.price_major::numeric,0)<=$${values.length}`); }
-  const orderBy = sort === "name_asc" ? "name ASC" : sort === "price_asc" ? "price_major::numeric ASC NULLS LAST" : sort === "price_desc" ? "price_major::numeric DESC NULLS LAST" : "updated_at DESC";
+
+  if (slugOnly) {
+    const slugRows = await database.query<Record<string, unknown>>(`WITH eligible AS (
+      SELECT v.pancake_product_id,
+        COALESCE(p.name,v.name) AS product_name,
+        MAX(v.updated_at) AS updated_at
+      FROM public.pancake_catalog_variation_projection v
+      LEFT JOIN public.pancake_catalog_read_projection p
+        ON p.organization_id=v.organization_id
+        AND p.shop_id=v.shop_id
+        AND p.pancake_product_id=v.pancake_product_id
+      WHERE ${filters.join(" AND ")}
+      GROUP BY v.pancake_product_id, COALESCE(p.name,v.name)
+    ), paged AS (
+      SELECT pancake_product_id,product_name,updated_at,COUNT(*) OVER() AS total_count
+      FROM eligible
+      ORDER BY updated_at DESC NULLS LAST, pancake_product_id
+      LIMIT $${values.length + 1} OFFSET $${values.length + 2}
+    )
+    SELECT * FROM paged`, [...values, requestedLimit, offset]);
+    const products = slugRows.rows.map((row) => {
+      const id = String(row.pancake_product_id);
+      const title = String(row.product_name ?? "Unnamed product");
+      return { id, title, handle: storefrontSlug(title, id) };
+    });
+    return json({
+      products,
+      count: Number(slugRows.rows[0]?.total_count ?? 0),
+      limit: requestedLimit,
+      offset,
+    }, 200, { "Cache-Control": PUBLIC_CATALOG_CACHE_CONTROL });
+  }
+
+  const productOrderBy = sort === "name_asc"
+    ? "MIN(name) ASC"
+    : sort === "price_asc"
+      ? "MIN(price_major::numeric) ASC NULLS LAST"
+      : sort === "price_desc"
+        ? "MAX(price_major::numeric) DESC NULLS LAST"
+        : "MAX(updated_at) DESC NULLS LAST";
   const includeTotalCount = handles.length === 0 && names.length === 0 && url.searchParams.get("includeCount") !== "0";
   // Return the page and its product count in one database round trip. The old
   // implementation ran an identical filtered join again for COUNT(DISTINCT),
@@ -446,14 +486,29 @@ export async function handlePancakeStorefrontCatalogRequest(request: Request, da
     FROM public.pancake_catalog_variation_projection v
     LEFT JOIN public.pancake_catalog_read_projection p ON p.organization_id=v.organization_id AND p.shop_id=v.shop_id AND p.pancake_product_id=v.pancake_product_id
     WHERE ${filters.join(" AND ")}
+  ), product_page AS (
+    SELECT pancake_product_id,
+      MIN(name) AS product_name,
+      MIN(price_major::numeric) AS minimum_price,
+      MAX(price_major::numeric) AS maximum_price,
+      MAX(updated_at) AS latest_updated_at,
+      ROW_NUMBER() OVER (ORDER BY ${productOrderBy}, pancake_product_id) AS product_rank
+    FROM eligible
+    GROUP BY pancake_product_id
+    ORDER BY ${productOrderBy}, pancake_product_id
+    LIMIT $${values.length + 1} OFFSET $${values.length + 2}
   ), paged AS (
-    SELECT * FROM eligible ORDER BY ${orderBy} LIMIT $${values.length + 1} OFFSET $${values.length + 2}
+    SELECT eligible.*, product_page.product_rank
+    FROM eligible
+    INNER JOIN product_page USING (pancake_product_id)
   ), paged_with_inventory AS (
     SELECT paged.*, GREATEST(COALESCE(paged.remain_quantity,0)-COALESCE(checkout_holds.reserved_quantity,0),0) AS computed_remain_quantity
     FROM paged
     LEFT JOIN LATERAL (SELECT COALESCE(SUM(h.quantity),0) AS reserved_quantity FROM public.checkout_inventory_holds h WHERE h.organization_id=paged.organization_id AND h.variant_id=paged.pancake_variation_id AND h.status='active' AND h.expires_at>now()) checkout_holds ON true
   )
-  SELECT paged_with_inventory.*${includeTotalCount ? ",(SELECT COUNT(DISTINCT pancake_product_id)::text FROM eligible) AS total_count" : ""} FROM paged_with_inventory`, [...values, requestedLimit * 10, offset]),
+  SELECT paged_with_inventory.*${includeTotalCount ? ",(SELECT COUNT(DISTINCT pancake_product_id)::text FROM eligible) AS total_count" : ""}
+  FROM paged_with_inventory
+  ORDER BY product_rank, updated_at DESC NULLS LAST, pancake_variation_id`, [...values, requestedLimit, offset]),
     catalogMetadataPromise ?? Promise.resolve(undefined),
   ]);
   const freshImages = new Map<string, Array<{ url: string; alt?: string }>>();
@@ -764,6 +819,13 @@ async function applyNormalizedProducts(
   }).join(",");
   if (productValues.length > 0) {
     await database.query(`INSERT INTO public.pancake_catalog_read_projection (organization_id,shop_id,binding_id,pancake_product_id,name,sku,barcode,raw_price,price_major,price_minor_unit_scale,currency_code,remain_quantity,availability,images,warehouses,source_updated_at,source_fields,metadata,purchase_mapping,available) VALUES ${productValuesSql} ON CONFLICT (organization_id,shop_id,pancake_product_id) DO UPDATE SET name=EXCLUDED.name,sku=EXCLUDED.sku,barcode=EXCLUDED.barcode,raw_price=EXCLUDED.raw_price,price_major=EXCLUDED.price_major,price_minor_unit_scale=EXCLUDED.price_minor_unit_scale,currency_code=EXCLUDED.currency_code,remain_quantity=EXCLUDED.remain_quantity,availability=EXCLUDED.availability,images=EXCLUDED.images,warehouses=EXCLUDED.warehouses,source_updated_at=EXCLUDED.source_updated_at,source_fields=EXCLUDED.source_fields,metadata=EXCLUDED.metadata,purchase_mapping=EXCLUDED.purchase_mapping,available=EXCLUDED.available,updated_at=now() WHERE public.pancake_catalog_read_projection.source_updated_at IS NULL OR (EXCLUDED.source_updated_at IS NOT NULL AND EXCLUDED.source_updated_at >= public.pancake_catalog_read_projection.source_updated_at)`, productValues);
+    // A reconnect may select a new active binding after older projection rows
+    // already exist. Reassign ownership separately so stale source timestamps
+    // cannot prevent the row from becoming visible under the active binding.
+    await database.query(
+      "UPDATE public.pancake_catalog_read_projection SET binding_id=$3::uuid,updated_at=now() WHERE organization_id=$1 AND shop_id=$2 AND pancake_product_id=ANY($4::text[]) AND binding_id IS DISTINCT FROM $3::uuid",
+      [organizationId, shopId, bindingId, productRows.map((row) => String(row.pancakeProductId))],
+    );
   }
   if (variationValues.length > 0) {
     const variationRowsSql = variationRows.map((_, index) => {
@@ -774,6 +836,10 @@ async function applyNormalizedProducts(
       return `(${values.join(",")})`;
     }).join(",");
     await database.query(`INSERT INTO public.pancake_catalog_variation_projection (organization_id,shop_id,binding_id,pancake_product_id,pancake_variation_id,name,sku,barcode,raw_price,price_major,price_minor_unit_scale,currency_code,remain_quantity,availability,source_updated_at,metadata,purchase_mapping,available) VALUES ${variationRowsSql} ON CONFLICT (organization_id,shop_id,pancake_variation_id) DO UPDATE SET pancake_product_id=EXCLUDED.pancake_product_id,name=EXCLUDED.name,sku=EXCLUDED.sku,barcode=EXCLUDED.barcode,raw_price=EXCLUDED.raw_price,price_major=EXCLUDED.price_major,price_minor_unit_scale=EXCLUDED.price_minor_unit_scale,currency_code=EXCLUDED.currency_code,remain_quantity=EXCLUDED.remain_quantity,availability=EXCLUDED.availability,source_updated_at=EXCLUDED.source_updated_at,metadata=EXCLUDED.metadata,purchase_mapping=EXCLUDED.purchase_mapping,available=EXCLUDED.available,updated_at=now() WHERE public.pancake_catalog_variation_projection.source_updated_at IS NULL OR (EXCLUDED.source_updated_at IS NOT NULL AND EXCLUDED.source_updated_at >= public.pancake_catalog_variation_projection.source_updated_at)`, variationValues);
+    await database.query(
+      "UPDATE public.pancake_catalog_variation_projection SET binding_id=$3::uuid,updated_at=now() WHERE organization_id=$1 AND shop_id=$2 AND pancake_variation_id=ANY($4::text[]) AND binding_id IS DISTINCT FROM $3::uuid",
+      [organizationId, shopId, bindingId, variationRows.map((row) => String(row.pancakeVariationId))],
+    );
   }
 }
 
@@ -890,10 +956,20 @@ export async function handlePancakeAdminReconcile(request: Request, database: Wo
       }
       await tx.query("UPDATE public.pancake_catalog_shop_bindings SET reconcile_status=$1,reconcile_cursor=$2,reconcile_updated_since=$3,reconcile_completed_at=CASE WHEN $4 THEN now() ELSE reconcile_completed_at END,reconcile_fetched_count=reconcile_fetched_count+$5,reconcile_applied_count=reconcile_applied_count+$6,reconcile_skipped_count=reconcile_skipped_count+$7,reconcile_last_fetched_count=CASE WHEN $4 THEN $5 ELSE reconcile_last_fetched_count END,reconcile_last_applied_count=CASE WHEN $4 THEN $6 ELSE reconcile_last_applied_count END,updated_at=now() WHERE id=$8 AND organization_id=$9", [complete ? "completed" : "running", complete ? null : String(result.page + 1), updatedSince ?? null, complete, result.products.length, applied, Math.max(0, result.products.length - applied), state.id, organizationId]);
     });
+    if (result.page < result.totalPages) {
+      if (!env.COMMERCE_QUEUE) throw new Error("pancake_reconcile_queue_unavailable");
+      await env.COMMERCE_QUEUE.send(createCommerceJob("pancake-catalog-reconcile.v1", {
+        organizationId,
+        shopId,
+        limit,
+        updatedSince,
+      }));
+    }
     return json({ ok: true, fetched: result.products.length, applied, skipped: Math.max(0, result.products.length - applied), page: result.page, totalPages: result.totalPages, status: result.page >= result.totalPages ? "completed" : "running" });
   } catch (error) {
-    await database.query("UPDATE public.pancake_catalog_shop_bindings SET reconcile_status='failed',reconcile_error_count=reconcile_error_count+1,reconcile_last_error=$1,updated_at=now() WHERE id=$2 AND organization_id=$3", [error instanceof PancakeApiError ? error.code : "pancake_reconciliation_failed", state.id, organizationId]);
-    return json({ error: error instanceof PancakeApiError ? error.code : "pancake_reconciliation_failed" }, error instanceof PancakeApiError && error.transient ? 503 : 502);
+    const code = error instanceof PancakeApiError ? error.code : error instanceof Error && error.message === "pancake_reconcile_queue_unavailable" ? error.message : "pancake_reconciliation_failed";
+    await database.query("UPDATE public.pancake_catalog_shop_bindings SET reconcile_status='failed',reconcile_error_count=reconcile_error_count+1,reconcile_last_error=$1,updated_at=now() WHERE id=$2 AND organization_id=$3", [code, state.id, organizationId]);
+    return json({ error: code }, error instanceof PancakeApiError && error.transient ? 503 : 502);
   }
 }
 
@@ -902,6 +978,42 @@ export async function handlePancakeBindingAdmin(request: Request, database: Work
   if (!claims) return json({ error: "unauthorized" }, 401);
   if (!can(claims, "integrations:pancake:manage")) return json({ error: "forbidden" }, 403);
   const organizationId = org(claims); if (!organizationId) return json({ error: "organization_claim_required" }, 403);
+  if (request.method === "GET") {
+    const requestedShopId = shopId ?? new URL(request.url).searchParams.get("shopId")?.trim() ?? null;
+    const binding = await database.query<{
+      shop_id: string;
+      currency_code: string;
+      enabled: boolean;
+      reconcile_status: string | null;
+      reconcile_completed_at: string | null;
+      reconcile_last_fetched_count: number | null;
+      reconcile_last_applied_count: number | null;
+      reconcile_last_error: string | null;
+      updated_at: string | null;
+    }>(
+      `SELECT shop_id,currency_code,enabled,reconcile_status,reconcile_completed_at,
+              reconcile_last_fetched_count,reconcile_last_applied_count,reconcile_last_error,updated_at
+         FROM public.pancake_catalog_shop_bindings
+        WHERE organization_id=$1 AND enabled=true AND ($2::text IS NULL OR shop_id=$2)
+        ORDER BY updated_at DESC LIMIT 1`,
+      [organizationId, requestedShopId],
+    );
+    const row = binding.rows[0];
+    return json({
+      ok: true,
+      binding: row ? {
+        shopId: row.shop_id,
+        currency: row.currency_code,
+        enabled: row.enabled,
+        reconcileStatus: row.reconcile_status ?? "idle",
+        reconcileCompletedAt: iso(row.reconcile_completed_at),
+        lastFetchedCount: row.reconcile_last_fetched_count ?? 0,
+        lastAppliedCount: row.reconcile_last_applied_count ?? 0,
+        lastError: row.reconcile_last_error,
+        updatedAt: iso(row.updated_at),
+      } : null,
+    });
+  }
   if (request.method === "DELETE") {
     if (!shopId) return json({ error: "shop_id_required" }, 400);
     const result = await database.query("UPDATE public.pancake_catalog_shop_bindings SET enabled=false,updated_at=now() WHERE organization_id=$1 AND shop_id=$2 AND enabled=true", [organizationId, shopId]);
@@ -913,8 +1025,14 @@ export async function handlePancakeBindingAdmin(request: Request, database: Work
   try {
     const sourceShop = await createPancakeCatalogClient(env).getShop(requestedShopId);
     const result = await withWorkerTransaction(database, async (tx) => {
+      await tx.query("SELECT pg_advisory_xact_lock(hashtext($1))", [organizationId]);
       await tx.query("UPDATE public.pancake_catalog_shop_bindings SET enabled=false,updated_at=now() WHERE organization_id=$1 AND enabled=true", [organizationId]);
-      const inserted = await tx.query<{ id: string }>("INSERT INTO public.pancake_catalog_shop_bindings (organization_id,shop_id,enabled,currency_code,reconcile_status,reconcile_cursor,reconcile_updated_since,reconcile_fetched_count,reconcile_applied_count,reconcile_skipped_count,reconcile_error_count) VALUES ($1,$2,true,$3,'idle',NULL,NULL,0,0,0,0) ON CONFLICT (organization_id,shop_id,id) DO UPDATE SET enabled=true,currency_code=EXCLUDED.currency_code,updated_at=now() RETURNING id::text", [organizationId, requestedShopId, sourceShop.currency]);
+      const existing = await tx.query<{ id: string }>("SELECT id::text FROM public.pancake_catalog_shop_bindings WHERE organization_id=$1 AND shop_id=$2 ORDER BY updated_at DESC LIMIT 1 FOR UPDATE", [organizationId, requestedShopId]);
+      if (existing.rows[0]?.id) {
+        await tx.query("UPDATE public.pancake_catalog_shop_bindings SET enabled=true,currency_code=$2,reconcile_status='idle',reconcile_cursor=NULL,reconcile_updated_since=NULL,reconcile_last_error=NULL,updated_at=now() WHERE id=$1::uuid AND organization_id=$3", [existing.rows[0].id, sourceShop.currency, organizationId]);
+        return existing.rows[0].id;
+      }
+      const inserted = await tx.query<{ id: string }>("INSERT INTO public.pancake_catalog_shop_bindings (organization_id,shop_id,enabled,currency_code,reconcile_status,reconcile_cursor,reconcile_updated_since,reconcile_fetched_count,reconcile_applied_count,reconcile_skipped_count,reconcile_error_count) VALUES ($1,$2,true,$3,'idle',NULL,NULL,0,0,0,0,0) RETURNING id::text", [organizationId, requestedShopId, sourceShop.currency]);
       return inserted.rows[0]?.id;
     });
     return json({ ok: true, shopId: requestedShopId, currency: sourceShop.currency, bindingId: result }, 201);

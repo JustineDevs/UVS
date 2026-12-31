@@ -1,4 +1,6 @@
 import { test, expect } from "@playwright/test";
+import fs from "node:fs";
+import path from "node:path";
 
 import { RESPONSIVE_BANDS, VIEWPORTS, setViewport } from "../helpers/viewports";
 
@@ -8,55 +10,31 @@ import { RESPONSIVE_BANDS, VIEWPORTS, setViewport } from "../helpers/viewports";
  * slugs or their not-found state; both are real compositions that must remain
  * bounded and usable.
  */
-const PUBLIC_ROUTES = [
-  "/",
-  "/about",
-  "/accessibility",
-  "/cart",
-  "/checkout",
-  "/collections",
-  "/collections/guitars",
-  "/contact",
-  "/cookies",
-  "/faq",
-  "/help",
-  "/login",
-  "/maintenance",
-  "/onboarding",
-  "/p/e2e-native-guitar",
-  "/preferences",
-  "/privacy",
-  "/register",
-  "/returns",
-  "/search",
-  "/shipping",
-  "/shop",
-  "/shop/e2e-native-guitar",
-  "/sign-in",
-  "/site-map",
-  "/terms",
-  "/variant-guide",
-  "/warranty",
-  "/account",
-  "/account/addresses",
-  "/account/notifications",
-  "/account/notifications/order",
-  "/account/notifications/promotions",
-  "/account/orders",
-  "/account/orders/e2e-order",
-  // Use the same stable order-id shape the return page accepts. The route is
-  // still guest-audited (and therefore redirects to sign-in), but it must not
-  // be mistaken for an invalid order and rendered as a 404.
-  "/account/orders/order_e2e-order/return",
-  "/account/password",
-  "/account/preferences",
-  "/account/privacy",
-  "/account/profile",
-  "/account/vouchers",
-  "/blog",
-  "/blog/preview",
-  "/blog/unknown-e2e-post",
-] as const;
+type RouteManifest = { entries: Array<{ route: string }> };
+const manifest = JSON.parse(
+  fs.readFileSync(path.join(process.cwd(), "docs/route-state-manifest.json"), "utf8"),
+) as RouteManifest;
+
+const ROUTE_FIXTURES: Record<string, string> = {
+  "/account/orders/{orderId}": "/account/orders/e2e-order",
+  "/blog/{slug}": "/blog/unknown-e2e-post",
+  "/collections/{handle}": "/collections/guitars",
+  "/p/{slug}": "/p/e2e-native-guitar",
+  "/preview/p/{slug}": "/preview/p/e2e-native-guitar",
+  "/shop/{slug}": "/shop/e2e-native-guitar",
+};
+
+function materializeRoute(route: string): string {
+  if (route === "/(public)") return "/";
+  if (ROUTE_FIXTURES[route]) return ROUTE_FIXTURES[route];
+  if (route.includes("{")) throw new Error(`Missing safe browser fixture for ${route}`);
+  return route;
+}
+
+const PUBLIC_ROUTES = manifest.entries
+  .map((entry) => entry.route)
+  .filter((route) => !route.startsWith("/admin") && route !== "/sign-in/e2e")
+  .map(materializeRoute);
 
 async function gotoForResponsiveAudit(page: import("@playwright/test").Page, route: string): Promise<void> {
   for (let attempt = 1; attempt <= 3; attempt += 1) {
@@ -109,7 +87,7 @@ test.describe("@layout @storefront @responsive public route matrix", () => {
         await expect
           .poll(
             async () =>
-              page.locator("#main-content").evaluateAll((elements) => {
+              page.locator("#main-content, main, [data-testid=onboarding-guard-loading], [data-testid=onboarding-guard-error]").evaluateAll((elements) => {
                 const visible = elements.filter((element) => {
                   const style = window.getComputedStyle(element);
                   const rect = element.getBoundingClientRect();
@@ -140,6 +118,8 @@ test.describe("@layout @storefront @responsive public route matrix", () => {
             new Set([
               ...document.querySelectorAll("#main-content"),
               ...document.querySelectorAll("main"),
+              ...document.querySelectorAll("[data-testid=onboarding-guard-loading]"),
+              ...document.querySelectorAll("[data-testid=onboarding-guard-error]"),
             ]),
           );
           const visibleMainContent = mainContent.filter((element) => {
@@ -226,7 +206,7 @@ test.describe("@layout @storefront @responsive public route matrix", () => {
             await gotoForResponsiveAudit(page, route);
             await expect
               .poll(
-                async () => page.locator("#main-content").evaluateAll((elements) => elements.some((element) => {
+                async () => page.locator("#main-content, main, [data-testid=onboarding-guard-loading], [data-testid=onboarding-guard-error]").evaluateAll((elements) => elements.some((element) => {
                   const style = window.getComputedStyle(element);
                   const rect = element.getBoundingClientRect();
                   return style.display !== "none" && style.visibility !== "hidden" && rect.height > 0 && !/^Loading(?:\u2026|\.\.\.)?$/i.test((element.textContent ?? "").trim());

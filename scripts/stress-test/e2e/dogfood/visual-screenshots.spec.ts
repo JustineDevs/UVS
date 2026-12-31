@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import "../runtime-logs-init";
 import { test } from "@playwright/test";
+import { strictCatalog } from "../fixtures/env";
 
 const OUT_DIR = path.join(
   process.cwd(),
@@ -19,7 +20,6 @@ const ROUTES: { path: string; file: string }[] = [
   { path: "/help", file: "help" },
   { path: "/faq", file: "faq" },
   { path: "/login", file: "login" },
-  { path: "/register", file: "register" },
   { path: "/shipping", file: "shipping" },
   { path: "/search", file: "search" },
   { path: "/terms", file: "terms" },
@@ -54,6 +54,9 @@ test("screenshot first catalog PDP", async ({ page }) => {
   try {
     await first.waitFor({ state: "visible", timeout: 90_000 });
   } catch {
+    if (strictCatalog()) {
+      throw new Error("Catalog E2E prerequisite missing: no published product is available for the PDP screenshot.");
+    }
     test.skip(
       true,
       "No published products are available for the PDP screenshot.",
@@ -61,6 +64,9 @@ test("screenshot first catalog PDP", async ({ page }) => {
   }
   const slug = (await first.getAttribute("data-product-slug"))?.trim();
   if (!slug) {
+    if (strictCatalog()) {
+      throw new Error("Catalog E2E prerequisite missing: the shop page did not expose a product slug.");
+    }
     test.skip(true, "No product slug on shop page.");
   }
   await page.goto(`/shop/${slug}`, { waitUntil: "load" });

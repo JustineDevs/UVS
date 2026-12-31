@@ -54,6 +54,22 @@ test("storefront chrome combines only public read projections", async () => {
   });
 });
 
+test("storefront chrome preserves projection failures instead of returning empty success", async () => {
+  const response = await handleStorefrontChromeRequest(
+    new Request("https://worker.test/store/chrome?locale=en"),
+    database(async (text) => {
+      if (text.includes("FROM public.cms_navigation")) {
+        throw new Error("navigation database unavailable");
+      }
+      return { rows: [], rowCount: 0 };
+    }),
+    "org-1",
+  );
+
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: "storefront_chrome_unavailable" });
+});
+
 test("published CMS home content is preferred over the legacy home row", async () => {
   const queries: string[] = [];
   const response = await handleStorefrontHomeRequest(

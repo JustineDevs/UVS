@@ -23,7 +23,7 @@ function pruneIfNeeded(): void {
 function rateLimitInProcess(
   key: string,
   max: number,
-  windowMs: number,
+  windowMs: number
 ): { ok: true } | { ok: false; retryAfterSec: number } {
   pruneIfNeeded();
   const now = Date.now();
@@ -69,7 +69,7 @@ export function parseUpstashRestNumber(body: string): number | null {
 async function rateLimitUpstash(
   key: string,
   max: number,
-  windowMs: number,
+  windowMs: number
 ): Promise<{ ok: true } | { ok: false; retryAfterSec: number } | null> {
   const base = process.env.UPSTASH_REDIS_REST_URL?.trim();
   const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
@@ -111,10 +111,20 @@ function upstashEnvConfigured(): boolean {
 }
 
 function isLocalRuntime(): boolean {
-  return process.env.NODE_ENV !== "production" || process.env.UVS_E2E_LOCAL === "1";
+  // Vercel Preview is the isolated dev/sandbox deployment. It runs with
+  // NODE_ENV=production, but it must remain usable without borrowing the
+  // Production shared limiter or requiring a paid/shared Redis instance.
+  return (
+    process.env.NODE_ENV !== "production" ||
+    process.env.UVS_E2E_LOCAL === "1" ||
+    process.env.VERCEL_ENV === "preview"
+  );
 }
 
-function rateLimitUnavailable(windowMs: number): { ok: false; retryAfterSec: number } {
+function rateLimitUnavailable(windowMs: number): {
+  ok: false;
+  retryAfterSec: number;
+} {
   return { ok: false, retryAfterSec: Math.max(1, Math.ceil(windowMs / 1000)) };
 }
 
@@ -125,11 +135,13 @@ function rateLimitUnavailable(windowMs: number): { ok: false; retryAfterSec: num
 export async function rateLimitFixedWindow(
   key: string,
   max: number,
-  windowMs: number,
+  windowMs: number
 ): Promise<{ ok: true } | { ok: false; retryAfterSec: number }> {
   const localRuntime = isLocalRuntime();
   if (!upstashEnvConfigured()) {
-    return localRuntime ? rateLimitInProcess(key, max, windowMs) : rateLimitUnavailable(windowMs);
+    return localRuntime
+      ? rateLimitInProcess(key, max, windowMs)
+      : rateLimitUnavailable(windowMs);
   }
   if (useUpstashForRateLimit === null) {
     useUpstashForRateLimit = upstashEnvConfigured();
@@ -146,7 +158,9 @@ export async function rateLimitFixedWindow(
     }
     useUpstashForRateLimit = false;
   }
-  return localRuntime ? rateLimitInProcess(key, max, windowMs) : rateLimitUnavailable(windowMs);
+  return localRuntime
+    ? rateLimitInProcess(key, max, windowMs)
+    : rateLimitUnavailable(windowMs);
 }
 
 export function getRequestIp(req: Request): string {

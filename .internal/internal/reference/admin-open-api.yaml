@@ -106,6 +106,8 @@ tags:
     description: "Operations for Reviews / Report."
   - name: "Shop / Product"
     description: "Operations for Shop / Product."
+  - name: "Shop / Products"
+    description: "Operations for Shop / Products."
   - name: "Shop / Search Suggest"
     description: "Operations for Shop / Search Suggest."
   - name: "Webhooks / Cms"
@@ -457,7 +459,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 503]
-      x-source-sha256: 31ffbb8c3d09e3bb89dd3273953addd9f1a314fdb9a5f748313961a85bc61b3d
+      x-source-sha256: 895863933d58930e8ecba7522d5626a8eb9a4c65470923b7afce799bf7780d99
       security:
         - CustomerSession: []
       responses:
@@ -554,6 +556,12 @@ paths:
             type: string
             minLength: 8
             maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/post_admin_campaignsRequest'
       responses:
         "200":
           description: Operation completed successfully.
@@ -961,6 +969,12 @@ paths:
             type: string
             minLength: 8
             maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/post_admin_cms_block_presetsRequest'
       responses:
         "200":
           description: Operation completed successfully.
@@ -1576,6 +1590,12 @@ paths:
             type: string
             minLength: 8
             maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/post_admin_cms_componentsRequest'
       responses:
         "200":
           description: Operation completed successfully.
@@ -1738,6 +1758,12 @@ paths:
             type: string
             minLength: 8
             maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/patch_admin_cms_components_idRequest'
       responses:
         "200":
           description: Operation completed successfully.
@@ -1794,6 +1820,12 @@ paths:
             type: string
             minLength: 8
             maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/post_admin_cms_components_idRequest'
       responses:
         "200":
           description: Operation completed successfully.
@@ -1888,6 +1920,12 @@ paths:
             type: string
             minLength: 8
             maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/post_admin_cms_experimentsRequest'
       responses:
         "200":
           description: Operation completed successfully.
@@ -1945,6 +1983,12 @@ paths:
             type: string
             minLength: 8
             maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/put_admin_cms_experiments_idRequest'
       responses:
         "200":
           description: Operation completed successfully.
@@ -2039,6 +2083,12 @@ paths:
             type: string
             minLength: 8
             maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/put_admin_cms_forms_settingsRequest'
       responses:
         "200":
           description: Operation completed successfully.
@@ -2140,6 +2190,12 @@ paths:
             type: string
             minLength: 8
             maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/patch_admin_cms_forms_submissions_idRequest'
       responses:
         "200":
           description: Operation completed successfully.
@@ -3004,6 +3060,12 @@ paths:
             type: string
             minLength: 8
             maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/post_admin_cms_redirectsRequest'
       responses:
         "200":
           description: Operation completed successfully.
@@ -3117,6 +3179,12 @@ paths:
             type: string
             minLength: 8
             maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/put_admin_cms_redirects_idRequest'
       responses:
         "200":
           description: Operation completed successfully.
@@ -3168,6 +3236,12 @@ paths:
             type: string
             minLength: 8
             maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/patch_admin_cms_redirects_bulkRequest'
       responses:
         "200":
           description: Operation completed successfully.
@@ -3264,6 +3338,13 @@ paths:
             type: string
             minLength: 8
             maxLength: 200
+      requestBody:
+        required: true
+        content:
+          text/csv:
+            schema:
+              type: string
+              maxLength: 1048576
       responses:
         "200":
           description: Operation completed successfully.
@@ -3402,6 +3483,12 @@ paths:
             type: string
             minLength: 8
             maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/post_admin_employeesRequest'
       responses:
         "200":
           description: Operation completed successfully.
@@ -3564,6 +3651,12 @@ paths:
             type: string
             minLength: 8
             maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/patch_admin_employees_idRequest'
       responses:
         "200":
           description: Operation completed successfully.
@@ -3621,6 +3714,12 @@ paths:
             type: string
             minLength: 8
             maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/post_admin_employees_id_pinRequest'
       responses:
         "200":
           description: Operation completed successfully.
@@ -3677,6 +3776,12 @@ paths:
             type: string
             minLength: 8
             maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/put_admin_employees_id_pinRequest'
       responses:
         "200":
           description: Operation completed successfully.
@@ -3848,6 +3953,49 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponse'
   /admin/integrations/pancake/bindings:
+    get:
+      operationId: get_admin_integrations_pancake_bindings
+      summary: "Read Admin / Integrations / Pancake / Bindings"
+      description: "Admin / Integrations / Pancake / Bindings. Contract metadata is derived from the route handler and checked against its runtime controls."
+      tags: ["Admin / Integrations"]
+      x-source-path: "apps/web/src/app/api/admin/integrations/pancake/bindings/route.ts"
+      x-permission: "staff-session"
+      x-authentication-class: "staff-session"
+      x-authentication-metadata-status: source-inferred
+      x-tenant-scoped: false
+      x-idempotency-required: false
+      x-idempotency-persisted: true
+      x-contract-metadata-status: source-inferred
+      x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
+      x-runtime-statuses: [200]
+      x-source-sha256: 1d864ff391333db4dca836addf8a8fdad80e1f88c6ca01080984413a1cd4ca0b
+      security:
+        - StaffSession: []
+      responses:
+        "200":
+          description: Operation completed successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/get_admin_integrations_pancake_bindingsResponse'
+        "400":
+          description: Invalid request.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponse'
+        "401":
+          description: Authentication or permission required.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponse'
+        "500":
+          description: Internal operation failure.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponse'
     post:
       operationId: post_admin_integrations_pancake_bindings
       summary: "Create or execute Admin / Integrations / Pancake / Bindings"
@@ -3863,7 +4011,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200]
-      x-source-sha256: 9dbdaaad93548954d5aaf450941b1015eb5222277eb6946fc806412fe83412ef
+      x-source-sha256: 1d864ff391333db4dca836addf8a8fdad80e1f88c6ca01080984413a1cd4ca0b
       security:
         - StaffSession: []
         - name: Idempotency-Key
@@ -4080,6 +4228,12 @@ paths:
             type: string
             minLength: 8
             maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/patch_admin_reviews_idRequest'
       responses:
         "200":
           description: Operation completed successfully.
@@ -4362,6 +4516,12 @@ paths:
             type: string
             minLength: 8
             maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/put_admin_storefront_homeRequest'
       responses:
         "200":
           description: Operation completed successfully.
@@ -4873,7 +5033,7 @@ paths:
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
       x-runtime-statuses: [200, 401, 403, 503]
-      x-source-sha256: 534c7029dfdc15089dbfbb0d741ce973b625ee8524e142a301fcbc245678bfc2
+      x-source-sha256: 58434916adc2a17cdf764b0121332207adc1f5a31631be8b6ed346fd4c4bcbca
       security:
         - CustomerSession: []
         - name: Idempotency-Key
@@ -5306,8 +5466,8 @@ paths:
       x-idempotency-persisted: true
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
-      x-runtime-statuses: [200, 400, 401, 403, 429, 503]
-      x-source-sha256: 79c02e41fef7dd7dc2d7402f42a32b8b7476244a71e654253cd963bd4733473f
+      x-runtime-statuses: [200, 400, 401, 403, 413, 429, 503]
+      x-source-sha256: aa64bd7dcb3cf663339fc18ebc5b2e444c976a6563d958b4332cddd1a0e01524
       security:
         - CustomerSession: []
         - name: Idempotency-Key
@@ -5363,10 +5523,16 @@ paths:
       x-idempotency-persisted: true
       x-contract-metadata-status: source-inferred
       x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
-      x-runtime-statuses: [200, 403, 503]
-      x-source-sha256: 3a9140b85c5bfb5f8e20b5e18e8c47e8e1688c8f3c5ebb912381c2560964d9df
+      x-runtime-statuses: [200, 403, 413, 503]
+      x-source-sha256: 8c3aecd944847d395405dcea3511114b36c4e88ff24b302532c6245e31985c67
       security:
         - CartCapability: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/post_checkout_pancake_previewRequest'
       responses:
         "200":
           description: Operation completed successfully.
@@ -6309,6 +6475,49 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemResponse'
+  /shop/products:
+    get:
+      operationId: get_shop_products
+      summary: "Read Shop / Products"
+      description: "Shop / Products. Contract metadata is derived from the route handler and checked against its runtime controls."
+      tags: ["Shop / Products"]
+      x-source-path: "apps/web/src/app/api/shop/products/route.ts"
+      x-permission: "not-applicable"
+      x-authentication-class: "public"
+      x-authentication-metadata-status: source-inferred
+      x-tenant-scoped: false
+      x-idempotency-required: false
+      x-idempotency-persisted: true
+      x-contract-metadata-status: source-inferred
+      x-contract-metadata-warning: Permission, tenant scope, and replay fields are static source evidence; they are not a substitute for executable route authorization tests.
+      x-runtime-statuses: [200]
+      x-source-sha256: 2e44b2316680ecfe4feffd172722d27765aff643ff1f57e6c96267235f324aee
+      security: []
+      responses:
+        "200":
+          description: Operation completed successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/get_shop_productsResponse'
+        "400":
+          description: Invalid request.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponse'
+        "401":
+          description: Authentication or permission required.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponse'
+        "500":
+          description: Internal operation failure.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponse'
   /shop/search-suggest:
     get:
       operationId: get_shop_search_suggest
@@ -6550,7 +6759,7 @@ components:
       type: object
       additionalProperties: true
       description: "Response contract for GET /account/profile/status. Runtime source: apps/web/src/app/api/account/profile/status/route.ts."
-      x-source-sha256: 31ffbb8c3d09e3bb89dd3273953addd9f1a314fdb9a5f748313961a85bc61b3d
+      x-source-sha256: 895863933d58930e8ecba7522d5626a8eb9a4c65470923b7afce799bf7780d99
       x-contract-inference: runtime-zod
       x-contract-status: executable
     get_admin_campaigns_idResponse:
@@ -6714,6 +6923,13 @@ components:
       x-source-sha256: c7fd8676400caf9a235567eee41a4981a640dc1571f9ad2df3c9c65d43f84e46
       x-contract-inference: runtime-zod
       x-contract-status: executable
+    get_admin_integrations_pancake_bindingsResponse:
+      type: object
+      additionalProperties: true
+      description: "Response contract for GET /admin/integrations/pancake/bindings. Runtime source: apps/web/src/app/api/admin/integrations/pancake/bindings/route.ts."
+      x-source-sha256: 1d864ff391333db4dca836addf8a8fdad80e1f88c6ca01080984413a1cd4ca0b
+      x-contract-inference: runtime-zod
+      x-contract-status: executable
     get_admin_integrations_pancakeResponse:
       type: object
       additionalProperties: true
@@ -6744,11 +6960,11 @@ components:
       x-contract-status: executable
     get_admin_segmentsResponse:
       type: object
-      additionalProperties: false
+      additionalProperties: true
       description: "Response contract for GET /admin/segments. Runtime source: apps/web/src/app/api/admin/segments/route.ts."
       x-source-sha256: a5ed1187c595ba6d572b5de4f8a7e0208af0b48f3d3ca5ca556104eb5bba3a50
-      x-contract-inference: source-regex
-      x-contract-status: heuristic
+      x-contract-inference: runtime-zod
+      x-contract-status: executable
       properties:
         error:
           type: string
@@ -6888,6 +7104,13 @@ components:
       x-source-sha256: f5fb10cf7934882ea466f502bedb2287345429829889755ab354a454b4043f16
       x-contract-inference: runtime-zod
       x-contract-status: executable
+    get_shop_productsResponse:
+      type: object
+      additionalProperties: true
+      description: "Response contract for GET /shop/products. Runtime source: apps/web/src/app/api/shop/products/route.ts."
+      x-source-sha256: 2e44b2316680ecfe4feffd172722d27765aff643ff1f57e6c96267235f324aee
+      x-contract-inference: runtime-zod
+      x-contract-status: executable
     get_shop_search_suggestResponse:
       type: object
       additionalProperties: true
@@ -6964,11 +7187,25 @@ components:
       x-source-sha256: e7d2326e0c3de20227ce0342b9318f232ad31e9adbf7c9167825c819127da2f4
       x-contract-inference: runtime-zod
       x-contract-status: executable
+    patch_admin_cms_components_idRequest:
+      type: object
+      additionalProperties: true
+      description: "Validated request payload for PATCH /admin/cms/components/{id}. Runtime source: apps/web/src/app/api/admin/cms/components/[id]/route.ts."
+      x-source-sha256: 7aa14801aab00bbcae167c023f0659fc308f497a55609b9e0349ad708a5be549
+      x-contract-inference: runtime-zod
+      x-contract-status: executable
     patch_admin_cms_components_idResponse:
       type: object
       additionalProperties: true
       description: "Response contract for PATCH /admin/cms/components/{id}. Runtime source: apps/web/src/app/api/admin/cms/components/[id]/route.ts."
       x-source-sha256: 7aa14801aab00bbcae167c023f0659fc308f497a55609b9e0349ad708a5be549
+      x-contract-inference: runtime-zod
+      x-contract-status: executable
+    patch_admin_cms_forms_submissions_idRequest:
+      type: object
+      additionalProperties: true
+      description: "Validated request payload for PATCH /admin/cms/forms/submissions/{id}. Runtime source: apps/web/src/app/api/admin/cms/forms/submissions/[id]/route.ts."
+      x-source-sha256: a09785936ce986c331425501739c2e10ed27ece7c10a65e78b1ba740a00ec709
       x-contract-inference: runtime-zod
       x-contract-status: executable
     patch_admin_cms_forms_submissions_idResponse:
@@ -6985,11 +7222,25 @@ components:
       x-source-sha256: ddee94c9e30088b625f06017f46934e0706e3d99977a76e4c0098cc2284ef856
       x-contract-inference: runtime-zod
       x-contract-status: executable
+    patch_admin_cms_redirects_bulkRequest:
+      type: object
+      additionalProperties: true
+      description: "Validated request payload for PATCH /admin/cms/redirects/bulk. Runtime source: apps/web/src/app/api/admin/cms/redirects/bulk/route.ts."
+      x-source-sha256: fa6a76d31b23d6e8bc8f79ee89fcc932b6c7921504839e3df50c9745c61c4471
+      x-contract-inference: runtime-zod
+      x-contract-status: executable
     patch_admin_cms_redirects_bulkResponse:
       type: object
       additionalProperties: true
       description: "Response contract for PATCH /admin/cms/redirects/bulk. Runtime source: apps/web/src/app/api/admin/cms/redirects/bulk/route.ts."
       x-source-sha256: fa6a76d31b23d6e8bc8f79ee89fcc932b6c7921504839e3df50c9745c61c4471
+      x-contract-inference: runtime-zod
+      x-contract-status: executable
+    patch_admin_employees_idRequest:
+      type: object
+      additionalProperties: true
+      description: "Validated request payload for PATCH /admin/employees/{id}. Runtime source: apps/web/src/app/api/admin/employees/[id]/route.ts."
+      x-source-sha256: 1f594797071a53463b1301652ff3001da4973e7d7e71e236cfe067d7f9a0d9c0
       x-contract-inference: runtime-zod
       x-contract-status: executable
     patch_admin_employees_idResponse:
@@ -7011,6 +7262,13 @@ components:
       additionalProperties: true
       description: "Response contract for PATCH /admin/profile. Runtime source: apps/web/src/app/api/admin/profile/route.ts."
       x-source-sha256: e22d73479aeec8e00aaf980e96ab9e622ba88a71876139c04c33bbbe9038c21a
+      x-contract-inference: runtime-zod
+      x-contract-status: executable
+    patch_admin_reviews_idRequest:
+      type: object
+      additionalProperties: true
+      description: "Validated request payload for PATCH /admin/reviews/{id}. Runtime source: apps/web/src/app/api/admin/reviews/[id]/route.ts."
+      x-source-sha256: bd3aeb3b7e95632eceba84363e764a7aef67f0b7113acd5d8d62c06875e46d24
       x-contract-inference: runtime-zod
       x-contract-status: executable
     patch_admin_reviews_idResponse:
@@ -7050,11 +7308,25 @@ components:
       x-source-sha256: af81465186cd9cfd74e453e02c520a61418cc6fb3f7a88edaee078da77555b6b
       x-contract-inference: runtime-zod
       x-contract-status: executable
+    post_admin_campaignsRequest:
+      type: object
+      additionalProperties: true
+      description: "Validated request payload for POST /admin/campaigns. Runtime source: apps/web/src/app/api/admin/campaigns/route.ts."
+      x-source-sha256: 5a26bc7b2063c6f83a22369bad3d9be314c2a943788bf912e3a9fbea7044bd28
+      x-contract-inference: runtime-zod
+      x-contract-status: executable
     post_admin_campaignsResponse:
       type: object
       additionalProperties: true
       description: "Response contract for POST /admin/campaigns. Runtime source: apps/web/src/app/api/admin/campaigns/route.ts."
       x-source-sha256: 5a26bc7b2063c6f83a22369bad3d9be314c2a943788bf912e3a9fbea7044bd28
+      x-contract-inference: runtime-zod
+      x-contract-status: executable
+    post_admin_cms_block_presetsRequest:
+      type: object
+      additionalProperties: true
+      description: "Validated request payload for POST /admin/cms/block-presets. Runtime source: apps/web/src/app/api/admin/cms/block-presets/route.ts."
+      x-source-sha256: 4299669b01d971a0a7ef8e865ebb0a276b1f133912686e5844423a5143010d97
       x-contract-inference: runtime-zod
       x-contract-status: executable
     post_admin_cms_block_presetsResponse:
@@ -7099,6 +7371,13 @@ components:
       x-source-sha256: d78518b9ece3fae52e1dfda06980303d19c278c10588c7dde6484959bb116198
       x-contract-inference: runtime-zod
       x-contract-status: executable
+    post_admin_cms_components_idRequest:
+      type: object
+      additionalProperties: true
+      description: "Validated request payload for POST /admin/cms/components/{id}. Runtime source: apps/web/src/app/api/admin/cms/components/[id]/route.ts."
+      x-source-sha256: 7aa14801aab00bbcae167c023f0659fc308f497a55609b9e0349ad708a5be549
+      x-contract-inference: runtime-zod
+      x-contract-status: executable
     post_admin_cms_components_idResponse:
       type: object
       additionalProperties: true
@@ -7106,11 +7385,25 @@ components:
       x-source-sha256: 7aa14801aab00bbcae167c023f0659fc308f497a55609b9e0349ad708a5be549
       x-contract-inference: runtime-zod
       x-contract-status: executable
+    post_admin_cms_componentsRequest:
+      type: object
+      additionalProperties: true
+      description: "Validated request payload for POST /admin/cms/components. Runtime source: apps/web/src/app/api/admin/cms/components/route.ts."
+      x-source-sha256: fe4f72aff36f2f72fe260b9884bd10b84ae5f87e3a7fed8f6b69803a6e823635
+      x-contract-inference: runtime-zod
+      x-contract-status: executable
     post_admin_cms_componentsResponse:
       type: object
       additionalProperties: true
       description: "Response contract for POST /admin/cms/components. Runtime source: apps/web/src/app/api/admin/cms/components/route.ts."
       x-source-sha256: fe4f72aff36f2f72fe260b9884bd10b84ae5f87e3a7fed8f6b69803a6e823635
+      x-contract-inference: runtime-zod
+      x-contract-status: executable
+    post_admin_cms_experimentsRequest:
+      type: object
+      additionalProperties: true
+      description: "Validated request payload for POST /admin/cms/experiments. Runtime source: apps/web/src/app/api/admin/cms/experiments/route.ts."
+      x-source-sha256: 2fd085c8c4daf29500dc796f380f134f180a0b11513d1e5fe3fd63f39e814448
       x-contract-inference: runtime-zod
       x-contract-status: executable
     post_admin_cms_experimentsResponse:
@@ -7155,6 +7448,13 @@ components:
       x-source-sha256: 90ce74fbaface7b51b410d13140cd20b6a81ec4230dec202235913e756f6ef5c
       x-contract-inference: runtime-zod
       x-contract-status: executable
+    post_admin_cms_redirectsRequest:
+      type: object
+      additionalProperties: true
+      description: "Validated request payload for POST /admin/cms/redirects. Runtime source: apps/web/src/app/api/admin/cms/redirects/route.ts."
+      x-source-sha256: 350402c2d4047937980519ccab9b9692ddd3df163fd9e57cec82dc09d86843ec
+      x-contract-inference: runtime-zod
+      x-contract-status: executable
     post_admin_cms_redirectsResponse:
       type: object
       additionalProperties: true
@@ -7162,11 +7462,25 @@ components:
       x-source-sha256: 350402c2d4047937980519ccab9b9692ddd3df163fd9e57cec82dc09d86843ec
       x-contract-inference: runtime-zod
       x-contract-status: executable
+    post_admin_employees_id_pinRequest:
+      type: object
+      additionalProperties: true
+      description: "Validated request payload for POST /admin/employees/{id}/pin. Runtime source: apps/web/src/app/api/admin/employees/[id]/pin/route.ts."
+      x-source-sha256: 3d53516c2634336623b11d87701fb22c7a715e1a5edc748ee11ed175b4f3b530
+      x-contract-inference: runtime-zod
+      x-contract-status: executable
     post_admin_employees_id_pinResponse:
       type: object
       additionalProperties: true
       description: "Response contract for POST /admin/employees/{id}/pin. Runtime source: apps/web/src/app/api/admin/employees/[id]/pin/route.ts."
       x-source-sha256: 3d53516c2634336623b11d87701fb22c7a715e1a5edc748ee11ed175b4f3b530
+      x-contract-inference: runtime-zod
+      x-contract-status: executable
+    post_admin_employeesRequest:
+      type: object
+      additionalProperties: true
+      description: "Validated request payload for POST /admin/employees. Runtime source: apps/web/src/app/api/admin/employees/route.ts."
+      x-source-sha256: 64002b41acf3c319f04ee48e71c6502dd01aab8dc9ed1589be1f1797eb88dc8d
       x-contract-inference: runtime-zod
       x-contract-status: executable
     post_admin_employeesResponse:
@@ -7180,7 +7494,7 @@ components:
       type: object
       additionalProperties: true
       description: "Response contract for POST /admin/integrations/pancake/bindings. Runtime source: apps/web/src/app/api/admin/integrations/pancake/bindings/route.ts."
-      x-source-sha256: 9dbdaaad93548954d5aaf450941b1015eb5222277eb6946fc806412fe83412ef
+      x-source-sha256: 1d864ff391333db4dca836addf8a8fdad80e1f88c6ca01080984413a1cd4ca0b
       x-contract-inference: runtime-zod
       x-contract-status: executable
     post_admin_integrations_pancake_shopId_reconcileResponse:
@@ -7257,7 +7571,7 @@ components:
       type: object
       additionalProperties: true
       description: "Response contract for POST /cart/attach-customer. Runtime source: apps/web/src/app/api/cart/attach-customer/route.ts."
-      x-source-sha256: 534c7029dfdc15089dbfbb0d741ce973b625ee8524e142a301fcbc245678bfc2
+      x-source-sha256: 58434916adc2a17cdf764b0121332207adc1f5a31631be8b6ed346fd4c4bcbca
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:
@@ -7339,14 +7653,14 @@ components:
       type: object
       additionalProperties: true
       description: "Validated request payload for POST /checkout/pancake-order. Runtime source: apps/web/src/app/api/checkout/pancake-order/route.ts."
-      x-source-sha256: 79c02e41fef7dd7dc2d7402f42a32b8b7476244a71e654253cd963bd4733473f
+      x-source-sha256: aa64bd7dcb3cf663339fc18ebc5b2e444c976a6563d958b4332cddd1a0e01524
       x-contract-inference: runtime-zod
       x-contract-status: executable
     post_checkout_pancake_orderResponse:
       type: object
       additionalProperties: true
       description: "Response contract for POST /checkout/pancake-order. Runtime source: apps/web/src/app/api/checkout/pancake-order/route.ts."
-      x-source-sha256: 79c02e41fef7dd7dc2d7402f42a32b8b7476244a71e654253cd963bd4733473f
+      x-source-sha256: aa64bd7dcb3cf663339fc18ebc5b2e444c976a6563d958b4332cddd1a0e01524
       x-contract-inference: runtime-zod
       x-contract-status: executable
       properties:
@@ -7356,13 +7670,20 @@ components:
           type: string
         upstreamStatus:
           type: string
+    post_checkout_pancake_previewRequest:
+      type: object
+      additionalProperties: true
+      description: "Validated request payload for POST /checkout/pancake-preview. Runtime source: apps/web/src/app/api/checkout/pancake-preview/route.ts."
+      x-source-sha256: 8c3aecd944847d395405dcea3511114b36c4e88ff24b302532c6245e31985c67
+      x-contract-inference: runtime-zod
+      x-contract-status: executable
     post_checkout_pancake_previewResponse:
       type: object
-      additionalProperties: false
+      additionalProperties: true
       description: "Response contract for POST /checkout/pancake-preview. Runtime source: apps/web/src/app/api/checkout/pancake-preview/route.ts."
-      x-source-sha256: 3a9140b85c5bfb5f8e20b5e18e8c47e8e1688c8f3c5ebb912381c2560964d9df
-      x-contract-inference: source-regex
-      x-contract-status: heuristic
+      x-source-sha256: 8c3aecd944847d395405dcea3511114b36c4e88ff24b302532c6245e31985c67
+      x-contract-inference: runtime-zod
+      x-contract-status: executable
       properties:
         error:
           type: string
@@ -7519,11 +7840,11 @@ components:
       x-contract-status: executable
     post_webhooks_cmsResponse:
       type: object
-      additionalProperties: false
+      additionalProperties: true
       description: "Response contract for POST /webhooks/cms. Runtime source: apps/web/src/app/api/webhooks/cms/route.ts."
       x-source-sha256: 0caf7bf90f8a34e581e43f58d8b64db3ea59e3d3d4a30b0b51fab50421436b40
-      x-contract-inference: source-regex
-      x-contract-status: heuristic
+      x-contract-inference: runtime-zod
+      x-contract-status: executable
       properties:
         error:
           type: string
@@ -7565,11 +7886,25 @@ components:
       x-source-sha256: 400dea6a7a41eadf9d46c52223b19331ffbd26975e1360e238ee72de591e153a
       x-contract-inference: runtime-zod
       x-contract-status: executable
+    put_admin_cms_experiments_idRequest:
+      type: object
+      additionalProperties: true
+      description: "Validated request payload for PUT /admin/cms/experiments/{id}. Runtime source: apps/web/src/app/api/admin/cms/experiments/[id]/route.ts."
+      x-source-sha256: 573e6852abae839525e352d6cdbca25b7ca547d584fae69941acfa716391e082
+      x-contract-inference: runtime-zod
+      x-contract-status: executable
     put_admin_cms_experiments_idResponse:
       type: object
       additionalProperties: true
       description: "Response contract for PUT /admin/cms/experiments/{id}. Runtime source: apps/web/src/app/api/admin/cms/experiments/[id]/route.ts."
       x-source-sha256: 573e6852abae839525e352d6cdbca25b7ca547d584fae69941acfa716391e082
+      x-contract-inference: runtime-zod
+      x-contract-status: executable
+    put_admin_cms_forms_settingsRequest:
+      type: object
+      additionalProperties: true
+      description: "Validated request payload for PUT /admin/cms/forms/settings. Runtime source: apps/web/src/app/api/admin/cms/forms/settings/route.ts."
+      x-source-sha256: b21a905d189173bc10aab68fa831a92eca22f098fc84784418b06535d21eed90
       x-contract-inference: runtime-zod
       x-contract-status: executable
     put_admin_cms_forms_settingsResponse:
@@ -7607,11 +7942,25 @@ components:
       x-source-sha256: 4d16c520eb096be018df4bb8026569f804421438fb2f8670212476a44ad57b35
       x-contract-inference: runtime-zod
       x-contract-status: executable
+    put_admin_cms_redirects_idRequest:
+      type: object
+      additionalProperties: true
+      description: "Validated request payload for PUT /admin/cms/redirects/{id}. Runtime source: apps/web/src/app/api/admin/cms/redirects/[id]/route.ts."
+      x-source-sha256: 1a885c0fcff1ce46c6eb924d3f75191b86e88cb050c496b9647d659e19b1e85a
+      x-contract-inference: runtime-zod
+      x-contract-status: executable
     put_admin_cms_redirects_idResponse:
       type: object
       additionalProperties: true
       description: "Response contract for PUT /admin/cms/redirects/{id}. Runtime source: apps/web/src/app/api/admin/cms/redirects/[id]/route.ts."
       x-source-sha256: 1a885c0fcff1ce46c6eb924d3f75191b86e88cb050c496b9647d659e19b1e85a
+      x-contract-inference: runtime-zod
+      x-contract-status: executable
+    put_admin_employees_id_pinRequest:
+      type: object
+      additionalProperties: true
+      description: "Validated request payload for PUT /admin/employees/{id}/pin. Runtime source: apps/web/src/app/api/admin/employees/[id]/pin/route.ts."
+      x-source-sha256: 3d53516c2634336623b11d87701fb22c7a715e1a5edc748ee11ed175b4f3b530
       x-contract-inference: runtime-zod
       x-contract-status: executable
     put_admin_employees_id_pinResponse:
@@ -7633,6 +7982,13 @@ components:
       additionalProperties: true
       description: "Response contract for PUT /admin/runtime-settings. Runtime source: apps/web/src/app/api/admin/runtime-settings/route.ts."
       x-source-sha256: e41ec6011fc17f3af02000e16e388ef952094065bf9e1c6323419bcc1f320b01
+      x-contract-inference: runtime-zod
+      x-contract-status: executable
+    put_admin_storefront_homeRequest:
+      type: object
+      additionalProperties: true
+      description: "Validated request payload for PUT /admin/storefront-home. Runtime source: apps/web/src/app/api/admin/storefront-home/route.ts."
+      x-source-sha256: d21c2d10a76b5d5ec58bb541e11f424bc7a51cee3e88a86c6cc54ce33d3623af
       x-contract-inference: runtime-zod
       x-contract-status: executable
     put_admin_storefront_homeResponse:

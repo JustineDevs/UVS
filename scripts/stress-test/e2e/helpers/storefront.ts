@@ -18,6 +18,7 @@ export async function expectCheckoutShellVisible(page: Page): Promise<void> {
   const welcomeBack = page.getByRole("heading", { name: "Welcome back", exact: true });
   const googleSignIn = page.getByRole("button", { name: "Continue with Google", exact: true });
   const onboardingGuard = page.getByRole("button", { name: "Continue", exact: true });
+  const signInToContinue = page.getByRole("link", { name: "Sign in to continue", exact: true });
   await expect(
     pay
       .or(guest)
@@ -28,6 +29,7 @@ export async function expectCheckoutShellVisible(page: Page): Promise<void> {
       .or(welcomeBack)
       .or(googleSignIn)
       .or(onboardingGuard)
+      .or(signInToContinue)
       .first(),
   ).toBeVisible({ timeout: 20_000 });
 }

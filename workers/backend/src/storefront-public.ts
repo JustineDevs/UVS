@@ -41,10 +41,10 @@ export async function handleStorefrontMetadataRequest(
   return json({ metadata: payload(result.rows[0]?.payload) });
 }
 
-async function responsePayload(response: Response): Promise<Record<string, unknown>> {
-  if (!response.ok) return {};
+async function responsePayload(response: Response): Promise<Record<string, unknown> | null> {
+  if (!response.ok) return null;
   const value = await response.json().catch(() => null);
-  return record(value) ? value : {};
+  return record(value) ? value : null;
 }
 
 /**
@@ -78,18 +78,40 @@ export async function handleStorefrontChromeRequest(
     });
   }
 
-  const [navigation, announcements, experiments, metadata] = await Promise.all([
-    handleNavigationRequest(new Request("https://worker.internal/store/navigation"), database, tenant),
-    handleAnnouncementRequest(new Request(`https://worker.internal/store/announcements?locale=${encodeURIComponent(locale)}`), database, tenant),
-    handleCmsExperimentsPublicRequest(new Request("https://worker.internal/store/experiments"), database, tenant),
-    handleStorefrontMetadataRequest(new Request("https://worker.internal/storefront/public-metadata"), database),
-  ]);
+  let navigation: Response;
+  let announcements: Response;
+  let experiments: Response;
+  let metadata: Response;
+  try {
+    [navigation, announcements, experiments, metadata] = await Promise.all([
+      handleNavigationRequest(new Request("https://worker.internal/store/navigation"), database, tenant),
+      handleAnnouncementRequest(new Request(`https://worker.internal/store/announcements?locale=${encodeURIComponent(locale)}`), database, tenant),
+      handleCmsExperimentsPublicRequest(new Request("https://worker.internal/store/experiments"), database, tenant),
+      handleStorefrontMetadataRequest(new Request("https://worker.internal/storefront/public-metadata"), database),
+    ]);
+  } catch {
+    return new Response(JSON.stringify({ error: "storefront_chrome_unavailable" }), {
+      status: 503,
+      headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    });
+  }
   const [navigationBody, announcementsBody, experimentsBody, metadataBody] = await Promise.all([
     responsePayload(navigation),
     responsePayload(announcements),
     responsePayload(experiments),
     responsePayload(metadata),
   ]);
+
+  // Do not turn a failed projection read into an apparently healthy empty
+  // storefront. Empty navigation/announcements/experiments/metadata are
+  // valid published states; an upstream non-2xx response is an outage and
+  // must remain observable to the caller.
+  if (!navigationBody || !announcementsBody || !experimentsBody || !metadataBody) {
+    return new Response(JSON.stringify({ error: "storefront_chrome_unavailable" }), {
+      status: 503,
+      headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    });
+  }
 
   return json({
     navigation: navigationBody.navigation ?? null,

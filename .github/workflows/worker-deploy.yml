@@ -154,16 +154,18 @@ jobs:
           UVS_STRESS_SANDBOX_PERMIT: ${{ needs.resolve-target.outputs.target == 'preview' && secrets.UVS_STRESS_SANDBOX_PERMIT || '' }}
         run: |
           worker_name="${{ needs.resolve-target.outputs.target == 'preview' && 'uvs-backend-preview' || 'uvs-backend-production' }}"
+          worker_env="${{ needs.resolve-target.outputs.target == 'preview' && 'dev' || 'production' }}"
+          echo "Synchronizing $worker_name ($worker_env)"
           for secret_name in AUTH_SECRET CMS_ADMIN_JWT_SECRET COURIER_TELEMETRY_SECRET CRON_SECRET HITPAY_API_KEY HITPAY_SALT INTERNAL_API_KEY JWT_SECRET PANCAKE_POS_API_KEY RESEND_API_KEY RESEND_FROM_EMAIL SUPABASE_SECRET_KEY SUPABASE_URL; do
-            printf '%s' "${!secret_name}" | pnpm exec wrangler secret put "$secret_name" --name "$worker_name" >/dev/null
+            printf '%s' "${!secret_name}" | pnpm exec wrangler secret put "$secret_name" --env "$worker_env" >/dev/null
           done
           if [ "${{ needs.resolve-target.outputs.target }}" = "preview" ]; then
             test -n "$UVS_STRESS_SANDBOX_PERMIT"
-            printf '%s' "$UVS_STRESS_SANDBOX_PERMIT" | pnpm exec wrangler secret put UVS_STRESS_SANDBOX_PERMIT --name "$worker_name" >/dev/null
+            printf '%s' "$UVS_STRESS_SANDBOX_PERMIT" | pnpm exec wrangler secret put UVS_STRESS_SANDBOX_PERMIT --env "$worker_env" >/dev/null
           fi
       - name: Verify Worker secret inventory
         run: |
-          pnpm exec wrangler secret list --name "${{ needs.resolve-target.outputs.target == 'preview' && 'uvs-backend-preview' || 'uvs-backend-production' }}" > /tmp/uvs-worker-secrets.json
+          pnpm exec wrangler secret list --env "${{ needs.resolve-target.outputs.target == 'preview' && 'dev' || 'production' }}" > /tmp/uvs-worker-secrets.json
           pnpm exec node scripts/check-worker-secrets.mjs /tmp/uvs-worker-secrets.json "${{ needs.resolve-target.outputs.target }} Worker"
       - name: Apply and verify Worker database schema
         run: pnpm db:migrate:worker
@@ -177,6 +179,14 @@ jobs:
           --var DEPLOYMENT_COMMIT_SHA:${{ github.sha }}
           --var CMS_ORGANIZATION_ID:$UVS_PRODUCTION_ORGANIZATION_ID
           --var DEFAULT_ORGANIZATION_ID:$UVS_PRODUCTION_ORGANIZATION_ID
+      - name: Re-apply Preview sandbox permit after deploy
+        if: needs.resolve-target.outputs.target == 'preview'
+        env:
+          UVS_STRESS_SANDBOX_PERMIT: ${{ secrets.UVS_STRESS_SANDBOX_PERMIT }}
+        run: |
+          set -euo pipefail
+          test -n "$UVS_STRESS_SANDBOX_PERMIT"
+          printf '%s' "$UVS_STRESS_SANDBOX_PERMIT" | pnpm exec wrangler secret put UVS_STRESS_SANDBOX_PERMIT --env dev >/dev/null
       - name: Prime and verify deployed catalog
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
@@ -219,4 +229,6 @@ jobs:
           UVS_EXPECTED_WORKER_COMMIT: ${{ github.sha }}
           UVS_REQUIRE_CATALOG_PRODUCTS: "1"
           UVS_REQUIRE_CATALOG_BINDING: "1"
+          UVS_WORKER_SMOKE_ATTEMPTS: "3"
+          UVS_WORKER_SMOKE_DELAY_MS: "5000"
         run: pnpm exec node scripts/cloudflare-worker-smoke.mjs --json
