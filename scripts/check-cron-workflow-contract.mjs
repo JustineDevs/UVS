@@ -24,8 +24,8 @@ export function validateCronWorkflowContract(workflow, worker) {
       !workflow.includes('[[ "$BACKEND_WORKER_URL" != "$CANONICAL_PRODUCTION_WORKER_URL" ]]')) {
     errors.push("workflow must refuse scheduled invocations outside the canonical production Worker");
   }
-  if (!workflow.includes("CRON_SECRET: ${{ secrets.STOREFRONT_CRON_SECRET }}")) {
-    errors.push("workflow must use the protected STOREFRONT_CRON_SECRET secret");
+  if (!workflow.includes("CRON_SECRET: ${{ secrets.STOREFRONT_CRON_SECRET || secrets.CRON_SECRET }}")) {
+    errors.push("workflow must prefer the protected STOREFRONT_CRON_SECRET secret with a CRON_SECRET fallback");
   }
   if (!workflow.includes("- name: Require the production branch") ||
       !workflow.includes("REF_NAME: ${{ github.ref_name }}") ||
