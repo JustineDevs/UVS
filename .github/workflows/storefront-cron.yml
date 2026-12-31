@@ -22,7 +22,7 @@ jobs:
       # optional repository variable must not silently disable all scheduled
       # reconciliation jobs.
       BACKEND_WORKER_URL: ${{ vars.BACKEND_WORKER_URL || 'https://uvs-backend-production.pcg0255.workers.dev' }}
-      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      CRON_SECRET: ${{ secrets.STOREFRONT_CRON_SECRET || secrets.CRON_SECRET }}
     steps:
       - name: Require the production branch
         env:
