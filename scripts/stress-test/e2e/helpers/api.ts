@@ -1,5 +1,6 @@
 import "../runtime-logs-init";
 import { test, type APIRequestContext } from "@playwright/test";
+import { strictAdminE2e } from "../fixtures/env";
 
 export function apiBaseUrl(): string {
   return (
@@ -17,6 +18,9 @@ export async function skipUnlessApiHealthy(
     .get(`${base}/healthz`, { failOnStatusCode: false })
     .catch(() => null);
   if (!res) {
+    if (strictAdminE2e()) {
+      throw new Error(`Worker E2E prerequisite missing: ${base}/healthz is unreachable.`);
+    }
     test.skip(true, `Cloudflare Worker not reachable at ${base}: start the Worker for this test`);
   }
 }

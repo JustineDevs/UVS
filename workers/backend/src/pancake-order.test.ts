@@ -606,6 +606,56 @@ test("invalid checkout payloads fail before the idempotency database claim", asy
   assert.equal(queried, false);
 });
 
+test("checkout preview rejects an oversized body before parsing or catalog work", async () => {
+  let queried = false;
+  const response = await handlePancakeCheckoutPreviewRequest(
+    new Request("https://worker.test/store/pancake/checkout/preview", {
+      method: "POST",
+      headers: { "Content-Length": String(64 * 1024 + 1) },
+      body: "{}",
+    }),
+    {
+      async query<T extends Record<string, unknown>>() {
+        queried = true;
+        return { rows: [], rowCount: 0 } as unknown as { rows: T[]; rowCount: number };
+      },
+    },
+    { DEFAULT_ORGANIZATION_ID: "org-a" },
+  );
+  assert.equal(response.status, 413);
+  assert.deepEqual(await response.json(), { error: "payload_too_large" });
+  assert.equal(queried, true);
+});
+
+test("checkout order rejects an oversized body before catalog validation or mutation claims", async () => {
+  let queried = false;
+  const response = await handlePancakeOrderCreateRequest(
+    new Request("https://worker.test/store/pancake/orders", {
+      method: "POST",
+      headers: {
+        "Content-Length": String(64 * 1024 + 1),
+        "Idempotency-Key": "oversized-before-claim",
+        "X-Internal-API-Key": "internal-secret",
+      },
+      body: "{}",
+    }),
+    {
+      async query<T extends Record<string, unknown>>() {
+        queried = true;
+        return { rows: [], rowCount: 0 } as unknown as { rows: T[]; rowCount: number };
+      },
+    },
+    {
+      DEFAULT_ORGANIZATION_ID: "org-a",
+      INTERNAL_API_KEY: "internal-secret",
+      PANCAKE_ORDER_CREATION_ENABLED: "true",
+    },
+  );
+  assert.equal(response.status, 413);
+  assert.deepEqual(await response.json(), { error: "payload_too_large" });
+  assert.equal(queried, false);
+});
+
 test("local simulated checkout never calls Pancake", async () => {
   const reservations: Array<readonly unknown[]> = [];
   const database = {

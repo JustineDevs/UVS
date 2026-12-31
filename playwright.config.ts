@@ -69,6 +69,7 @@ function storefrontServerEnv(): Record<string, string | undefined> {
     // page. CSP frame-src is intentionally same-origin in local E2E runs.
     NEXT_PUBLIC_STOREFRONT_URL: baseURL,
     PUBLIC_STOREFRONT_URL: baseURL,
+    NEXT_PUBLIC_CMS_PREVIEW_BASE_URL: baseURL,
     // The browser app must exercise the local Worker that Playwright starts;
     // inheriting a developer's deployed API_URL makes ownership/security tests
     // nondeterministic and can return provider failures instead of assertions.

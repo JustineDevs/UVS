@@ -3,7 +3,11 @@
 import { useSession } from "@/lib/auth-client";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { isExplicitGuestCheckout, requiresStorefrontOnboarding } from "./onboarding-guard-rules";
+import {
+  isExplicitGuestCheckout,
+  requiresStorefrontOnboarding,
+  shouldReauthenticateForProfileStatus,
+} from "./onboarding-guard-rules";
 import { useHydrated } from "@/lib/use-hydrated";
 
 export function OnboardingGuard({ children }: { children: React.ReactNode }) {
@@ -66,8 +70,18 @@ export function OnboardingGuard({ children }: { children: React.ReactNode }) {
           if (!response.ok) {
             throw new Error(`Profile status request failed (${response.status})`);
           }
-          const j = (await response.json()) as { complete?: boolean };
+          const j = (await response.json()) as {
+            authenticated?: boolean;
+            complete?: boolean;
+          };
           if (cancelled) return;
+          if (shouldReauthenticateForProfileStatus(j)) {
+            if (redirecting.current) return;
+            redirecting.current = true;
+            const next = `${pathname}${search ? `?${search}` : ""}`;
+            router.replace(`/login?callbackUrl=${encodeURIComponent(next)}`);
+            return;
+          }
           if (j.complete === true) {
             setChecked(true);
             return;
@@ -108,7 +122,7 @@ export function OnboardingGuard({ children }: { children: React.ReactNode }) {
     requiresStorefrontOnboarding(pathname)
   ) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center font-body text-sm text-on-surface-variant">
+      <div data-testid="onboarding-guard-loading" className="flex min-h-[40vh] items-center justify-center font-body text-sm text-on-surface-variant">
         Loading your profile…
       </div>
     );
@@ -121,7 +135,7 @@ export function OnboardingGuard({ children }: { children: React.ReactNode }) {
     requiresStorefrontOnboarding(pathname)
   ) {
     return (
-      <div className="mx-auto flex min-h-[40vh] max-w-md flex-col items-center justify-center gap-3 px-6 text-center font-body text-sm text-on-surface-variant">
+      <div data-testid="onboarding-guard-error" className="mx-auto flex min-h-[40vh] max-w-md flex-col items-center justify-center gap-3 px-6 text-center font-body text-sm text-on-surface-variant">
         <p>We could not verify your profile right now.</p>
         <button
           type="button"

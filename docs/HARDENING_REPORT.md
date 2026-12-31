@@ -54,6 +54,74 @@ Both separated Supabase projects now have identical application migration state:
 ledger migration `001_worker_payment_ledger.sql` is applied and schema-verified
 in both Preview and Production.
 
+## Current hard-test findings — 2026-12-26
+
+### 21. Preview storefront could target the retired sandbox Worker
+
+- Severity: High (Preview availability; Production not affected)
+- Evidence: the live Preview customer flow could add the seeded
+  `UVS-RELEASE-CATALOG-FIXTURE` (`58-1`) to the bag, but cart reconciliation
+  returned the generic refresh error. The canonical Preview Worker directly
+  reconciled the same visible line with HTTP 200, `availableQuantity=5`, and a
+  PHP 100 total. The merged Worker deployment is healthy at commit
+  `53f612ab`; the storefront failure required separating Worker targeting from
+  the Vercel-side rate-limit failure below.
+- Fix applied in this pass: `workerApiBaseUrl()` now uses the canonical
+  `uvs-backend-preview` Worker for every Vercel Preview request, regardless of
+  a missing, stale, or unrelated `API_URL`. The override is limited to
+  `VERCEL_ENV=preview`; Production and local deployments still require their
+  explicit configured Worker URL.
+- Tests added: six focused Worker URL tests cover normalization, retired-host
+  replacement, missing Preview configuration, and non-Preview non-overrides.
+- Deployment status: PR #96's Vercel deployment now passes the interactive
+  cart journey after the Preview-only rate-limit fix. The protected custom
+  domain still serves the older deployment and reproduces the refresh error;
+  the custom domain is not credited as green.
+- Rollback plan: revert the URL fallback and restore the Preview environment
+  variable to the canonical Worker after confirming the deployment contract.
+- Origin: interactive customer hard test against the protected Preview
+  storefront.
+
+### 22. Owner/admin operations are authenticated but not operationally configured
+
+- Severity: High (admin operations unavailable; customer catalog remains
+  independent)
+- Evidence: authenticated `tradergofficial@gmail.com` owner/admin access loaded
+  `/admin` and showed the dashboard. `/admin/users` rendered Add User but
+  returned `Users unavailable`; `/admin/roles` reported that roles could not be
+  loaded; `/admin/settings/integrations` reported integration health was
+  unavailable; runtime settings returned `Too many requests`. No mutation was
+  submitted.
+- Root cause boundary: the admin bridge still requires server-side
+  `JWT_SECRET`, Supabase URL/publishable key, tenant resolution, and the current
+  deployment to be aligned before it can issue internal Worker calls. The
+  custom domain is still on the older deployment, so these UI errors cannot be
+  attributed to empty records. This is not a safe reason to weaken tenant
+  resolution or trust client-supplied organization IDs.
+- Fix status: no unsafe code bypass was added. The owner checks must be rerun
+  after the custom Preview domain serves PR #96 and its Preview bridge
+  configuration is verified.
+- Mutation boundary: Add User was opened and cancelled without typing or
+  submitting data. No user, role, catalog, integration, order, payment, or
+  logistics mutation occurred.
+- Origin: authenticated owner/admin interactive hard test.
+
+### 23. Preview failed closed on Production-only rate-limit requirements
+
+- The Preview storefront runs with `NODE_ENV=production`, but Preview is the
+  isolated dev/sandbox deployment and is not required to carry Production's
+  shared Upstash limiter.
+- In the prior code, missing `UPSTASH_REDIS_REST_URL` or
+  `UPSTASH_REDIS_REST_TOKEN` returned 429 for every public and admin route.
+  That matched the interactive cart failure and the admin pages reporting
+  `Too many requests`.
+- Fix applied in this pass: Preview now uses the existing bounded in-process
+  limiter for storefront and admin routes when Upstash is absent. Production
+  remains fail-closed and still requires the shared limiter.
+- This is intentionally a Preview-only availability fix; it is not a claim
+  that an in-process limiter provides Production-grade cross-instance
+  throttling.
+
 ## Newly discovered issues
 
 ### 20. Storefront availability ignored active checkout holds

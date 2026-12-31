@@ -200,10 +200,15 @@ export function HomeScrollExperience({
       if (!(eventTarget instanceof Element)) {
         return null;
       }
+      if (!rootRef.current?.contains(eventTarget)) {
+        return null;
+      }
       return eventTarget.closest<HTMLElement>("[data-cms-id]");
     };
 
     const decorateEditorNodes = () => {
+      const editorRoot = rootRef.current;
+      if (!editorRoot) return;
       const rootIds = new Set([
         "storefront-header",
         "home-hero",
@@ -211,18 +216,27 @@ export function HomeScrollExperience({
         "storefront-footer",
         "home-footer",
       ]);
-      document.querySelectorAll<HTMLElement>("[data-cms-id]").forEach((node) => {
+      editorRoot.querySelectorAll<HTMLElement>("[data-cms-id]").forEach((node) => {
         if (rootIds.has(node.dataset.cmsId ?? "")) {
           node.dataset.cmsBlockId = node.dataset.cmsId;
         }
         node.dataset.uvsId ??= node.dataset.cmsId;
       });
-      const nodes = Array.from(document.body.querySelectorAll<HTMLElement>("*:not(script):not(style)"));
+      const nodes = Array.from(editorRoot.querySelectorAll<HTMLElement>("*:not(script):not(style)"));
       nodes.forEach((node) => {
-        if (node.dataset.cmsId) return;
+        if (node.dataset.cmsId) {
+          // Existing authored nodes already have a stable CMS ID, but they
+          // still need the owning block ID so the parent editor can resolve a
+          // canvas selection to the correct inspector model.
+          const owner = node.closest<HTMLElement>("[data-cms-block-id]");
+          if (owner?.dataset.cmsBlockId && node !== owner) {
+            node.dataset.cmsBlockId ??= owner.dataset.cmsBlockId;
+          }
+          return;
+        }
         const path: number[] = [];
         let current: Element | null = node;
-        while (current && current !== document.body) {
+        while (current && current !== editorRoot) {
           path.unshift(Array.prototype.indexOf.call(current.parentElement?.children ?? [], current));
           current = current.parentElement;
         }

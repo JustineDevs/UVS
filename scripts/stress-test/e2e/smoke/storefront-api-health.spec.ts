@@ -9,9 +9,10 @@ import "../runtime-logs-init";
 import { test, expect, type APIRequestContext } from "@playwright/test";
 
 const base = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000";
+const workerBase = process.env.WORKER_BASE_URL ?? "http://127.0.0.1:8787";
 
 async function get(request: APIRequestContext, path: string) {
-  return request.get(`${base}${path}`, { failOnStatusCode: false });
+  return request.get(path.startsWith("http") ? path : `${base}${path}`, { failOnStatusCode: false });
 }
 
 test.describe("Storefront API health — public routes return 200", () => {
@@ -30,17 +31,20 @@ test.describe("Storefront API health — public routes return 200", () => {
     expect(typeof body.worker?.readyReachable).toBe("boolean");
   });
 
-  test("GET /api/checkout/available-payment-methods → provider list or controlled unavailable", async ({
+  test("POST /api/checkout/pancake-preview → controlled validation or unavailable", async ({
     request,
   }) => {
-    const res = await get(request, "/api/checkout/available-payment-methods");
+    const res = await request.post(`${base}/api/checkout/pancake-preview`, {
+      data: {},
+      headers: { Origin: base },
+      failOnStatusCode: false,
+    });
     expect(
-      [200, 503].includes(res.status()),
-      `/api/checkout/available-payment-methods → expected 200/503, got ${res.status()}`,
+      [400, 409, 503].includes(res.status()),
+      `/api/checkout/pancake-preview → expected controlled 400/409/503, got ${res.status()}`,
     ).toBeTruthy();
     const body = (await res.json()) as { ok?: boolean; code?: string };
-    expect(typeof body.ok).toBe("boolean");
-    if (res.status() === 503) expect(body.code).toBeTruthy();
+    expect(typeof body).toBe("object");
   });
 
   test("GET /api/shop returns 200 or 404", async ({ request }) => {
@@ -102,27 +106,28 @@ test.describe("Storefront API health — auth-required routes return 401 without
     ).toBeTruthy();
   });
 
-  test("POST /api/checkout/cod-place-order returns 400 without body", async ({
+  test("POST /api/checkout/pancake-order returns auth/validation without body", async ({
     request,
   }) => {
-    const res = await request.post(`${base}/api/checkout/cod-place-order`, {
+    const res = await request.post(`${base}/api/checkout/pancake-order`, {
       data: {},
+      headers: { Origin: base, "Idempotency-Key": `api-health-${Date.now()}` },
       failOnStatusCode: false,
     });
     const status = res.status();
     expect(
-      [400, 401, 422].includes(status),
-      `/api/checkout/cod-place-order empty body → expected 400/401/422, got ${status}`,
+      [400, 401, 422, 503].includes(status),
+      `/api/checkout/pancake-order empty body → expected controlled 400/401/422/503, got ${status}`,
     ).toBeTruthy();
   });
 
-  test("GET /api/cron/finalize-payment-attempts returns 401 without secret", async ({
+  test("Worker cron returns 401 without secret", async ({
     request,
   }) => {
-    const res = await get(request, "/api/cron/finalize-payment-attempts");
+    const res = await get(request, `${workerBase}/internal/cron/payment-recovery`);
     expect(
       res.status(),
-      `/api/cron/finalize-payment-attempts without secret → expected 401, got ${res.status()}`,
+      `/internal/cron/payment-recovery without secret → expected 401, got ${res.status()}`,
     ).toBe(401);
   });
 });

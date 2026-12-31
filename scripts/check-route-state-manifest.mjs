@@ -6,7 +6,17 @@ const manifest = JSON.parse(await fs.readFile(path.join(root, "docs/route-state-
 const files = [];
 async function walk(dir) { for (const entry of await fs.readdir(dir, { withFileTypes: true })) { const absolute = path.join(dir, entry.name); if (entry.isDirectory()) await walk(absolute); else if (entry.name === "page.tsx") files.push(absolute); } }
 await walk(appRoot);
-const routeFor = (file) => `/${path.relative(appRoot, path.dirname(file)).split(path.sep).join("/").replace(/\([^)]*\)\//g, "").replace(/\[\[?\.\.\.[^\]]+\]?\]/g, "{catchAll}").replace(/\[([^\]]+)\]/g, "{$1}").replace(/\/+/g, "/")}`.replace(/\/$/, "") || "/";
+const routeFor = (file) => {
+  const segments = path.relative(appRoot, path.dirname(file)).split(path.sep).filter(Boolean);
+  const routeSegments = segments
+    .filter((segment) => !/^\([^)]*\)$/.test(segment))
+    .map((segment) => {
+      if (/^\[\.\.\.(.+)\]$/.test(segment) || /^\[\[\.\.\.(.+)\]\]$/.test(segment)) return "{catchAll}";
+      if (/^\[(.+)\]$/.test(segment)) return `{${segment.slice(1, -1)}}`;
+      return segment;
+    });
+  return `/${routeSegments.join("/")}`.replace(/\/+/g, "/").replace(/\/$/, "") || "/";
+};
 const current = new Set(files.map(routeFor));
 const listed = new Set((manifest.entries ?? []).map((entry) => entry.route));
 const missing = [...current].filter((route) => !listed.has(route));

@@ -1,0 +1,49 @@
+meta {
+  name: Get active Pancake storefront binding
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{workerBaseUrl}}/api/admin/integrations/pancake/bindings
+  body: none
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{adminBearerToken}}
+}
+
+tests {
+  test("returns the tenant-scoped projection lifecycle", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 401, 403, 503]);
+    if (res.getStatus() !== 200) return;
+    const body = res.getBody();
+    expect(body.ok).to.equal(true);
+    if (body.binding === null) return;
+    expect(body.binding.shopId).to.be.a("string");
+    expect(body.binding.reconcileStatus).to.be.oneOf(["idle", "running", "completed", "failed"]);
+    expect(body.binding.lastFetchedCount).to.be.a("number");
+    expect(body.binding.lastAppliedCount).to.be.a("number");
+    if (body.binding.reconcileCompletedAt !== null) {
+      expect(body.binding.reconcileCompletedAt).to.match(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/);
+    }
+    if (body.binding.updatedAt !== null) {
+      expect(body.binding.updatedAt).to.match(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/);
+    }
+  });
+}
+
+docs {
+  Read-only owner/admin status for the active Pancake-to-Storefront projection.
+  Reconnecting the same Pancake shop reuses its existing binding identity so
+  reconciled projection rows remain attached to the active shop binding.
+  Credential readiness and reconciliation health are deliberately separate states.
+  Reconciliation reports `running` while queued POS catalog pages remain; the
+  status endpoint can be polled until the last page reports `completed` or `failed`.
+  Source: workers/backend/src/pancake-catalog.ts
+}

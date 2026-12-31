@@ -7,7 +7,8 @@ type Order = { id: number; status: number; total_price?: number; inserted_at: st
 type Range = { from: string; to: string };
 
 const PAGE_SIZE = 20;
-const MAX_PAGES = 3; // up to 300 orders per range; the help line tells the user when there are more
+const API_PAGE_SIZE = 100;
+const MAX_PAGES = 3; // bounded deliberately; the UI must never imply that a capped result is complete
 const DONE = [3, 16]; // received, money collected
 const RETURNED = [4, 5, 15]; // returning, returned, partially returned
 // Order status codes of the Open API (GET /shops/{SHOP_ID}/orders, field `status`).
@@ -26,6 +27,7 @@ function Report() {
   const [range, setRange] = useState<Range>(() => ({ from: isoDay(new Date(Date.now() - 6 * 86_400_000)), to: isoDay(new Date()) }));
   const [orders, setOrders] = useState<Order[]>([]);
   const [total, setTotal] = useState(0);
+  const [partial, setPartial] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [tab, setTab] = useState('all');
@@ -34,16 +36,26 @@ function Report() {
   async function load() {
     setLoading(true);
     setError('');
+    setPartial(false);
     try {
       const all: Order[] = [];
+      let stoppedAtPageLimit = false;
+      let reportedTotal = 0;
       for (let number = 1; number <= MAX_PAGES; number += 1) {
-        const query = { page_size: 100, page_number: number, startDateTime: unix(range.from), endDateTime: unix(range.to, true) };
+        const query = { page_size: API_PAGE_SIZE, page_number: number, startDateTime: unix(range.from), endDateTime: unix(range.to, true) };
         const response = await pos.api.get(`/shops/${pos.shop.id}/orders`, { query });
         all.push(...(response.data ?? []));
-        setTotal(response.total_entries ?? all.length);
-        if ((response.data ?? []).length < 100) break;
+        reportedTotal = Number(response.total_entries ?? all.length);
+        setTotal(reportedTotal);
+        if ((response.data ?? []).length < API_PAGE_SIZE) break;
+        stoppedAtPageLimit = number === MAX_PAGES;
       }
       setOrders(all);
+      // `total_entries` is assigned above for display. A full final page means the
+      // bounded reader cannot prove that no fourth page exists, even when the API
+      // omits its total. Keep that uncertainty visible instead of publishing a
+      // misleading complete-looking report.
+      setPartial(stoppedAtPageLimit || reportedTotal > all.length);
       setPage(1);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -76,6 +88,8 @@ function Report() {
     inserted_at: order.inserted_at,
   }));
 
+  const incomplete = partial || total > orders.length;
+
   const exportCsv = () => {
     const quote = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`;
     const lines = [['Order', 'Customer', 'Status', 'Total', 'Created at'].map(quote).join(',')];
@@ -93,8 +107,13 @@ function Report() {
         <pos-button icon="refresh" tooltip="Reload" onClick={() => void load()} />
       </pos-filter-bar>
       {error ? <pos-banner tone="critical">{error}</pos-banner> : null}
+      {incomplete ? (
+        <pos-banner tone="warning">
+          This report is partial: only the first {orders.length} orders were loaded. Revenue, return rate, chart data, and export may be incomplete.
+        </pos-banner>
+      ) : null}
       <pos-grid columns={4}>
-        <pos-stat label="Orders" value={orders.length} loading={loading} help={total > orders.length ? `${orders.length}/${total}` : undefined} />
+        <pos-stat label="Orders" value={orders.length} loading={loading} help={incomplete ? `${orders.length}${total > orders.length ? `/${total}` : '+'} loaded` : undefined} />
         <pos-stat label="Delivered" value={count('done')} tone="success" loading={loading} selected={tab === 'done'} onClick={() => setTab(tab === 'done' ? 'all' : 'done')} />
         <pos-stat label="Return rate" value={orders.length ? (count('returned') / orders.length) * 100 : 0} format="percent" loading={loading} selected={tab === 'returned'} onClick={() => setTab(tab === 'returned' ? 'all' : 'returned')} />
         <pos-stat label="Revenue" value={revenue} format="money" loading={loading} />

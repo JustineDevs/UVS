@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 
-const DEFAULT_BASE_URL = "https://uvmusicstore.shop";
+// The apex hostname redirects before the application can attach its private
+// route headers. Check the canonical Vercel hostname so this probe measures
+// the actual storefront response instead of the DNS/canonical redirect.
+export const DEFAULT_BASE_URL = "https://www.uvmusicstore.shop";
 
 export const PRIVATE_PAGE_CONTRACT = [
   { path: "/account/profile", requiresNoIndex: false },

@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { gotoFirstCatalogPdp } from "../helpers/storefront";
+import { strictCatalog } from "../fixtures/env";
 
 const adminBase = process.env.PLAYWRIGHT_WEB_URL ?? "http://127.0.0.1:3000";
 
@@ -32,6 +33,9 @@ test.describe("admin and storefront boundary regressions", () => {
 
   test("product specifications fill the service-information space", async ({ page }) => {
     if (!(await gotoFirstCatalogPdp(page))) {
+      if (strictCatalog()) {
+        throw new Error("Catalog E2E prerequisite missing: no product is available for PDP layout verification.");
+      }
       test.skip(true, "No published catalog product is available for PDP layout verification.");
       return;
     }
@@ -52,6 +56,9 @@ test.describe("admin and storefront boundary regressions", () => {
   test("product details keep the original stack with separated specifications", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     if (!(await gotoFirstCatalogPdp(page))) {
+      if (strictCatalog()) {
+        throw new Error("Catalog E2E prerequisite missing: no product is available for PDP layout verification.");
+      }
       test.skip(true, "No published catalog product is available for PDP layout verification.");
       return;
     }

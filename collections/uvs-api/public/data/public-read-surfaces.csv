@@ -1,6 +1,7 @@
 public_path,expected_status,body_format
 /readyz,200,json
 /storefront/public-metadata,200,json
+/store/chrome?locale=en,200,json
 /store/navigation,200,json
 /store/categories,200,json
 /store/reviews?productSlug=state-matrix-missing-product,200,json

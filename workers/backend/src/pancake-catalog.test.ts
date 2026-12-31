@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createPancakeCatalogClient, evaluatePancakeCatalogPublication, normalizePancakeProduct, previewDto, pancakeCatalogHealthError, handlePancakeCatalogWebhook, handlePancakeBindingAdmin, handlePancakePreviewRequest, handlePancakeStorefrontCatalogRequest, handlePancakeStorefrontProductRequest, processPancakeCatalogEvent, processPancakeCatalogReconcile } from "./pancake-catalog.ts";
+import { createPancakeCatalogClient, evaluatePancakeCatalogPublication, normalizePancakeProduct, previewDto, pancakeCatalogHealthError, handlePancakeCatalogWebhook, handlePancakeAdminReconcile, handlePancakeBindingAdmin, handlePancakePreviewRequest, handlePancakeStorefrontCatalogRequest, handlePancakeStorefrontProductRequest, processPancakeCatalogEvent, processPancakeCatalogReconcile } from "./pancake-catalog.ts";
 
 function b64(value: unknown): string { return btoa(JSON.stringify(value)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_"); }
 async function internalToken(claims: Record<string, unknown>): Promise<string> {
@@ -11,6 +11,49 @@ async function internalToken(claims: Record<string, unknown>): Promise<string> {
   const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(input)));
   return `${input}.${btoa(String.fromCharCode(...signature)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_")}`;
 }
+
+test("admin Pancake reconciliation queues the next page", async () => {
+  const jobs: unknown[] = [];
+  const statements: string[] = [];
+  const database = {
+    async query<T extends Record<string, unknown>>(sql: string) {
+      statements.push(sql);
+      if (sql.startsWith("SELECT id::text,currency_code,reconcile_cursor")) {
+        return { rows: [{ id: "00000000-0000-4000-8000-000000000010", currency_code: "PHP", reconcile_cursor: null, reconcile_updated_since: null, reconcile_status: "completed" }] as unknown as T[], rowCount: 1 };
+      }
+      return { rows: [] as unknown as T[], rowCount: 1 };
+    },
+    async end() {},
+  };
+  const token = await internalToken({ organization_id: "org-a", role: "admin" });
+  const response = await handlePancakeAdminReconcile(
+    new Request("https://worker.test/api/admin/integrations/pancake/shop-a/reconcile", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ reset: true, limit: 100 }),
+    }),
+    database,
+    {
+      CMS_ADMIN_JWT_SECRET: "test-secret",
+      PANCAKE_POS_API_KEY: "server-only",
+      PANCAKE_SHOP_ID: "shop-a",
+      COMMERCE_QUEUE: { send: async (job) => { jobs.push(job); } },
+      fetch: async () => new Response(JSON.stringify({ data: [{ id: "v1", product_id: "p1", name: "Piano", retail_price: "12999" }], total_pages: 2 }), { status: 200 }),
+    },
+    "shop-a",
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, fetched: 1, applied: 1, skipped: 0, page: 1, totalPages: 2, status: "running" });
+  assert.equal(jobs.length, 1);
+  assert.equal((jobs[0] as { name: string }).name, "pancake-catalog-reconcile.v1");
+  assert.deepEqual((jobs[0] as { payload: Record<string, unknown> }).payload, {
+    organizationId: "org-a",
+    shopId: "shop-a",
+    limit: 100,
+    updatedSince: undefined,
+  });
+  assert.ok(statements.some((sql) => sql.includes("reconcile_cursor=$2")));
+});
 
 test("Pancake product pagination uses page_number/page_size and total_pages", async () => {
   const requests: string[] = [];
@@ -205,6 +248,10 @@ test("hard stress: a 100-row POS page uses one batch upsert per projection", asy
   assert.equal(productInsert[0].values.length, 2_000);
   assert.equal(variationInsert.length, 1);
   assert.equal(variationInsert[0].values.length, 1_800);
+  const productRebind = statements.find((entry) => entry.sql.startsWith("UPDATE public.pancake_catalog_read_projection SET binding_id"));
+  const variationRebind = statements.find((entry) => entry.sql.startsWith("UPDATE public.pancake_catalog_variation_projection SET binding_id"));
+  assert.deepEqual(productRebind?.values, ["org-a", "shop-a", "00000000-0000-4000-8000-000000000004", Array.from({ length: 100 }, (_, index) => `p-${index}`)]);
+  assert.deepEqual(variationRebind?.values, ["org-a", "shop-a", "00000000-0000-4000-8000-000000000004", Array.from({ length: 100 }, (_, index) => `v-${index}`)]);
 });
 
 test("hard stress: 1,000 out-of-order POS catalog events keep the newest projection", async () => {
@@ -420,7 +467,81 @@ test("Pancake binding management requires the explicit integration permission", 
   assert.deepEqual(await response.json(), { error: "forbidden" });
 });
 
-test("public storefront catalog returns only mapped Webcake variations", async () => {
+test("reconnecting a Pancake shop reuses its existing binding id", async () => {
+  const statements: Array<{ sql: string; values: readonly unknown[] }> = [];
+  const database = {
+    async query<T extends Record<string, unknown>>(sql: string, values: readonly unknown[] = []) {
+      statements.push({ sql, values });
+      if (sql.startsWith("SELECT id::text FROM public.pancake_catalog_shop_bindings")) {
+        return { rows: [{ id: "00000000-0000-4000-8000-000000000009" }] as unknown as T[], rowCount: 1 };
+      }
+      return { rows: [] as unknown as T[], rowCount: 1 };
+    },
+    async end() {},
+  };
+  const request = new Request("https://worker.test/api/admin/integrations/pancake/bindings", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${await internalToken({ organization_id: "org-a", permissions: ["integrations:pancake:manage"] })}` },
+    body: JSON.stringify({ shopId: "shop-a" }),
+  });
+  const response = await handlePancakeBindingAdmin(request, database, {
+    CMS_ADMIN_JWT_SECRET: "test-secret",
+    PANCAKE_POS_API_KEY: "server-only",
+    PANCAKE_SHOP_ID: "shop-a",
+    fetch: async () => new Response(JSON.stringify({ data: [{ id: "shop-a", currency_code: "PHP" }] }), { status: 200 }),
+  });
+  assert.equal(response.status, 201);
+  assert.deepEqual(await response.json(), { ok: true, shopId: "shop-a", currency: "PHP", bindingId: "00000000-0000-4000-8000-000000000009" });
+  assert.ok(statements.some(({ sql }) => sql.startsWith("SELECT pg_advisory_xact_lock")));
+  assert.ok(statements.some(({ sql, values }) => sql.startsWith("UPDATE public.pancake_catalog_shop_bindings SET enabled=true") && values[0] === "00000000-0000-4000-8000-000000000009"));
+  assert.equal(statements.filter(({ sql }) => sql.startsWith("INSERT INTO public.pancake_catalog_shop_bindings")).length, 0);
+});
+
+test("Pancake binding status exposes the live storefront projection state without credentials", async () => {
+  const statements: string[] = [];
+  const database = {
+    async query<T extends Record<string, unknown>>(sql: string) {
+      statements.push(sql);
+      return {
+        rows: [{
+          shop_id: "shop-a",
+          currency_code: "PHP",
+          enabled: true,
+          reconcile_status: "completed",
+          reconcile_completed_at: "2026-12-27 23:00:00+00",
+          reconcile_last_fetched_count: 12,
+          reconcile_last_applied_count: 10,
+          reconcile_last_error: null,
+          updated_at: "2026-12-27 23:00:01+00",
+        }] as unknown as T[],
+        rowCount: 1,
+      };
+    },
+    async end() {},
+  };
+  const request = new Request("https://worker.test/api/admin/integrations/pancake/bindings", {
+    headers: { Authorization: `Bearer ${await internalToken({ organization_id: "org-a", permissions: ["integrations:pancake:manage"] })}` },
+  });
+  const response = await handlePancakeBindingAdmin(request, database, { CMS_ADMIN_JWT_SECRET: "test-secret" });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    ok: true,
+    binding: {
+      shopId: "shop-a",
+      currency: "PHP",
+      enabled: true,
+      reconcileStatus: "completed",
+      reconcileCompletedAt: "2026-12-27T23:00:00.000Z",
+      lastFetchedCount: 12,
+      lastAppliedCount: 10,
+      lastError: null,
+      updatedAt: "2026-12-27T23:00:01.000Z",
+    },
+  });
+  assert.match(statements[0] ?? "", /reconcile_last_applied_count/);
+});
+
+test("public storefront catalog returns only mapped Pancake POS variations", async () => {
   const valuesSeen: unknown[][] = [];
   let catalogSql = "";
   const database = { async query<T extends Record<string, unknown>>(sql: string, values: readonly unknown[] = []) {
@@ -438,10 +559,90 @@ test("public storefront catalog returns only mapped Webcake variations", async (
   assert.deepEqual(valuesSeen[1]?.slice(0, 3), ["org-a", "shop-a", "%Piano%"]);
   assert.match(catalogSql, /checkout_inventory_holds/);
   assert.match(catalogSql, /total_count/);
+  assert.match(catalogSql, /product_page AS/);
+  assert.match(catalogSql, /GROUP BY pancake_product_id/);
+  assert.match(catalogSql, /INNER JOIN product_page USING \(pancake_product_id\)/);
   assert.match(catalogSql, /GREATEST\(COALESCE\(paged\.remain_quantity,0\)/);
   assert.match(catalogSql, /FROM paged/);
   const freshResponse = await handlePancakeStorefrontCatalogRequest(new Request("https://store.test/store/pancake/catalog?fresh=1"), database, { DEFAULT_ORGANIZATION_ID: "org-a" });
   assert.equal(freshResponse.headers.get("Cache-Control"), "no-store");
+});
+
+test("public storefront catalog paginates complete products instead of variation rows", async () => {
+  let catalogSql = "";
+  let catalogValues: readonly unknown[] = [];
+  const database = { async query<T extends Record<string, unknown>>(sql: string, values: readonly unknown[] = []) {
+    if (sql.includes("SELECT v.pancake_product_id")) {
+      catalogSql = sql;
+      catalogValues = values;
+    }
+    if (sql.includes("pancake_catalog_shop_bindings")) {
+      return { rows: [{ shop_id: "shop-a", reconcile_status: "completed" }] as unknown as T[], rowCount: 1 };
+    }
+    return { rows: [{
+      pancake_product_id: "p2",
+      pancake_variation_id: "v2-a",
+      name: "Second product",
+      price_major: "12999",
+      price_minor_unit_scale: 0,
+      currency_code: "PHP",
+      remain_quantity: 4,
+      availability: "available",
+      variation_metadata: {},
+      images: [],
+      product_metadata: {},
+      total_count: "3",
+    }] as unknown as T[], rowCount: 1 };
+  }, async end() {} };
+
+  const response = await handlePancakeStorefrontCatalogRequest(
+    new Request("https://store.test/store/pancake/catalog?limit=1&offset=1"),
+    database,
+    { DEFAULT_ORGANIZATION_ID: "org-a" },
+  );
+  assert.equal(response.status, 200);
+  assert.match(catalogSql, /product_page AS/);
+  assert.match(catalogSql, /GROUP BY pancake_product_id/);
+  assert.match(catalogSql, /ROW_NUMBER\(\) OVER/);
+  assert.match(catalogSql, /INNER JOIN product_page USING \(pancake_product_id\)/);
+  assert.equal(catalogValues.at(-2), 1, "page size must be a product count");
+  assert.equal(catalogValues.at(-1), 1, "offset must be a product offset");
+});
+
+test("public storefront catalog exposes a bounded distinct-product slug projection", async () => {
+  let catalogSql = "";
+  let catalogValues: readonly unknown[] = [];
+  const database = { async query<T extends Record<string, unknown>>(sql: string, values: readonly unknown[] = []) {
+    if (sql.includes("GROUP BY v.pancake_product_id")) {
+      catalogSql = sql;
+      catalogValues = values;
+      return { rows: [
+        { pancake_product_id: "p1", product_name: "Studio Guitar", updated_at: "2026-12-20T00:00:00Z", total_count: "2" },
+        { pancake_product_id: "p2", product_name: "Stage Piano", updated_at: "2026-12-19T00:00:00Z", total_count: "2" },
+      ] as unknown as T[], rowCount: 2 };
+    }
+    if (sql.includes("pancake_catalog_shop_bindings")) return { rows: [{ shop_id: "shop-a", reconcile_status: "completed" }] as unknown as T[], rowCount: 1 };
+    return { rows: [] as unknown as T[], rowCount: 0 };
+  }, async end() {} };
+  const response = await handlePancakeStorefrontCatalogRequest(
+    new Request("https://store.test/store/pancake/catalog?projection=slugs&limit=2&offset=0"),
+    database,
+    { DEFAULT_ORGANIZATION_ID: "org-a" },
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    products: [
+      { id: "p1", title: "Studio Guitar", handle: "studio-guitar-p1" },
+      { id: "p2", title: "Stage Piano", handle: "stage-piano-p2" },
+    ],
+    count: 2,
+    limit: 2,
+    offset: 0,
+  });
+  assert.match(catalogSql, /COUNT\(\*\) OVER\(\)/);
+  assert.match(catalogSql, /GROUP BY v\.pancake_product_id/);
+  assert.equal(catalogValues.at(-2), 2);
+  assert.equal(catalogValues.at(-1), 0);
 });
 
 test("public storefront catalog serializes inventory quantities as numbers", async () => {

@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
-import type { StorefrontShippingAddress } from "@universal-music-store/validation";
+import {
+  storefrontShippingAddressSchema,
+  type StorefrontShippingAddress,
+} from "@universal-music-store/validation";
 import {
   previewCheckoutTotals,
   type CheckoutTotalsPreview,
@@ -33,7 +36,11 @@ export function useCheckoutQuote({
   const [quoteError, setQuoteError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!lines.length || !deliveryAddress) {
+    if (
+      !lines.length ||
+      !deliveryAddress ||
+      !storefrontShippingAddressSchema.safeParse(deliveryAddress).success
+    ) {
       setQuote(null);
       setQuoteError(null);
       return;

@@ -80,7 +80,7 @@ export function matchBackendRoutes(request: Request) {
         ? path.match(/^\/api\/admin\/integrations\/pancake\/([^/]+)\/reconcile$/)
         : null;
     const pancakeBindingCollectionMatch =
-      ["POST"].includes(request.method) &&
+      ["GET", "POST"].includes(request.method) &&
       path === "/api/admin/integrations/pancake/bindings";
     const pancakeBindingDetailMatch =
       request.method === "DELETE"

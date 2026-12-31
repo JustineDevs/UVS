@@ -56,7 +56,7 @@ function operationId(method, apiPath) {
 function authenticationMetadata(method, apiPath, source) {
   if (apiPath === "/auth/e2e") return { class: "local-e2e-credentials", schemes: [], status: "explicit" };
   if (apiPath === "/auth/callback") return { class: "oauth-callback", schemes: [], status: "source-inferred" };
-  if (apiPath === "/auth/session" || apiPath === "/catalog/product-default-variant" || apiPath === "/shop/product" || apiPath === "/shop/search-suggest" || apiPath === "/reviews/csrf" || apiPath === "/cart/bind-token" || apiPath === "/checkout/available-payment-methods") {
+  if (apiPath === "/auth/session" || apiPath === "/catalog/product-default-variant" || apiPath === "/shop/product" || apiPath === "/shop/products" || apiPath === "/shop/search-suggest" || apiPath === "/reviews/csrf" || apiPath === "/cart/bind-token" || apiPath === "/checkout/available-payment-methods") {
     return { class: "public", schemes: [], status: "source-inferred" };
   }
   if (["/cart/abandonment", "/checkout/commerce-telemetry", "/checkout/verify-stock"].includes(apiPath)) {
@@ -108,6 +108,7 @@ function contractMetadata(method, apiPath, source) {
     ? "local-e2e-credentials"
     : guard?.[1] ?? guard?.[2] ?? workerPermission?.[1]?.trim() ?? (auth.class === "staff-session" ? "staff-session" : "not-applicable");
   const webhook = /webhook/i.test(apiPath);
+  const readsRequestBody = /\b(?:request|req|_req)\.(?:json|text|formData)\s*\(|\breadBoundedRequestBody\s*\(/i.test(source);
   return {
     operationId: operationId(method, apiPath),
     mutation,
@@ -125,7 +126,7 @@ function contractMetadata(method, apiPath, source) {
     // Only a request-body read creates a request contract. Broad `.json()`
     // matching incorrectly classified response.json() in bodyless mutations
     // (for example payment retry) as unresolved request schemas.
-    bodyContract: mutation && method !== "delete" && !webhook && /parseAdminJson|parseBoundedJson|\b(?:request|req|_req)\.json\s*\(|\b(?:request|req)\.formData\s*\(/i.test(source)
+    bodyContract: mutation && method !== "delete" && !webhook && (readsRequestBody || /parseAdminJson|parseBoundedJson/i.test(source))
       ? `${operationId(method, apiPath)}Request`
       : null,
     responseContract: `${operationId(method, apiPath)}Response`,
@@ -286,7 +287,17 @@ function operationYaml(method, apiPath, tag, source, sourcePath) {
     lines.push("        - name: Idempotency-Key", "          in: header", "          required: true", "          schema:", "            type: string", "            minLength: 8", "            maxLength: 200");
   }
   if (contract.bodyContract) {
-    if (method === "post" && ["/admin/cms/media", "/admin/catalog/media"].includes(apiPath)) {
+    if (apiPath === "/admin/cms/redirects/import") {
+      lines.push(
+        "      requestBody:",
+        "        required: true",
+        "        content:",
+        "          text/csv:",
+        "            schema:",
+        "              type: string",
+        "              maxLength: 1048576",
+      );
+    } else if (method === "post" && ["/admin/cms/media", "/admin/catalog/media"].includes(apiPath)) {
       lines.push(
         "      requestBody:",
         "        required: true",
@@ -463,7 +474,7 @@ const schemas = new Map();
 for (const endpoint of endpoints) {
   const source = await fs.readFile(path.join(root, endpoint.source), "utf8");
   const contract = contractMetadata(endpoint.method, endpoint.path, source);
-  if (contract.bodyContract) {
+  if (contract.bodyContract && endpoint.path !== "/admin/cms/redirects/import") {
     const runtimeContract = contractRegistry[`${endpoint.method} ${endpoint.path}`];
     const request = runtimeContract
       ? (() => {

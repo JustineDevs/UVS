@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { enqueuePancakeCatalogReconciles, handleWorkerCronRequest, runBackInStockSweep, runGatewayPaymentRecovery } from "./cron.ts";
+import { enqueuePancakeCatalogReconciles, enqueuePancakePreviewSmokeReconcile, handleWorkerCronRequest, runBackInStockSweep, runGatewayPaymentRecovery } from "./cron.ts";
 import { dispatchPendingPaymentOutboxEvents } from "./payment-outbox.ts";
 import type { WorkerDatabaseClient } from "./database.ts";
 
@@ -138,6 +138,35 @@ test("catalog reconciliation sweep enqueues eligible bindings", async () => {
   assert.match(statements[0], /reconcile_completed_at IS NULL OR reconcile_completed_at < now\(\) - interval '15 minutes'/);
   assert.equal((sent[0] as { name: string }).name, "pancake-catalog-reconcile.v1");
   assert.deepEqual((sent[0] as { payload: unknown }).payload, { organizationId: "org-a", shopId: "shop-a", limit: 100 });
+});
+
+test("Preview smoke reconciliation scopes and enqueues only the configured Preview shop", async () => {
+  const statements: string[] = [];
+  const sent: unknown[] = [];
+  const app = database((sql) => {
+    statements.push(sql);
+    return [{ organization_id: "uvs-preview", shop_id: "1943092442" }];
+  });
+  const result = await enqueuePancakePreviewSmokeReconcile(app, { async send(job: unknown) { sent.push(job); } });
+  assert.deepEqual(result, { ok: true, bindings: 1, enqueued: 1 });
+  assert.match(statements[0] ?? "", /^UPDATE public\.pancake_catalog_shop_bindings/u);
+  assert.match(statements[0] ?? "", /organization_id = 'uvs-preview'/);
+  assert.match(statements[0] ?? "", /shop_id = '1943092442'/);
+  assert.match(statements[0] ?? "", /reconcile_cursor=NULL/u);
+  assert.match(statements[0] ?? "", /reconcile_updated_since=NULL/u);
+  assert.match(statements[0] ?? "", /reconcile_last_fetched_count=0/u);
+  assert.match(statements[0] ?? "", /reconcile_last_applied_count=0/u);
+  assert.match(statements[0] ?? "", /reconcile_status <> 'running'/u);
+  assert.match(statements[0] ?? "", /RETURNING organization_id, shop_id/u);
+  assert.deepEqual((sent[0] as { payload: unknown }).payload, { organizationId: "uvs-preview", shopId: "1943092442", limit: 100 });
+});
+
+test("Preview smoke reconciliation endpoint requires the Preview dev runtime", async () => {
+  const queue = { async send() {} };
+  const request = new Request("https://worker.test/internal/cron/pancake-catalog-reconcile?scope=preview-smoke", { headers: { Authorization: "Bearer secret" } });
+  const productionResponse = await handleWorkerCronRequest(request, { APP_ENV: "production", DEFAULT_ORGANIZATION_ID: "uvs-production", CRON_SECRET: "secret", COMMERCE_QUEUE: queue });
+  assert.equal(productionResponse.status, 403);
+  assert.deepEqual(await productionResponse.json(), { error: "preview_smoke_scope_unavailable" });
 });
 
 test("campaign cron dispatch is Worker-owned and fails closed without APP Hyperdrive", async () => {

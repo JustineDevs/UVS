@@ -1,0 +1,27 @@
+[
+  {
+    "method": "GET",
+    "path": "/admin/cms/blog/export",
+    "reason": "CSV download; response is a file, not an application/json payload."
+  },
+  {
+    "method": "GET",
+    "path": "/admin/cms/forms/submissions/export",
+    "reason": "CSV download; response is a file, not an application/json payload."
+  },
+  {
+    "method": "GET",
+    "path": "/admin/cms/redirects/export",
+    "reason": "CSV download; response is a file, not an application/json payload."
+  },
+  {
+    "method": "GET",
+    "path": "/admin/profile/avatar",
+    "reason": "Avatar media response; response is an image/file, not an application/json payload."
+  },
+  {
+    "method": "GET",
+    "path": "/auth/callback",
+    "reason": "OAuth callback; response is a redirect controlled by the identity provider flow."
+  }
+]

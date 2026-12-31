@@ -32,6 +32,7 @@ tests {
 
 docs {
   Read-only CMS administration contract. Authentication remains environment
-  controlled; this request validates both the route boundary and the response
-  shape when the local or deployment admin token is available.
+  controlled and uses the dedicated CMS bridge credential in Preview/Production;
+  this request validates both the route boundary and response shape when the
+  local or deployment admin token is available.
 }
