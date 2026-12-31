@@ -25,7 +25,7 @@
     "test": "node --require ../../scripts/load-platform-data-test-env.cjs --import tsx/esm --test src/admin-users.test.ts src/permissions.test.ts src/storefront-home-cms.test.ts src/storefront-public-metadata.test.ts src/supabase-errors.test.ts src/cms-public-visibility.test.ts src/cms-storefront-worker.test.ts src/cms-media.test.ts src/cms-category.test.ts src/cms-page-block-presets.test.ts src/payment-ledger-list.test.ts src/payment-ledger-quote.test.ts src/payment-ledger-supabase.integration.test.ts src/payment-service.test.ts src/payment-reconciliation.test.ts src/product-reviews.test.ts"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.114.0"
+    "@supabase/supabase-js": "^2.121.0"
   },
   "devDependencies": {
     "@types/node": "^20.14.0",
