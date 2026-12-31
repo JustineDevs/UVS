@@ -179,6 +179,14 @@ jobs:
           --var DEPLOYMENT_COMMIT_SHA:${{ github.sha }}
           --var CMS_ORGANIZATION_ID:$UVS_PRODUCTION_ORGANIZATION_ID
           --var DEFAULT_ORGANIZATION_ID:$UVS_PRODUCTION_ORGANIZATION_ID
+      - name: Re-apply Preview sandbox permit after deploy
+        if: needs.resolve-target.outputs.target == 'preview'
+        env:
+          UVS_STRESS_SANDBOX_PERMIT: ${{ secrets.UVS_STRESS_SANDBOX_PERMIT }}
+        run: |
+          set -euo pipefail
+          test -n "$UVS_STRESS_SANDBOX_PERMIT"
+          printf '%s' "$UVS_STRESS_SANDBOX_PERMIT" | pnpm exec wrangler secret put UVS_STRESS_SANDBOX_PERMIT --env dev >/dev/null
       - name: Prime and verify deployed catalog
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
